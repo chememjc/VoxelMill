@@ -26,7 +26,11 @@ def small_settings(*, mirror_x=False, mirror_y=False):
         ROOT / 'profiles/mars5-ultra.ptr', ROOT / 'profiles/sunlu-abs-like-gray.res',
         {'printer': {'build_mm': [3.2, 2.4, 10.0], 'pixels': [32, 24],
                      'pixel_pitch_mm': [0.1, 0.1], 'edge_clearance_mm': 0.0,
-                     'image_mirror_x': mirror_x, 'image_mirror_y': mirror_y},
+                     'image_mirror_x': mirror_x, 'image_mirror_y': mirror_y,
+                     # The shipped profile writes header-only mirror bytes and is
+                     # verified; these tests exercise the generic pixel-mirror path.
+                     'name': 'Small test panel', 'goo_header_mirror_x': 'auto',
+                     'goo_header_mirror_y': 'auto', 'image_mirror_verified': False},
          'process': {'layer_height_mm': 0.1, 'bottom_layers': 1, 'transition_layers': 2,
                      'bottom_exposure_s': 8.0, 'normal_exposure_s': 2.0}})
 

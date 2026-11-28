@@ -7,9 +7,14 @@ build_mm = [153.36, 77.76, 165.0]
 pixels = [8520, 4320]
 pixel_pitch_mm = [0.018, 0.018]
 edge_clearance_mm = 2.0
-# Canonical raster coordinates; GOO firmware orientation needs calibration.
+# Pixels are written unmirrored; the header carries mirror_x=1, mirror_y=0, which
+# is what CHITUBOX 2.3.1 writes for this printer. Verified on hardware 2026-11:
+# a file with exactly this layout printed correctly (not mirrored).
 image_mirror_x = false
 image_mirror_y = false
+goo_header_mirror_x = "on"
+goo_header_mirror_y = "off"
+image_mirror_verified = true
 # Configurable software range; firmware/profile calibration remains required.
 layer_height_range_mm = [0.01, 0.2]
 output_formats = ["goo"]

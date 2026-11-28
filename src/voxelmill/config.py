@@ -29,11 +29,16 @@ DEFAULTS = {
         'build_mm': [153.36, 77.76, 165.0], 'pixels': [8520, 4320],
         'pixel_pitch_mm': [0.018, 0.018], 'edge_clearance_mm': 2.0,
         'image_mirror_x': False, 'image_mirror_y': False,
+        # GOO header mirror bytes, independent of the pixel flips above. 'auto'
+        # writes the image flag; 'on'/'off' force the byte. The Mars 5 Ultra
+        # firmware wants unmirrored pixels with mirror_x=1 in the header
+        # (measured on a printed part, 2026-11).
+        'goo_header_mirror_x': 'auto', 'goo_header_mirror_y': 'auto',
         # False until someone confirms the LCD orientation against a printed
         # part. The two reference GOO files for this machine disagree
         # (CHITUBOX mirror_x=1, ELEGOO SatelLite mirror_y=1), and a mirrored
         # threaded or keyed part is scrap, so every export says so until this
-        # is set true deliberately.
+        # is set true deliberately. The mars5-ultra profile sets it true.
         'image_mirror_verified': False,
         'layer_height_range_mm': [0.01, 0.2], 'output_formats': ['goo'],
         # Reference-observed Mars tilt fields; hardware calibration is pending.

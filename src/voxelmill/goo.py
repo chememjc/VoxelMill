@@ -170,7 +170,7 @@ def header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=
         'anti_aliasing_level': 0, 'gray_level': 0, 'blur_level': 0,
         'layer_count': layer_count,
         'resolution_x': printer['pixels'][0], 'resolution_y': printer['pixels'][1],
-        'mirror_x': int(bool(printer['image_mirror_x'])), 'mirror_y': int(bool(printer['image_mirror_y'])),
+        'mirror_x': header_mirror_flags(printer)[0], 'mirror_y': header_mirror_flags(printer)[1],
         'display_width': printer['build_mm'][0], 'display_height': printer['build_mm'][1],
         'machine_z': printer['build_mm'][2],
         'layer_height': process['layer_height_mm'],
@@ -457,6 +457,35 @@ def export_mask(mask, settings, index, grid=None):
     mask, elephant = compensate_mask(mask, settings, index)
     erased = bool(dimensional.get('erased_layer') or elephant.get('erased_layer'))
     return mask, dimensional, elephant, erased
+
+
+def header_mirror_flags(printer):
+    """``(mirror_x, mirror_y)`` bytes for the GOO header, as ints.
+
+    ``goo_header_mirror_x/y`` are independent of ``image_mirror_x/y``: the
+    latter flip pixels, the former only set the header bytes. ``auto`` (also
+    the answer when a settings dict predates the keys) copies the image flag,
+    which is the behaviour every profile had before the split.
+    """
+    def flag(axis):
+        mode = printer.get(f'goo_header_mirror_{axis}', 'auto')
+        if mode == 'auto':
+            return int(bool(printer[f'image_mirror_{axis}']))
+        return int(mode == 'on')
+    return flag('x'), flag('y')
+
+
+#: Machines whose firmware takes unmirrored pixels whatever the header mirror
+#: bytes say (measured: a Mars 5 Ultra print of unmirrored pixels with
+#: mirror_x=1 came out correct). Readers must not flip those frames by header.
+HEADER_ONLY_MIRROR_MACHINES = frozenset({'elegoo mars 5 ultra'})  # compared lower-case
+
+
+def pixel_mirror_flags(header):
+    """``(x, y)`` ints: how a decoded frame must be flipped into plate orientation."""
+    if ' '.join(str(header['machine_name']).split()).lower() in HEADER_ONLY_MIRROR_MACHINES:
+        return 0, 0
+    return int(header['mirror_x']), int(header['mirror_y'])
 
 
 def _frame_placement(mask, grid, printer):
@@ -932,7 +961,8 @@ def orientation_warning(settings):
         severity='warning',
         details={
             'profile': {'image_mirror_x': bool(printer['image_mirror_x']),
-                        'image_mirror_y': bool(printer['image_mirror_y'])},
+                        'image_mirror_y': bool(printer['image_mirror_y']),
+                        'header_mirror': list(header_mirror_flags(printer))},
             'reference_files_disagree': REFERENCE_MIRRORS,
             'clears_when': 'printer.image_mirror_verified is set true after checking a printed part',
             'offline_check': 'scripts/goo_orientation_check.py GOO STL --output REPORT.json; '
@@ -971,7 +1001,7 @@ def _verify_header_settings(header, settings, layer_count):
     expected = {
         'layer_count': layer_count,
         'resolution_x': printer['pixels'][0], 'resolution_y': printer['pixels'][1],
-        'mirror_x': int(printer['image_mirror_x']), 'mirror_y': int(printer['image_mirror_y']),
+        'mirror_x': header_mirror_flags(printer)[0], 'mirror_y': header_mirror_flags(printer)[1],
         'display_width': float(printer['build_mm'][0]), 'display_height': float(printer['build_mm'][1]),
         'machine_z': float(printer['build_mm'][2]), 'layer_height': float(process['layer_height_mm']),
         'exposure_time': float(process['normal_exposure_s']),
@@ -1037,8 +1067,7 @@ class GooLayerStream:
             self.grid = RasterGrid(c1 - c0, r1 - r0, x0 + c0 * dx, y0 + r0 * dy, dx, dy, c0, r0)
         self.layer_count = len(reader.layers)
         self.layer_height = float(header['layer_height'])
-        self.mirror_x = bool(header['mirror_x'])
-        self.mirror_y = bool(header['mirror_y'])
+        self.mirror_x, self.mirror_y = (bool(v) for v in pixel_mirror_flags(header))
         self.cancel = cancel or CancellationToken()
         self.progress = progress
         self.consumed = False
@@ -1143,8 +1172,9 @@ def _settings_from_header(settings, header):
     printer['pixels'] = [width, height]
     printer['build_mm'] = [display[0], display[1], float(header['machine_z'])]
     printer['pixel_pitch_mm'] = [display[0] / width, display[1] / height]
-    printer['image_mirror_x'] = int(header['mirror_x'])
-    printer['image_mirror_y'] = int(header['mirror_y'])
+    printer['image_mirror_x'], printer['image_mirror_y'] = pixel_mirror_flags(header)
+    printer['goo_header_mirror_x'] = 'on' if header['mirror_x'] else 'off'
+    printer['goo_header_mirror_y'] = 'on' if header['mirror_y'] else 'off'
     record = {'printer.pixels': [width, height],
               'printer.build_mm': printer['build_mm'],
               'printer.pixel_pitch_mm': printer['pixel_pitch_mm']}

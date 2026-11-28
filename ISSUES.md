@@ -45,7 +45,7 @@ formats or public contracts that stable will freeze. A suggested order:
 3. **Redesign while nothing is frozen:** VM-040 (typed settings) → VM-041 (versioned envelope) →
    VM-044/VM-045 (registries) → VM-043 and VM-042 (splitting the god functions and `window.py`) → G3.
 4. **Freeze:** VM-049, then 1.0.
-5. **Hardware campaign** (whenever the printer is free): N12, B5, E7, C5, D4, D6, H4, I3.
+5. **Hardware campaign** (whenever the printer is free): B5, E7, C5, D4, D6, H4, I3 (N12 closed 2026-11).
 
 ## Priority table
 
@@ -57,7 +57,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-001 | `hollow.infill = "hex"` crashes | Bug | 5 | 4 | 20 | done |
 | VM-002 | Editor job pool runs one job at a time by default | Bug | 5 | 4 | 20 | done |
 | VM-080 | Release the line-actor fix | Release | 5 | 4 | 20 | done |
-| N12 | Resolve GOO mirroring against both references | Feature | 4 | 5 | 20 | open (hardware) |
+| N12 | Resolve GOO mirroring against both references | Feature | 4 | 5 | 20 | done |
 | VM-060 | CI workflow that runs the tests | Test/CI | 4 | 5 | 20 | done |
 | VM-099 | Gizmo rotation snaps back to the import pose | Bug | 4 | 5 | 20 | done |
 | B3 | Printer database beyond the Mars 5 Ultra | Feature | 4 | 4 | 16 | deferred (post-beta) |
@@ -1029,7 +1029,7 @@ the code on 2026-09-23. Items marked `open (hardware)` cannot close without phys
 
 | ID | Item | Old scores | Status | Note |
 | --- | --- | --- | --- | --- |
-| N12 | Resolve GOO mirroring against both references | Diff 16 · Imp 78 | open (hardware) | Measured against both references, and the result was inconclusive. It ships as a per-export warning. A test print with an asymmetric glyph settles it. |
+| N12 | Resolve GOO mirroring against both references | Diff 16 · Imp 78 | done | Closed by a hardware print (2026-11). `islands/postop_R_temporal_slab_faithful.goo` was written by VoxelMill 0.6.1 with unmirrored pixels (IoU 0.975 against the STL with the identity mapping, 0.152 x-mirrored), its header patched to `mirror_x=1, mirror_y=0` (bytes `01 00` at offsets 195318/195319), and printed correctly (not mirrored) on an Elegoo Mars 5 Ultra. CHITUBOX 2.3.1 writes the same layout. So for this printer the correct output is unmirrored pixels plus that header. The profile now sets `image_mirror_x/y=false`, `goo_header_mirror_x="on"`, `goo_header_mirror_y="off"` and `image_mirror_verified=true`; the header bytes are a new setting independent of pixel mirroring. Readers no longer flip Mars 5 Ultra frames by the header flag. The SatelLite file's flags remain unexplained. |
 | B3 | Printer database beyond the Mars 5 Ultra | Diff 16 · Imp 62 | deferred (post-beta) | This is a data change. Add only machines with verified specs. |
 | B5 | Print-time estimation: physical calibration | Diff 26 · Imp 76 | open (hardware) | The schedule math is shipped. It needs E7 semantics and measured prints. |
 | D4 | Raft adhesion / removal-force calibration | Diff 24 · Imp 48 | open (hardware) | Eight base strategies shipped. Adhesion is unquantified. |

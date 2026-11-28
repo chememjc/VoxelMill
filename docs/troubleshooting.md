@@ -148,6 +148,12 @@ the ramp and the erosion are computed.
 
 ## `goo_orientation_unverified`
 
+The built-in `mars5-ultra` profile no longer raises this: its orientation was
+settled by a printed part in 2026-11 (unmirrored pixels, header `mirror_x=1,
+mirror_y=0`, via `printer.goo_header_mirror_x/y`) and it sets
+`image_mirror_verified = true`. It still applies to other profiles and to the
+bare defaults.
+
 Every `slice_stl` export appends this diagnostic while
 `printer.image_mirror_verified` is `false` (the default), and `voxelmill slice`
 also prints a one-line stderr banner. It is **warning**-severity, so
@@ -177,7 +183,8 @@ Our slices held 1.0–2.1 M candidate pixels against references of 1.1–5.3 M, 
 real material was being sliced in every case — the shapes just do not align,
 which is a pose mismatch, not a small Z error. See
 `reports/plan2/mirror-chitubox.json` and `reports/plan2/mirror-satellite.json`
-for the full per-layer results.
+for the full per-layer results. That offline check is superseded for the
+Mars 5 Ultra by the 2026-11 print described above.
 
 ## `drainage_bottlenecks: not_run`
 

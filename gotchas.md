@@ -578,6 +578,12 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   GOO export carries a `goo_orientation_unverified` warning with both reference
   files' flags until someone sets it true against a printed part. It is a
   warning, not an error, so it does not block an export it cannot judge.
+  **Resolved for the Mars 5 Ultra (2026-11):** a print of unmirrored pixels with
+  header `mirror_x=1, mirror_y=0` came out correct, and CHITUBOX writes the same.
+  The header bytes are not a statement about the pixels, so
+  `printer.goo_header_mirror_x/y` set them separately from `image_mirror_x/y`,
+  and `goo.pixel_mirror_flags` makes readers skip the flip for that machine.
+  Do not "fix" the profile by setting `image_mirror_x = true`: that mirrors the part.
 
 - **Analysing a GOO on the full panel costs minutes of labelling empty space.**
   `verify` fed `analyze_layers` the uncropped 8520x4320 lattice, so every layer

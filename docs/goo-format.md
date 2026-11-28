@@ -426,8 +426,10 @@ raster and drainage validation on that exact STL before streaming one cropped
 source layer at a time into a full LCD frame. The source hash is rechecked for
 the write and post-write verification passes; a changed source aborts the
 candidate. Source/output aliases and symlink output paths are rejected. The configured `image_mirror_x` and
-`image_mirror_y` transformations are applied to the pixels and the same flags
-are stored in the header. The staging file is reopened only after writing: each
+`image_mirror_y` transformations are applied to the pixels. The header bytes
+come from `printer.goo_header_mirror_x/y` (`auto` copies the image flag; `on`
+and `off` force the byte), so the two are independent. The Mars 5 Ultra profile
+writes unmirrored pixels with `mirror_x=1, mirror_y=0` in the header. The staging file is reopened only after writing: each
 layer is decoded and compared pixel-for-pixel against a fresh rasterization,
 and header, transition exposure, waits, and motion fields are checked against
 the resolved settings. Only then is the candidate atomically renamed to the
@@ -491,19 +493,18 @@ against the reference file, because the file does not exercise them:
   and effect on the printer are unconfirmed.
 - **`GrayScaleLevel`** — stored `0` while the data is 8-bit; the intended
   meaning is unconfirmed (it is safe to ignore when decoding).
-- **`MirrorX` = 0 / `MirrorY` = 1** — confirmed as 1-byte flags at those
-  offsets, but whether the pixel data is already mirrored (vs. the printer
-  mirroring it) is unconfirmed. The two reference GOO files for this printer
-  disagree on these flags: this SatelLite file stores `mirror_x=0,
-  mirror_y=1`, while a CHITUBOX Basic v2.3.1 reference for the same machine
-  stores `mirror_x=1, mirror_y=0`. Which, if either, matches the physical LCD
-  orientation is an open question — `scripts/goo_orientation_check.py` was run
-  against both references from their shared source STL and came back
-  inconclusive, because each slicer posed the model itself and the check
-  cannot recover an unknown rotation about Z. See
-  [troubleshooting.md](troubleshooting.md#goo_orientation_unverified) and
-  `voxelmill.config`'s `printer.image_mirror_verified`, which every GOO export
-  ships a warning against until this is resolved against a printed part.
+- **`MirrorX` = 1 / `MirrorY` = 0 (Mars 5 Ultra)** -- **hardware-verified
+  2026-11.** A file with unmirrored pixels and these header bytes printed
+  correctly (not mirrored) on an Elegoo Mars 5 Ultra: the pixel image matched
+  the STL with the identity mapping (IoU 0.975, against 0.152 x-mirrored) and
+  the header had `01 00` at offsets 195318/195319. CHITUBOX Basic v2.3.1 writes
+  the same layout. The header bytes therefore do **not** say the pixels are
+  mirrored; a decoder must not flip Mars 5 Ultra frames by them
+  (`goo.pixel_mirror_flags`). The ELEGOO SatelLite reference stores `mirror_x=0,
+  mirror_y=1`; that is unexplained and was not printed. The mars5-ultra profile
+  sets `image_mirror_verified = true`; other profiles still ship the
+  `goo_orientation_unverified` warning. See
+  [troubleshooting.md](troubleshooting.md#goo_orientation_unverified).
 - **`DelayMode` = 1** — the `0` (light-off-delay) path and the per-layer
   `LightOffDelay` semantics are unconfirmed.
 - **Footer `Padding1..3`** — observed `00 00 00`; purpose unconfirmed.
