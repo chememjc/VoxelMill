@@ -15,7 +15,11 @@ writes to stderr instead and the two can be redirected separately.
 | `130` | Canceled with SIGINT. |
 
 A `2` is a result, not a crash: the evidence is the product, and it is written
-whether or not the geometry file was. Only `3` and `64` mean the question went
+whether or not the geometry file was. Under `--validation-profile display_model`
+a check that failed but stays inside its threshold is a warning, not a failure,
+so the exit code is `0` for it; a check beyond its threshold is still `2`. The
+exit code follows `validation.passed`, which already counts the downgrade (see
+[anatomical-models.md](anatomical-models.md#the-validation-profile)). Only `3` and `64` mean the question went
 unanswered. These codes are part of the stable interface.
 
 ## Settings options
@@ -52,6 +56,11 @@ These are accepted by every command except `info`.
 | `--brace-model-pillars` / `--no-brace-model-pillars` | Allow braces to join pillars that stand on the model, grounded from the top of their own bottom connector. Off by default. |
 | `--part-to-part-supports` / `--no-part-to-part-supports` | Allow or forbid primary support anchors on model material. Braces still need a grounded support-network destination unless `--brace-model-pillars` is also set. |
 | `--part-to-part-avoidance VALUE` | Route preference from `0` (equal length competition) to `1` (historical plate preference); intermediate values require a proportionally shorter model route. |
+| `--model-anchor-policy {allow,last_resort,forbid}` | `support.model_anchor_policy`. `allow` (default) takes the shortest route, plate or model. `last_resort` tries the plate and the support network first and anchors on the model only when no other route exists. `forbid` never anchors on the model: a contact with no other route is reported unroutable with `model_anchor_forbidden`. `--part-to-part-avoidance` applies only under `allow`. |
+| `--model-class {mechanical,anatomical}` | `assembly.model_class`. `mechanical` (default) changes nothing. `anatomical` applies the overlay of support and validation values for organic display models, under anything you give explicitly; see [anatomical-models.md](anatomical-models.md). |
+| `--validation-profile {strict,display_model}` | `validation.profile`. `strict` (default) fails on every finding. `display_model` turns the voids, drainage, unroutable-contact and coverage failures that stay inside the `validation.*` thresholds into warnings. |
+| `--lift-above-raft-mm GAP` | `process.lift_above_raft_mm`: the lowest model point sits GAP mm above the top of the raft or base, whatever its type and thickness. Unset keeps the placement lift (`--model-lift-mm`). See [geometry.md](geometry.md#lift-above-the-raft). |
+| `--exposure-s`, `--bottom-exposure-s`, `--bottom-layers`, `--transition-layers`, `--rest-s` | Process aliases for `process.normal_exposure_s`, `process.bottom_exposure_s`, `process.bottom_layers`, `process.transition_layers` and `process.normal_rest_after_exposure_s`. |
 | `--peel-analysis` / `--no-peel-analysis` | Enable or skip the uncalibrated downward-surface peel advisory. Skipping reports `not_run`. Thresholds use `--set peel.KEY=VALUE`. |
 | `--seal-voids` / `--no-seal-voids` | Fill enclosed cavities. On by default. |
 | `--min-orifice-area-mm2` | Drainage bottleneck threshold. Equality passes. `0` disables the check. |
@@ -136,7 +145,10 @@ export and reslices it independently before accepting it.
 | `--contact-parameters PATH` | JSON array of `{position_mm, parameters}` records. `parameters` may contain only per-contact geometry keys (tip, pillar, anchor, small-pillar). Global defaults stay unchanged; unmatched positions are reported and not applied. |
 | `--tip-shape {cone,cylinder}` | Top contact shape for every support that does not have its own override. |
 | `--break-point-diameter-mm` | Optional ball at the top contact for a controlled snap-off. `0` disables it. |
-| `--components` | Also write separate model, support and raft STLs. |
+| `--components` | Also write separate STLs: `<stem>-model.stl`, the fused `<stem>-supports.stl`, `<stem>-raft.stl`, one `<stem>-trees/tree-<id>.stl` per support tree (plus `loose.stl` for solids that belong to no tree), `<stem>-trees/braces.stl` for the braces between trees, and `<stem>-graph.json`. See [Support trees](#support-trees-and-the-graph-file). |
+| `--graph-out PATH` | Write the support graph (nodes, edges, tree ids, excluded trees) as JSON, without the other components. |
+| `--exclude-trees IDS` | Comma list of support tree ids to drop, with every brace that touches them; ids come from the graph file. The union is assembled again without them. An unknown id is `unknown_tree` and the message lists the real ones. Island correction does not run again after the removal in `prepare`; `reslice` does. |
+| `--keepout-mesh PATH[:MARGIN_MM[:MODE]]` | An STL, in the input STL's frame, that supports must stay clear of. `MARGIN_MM` defaults to 0.5. `MODE` is `contacts`, `anchors`, `both` (default) or `fine_tip`. Repeatable. Stored in a `--project` archive. A project reopened without the flag keeps its stored keep-outs. See [anatomical-models.md](anatomical-models.md#keep-out-meshes). |
 | `--project PATH` | Write a `.voxmil` archive of settings, hashes, transforms, edits and validation. |
 | `--max-passes N` | Cap on targeted correction passes, 1 to 10; defaults to `support.max_island_passes` (default 5). Each pass adds contacts under any island the reslice found and stops early on success or on no progress; see [algorithms.md](algorithms.md#island-correction-passes). |
 | `--allow-unresolved` | Keep the export even though validation failed. The report still records the failure and every diagnostic. |
@@ -365,6 +377,56 @@ always `applied: false` when nonzero (Z would change the layer count),
 `pixels_changed` / `per_layer` for layers whose occupancy actually moved.
 Set them with `--set process.shrink_percent_xy=1.5` (and siblings). See
 [algorithms.md](algorithms.md#xy-shrinkage-and-tolerance-compensation).
+
+`slice` and `validate` accept `--exclude-trees` only to refuse it
+(`invalid_option`): an STL carries no support graph. Use it with `prepare`, or
+with `reslice` on a project that stores its supports.
+
+### Support trees and the graph file
+
+A tree is a connected group of supports taken without the brace edges, because
+braces join otherwise independent routes. Each brace lists every tree it touches
+in `details.trees`, and takes the lowest as its `tree_id`. `<stem>-graph.json`
+(schema version 1) holds the nodes, the edges with their `tree_id`,
+`routing_level` and `anchor_reason` details, a `trees` table (id, node and edge
+counts, feet) and `excluded_trees`. A solid is assigned to the edge whose axis
+passes nearest the centre of its bounding box. A solid more than 1 mm from every
+axis belongs to no tree and is always kept. `stages.support_trees` in the report
+summarises the trees and, with `--exclude-trees`, what was removed.
+
+## `reslice`
+
+    voxelmill prepare in.stl --project job.voxmil -o out.stl
+    voxelmill reslice job.voxmil --layer-height-mm 0.03 -o out.goo
+
+Slices the supports stored in a project again at another layer height and
+writes a GOO, without routing them again. `input` is a `.voxmil` project
+(`invalid_option` for anything else) and `--output` must end in `.goo`
+(`slice_format`). It accepts the settings options and the process aliases;
+`--layer-height-mm` is the usual reason to run it.
+
+| Option | Effect |
+| --- | --- |
+| `-o`, `--output PATH` | GOO destination. Required. |
+| `--exclude-trees IDS` | Leave these support trees out. Island correction then runs on what is left. |
+| `--save-project PATH` | Also save the resliced plate as a new `.voxmil` project. |
+| `--allow-unresolved` | Keep the export even when validation fails; the file is marked warned. |
+| `--print-time-s N` | Override `PrintTime`; `0` uses the uncalibrated estimate. |
+| `--no-memory-limit` | Do not set an address-space ceiling. |
+
+`prepare --project` stores the support solids (`supports/solids.npz`). Reslice
+loads them, rounds the raft top up to a whole number of new layers, moves the
+model and supports up by the same amount so the gap is kept exactly, rebuilds
+the raft, runs island correction on the new grid (adding pillars only; the
+stored supports are fixed obstacles) and slices. It refuses a
+`--lift-above-raft-mm` that differs from the stored gap, and a thinner raft that
+would push stored pillars below the plate. A project with no stored supports (an
+older one, or one re-saved by the editor) is prepared again at the new height,
+with `report['reslice']['mode'] = "rerouted"` and a warning on stderr. Reslice
+does not run the advisory checks that `prepare` runs.
+
+Exit codes: `0` when the file was written and not warned, `2` when it was
+withheld or warned (or the post-slice hook failed), `3` for errors.
 
 ## `info` (aliases `goo-info`, `ctb-info`)
 
@@ -610,6 +672,8 @@ estimate, not a certified minimum.
 
     voxelmill calibrate exposure --range 2:6 --steps 9 --output output/exposure.goo
     voxelmill calibrate tolerance --range -0.05:0.05 --steps 9 --output output/tolerance.goo
+    voxelmill calibrate mirror-glyph --printer profiles/mars5-ultra.ptr -o output/glyph.goo
+    voxelmill calibrate antialias --printer profiles/mars5-ultra.ptr -o output/aa.goo --levels 1,2,4,8
 
 Writes an offline calibration GOO whose layers carry a spatial grid of
 patches, each one a different parameter value, plus a JSON report describing
@@ -622,6 +686,15 @@ thickness to handle and measure. `--output PATH` is required; `--report`
 writes the accompanying JSON elsewhere than stdout. This produces a physical
 test print to measure, not a calibrated result by itself; see
 [calibration.md](calibration.md).
+
+`mirror-glyph` writes an asymmetric F, R and an arrow along +X on tabs at the
+four corners of the usable plate and the centre, each numbered with 1 to 5
+dots, to read the GOO header mirror flags off a print. `antialias` writes a step
+wedge of fine bars with one zone per anti-aliasing level (default `1,2,4,8`;
+`--levels` takes a comma list of integers) to see whether the firmware honours
+gray values. Both take the settings options, require `-o/--output`, write a
+`.txt` beside the GOO saying how to read the print, print that text to stderr
+and exit `0`.
 
 ## `islands`
 

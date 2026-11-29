@@ -79,6 +79,8 @@ Command-line argument parsing and entry points. One function per subcommand.
 | `cmd_inspect(args)` | `args` | Exit code | Full-resolution mesh topology and self-intersection inspection |
 | `cmd_validate(args)` | `args` | Exit code | Reslice and validate a prepared STL without re-exporting |
 | `cmd_slice(args)` | `args` | Exit code | Reslice and emit layer masks as PNG or GOO |
+| `cmd_reslice(args)` | `args` | Exit code | Slice a project's stored supports again at another layer height |
+| `cmd_calibrate_pattern(args)` | `args` | Exit code | `calibrate mirror-glyph` and `calibrate antialias` |
 | `cmd_info(args)` | `args` | Exit code | Summarize a GOO or CTB file through `formats.for_path` (`goo-info`/`ctb-info` are aliases) |
 | `cmd_profile(args)` | `args` | Exit code | Show resolved printer and resin profiles |
 | `cmd_gui(args)` | `args` | Exit code | Launch the PySide6 viewport GUI |
@@ -175,6 +177,57 @@ Support detection, routing, and geometry.
 | `plan_supports(triangles, bounds, settings, *, field=None, budget=None, cancel=None, progress=no_progress, extra_contacts=(), removed_contacts=(), branch_attempts=8, max_diagnostics=256, contact_parameters=(), paint=None, object_groups=None)` | Triangles, bounds, settings, optional field/budget/cancel/progress/lists/params | `(SupportPlan, raft_or_None)` tuple | Convenience: builds field if needed, then calls select and route |
 | `apply_support_validation(report, plan, settings)` | ValidationReport, SupportPlan, settings | ValidationReport | Merge support routing evidence into validation checks |
 | `SupportPlan` | — | Class | Result: graph, feet, solids, diagnostics, metrics |
+
+### support_routing.py
+Multi-segment plate routes for deferred contacts (used when `model_anchor_policy` is not `allow`).
+
+| Name | Purpose |
+|------|---------|
+| `RouteLattice(field, settings, top_z, *, keepouts=None, cancel=None)` | Coarse clearance grid of the placed model, with a cost-to-go table to the plate |
+| `RouteLattice.search(point, base_z, *, zone_radius, max_bends, max_length, budget, use_overlay=False, blocked=(), weight=1.0)` | A* for one contact: `{'status': 'found', 'points': ...}` or a failure `reason` from `REASONS` |
+| `RouteLattice.search_all(jobs, *, workers=1)` | Search every deferred contact on the shared lattice; results in job order |
+| `RouteLattice.mark(start, end, radius)` | Add a committed support to the overlay |
+| `lattice_moves(tangent)`, `route_angle_deg(support)`, `lcd_bounds(settings)` | Move set, route slope, and the plate area a foot may stand in |
+| `retract_capsule(index, position)` | Take a deferred contact's reserved tip out of the spatial buckets |
+
+### keepout.py
+Protected regions given as meshes.
+
+| Name | Purpose |
+|------|---------|
+| `KeepOuts.load(specs, transform=None, *, budget=None, cancel=None)` | Load `{path, margin_mm, mode}` records and move them onto the plate |
+| `KeepOuts.blocks_contact(points)`, `blocks_anchor(points)`, `blocks_route(points)`, `fine_tip_only(points)` | Per-mode distance queries (KD-tree over a surface sampling, plus an inside test for closed meshes) |
+| `KeepOuts.from_marks(points, radius_mm, mode)`, `merged(other)`, `describe()` | Marks as regions, combination, report record |
+
+### support_export.py
+Support trees, the graph file and tree exclusion.
+
+| Name | Purpose |
+|------|---------|
+| `assign_trees(graph, force=False)` | Number the trees (components without brace edges); braces record the trees they touch |
+| `graph_json(graph, excluded=())`, `write_graph_json(graph, path, excluded=())` | The graph file (schema version 1) |
+| `solid_owners(graph, solids)` | Assign each planner solid to the nearest edge axis, or to no tree when loose |
+| `check_tree_ids(graph, ids)`, `exclude_trees(plan, ids)` | Validate ids (`unknown_tree`); a copy of the plan without those trees and their braces |
+| `tree_shells(graph, solids, cancel=None)` | One unioned shell per tree, and the braces, for `--components` |
+
+### union_cleanup.py
+`clean_union(solid)`: snap to float32, collapse edges under 10 nm, up to three passes, kept only when valid with under 1e-6 relative volume change (VM-096). `zero_area_after_float32(solid)` counts what would collapse on export.
+
+### validation_profile.py
+`apply_validation_profile(report, settings)`: under `validation.profile = display_model` turns failing voids, drainage, route and coverage checks into warnings within their thresholds, recording measured values under `metrics.validation_profile`. Called wherever a report is finished (`prepare`, `validate_stl`, `verify_goo`, `slice_stl`, CTB verify).
+
+### reslice.py
+Slice a project's stored supports again at another layer height.
+
+| Name | Purpose |
+|------|---------|
+| `reslice(project, settings, *, output, exclude_trees=(), save_project=None, allow_unresolved=False, print_time_s=0, ...)` | Entry point behind `voxelmill reslice`; stored supports (`mode: stored_supports`) or a full re-prepare (`mode: rerouted`) |
+| `snap_to_grid(top_mm, layer_height_mm)` | Raft top rounded up to whole layers |
+| `build_support_store(plan, settings, *, raft_top_mm, model_bottom_mm)` | The arrays and metadata stored as `supports/solids.npz` |
+| `stored_solids(arrays, delta)`, `graph_from_dict(data)` | Rebuild the solids and graph, shifted by the raft growth |
+
+### calibrate.py
+Offline calibration GOO generators. `write_calibration(kind, settings, output, ...)` serves `exposure` and `tolerance`; `mirror_glyph(settings, output)` and `antialias_wedge(settings, output, *, levels=(1, 2, 4, 8))` write the orientation glyph and the anti-aliasing step wedge, and `glyph_instructions` / `antialias_instructions` produce the how-to-read text written beside each file.
 
 ### raster.py
 Pixel-center scan conversion.

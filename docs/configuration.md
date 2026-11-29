@@ -15,20 +15,25 @@ settings = resolve_settings(
 print(layer_exposure(settings, 4))  # first intermediate layer; indices start at zero
 ```
 
-Resolved settings contain `schema_version`, `printer`, `resin`, `process`, `support`, `repair`, `assembly`, and `resources`. `validate_settings` checks a complete resolved dictionary. The profile files show the complete printer and resin process syntax. A printer profile can additionally provide `[process]`, `[support]`, `[repair]`, `[assembly]`, and `[resources]` defaults. CLI overrides use the same section and key names.
+Resolved settings contain `schema_version`, `printer`, `resin`, `process`, `support`, `repair`, `assembly`, `validation`, and `resources`. `validate_settings` checks a complete resolved dictionary. The profile files show the complete printer and resin process syntax. A printer profile can additionally provide `[process]`, `[support]`, `[repair]`, `[assembly]`, and `[resources]` defaults. CLI overrides use the same section and key names.
 
 | Section | Keys and defaults |
 | --- | --- |
-| `printer` | `id="mars5-ultra"`, `name="Elegoo Mars 5 Ultra"`, `build_mm=[153.36,77.76,165]`, `pixels=[8520,4320]`, `pixel_pitch_mm=[0.018,0.018]`, `edge_clearance_mm=2`, `image_mirror_x=false`, `image_mirror_y=false`, `goo_header_mirror_x="auto"`, `goo_header_mirror_y="auto"`, `image_mirror_verified=false`, `layer_height_range_mm=[0.01,0.2]`, `output_formats=["goo"]`, and all 18 reference-observed `motion` fields shown in `mars5-ultra.ptr` |
+| `printer` | `id="mars5-ultra"`, `name="Elegoo Mars 5 Ultra"`, `build_mm=[153.36,77.76,165]`, `pixels=[8520,4320]`, `pixel_pitch_mm=[0.018,0.018]`, `edge_clearance_mm=2`, `image_mirror_x=false`, `image_mirror_y=false`, `goo_header_mirror_x="auto"`, `goo_header_mirror_y="auto"`, `goo_reader_header_mirror="auto"`, `image_mirror_verified=false`, `layer_height_range_mm=[0.01,0.2]`, `output_formats=["goo"]`, and all 18 reference-observed `motion` fields shown in `mars5-ultra.ptr` |
 | `resin` | `id="sunlu-abs-like-gray"`, `name="Sunlu ABS-like gray"`, `density_g_cm3=0.0`, `cost_per_liter=0.0`, `currency="$"` |
 | `process` | `layer_height_mm=0.05`, `bottom_exposure_s=35`, `normal_exposure_s=3.5`, `bottom_layers=4`, `transition_layers=5` |
 | `process` waits | Independent `bottom_` and `normal_` keys: `rest_after_exposure_s=1`, `settle_before_exposure_s=0.5`, `wait_after_lift_s=0` |
+| `process` lift | `lift_above_raft_mm=null` (`null` keeps the placement's own model lift; a number is the gap in mm between the raft top and the lowest model point, 0 to 50) |
 | `process` elephant foot | `elephant_foot_compensation_mm=0.0` (disabled), `elephant_foot_layers=0` (derives the ramp length from `bottom_layers`) |
 | `process` dimensional | `shrink_percent_xy=0.0`, `shrink_percent_z=0.0`, `tolerance_offset_mm=0.0`, `bottom_tolerance_offset_mm=0.0` (all disabled and uncalibrated) |
 | `process` antialiasing | `antialias_levels=1` (`1`, `2`, or `4`; 1 is binary occupancy, 2 or 4 supersample to coverage grayscale), `antialias_supports=false` (support tips stay binary unless this is set) |
 | `support` | `automatic=true`, `auto_bracing=true`, `allow_part_to_part=true`, `drop_attached_unroutable=true`, `tree_supports=false`, `tree_cluster_mm=0` (derives `2 * spacing_mm`), `trunk_diameter_mm=1.2` (raised to the branch diameter when smaller; projects saved before it existed load as `0`), `contour_supports=false`, `boundary_supports=false`, `part_to_part_avoidance=1`, `spacing_mm=3`, `contact_diameter_mm=0.35`, `penetration_mm=0.2`, `tip_shape="cone"`, `break_point_diameter_mm=0.8`, `pillar_diameter_mm=0.9`, `tip_length_mm=2`, `tip_base_diameter_mm=0` (derives `pillar_diameter_mm`), `model_anchor_shape="cone"`, `model_anchor_length_mm=2`, `model_anchor_diameter_mm=0.4`, `model_anchor_penetration_mm=0.15`, `pillar_angle_deg=45`, `small_pillar_diameter_mm=0`, `small_pillar_max_length_mm=0` (both zero disables the thin-pillar class), `brace_spacing_mm=5`, `brace_diameter_mm=0.6` (0 derives from the thinner connected pillar), `brace_max_distance_mm=0` (derives `1.5 * spacing_mm`), `brace_max_length_mm=30` (maximum complete diagonal length), `brace_destination="supports"`, `brace_pattern="alternating"`, `brace_branches_per_node=1` (integer 1–8), `brace_angle_deg=45` (strictly between 0 and 90), `brace_min_height_mm=3`, `brace_azimuth_deg=0`, `brace_model_pillars=false`, `base_type="grid"`, `raft_slope_deg=30` (plate outer putty-knife bevel; 0 is a near-vertical rim), `base_edge_slope_deg=0` (inward taper of any added base except `plate`/`none`; 0 is vertical), `base_touch_diameter_mm=0`, `base_thickness_mm=0`, `base_skate_length_mm=0`, `base_rotation_deg=0`, `base_strut_width_mm=0`, `base_cell_size_mm=6`, `min_tip_length_mm=0.3`, `raft_thickness_mm=1`, `raft_expansion_mm=2`, `max_slenderness=40`, `max_span_mm=3`, `min_overlap_pixels=1`, `overhang_angle_deg=45`, `support_clearance_mm=0.3`, `max_island_passes=5` (integer 1–10; caps `prepare`'s and the editor's island-correction loop, see [algorithms.md](algorithms.md#island-correction-passes)), `max_contact_gap_mm=0` (derives `spacing_mm`), `max_contact_load_mm2=0` (derives `4 * spacing_mm^2`) |
+| `support` routing | `model_anchor_policy="allow"` (`allow` / `last_resort` / `forbid`), `max_route_bends=3` (integer 1–8), `max_route_length_factor=3.0` (1–10, times the vertical drop), `min_route_angle_deg=0` (0 follows `pillar_angle_deg`, otherwise 30–90 from horizontal), `route_grid_mm=0.4` (0.1–2), `route_node_budget=200000` (integer, at least 1; the schema range is 1000–5000000), `join_trunks=false`, `max_contacts_per_trunk=4` (integer 1–64), `short_gap_pillars=false` |
+| `support` islands | `island_policy_in_blocked="support"` (`support` / `fine_tip` / `skip`), `island_min_area_mm2=0` (0 treats every island as actionable), `island_near_base_area_mm2=0`, `island_near_base_mm=0` (0 disables the near-base exception), `island_until_converged=false` |
+| `support` raft | `raft_autofit=true` |
 | `repair` | `seal_voids=true`, `min_orifice_area_mm2=1`, `aggressiveness="conservative"`, `max_deviation_mm=0.05`, `remove_tiny_features=false`, `auto_drain_holes=false`, `voxel_size_mm=0` (derived), `smooth_iterations=0`, `min_void_volume_mm3=0`, `support_void_policy="ignore"` (`fail` / `ignore` / `fill`) |
-| `assembly` | `union="auto"` (`auto` or `exact`), `require_raster_parity=true`, `max_parity_examples=16` (integer 0–256), `clip_to_build_volume=false` |
+| `assembly` | `union="auto"` (`auto` or `exact`), `require_raster_parity=true`, `max_parity_examples=16` (integer 0–256), `clip_to_build_volume=false`, `model_class="mechanical"` (`mechanical` / `anatomical`), `union_cleanup_max_faces=3000000` (integer 0–100000000; 0 never cleans) |
+| `validation` | `profile="strict"` (`strict` / `display_model`), `void_max_total_mm3=0.1`, `drainage_min_opening_mm2=0` (0 disables), `max_unroutable=25` (integer), `min_support_coverage=0` (fraction 0–1; 0 disables). The thresholds apply only under `display_model`. The section is not accepted in printer profiles and `profile save` does not write it. |
 | `resources` | `memory_gib=32`, `workers=0` (0 derives one per physical core, capped at 8 where the measured speedup plateaus), `worker_policy="performance"` (`performance` / `efficiency` / `all`), `scratch_dir=null` (omit the key in TOML to use its default); `acceleration="auto"` (`auto` / `cpu` / `cuda`), `cuda_device=0`, `post_slice_hook=null`; layer analysis caps worker concurrency against full-panel mask/label/EDT scratch estimates |
 | `hollow` | `enabled=false`, `wall_thickness_mm=2.0`, `voxel_size_mm=0` (derives from wall thickness), `mode="inner"` (`inner` or `bottom_open`), `min_wall_thickness_mm=1.0`, `drain_diameter_mm=2.0`, `vent_diameter_mm=2.0`, `infill="none"` (`none` / `grid` / `hex` / `gyroid`), `infill_pitch_mm=4.0` |
 
@@ -303,6 +308,20 @@ A `.voxmil` project is a version 2 ZIP containing `manifest.json` and, optionall
 
 Keep-out meshes given with `--keepout-mesh PATH[:margin_mm[:mode]]` are stored as `edits.keepouts` (path, margin, mode) with each mesh copied to `source/keepouts/N.stl` and verified by hash on reopen. Paint, contact and contact-parameter files may be up to 64 MiB; paint (`blocked`, `enforced`) and contacts (`points`, optional `removed`) may also be `.npz` files, where paint is either n x 3 plate positions or one-dimensional face ids of the input STL. Readers allow only the manifest, the primary source, up to 1024 `source/models/N.stl` extra-model sources and the keep-out meshes, reject duplicate members and JSON keys, traversal paths, encryption, unsupported compression, nonfinite JSON, truncation, and hash/size mismatches. Limits: manifest 16 MiB, each source 16 GiB, entire archive 32 GiB, central directory 1 MiB across at most 1026 entries, maximum compression ratio 256. Writers store embedded STL without compression so large immutable sources remain streamable and compression-ratio rejection does not affect archives they generate. Archive checks are corruption/bounds checks, not cryptographic authentication. Projects with a source bigger than 16 GiB require a later archive-version/resource-policy extension.
 
+### Keep-outs and stored supports
+
+Two members of a project are new in 0.6.2. `source/keepouts/N.stl` holds each
+keep-out mesh, listed in `edits.keepouts` with its path, margin and mode; each
+is hash-verified on reopen. `supports/solids.npz` holds the support solids
+without their raft (float32 vertices, int32 faces, counts per solid, the support
+tree that owns each solid, and the plan's feet), described by
+`manifest['support_store']` with its version, hash and size. The raft is rebuilt
+from the feet. The member is read with a limit of 4 GiB and is what
+`voxelmill reslice` loads; see [cli.md](cli.md#reslice). It holds the plan after
+`--exclude-trees`. A project saved without supports (an older one, or one the
+editor re-saved, because the editor does not carry the store) has no
+`support_store` key.
+
 Verification:
 
 ```sh
@@ -379,6 +398,105 @@ code belongs — and its failure never deletes an already-published GOO.
 `repair.weld_tolerance_mm` (default `0`, capped at `0.05` mm) govern STEP
 import tessellation and near-duplicate vertex welding respectively; see
 [geometry.md](geometry.md) and [cli.md](cli.md#import-step).
+
+## Model class
+
+`assembly.model_class` (`--model-class`) is `mechanical` or `anatomical`. It is
+an overlay, not a stored bundle: `config.MODEL_CLASS_OVERLAYS` maps each class to
+a `{section.key: value}` dictionary, and `config.apply_model_class_overlay`
+writes it into the resolved settings. `mechanical` is empty. `anatomical` sets
+`support.model_anchor_policy="last_resort"`, `support.join_trunks=true`,
+`support.short_gap_pillars=true`, `support.island_min_area_mm2=0.03`,
+`support.island_near_base_area_mm2=0.02`, `support.island_near_base_mm=0.6`,
+`support.max_island_passes=10`, `support.island_until_converged=true` and
+`validation.profile="display_model"`; see
+[anatomical-models.md](anatomical-models.md) for why each one is there.
+
+Order: defaults, printer, resin, support preset, **the overlay**, then explicit
+`--flags` and `--set`, so a value you give always wins. The overlay applied is
+reported as `model_class_overlay` in the `prepare` and `slice` reports. For a
+stored project (`prepare edited.voxmil`) the settings already carry the class's
+values, including anything edited since, so the overlay is applied again only
+when `--model-class` changes the class or a `--support-preset` replaces the
+support table. The editor behaves the same way on **Apply**; see
+[gui.md](gui.md#keep-outs-anchor-colouring-model-class-and-validation).
+
+## Support routing and island settings
+
+`support.model_anchor_policy` decides when a support may stand on the model.
+`allow` (default) is the 0.6.1 behaviour: a vertical pillar, a single elbow, or
+a model anchor, whichever is shorter, weighted by `part_to_part_avoidance`.
+`last_resort` defers every contact that neither simple shape reaches, searches
+multi-segment plate routes and trunk links for it, and anchors on the model only
+if both fail. `forbid` never anchors: the contact is `unroutable` with
+`model_anchor_forbidden`. `part_to_part_avoidance` applies only under `allow`.
+
+`max_route_bends`, `max_route_length_factor`, `min_route_angle_deg`,
+`route_grid_mm` and `route_node_budget` bound the multi-segment search (see
+[algorithms.md](algorithms.md#multi-segment-plate-routing)). `join_trunks`
+lets a contact link to a plate-rooted trunk, at most `max_contacts_per_trunk`
+to one. All of these act only when the policy is not `allow`.
+
+`short_gap_pillars` spans a model-to-model gap shorter than
+`2 * min_tip_length_mm` with one solid pillar fused into both surfaces. Without
+it such an island is a stub or a `tip_no_fit` failure. It is off by default
+because it welds the two surfaces: a slot, hinge or clearance would print shut.
+
+`island_min_area_mm2`, `island_near_base_area_mm2` and `island_near_base_mm` set
+which islands island correction acts on; `island_until_converged` lets the loop
+stop early; `island_policy_in_blocked` decides what happens to an island whose
+support site is painted blocked or inside a contact keep-out. A removed contact
+is never re-added. See
+[algorithms.md](algorithms.md#island-correction-passes).
+
+`support.raft_autofit` (default on) trims a base that overshoots the usable
+plate edge back to it instead of clipping the export; see
+[algorithms.md](algorithms.md#raft-autofit).
+
+## Lift above the raft
+
+`process.lift_above_raft_mm` (`--lift-above-raft-mm`) lives in `process`
+because the placement's `model_lift_mm` is an argument, not a setting. `null`
+keeps that lift. A number puts the lowest model point that far above the top of
+the base, which is `raft_thickness_mm` for `plate` and `base_thickness_mm` (or
+the raft thickness when it is 0) for the other types, and zero for `none`; see
+[geometry.md](geometry.md#lift-above-the-raft).
+
+## Validation profile
+
+`validation.profile` is `strict` (default) or `display_model`. Under
+`display_model` the enclosed-voids, drainage-bottleneck, support-route and
+support-coverage checks that would fail are warnings while they stay inside
+`void_max_total_mm3`, `drainage_min_opening_mm2`, `max_unroutable` and
+`min_support_coverage`. Each downgrade is recorded in
+`validation.metrics.validation_profile` and as a
+`validation_profile_downgrade` warning. The profile applies in `prepare`,
+`validate`, `slice` (and the GOO `verify`) and in the CTB verify. See
+[anatomical-models.md](anatomical-models.md#the-validation-profile).
+
+## Union cleanup
+
+The exact union is valid in float64, but where a brace or tip nearly grazes a
+surface it leaves slivers of 1e-11 to 1e-9 mm2 that the float32 STL turns into
+zero-area triangles and folds. After the union `prepare` snaps every vertex to
+float32, collapses edges under 10 nm and repeats up to three passes, keeping the
+result only if the solid stays valid and its volume moves by less than 1e-6
+relative (VM-096; [algorithms.md](algorithms.md#union-cleanup)).
+`assembly.union_cleanup_max_faces` (default 3 000 000, 0 never cleans) is the
+largest union that gets this pass, because it costs two to four times the union
+itself on multi-million-face solids. A larger union is exported unchanged and
+`stages.union_cleanup` says `status: skipped` with `reason: too_large` (or
+`disabled`).
+
+## Reading a GOO under a profile
+
+`printer.goo_reader_header_mirror` (`auto` / `ignore` / `apply`, default
+`auto`) says how reading a GOO back treats its header mirror bytes. `ignore`
+never flips the decoded pixels by them, `apply` always does, and `auto` flips
+only for the legacy machine-name set. The shipped `mars5-ultra.ptr` sets
+`ignore`: that firmware takes unmirrored pixels whatever the header bytes say.
+The key applies to every GOO read under the profile, not only files from that
+machine; see [goo-format.md](goo-format.md#reading-the-mirror-bytes).
 
 ## Support presets
 

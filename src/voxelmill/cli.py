@@ -1325,7 +1325,7 @@ def build_parser():
     prep.add_argument('--graph-out', metavar='PATH',
                       help='write the support graph (nodes, edges, tree ids) as JSON here')
     prep.add_argument('--exclude-trees', metavar='IDS',
-                      help='comma list of support tree ids to leave out of the component STLs')
+                      help='comma list of support tree ids (see --graph-out) to drop from the union and the component STLs; island correction is not rerun, so use reslice to re-check islands')
     prep.add_argument('--keepout-mesh', action='append', metavar='PATH[:MARGIN_MM[:MODE]]',
                       help='STL the supports must stay clear of, with a margin in mm (default '
                            '0.5) and a mode of contacts, anchors, both (default) or fine_tip. '

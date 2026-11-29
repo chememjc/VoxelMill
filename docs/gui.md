@@ -33,6 +33,7 @@ not always `.stl`.
 | **File** | New project; Open STL; Import STEP; Open project; Save project (or Save project... with no path); Save project as; Open GOO/CTB inspect; Close slice file; Export supported STL / Elegoo GOO / CTB v3; Quit |
 | **Edit** | Undo; Redo; History |
 | **Parts** | Add model; Compute attachments; Arrange on plate; Measure STL; Allow part-to-part supports (checkable); Reset all parts to this lift; Support presets submenu |
+| **Supports** | Add keep-out mesh...; Remove selected keep-out; Colour model anchors by reason (checkable, off by default) |
 | **Verification** | Island checks; print checks (islands, enclosed voids, overhangs, suction cups, drainage, Check all, Check some...); Verify GOO/CTB; Inspect STL; Validate STL |
 | **Configuration** | Profile library; Printer / Resin / Support editors; Preferences; Theme; Motion; Shortcuts; Allow warned export |
 | **Tasks** | Printer monitor; Cancel running job; Run operation |
@@ -632,8 +633,9 @@ section and key and, for most of them, a dedicated CLI flag. Each control's
 tooltip states its `section.key` and how to set it from
 the command line: with the dedicated flag when one exists (e.g.
 `--support-spacing-mm`), or with `--set section.key=VALUE` always. Bottom
-exposure, normal exposure, bottom layers, and transition layers have no
-dedicated flag and are reachable only through `--set`. A test resolves every
+exposure, normal exposure, bottom layers, and transition layers have the
+dedicated flags `--bottom-exposure-s`, `--exposure-s`, `--bottom-layers` and
+`--transition-layers` (0.6.2), and `--set` always works. A test resolves every
 named key against `voxelmill.config.DEFAULTS` and every named flag against the
 argument parsers `voxelmill.gui.operations.operation_parsers` builds, so a
 tooltip cannot name a config key that does not exist or a flag the CLI does
@@ -940,7 +942,12 @@ above.
 A permanent label sits in the status bar, always showing one of three
 states: **not checked** (nothing has scanned this assembly yet), a count
 (**islands: no islands** or **islands: N island(s)**, colored green or red),
-or the same count grayed out with **(stale)** appended. It answers one
+or the same count grayed out with **(stale)** appended. Until **Compute
+attachments** has produced supports (no support graph edges exist) a scan sees
+the bare model, so its count is every overhang, not a defect; the badge then
+reads **islands before supports: N** and its tooltip says to run Compute
+attachments for the real count. Once supports exist the wording is **islands:
+N** again. It answers one
 question — is there unsupported material — and says how old the answer is;
 its tooltip names the checks it did not examine.
 
@@ -976,6 +983,50 @@ This badge and the **Verification → Islands** menu item run the same
 underlying scan; the badge always covers the whole build (it has no
 correction loop of its own), while Verification reads the assembly exactly as
 it stands at the moment it is invoked.
+
+## Keep-outs, anchor colouring, model class and validation
+
+**Supports → Add keep-out mesh...** asks for an STL, a margin in mm (default
+0.5) and a mode (`contacts`, `anchors`, `both`, `fine_tip`; default `both`). The
+mesh is read in the input STL's own frame, moved onto the plate with the model,
+and drawn translucent (0.3 opacity) in the viewport. The Setup page lists the
+keep-outs as `name  margin M mm, mode`, with a **Remove keep-out** button;
+**Supports → Remove selected keep-out** does the same for the selection. Adding
+or removing one is an undoable edit, and the status bar says **keep-outs
+changed: Compute attachments to apply them**: supports are not recomputed until
+you run it. Keep-outs are saved in the project (`edits.keepouts`) and match the
+CLI's `--keepout-mesh`; see
+[anatomical-models.md](anatomical-models.md#keep-out-meshes).
+
+**Supports → Colour model anchors by reason** (off by default) draws a coloured
+ball at each model-anchored contact. The colour is the anchor's reason from the
+routing report: blocked by model, collides supports, too long, too many bends,
+out of LCD, budget, or policy allow. A legend with counts appears on the Setup
+page (**Model anchors by reason: ...**, or "none recorded" when the plate has no
+anchors), and the legend's tooltip explains each reason. Colouring needs the
+reasons the router recorded; a plate computed under `allow` shows `policy allow`
+only. There is no hover tooltip on an individual anchor yet (VM-125).
+
+**Model class.** Setup has a **model class** dropdown (`assembly.model_class`).
+Changing it and pressing **Apply** applies the class overlay to the editor's
+settings (see [configuration.md](configuration.md#model-class)); values you
+edited explicitly stay, and the status bar reports how many settings the overlay
+changed. Choosing the class that is already set changes nothing.
+
+**Validation.** The Setup page has a **validation** table for the
+`validation.*` keys (profile and the four thresholds), like the other settings
+tables. Under `display_model` the Report tab shows the downgraded checks as
+warnings, with `validation_profile_downgrade` diagnostics and the measured values
+under `metrics.validation_profile`.
+
+**Reslice.** `reslice` has no dedicated menu item. It is offered through
+**Tasks → Run operation (all options)...** like every other noninteractive CLI
+operation: pick `reslice`, choose a saved `.voxmil` project, a layer height and a
+`.goo` output. Because the editor does not carry the support store, a project
+saved from the editor has no stored supports and is prepared again at the new
+height (the report says `mode: rerouted`); use a project written by
+`voxelmill prepare --project` to reuse the supports. Re-saving a project from the
+editor drops its stored supports.
 
 ## Profile library
 

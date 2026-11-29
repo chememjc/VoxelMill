@@ -71,11 +71,87 @@ replace it. `PrintTime` stays zero unless a caller supplies a measured estimate;
 it is not inferred from the reference. Review every motion field manually before
 a physical print.
 
+## Orientation and anti-aliasing test prints
+
+Two `calibrate` subcommands write offline GOO files for the two hardware
+questions that matter most before a part is trusted. Neither reads a mesh or
+contacts a printer, and each writes a `.txt` beside the GOO that says how to read
+it (the same text goes to stderr).
+
+**`calibrate mirror-glyph -o glyph.goo`.** Five tabs print at the four corners of
+the usable plate and the centre, each carrying a raised F, an R and an arrow
+along +X, and a row of 1 to 5 dots that identifies the tab however the firmware
+flips the image. Print it as it is and look from above with the printer's front
+toward you:
+
+- F, R and arrow read correctly with the arrow to the right: the firmware prints
+  the file as written, and these header bytes need no pixel flip.
+- Letters mirrored left to right, arrow to the left: the firmware applies
+  `mirror_x`.
+- Letters upside down but not left-right swapped, arrow still right: it applies
+  `mirror_y`.
+- Both: a half turn, arrow to the left.
+- A tab in the wrong corner for its dot count: the image is flipped across the
+  plate, not mirrored in place. Note which corner each count landed in.
+
+Then reprint with the header bytes changed to separate the cases (for example
+`--set printer.goo_header_mirror_x=off --set printer.goo_header_mirror_y=on`; the
+SatelLite reference writes `mirror_x=0, mirror_y=1`, CHITUBOX for this printer
+`mirror_x=1, mirror_y=0`), or test pixel flips with `printer.image_mirror_x/y`.
+Record the variant that printed correctly in the profile (`image_mirror_verified`,
+`goo_header_mirror_x/y`). A missing or merged tab is an adhesion result, not an
+orientation one.
+
+**`calibrate antialias -o aa.goo [--levels 1,2,4,8]`.** A step wedge: zones side
+by side from -X to +X, one per level, each marked with 1 to N dots. Each zone has
+groups of five bars whose width steps down through a list of pixel widths, and a
+diagonal sliver tapers across the bottom. Compare the zones group by group under
+a loupe:
+
+- The finest group that prints as distinct bars in the level 1 zone is the binary
+  limit.
+- If a higher level shows thinner bars, smoother diagonals or bars of the right
+  relative width, the firmware honours gray values and that level is useful.
+- If every zone looks like level 1, or the grays vanish or fatten, the printer
+  treats the image as binary: leave `process.antialias_levels` at 1.
+- Bars fatter than their width mean the dose in partial pixels is too high: the
+  resin's exposure threshold, not the file, decides what grays do.
+
+Enable it for real prints (`--set process.antialias_levels=2`) only after one
+level looks clearly better than level 1.
+
+## What is still uncalibrated (0.6.2)
+
+- **Mars 5 Ultra motion settings.** `mars5-ultra.ptr` carries all 18
+  `printer.motion` fields from the reference GOO. Lift height, lift speed,
+  retract height and retract speed are all `0.05`, bottom and normal alike, and
+  the second-stage fields are `0`. They were copied from that reference file. Their
+  units are not established, nothing has verified them on the printer, and a
+  tilt-release printer's firmware may ignore the file's lift and retract values
+  altogether, in which case what they say does not matter and what the printer
+  actually does is unknown. What is known: the file loads and prints (the 2026-11
+  print used this profile and its layout). What is not: the physical lift and
+  retract distances and speeds, whether the firmware reads these fields, and the
+  total print time (the `PrintTime` estimate is a schedule estimate built from
+  these same numbers). Establishing real values is a hardware item (VM-119).
+- **The SatelLite `(0, 1)` mirror reference.** The ELEGOO SatelLite reference file
+  stores `mirror_x=0, mirror_y=1`. It was not printed and nothing explains it. The
+  Mars 5 Ultra header layout (`1`, `0`) is hardware-verified; the SatelLite one is
+  not. Print the glyph to settle it (VM-117).
+- **Anti-aliasing levels.** A grayscale export writes the level into the header
+  (`AntiAliasingLevel`) and sets `GrayScaleLevel` to 1; level 1 keeps both 0.
+  Whether the Mars 5 Ultra honours gray values, and what exposure dose a partial
+  pixel receives, is unknown until the wedge is printed (VM-118).
+- **Anatomical settings.** The overlay values (island thresholds, `last_resort`
+  routing, `display_model` thresholds, short-gap pillars) are starting points
+  chosen on CT-derived pilot parts, not tuned on prints.
+
 ## What a first calibration print should settle
 
-1. **Orientation and mirroring.** Print an asymmetric fixture and confirm the
-   part is not mirrored on the LCD. This is the cheapest test with the largest
-   consequence.
+1. **Orientation and mirroring.** Print an asymmetric fixture (the
+   `calibrate mirror-glyph` file) and confirm the part is not mirrored on the LCD.
+   This is the cheapest test with the largest consequence. The Mars 5 Ultra
+   layout is verified (2026-11); other machines and the SatelLite flags are not.
 2. **Exposure.** Confirm the bottom/normal exposures and the transition ramp on
    the actual resin, then record the measured values in the `.res` profile.
 3. **Support strength and removability.** The pillar dimensions, slenderness

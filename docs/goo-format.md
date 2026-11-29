@@ -462,6 +462,29 @@ and wait fields are valid process settings, whereas a reliable total also
 requires firmware-calibrated motion timing. Review all motion values manually
 before a physical print.
 
+### Reading the mirror bytes
+
+Writing and reading are separate questions. The writer's header bytes come from
+`printer.goo_header_mirror_x/y` and its pixel flips from `image_mirror_x/y`. When
+a GOO is read back (`verify`, `info`, the post-write comparison, and the
+editor's GOO inspection) the decoder decides whether to flip each frame by the
+header's `MirrorX`/`MirrorY` bytes using `printer.goo_reader_header_mirror`:
+
+| Value | Reader behaviour |
+| --- | --- |
+| `auto` (default) | Flip by the header bytes only for the legacy machine-name set (`HEADER_ONLY_MIRROR_MACHINES`, currently the Elegoo Mars 5 Ultra, whose frames are the exception described below); every other file is read as it always was. |
+| `ignore` | Never flip by the header bytes: the pixels are already in plate orientation and the bytes are informational. |
+| `apply` | Always flip by the header bytes. |
+
+`profiles/mars5-ultra.ptr` and its packaged copy set `ignore`, because that
+firmware takes unmirrored pixels whatever the header bytes say (the 2026-11
+print below). The key applies to every GOO read under that profile, not only
+files whose machine name matches: reading another machine's file under the Mars
+5 Ultra profile gives unflipped pixels. Use `--set
+printer.goo_reader_header_mirror=apply` when a tool needs header-driven
+orientation. `pixel_mirror_flags(header, mode)` in `goo.py` is the one place the
+rule lives. The writer is unaffected by this key.
+
 ## Where the official document and UVtools disagree
 
 | Topic | ELEGOO spec v1.2 | UVtools `GooFile.cs` | Reference file supports |

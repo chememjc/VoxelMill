@@ -1,23 +1,48 @@
 Beta {version}: portable Linux / macOS / Windows builds. Unsigned. A bug-fix and feature update to the first beta.
 
-## Editor
+## Anatomical models
 
-- **STEP import adds to the plate.** Import STEP used to open its result as a new document and discard the parts already on the plate. It now adds the part(s) and re-arranges the plate, like Add model. With nothing loaded, the first file opens the plate and the rest are added once it is placed.
-- **Open several files at once.** Open STL, Import STEP and Add model accept multi-selection. Open STL still replaces the plate; Import STEP, Add model and drops add to it. STEP files can be dropped on the window when FreeCAD is available.
-- **Rotation gizmo keeps earlier rotations.** In *Absolute from import pose* mode, grabbing a second rotation ring reset the part to its import pose plus that one axis, and also reset its position and lift. Every drag now starts from the current pose in both modes; the mode only changes what the panel fields show. Ring turns are now composed exactly (a turn about X on a part already turned about Z used to land somewhere else), only the dragged angle is snapped, an auto-oriented part turns from its found orientation, and the camera no longer re-frames after every drag.
-- **Smooth pane resizing on macOS.** The Mac build's 3D view was stuck in a continuous repaint loop, which made dragging the pane separators slow on Intel Macs. Renders are now coalesced to one per 40 ms during a drag, and the Layers view reuses its image while its size changes.
-- **Support explanations in the Report tab.** After Compute attachments, any contact that could not be routed is listed with the reason and, in its tooltip, the settings worth changing. Activating it jumps to its layer.
+- **Model class.** `--model-class anatomical` (a dropdown on the Setup page) sets the support, island and validation values suited to CT and sculpted parts: plate-first routing, shared trunks, island thresholds with up to 10 convergent passes, short-gap pillars and the display-model validation profile. Settings you give yourself still win, and the report lists what the class applied. `mechanical` (the default) changes nothing. See `docs/anatomical-models.md`.
+- **Process shortcuts.** `--exposure-s`, `--bottom-exposure-s`, `--bottom-layers`, `--transition-layers` and `--rest-s` set the matching process keys.
 
 ## Supports
 
-- **Knife-edge islands are supported.** Where an overhanging wall meets a slope diagonally to the pixel grid, single pixels can hang from the layer below by a corner, directly above the part and too close to it for a model anchor. Supports could not reach them, so export was withheld. They now get a short stub from the part below. The same island is no longer reported and routed twice.
-- **Supports no longer pass through each other's tips.** Routed tips are now reserved, so a later pillar, anchor, tree or brace avoids them. This fixes the tip-versus-pillar `support_overlap` warnings.
-- **Thicker tree trunks.** New setting `support.trunk_diameter_mm` (`--trunk-diameter-mm`, default 1.2 mm) makes a tree's shared trunk thicker than its 0.9 mm branches. A value below the branch diameter is raised to it; projects saved before this setting existed keep branch-thick trunks. The `heavy` preset uses 1.8 mm. A trunk that would hit the model or another support falls back to separate pillars, and the report counts why.
-- **Failures say why.** `support_unroutable` now names what blocked the contact (the part below it, a branch that would start inside the part, material too close for an anchor, a neighbouring tip, the part-to-part policy) with the obstruction height and the settings to change. `incomplete_support_routes` counts failures by reason and lists positions. `support_overlap` names the two supports and where they meet. `scripts/routing_probe.py` accepts a project file.
+- **Plate-first routing.** `--model-anchor-policy last_resort` tries a vertical pillar, an elbow, a multi-segment route around the part and a link to an existing trunk before standing a support on the model; `forbid` never anchors on the model and reports the contact unroutable. The report counts contacts per routing level and anchors by reason, and the editor can colour model anchors by reason.
+- **Keep-out meshes.** `--keepout-mesh PATH[:margin_mm[:mode]]` keeps contacts, anchors or both out of a mesh such as a lumen, with a margin. Add and remove them from the editor's new Supports menu. They are saved in projects.
+- **Short-gap pillars.** Where a gap is too short for two tips, one solid pillar fused into both surfaces holds the island. Off by default, because it welds narrow gaps in mechanical parts.
 
-## Reports
+## Islands
 
-- **Resin usage by model and supports.** `prepare`, the editor's validation and `report-html` report cured resin as total, model and supports (including any raft or base), in mL, and in grams when the resin profile sets a density. Without a density, only mL is reported. The bundled Sunlu ABS-like gray profile now sets 1.10 g/cm³. `slice` reads a merged STL and reports the total only.
+- **Fewer islands survive to the print.** Island correction fed back at most 128 islands per pass however many there were; it now handles thousands. A contact you removed or a region you painted is no longer undone by island correction, and the islands it leaves are reported. Small islands can be left alone below an area threshold, except near the base, and a run can stop as soon as the count converges.
+- **Badge wording.** Before any supports exist the editor's island badge reads "islands before supports: N" instead of a misleading defect count.
+
+## Raft and plate fit
+
+- **Lift above raft.** `--lift-above-raft-mm` sets the gap between the top of the raft or base and the lowest model point, for any base type and thickness.
+- **Raft autofit.** A base that overshoots the usable plate edge by a fraction of a millimetre is trimmed to it instead of forcing the whole export to be clipped. Feet are never trimmed.
+- **Clipped pixels by class.** When a part is clipped, the report splits the lost pixels into model, supports and raft.
+
+## Validation
+
+- **Display-model profile.** `--validation-profile display_model` turns single-pixel voids, narrow drainage openings, a few unroutable contacts and low coverage into warnings while they stay inside thresholds you can set, and records what was measured. Beyond a threshold the check still fails.
+- **Drainage chambers.** The drainage report lists each trapped chamber with its position, volume and opening.
+- **Exact-union cleanup.** Slivers that float32 STL storage turned into zero-area folds are removed after the union, so a strict re-import of our own output no longer fails on them. Unions above 3 million faces skip the cleanup.
+
+## Export and reslice
+
+- **`reslice`.** Slice a project's stored supports again at another layer height without routing them again; the raft top snaps to the new layers and the model gap is kept. Projects saved by `prepare --project` store their supports.
+- **Support trees.** `--components` writes one STL per support tree, the braces and a graph file; `--graph-out` writes the graph alone; `--exclude-trees` leaves trees out of an export.
+- **Reader mirror key.** `printer.goo_reader_header_mirror` (`auto`, `ignore`, `apply`) controls whether reading a GOO flips frames by their header mirror bytes. The Mars 5 Ultra profile uses `ignore`.
+- **Calibration prints.** `calibrate mirror-glyph` and `calibrate antialias` write test files for reading the header mirror flags and checking gray values on a real print.
+
+## Editor
+
+- **Supports menu.** Add and remove keep-out meshes, and colour model anchors by reason.
+- **Model class and validation.** Model class applies on Apply; the Setup page has a validation table.
+
+## Build
+
+- **PySide6 below 6.12.** PySide6 6.12.0 corrupts memory on any signal emit, which crashes the editor, so the `gui` extra is capped below it. CI prints the resolved GUI versions.
 
 This is a beta. The GUI editor, CLI (`prepare`, `slice`, …), and CPU-only native kernels are bundled. CUDA is not. Qt is used via PySide6 under LGPL v3; see `licenses/THIRD-PARTY.md`. Physical print strength has not been validated.
 

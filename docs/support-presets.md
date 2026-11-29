@@ -20,6 +20,24 @@ heavier than Light's 0.3 / 0.8 / 0.8 mm; the measured reference is in
 [reports/beta/chitubox-light.md](../reports/beta/chitubox-light.md), and the
 exact Light transcription is the `chitubox-mars5` preset.
 
+## Presets and the model class
+
+A preset replaces only the support table. The model class
+(`assembly.model_class`, `--model-class`) is applied after it: defaults, printer,
+resin, preset, **class overlay**, then explicit flags. A preset therefore never
+turns the anatomical settings off; where a preset and the overlay set the same
+key (for example `support.max_island_passes`), the overlay wins, and a
+`--set support.max_island_passes=5` beats both. The `chitubox-mars5` preset
+combined with `--model-class anatomical` is the recipe used in
+[anatomical-models.md](anatomical-models.md). The class is not part of a
+preset's JSON. Giving a preset to a stored project applies the overlay again,
+because the preset has just replaced the support table.
+
+`support.part_to_part_avoidance` (and `--part-to-part-avoidance`) weighs a plate
+route against a shorter model anchor, and it applies **only** under
+`support.model_anchor_policy = allow`. Under `last_resort` and `forbid` the plate
+routes are always tried first, so the value has no effect.
+
 Light and heavy are geometric starting points. They are not printer or resin
 calibration claims. Values not present in light or heavy inherit the normal
 settings when the preset is applied. Heavy sets its own tree trunk because a

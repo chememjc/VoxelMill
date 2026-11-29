@@ -309,6 +309,101 @@ own `router_reason`, `router_message` and `router_details` next to the probe's
 reconstruction of the decision (gap to material below, tip length required,
 branch search radius, nearest free neighbour). It exports nothing and changes nothing.
 
+Two reasons are new in 0.6.2: `model_anchor_forbidden` and
+`anchor_rejected:keepout` (see below).
+
+## Model anchors and their reasons
+
+Every support that stands on the model instead of the plate is a *model anchor*,
+and it leaves a mark. `validation.metrics.supports.model_anchor.reasons` counts
+them by why they exist, and `model_anchors` lists up to 2000 with the contact,
+the anchor point, the `reason` and what each routing level failed on.
+
+| Reason | Meaning | Try |
+| --- | --- | --- |
+| `policy_allow` | `model_anchor_policy = allow` anchors by choice, where the model is the shorter route. | `--model-anchor-policy last_resort`, or `--model-class anatomical` |
+| `blocked_by_model` | No plate route past the model exists, or the contact's own tip was blocked before any plate route was tried. | Rotate the part, or lift it with `--lift-above-raft-mm` to leave the router room under it |
+| `collides_supports` | A route exists but crosses supports already placed. Simple routes are placed first and can fence an opening; this is a known limitation (VM-120). | `join_trunks`, `spacing_mm`, or accept it |
+| `too_long` | The route is longer than `max_route_length_factor` times the vertical drop. | `max_route_length_factor` |
+| `too_many_bends` | More than `max_route_bends` bends after simplification. | `max_route_bends` |
+| `out_of_lcd` | The route would leave the printable area. | Move the part with `--center-offset`, or shrink the base |
+| `budget` | The search spent `route_node_budget` cells. | `route_node_budget`, `route_grid_mm` (coarser) |
+
+`plate_reachable_but_anchored` is present when the policy is not `allow` but is
+always `0` in this version; do not read it as evidence that no anchor could have
+been avoided.
+
+**`model_anchor_forbidden`.** Under `--model-anchor-policy forbid` a contact that
+neither a vertical, an elbow, a multi-segment route nor a trunk join reaches is
+`unroutable`, with this reason, and the message names why the last plate level
+failed. It blocks export through `incomplete_support_routes`, unless
+`validation.profile = display_model` and the count is within
+`validation.max_unroutable`. Switch to `last_resort` to accept an anchor, or
+change the settings its `suggest` list names (`max_route_bends`,
+`max_route_length_factor`, `min_route_angle_deg`, `join_trunks`).
+
+**`anchor_rejected:keepout`.** The material below lies in a keep-out whose mode
+forbids anchors, so the anchor was refused. Move the contact, shrink the margin
+or change the mode to `contacts`.
+
+## Residual islands
+
+`report['islands']` says what island correction left. `residual.actionable` is
+the count that still fails; `residual.non_actionable` is below
+`island_min_area_mm2` (and outside the near-base exception) and was deliberately
+not corrected. `passes` and `stopped` say why the loop ended: `no_progress` means
+a pass did not lower the actionable count, `max_passes` means it ran out.
+
+- `islands_left_by_removal` (warning): islands whose contacts you removed. The
+  loop never re-adds a removed contact. Bring the contact back, or accept the
+  island. `report['islands']['left_by_removal']` lists them with area.
+- `islands_skipped_in_blocked` (warning): islands inside a painted blocker or a
+  contact keep-out, left because `island_policy_in_blocked = skip`. `support`
+  or `fine_tip` places something anyway.
+- `correction_incomplete` (warning): the loop stopped with islands left. Raise
+  `--max-passes` (up to 10) or turn on `island_until_converged`.
+
+## Raft autofit failures
+
+`stages.raft_autofit` and the base record say whether the base was trimmed to the
+usable plate (`applied`, `shrink_mm` per side) and whether it then fit
+(`fitted`, `union_fits`). When `lost_foot_count` is present, that many feet,
+counting their radius, reach past the edge-clearance limit themselves. The base
+is not trimmed in that case, because it would lose the pad under the foot, and
+the `no_feasible_placement` diagnostic carries the autofit record in its
+details. `lost_feet` lists up to eight positions. Move or rotate the part, reduce
+`support.raft_expansion_mm`, or enable `clip_to_build_volume`. `pad` and
+`skate` bases are never trimmed (`reason: individual pads are not trimmed`).
+
+## Clipped pixels by class
+
+With `assembly.clip_to_build_volume` on and an assembly that does not fit,
+`prepare` and `slice` split `clipped_pixels` by class under
+`clipped_pixels_by_class` (`model`, `support`, `raft`). A pixel that two classes
+cover counts once per class, so the classes can add up to more than
+`clipped_pixels`. The value `unseparated` means the source was one merged STL
+that cannot say which pixels are supports, as for `slice` of an STL. The clip is
+to the physical panel, not the edge clearance, so a raft that overshoots only the
+clearance reports zero clipped pixels.
+
+## `validation_profile_downgrade`
+
+Under `validation.profile = display_model` this warning says a check failed but
+stayed within its threshold, and so was downgraded to `warn`. Its details give
+the check and the measured value and limit; `validation.metrics.validation_profile`
+lists every check looked at. If the check is still `fail`, the measure is beyond
+the threshold: read the limit under `thresholds` and raise it, or fix the part.
+The profile does not apply to checks it does not name (overlap, layer
+connectivity and the like).
+
+## The GUI fails to start with PySide6 6.12
+
+PySide6 6.12.0 corrupts the heap on `Signal.emit` (about twenty emits of any
+signal abort the interpreter with `free(): invalid pointer`), so the editor
+cannot run on it. The `gui` extra is capped at `PySide6>=6.6,<6.12`. If an
+environment already holds 6.12, `pip install 'PySide6>=6.6,<6.12'`. The cap is
+lifted when a fixed release ships (VM-126).
+
 ## `support_overlap` and `support_model_intrusion`
 
 Both are warnings from the collision audit (`support_collisions: warn`); they

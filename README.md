@@ -100,8 +100,10 @@ shipping a binary image.
 | [configuration.md](docs/configuration.md) | Profiles, resolved settings and `.voxmil` projects. |
 | [profiles.md](docs/profiles.md) | Profile discovery, provenance, comparison and resin binding. |
 | [support-presets.md](docs/support-presets.md) | Portable named support presets. |
+| [anatomical-models.md](docs/anatomical-models.md) | CT and anatomical prints: the model class, plate-first routing, keep-outs, islands, the validation profile, reslice and tree export. |
 | [geometry.md](docs/geometry.md) | Coordinates, placement, orientation ranking, repair and support primitives. |
 | [algorithms.md](docs/algorithms.md) | What each analysis computes, assumes and cannot conclude. |
+| [performance.md](docs/performance.md) | Benchmarks, large-mesh timings and refuted optimization ideas. |
 | [calibration.md](docs/calibration.md) | Which numbers are measured and which await a real print. |
 | [troubleshooting.md](docs/troubleshooting.md) | Named failures and what to do about them. |
 | [architecture.md](docs/architecture.md) | File layout and per-function reference. |

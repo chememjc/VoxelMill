@@ -186,3 +186,45 @@ and follow assessed poses, ordered by the cheap composite. The CLI's
 the editor shows the same term evidence and applies an undoable pose. Actual
 routed support volume remains unmeasured. The separate `peel_risk` surface
 advisory does not silently change the automatic orientation weights.
+
+## Lift above the raft
+
+The model lift is the gap between the plate and the lowest model point. By
+default it is the placement's own `--model-lift-mm` (5 mm). With
+`process.lift_above_raft_mm` (`--lift-above-raft-mm`) set, the gap is measured
+from the top of the base the supports stand on instead:
+
+    model lift = geometry.raft_top_mm(settings) + lift_above_raft_mm
+
+`raft_top_mm` is `raft_thickness_mm` for `base_type=plate`, `base_thickness_mm`
+(or the raft thickness when that is 0) for `pad`, `skate` and the lattice types,
+and 0 for `none`. `geometry.effective_lift_mm` returns the lift and a record,
+reported as `stages.lift_above_raft`: the raft top, the number of whole layers
+under it, `raft_top_on_grid_mm`, and the gap measured against the layer grid
+(`gap_on_layer_grid_mm`, and the same in layers). Layers are sliced at their
+centres, so the raft's last printed layer ends on the next whole layer at or
+above its top and the printed gap is measured from there. The raft thickness is
+not changed to make the grid agree.
+
+### The raft-top snap in `reslice`
+
+`reslice` cannot leave the raft top between layers at a new layer height. It
+rounds the raft top **up** to a whole number of new layers (`snap_to_grid`), so
+the raft is never thinner than configured, and shifts the model, the supports,
+any extra models and the keep-outs up by the difference. The gap between raft
+and model is therefore preserved exactly. If the shift would push a stored pillar
+below z=0 (a thinner raft), or the settings ask for a different
+`lift_above_raft_mm` from the one stored, reslice refuses.
+
+## Short-gap pillars
+
+A model anchor needs room for two tip cones: a gap under `2 * min_tip_length_mm`
+between the contact and the material below cannot hold them. For an island over
+a one-layer gap that leaves nothing, and the island survives into the print. With
+`support.short_gap_pillars` on, such a gap gets one solid cylinder of the
+pillar's radius, its ends driven `penetration_mm` into both surfaces
+(`support_segments.short_gap_pillar`), so the pillar and the model are one solid.
+The pillar has no taper. It is counted in `model_anchor.short_gap_pillars`. The
+key is off by default and on in the anatomical class because it welds the two
+surfaces: a slot, hinge or clearance in a mechanical part would print shut.
+

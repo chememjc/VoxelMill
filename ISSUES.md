@@ -53,6 +53,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 
 | ID | Item | Area | Ease | Benefit | Score | Status |
 | --- | --- | --- | ---: | ---: | ---: | --- |
+| VM-109 | Island loop capped at 128 islands per pass | Bug | 5 | 5 | 25 | done |
+| VM-116 | PySide6 6.12 corrupts the heap on `Signal.emit` | Bug | 5 | 5 | 25 | done |
 | VM-095 | Default settings fail validation on simple shapes | Bug | 4 | 5 | 20 | done |
 | VM-001 | `hollow.infill = "hex"` crashes | Bug | 5 | 4 | 20 | done |
 | VM-002 | Editor job pool runs one job at a time by default | Bug | 5 | 4 | 20 | done |
@@ -65,6 +67,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-098 | STEP import replaces the plate; Open/Import take one file | Bug | 4 | 4 | 16 | done |
 | VM-102 | Support failures do not say why or what to change | Feature | 4 | 4 | 16 | done |
 | VM-104 | Resin usage split into model, supports and total | Feature | 4 | 4 | 16 | done |
+| VM-110 | Display-model validation profile | Feature | 4 | 4 | 16 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -74,6 +77,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-091 | Default supports that look like CHITUBOX Light | Feature | 3 | 5 | 15 | done |
 | VM-093 | `release.yml` platform selector | Release | 5 | 3 | 15 | done |
 | VM-101 | Sloped-edge islands on a STEP part cannot be routed | Bug | 3 | 5 | 15 | done |
+| VM-126 | Lift the PySide6 `<6.12` cap | Release | 5 | 3 | 15 | open |
 | D4 | Raft adhesion / removal-force calibration | Feature | 4 | 3 | 12 | open (hardware) |
 | G2 | Fuzzy, mode-aware settings search | Feature | 4 | 3 | 12 | done |
 | VM-061 | Lint and type-check configuration | Test/CI | 4 | 3 | 12 | done |
@@ -83,11 +87,19 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-049 | Public-contract freeze checklist for 1.0 | Arch | 3 | 4 | 12 | partial |
 | VM-094 | Edge-case test matrix | Test/CI | 3 | 4 | 12 | done |
 | VM-103 | Tree-support trunk thicker than its branches | Feature | 4 | 3 | 12 | done |
+| VM-106 | Island correction honours removals, paint and thresholds | Feature | 3 | 4 | 12 | done |
+| VM-107 | Keep-out meshes | Feature | 3 | 4 | 12 | done |
+| VM-108 | Raft autofit and lift above raft | Feature | 3 | 4 | 12 | done |
+| VM-111 | GOO reader mirror key | Feature | 4 | 3 | 12 | done |
+| VM-112 | `reslice` at another layer height | Feature | 3 | 4 | 12 | done |
+| VM-115 | Calibration patterns: mirror glyph and anti-aliasing wedge | Feature | 4 | 3 | 12 | done |
 | A8 | Presets embedded in profiles | Feature | 5 | 2 | 10 | deferred (post-beta) |
 | VM-023 | Cheap boolean pre-checks for added models | Perf | 5 | 2 | 10 | done |
 | VM-064 | Goldens for the invalid-mesh fixtures | Test/CI | 5 | 2 | 10 | done |
 | VM-041 | One versioned envelope and migration registry for every file format | Arch | 2 | 5 | 10 | partial |
 | VM-092 | CHITUBOX-style cross bracing | Feature | 2 | 5 | 10 | done |
+| VM-105 | Plate-first support routing and model-anchor policy | Feature | 2 | 5 | 10 | done |
+| VM-114 | Process flag aliases | Feature | 5 | 2 | 10 | done |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | A5 | Profile compatibility conditions | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | B2 | CTB v4/v5 reader | Feature | 3 | 3 | 9 | deferred (decision) |
@@ -106,6 +118,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-044 | Output-format registry | Arch | 3 | 3 | 9 | done |
 | VM-081 | Test the Apple Silicon build | Release | 3 | 3 | 9 | done |
 | VM-100 | Dock resizing is slow on the Intel Mac | Perf | 3 | 3 | 9 | done |
+| VM-113 | Support tree export and exclusion | Feature | 3 | 3 | 9 | done |
+| VM-123 | A GUI re-save drops the supports store | Bug | 3 | 3 | 9 | open |
 | G8 | Keyboard shortcut editor (theme shipped) | Feature | 4 | 2 | 8 | done |
 | I3 | Print-time auto-calibration from measured prints | Feature | 4 | 2 | 8 | open (hardware) |
 | VM-020 | Cache the support KD-tree across island passes | Perf | 4 | 2 | 8 | won't fix (measured) |
@@ -113,6 +127,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-065 | Platform-honest affinity tests | Test/CI | 4 | 2 | 8 | done |
 | C8 | Cap non-planar open cuts | Feature | 2 | 4 | 8 | deferred (post-beta) |
 | G3 | Typed settings pages replace the raw JSON box | Feature | 2 | 4 | 8 | partial |
+| VM-124 | `reslice` skips the advisory checks `prepare` runs | Bug | 4 | 2 | 8 | open |
 | E2 | Per-Z-band / per-object slice overrides | Feature | 3 | 2 | 6 | deferred (post-beta) |
 | E3 | Cross-sectional-area-driven exposure | Feature | 3 | 2 | 6 | deferred (post-beta) |
 | E6 | LED uniformity mask compensation | Feature | 3 | 2 | 6 | deferred (post-beta) |
@@ -130,6 +145,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-043 | Break up the god functions in routing and orchestration | Arch | 2 | 3 | 6 | deferred (post-beta) |
 | VM-045 | Strategy registry for bases, tips and anchors | Arch | 2 | 3 | 6 | done |
 | VM-082 | macOS signing and notarization | Release | 2 | 3 | 6 | deferred (post-beta) |
+| VM-120 | Simple routes fence openings, leaving `collides_supports` anchors | Bug | 2 | 3 | 6 | open |
+| VM-122 | The exact union of a 20 M face part needs 23 GiB | Perf | 2 | 3 | 6 | open |
+| VM-127 | `plate_reachable_but_anchored` is always 0 | Bug | 3 | 2 | 6 | open |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
 | VM-047 | Deduplicate voxel-size bisection | Arch | 5 | 1 | 5 | done |
@@ -137,7 +155,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-062 | Shared `tests/conftest.py` | Test/CI | 5 | 1 | 5 | done |
 | VM-070 | Docstrings for the largest undocumented functions | Docs | 5 | 1 | 5 | done |
 | VM-040 | Typed settings model as the single source of truth | Arch | 1 | 5 | 5 | partial |
-| VM-096 | Exact-union exports can hold zero-volume folds | Bug | 2 | 2 | 4 | open |
+| VM-096 | Exact-union exports can hold zero-volume folds | Bug | 2 | 2 | 4 | partial |
 | VM-097 | A tip can touch a neighbouring model anchor's foot | Bug | 3 | 2 | 6 | done |
 | VM-012 | Stop re-sampling downward faces for the overhang check | Perf | 4 | 1 | 4 | won't fix (measured) |
 | VM-071 | Section-aware help for repeated field names | Docs | 4 | 1 | 4 | done |
@@ -147,12 +165,17 @@ Sorted from easiest and most significant to hardest and least valuable.
 | B1 | Encrypted CTB writer | Feature | 1 | 4 | 4 | deferred (decision) |
 | VM-015 | Incremental island-guard passes | Perf | 1 | 4 | 4 | deferred (post-beta) |
 | VM-042 | Split `gui/window.py` (3,874 lines) into controllers | Arch | 1 | 4 | 4 | deferred (post-beta) |
+| VM-117 | Print the mirror glyph on the Mars 5 Ultra and with SatelLite | Release | 1 | 4 | 4 | open (hardware) |
+| VM-119 | Establish the real Mars 5 Ultra motion settings | Release | 1 | 4 | 4 | open (hardware) |
+| VM-121 | Plate-route A* is GIL-bound | Perf | 2 | 2 | 4 | open |
+| VM-125 | No hover tooltip on a model anchor | Feature | 4 | 1 | 4 | open |
 | A9 | Import CHITUBOX / Lychee profiles | Feature | 3 | 1 | 3 | deferred (post-beta) |
 | C11 | Text / serial embossing | Feature | 3 | 1 | 3 | deferred (post-beta) |
 | VM-028 | Minor: CUDA morphology allocation, MST, lock polling, undo copies | Perf | 3 | 1 | 3 | won't fix (measured) |
 | VM-072 | The historical `part-to-part` support example routes nothing | Docs | 3 | 1 | 3 | done |
 | D1 | Joint support type | Feature | 1 | 3 | 3 | deferred (post-beta) |
 | D6 | Support mechanics calibration; promote anchor-load warn→fail | Feature | 1 | 3 | 3 | open (hardware) |
+| VM-118 | Calibrate anti-aliasing on the Mars 5 Ultra | Release | 1 | 3 | 3 | open (hardware) |
 
 ## Bugs
 
@@ -902,7 +925,7 @@ zero collisions. The root causes, in order:
 
 ### VM-096 — Exact-union exports can hold zero-volume folds
 
-Ease 2 · Benefit 2 · Confidence: sure · Status: open
+Ease 2 · Benefit 2 · Confidence: sure · Status: partial
 
 **Problem.** The exact Manifold union is epsilon-valid. Where a brace grazes a pillar's shoulder rim, or a
 tip cone enters a curved surface near tangency, it can emit coplanar folds or zero-area triangles.
@@ -924,8 +947,12 @@ only if the solid stays valid and its volume moves by less than 1e-6 relative. M
 torus 3 / 7 / 22 becomes 0 / 0 / 0 (degenerate / boundary edges / self-intersections); overhang_bracket
 56 / 6 / 386 becomes 0 / 0 / 22 with 4 non-manifold edges left (5 before). The remaining bracket folds are real
 near-tangent geometry (a brace grazing a shoulder rim) that 10 nm collapsing cannot merge; raising the
-tolerance to 100 nm or 1 µm leaves more folds, not fewer. Status: partly fixed; the geometry-side fix
-(keep brace ends off shoulders) is still open.
+tolerance to 100 nm or 1 µm leaves more folds, not fewer. The cleanup costs two to four times the union on
+multi-million-face solids (61 s on a 16 s union at 10 M faces, 12.2 GiB), so unions above
+`assembly.union_cleanup_max_faces` (default 3 000 000; 0 never cleans) skip it and
+`stages.union_cleanup` says so; a skipped union can still hold folds. Status: partial. The cleanup is
+done up to that limit; the geometry-side fix (keep brace ends off shoulders) and a cheaper cleanup for
+large unions are still open.
 
 **Where.** `src/voxelmill/assembly.py` (`assemble`), `src/voxelmill/supports.py` (`_brace`, tip segments),
 `src/voxelmill/union_cleanup.py`
@@ -1034,6 +1061,236 @@ density, so no report shows grams.
 grams appear when a density is configured. The Sunlu profile ships 1.10 g/mL.
 
 **Where.** `src/voxelmill/assembly.py`, `src/voxelmill/validation.py`, `src/voxelmill/config.py`, `src/voxelmill/gui/services.py`, `src/voxelmill/report_html.py`
+
+### VM-105 — Plate-first support routing and model-anchor policy
+
+Ease 2 · Benefit 5 · Confidence: sure · Status: done
+
+**Problem.** A contact that no vertical pillar or single elbow reached was anchored on the model, which marks a display surface. CT parts need the plate or the support network tried first.
+
+**Fix.** `support.model_anchor_policy` (`allow`, `last_resort`, `forbid`). Under the last two, deferred contacts are searched after every simple route: a multi-segment plate route on a coarse clearance grid (A*, monotone downward, at most `max_route_bends` bends), then a link to a plate-rooted trunk (`join_trunks`), and only then a model anchor (`last_resort`) or `unroutable` with `model_anchor_forbidden`. The report gains `routing_levels`, `model_anchor.reasons`, `model_anchors`, `plate_routing` and per-edge `routing_level` / `anchor_reason`. `part_to_part_avoidance` applies only under `allow`. Default (`allow`) output is unchanged and frozen by `tests/test_mechanical_regression.py`.
+
+**Where.** `src/voxelmill/support_routing.py`, `src/voxelmill/supports.py` (`route_contacts`, `explain_unroutable`), `src/voxelmill/config.py`, `src/voxelmill/settings_schema.py`, `docs/anatomical-models.md`, `docs/algorithms.md`
+
+### VM-106 — Island correction honours removals, paint and thresholds
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** Island correction re-added a contact the user had removed, painted over blocked regions, and acted on every speck of a few pixels equally.
+
+**Fix.** Removal and paint now win over island correction in every model class; a veto is listed (`islands_left_by_removal`, `islands_in_blocked`, `islands_skipped_in_blocked`) with the island's area. `support.island_policy_in_blocked` (`support`, `fine_tip`, `skip`) decides blocked regions. `island_min_area_mm2`, `island_near_base_area_mm2` and `island_near_base_mm` set which islands are actionable; `island_until_converged` stops the loop early. `report['islands']` records the residual. The editor's badge reads "islands before supports: N" until supports exist.
+
+**Where.** `src/voxelmill/island_guard.py`, `src/voxelmill/supports.py` (`_screen_island_births`), `src/voxelmill/pipeline.py` (`_island_report`), `src/voxelmill/gui/window.py`
+
+### VM-107 — Keep-out meshes
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** There was no way to keep supports out of a lumen or an air space except by painting faces.
+
+**Fix.** `--keepout-mesh PATH[:margin_mm[:mode]]` (modes `contacts`, `anchors`, `both`, `fine_tip`), stored in the project as `edits.keepouts` with hash-verified `source/keepouts/N.stl`. Distance is a KD-tree over a dense surface sampling that errs toward blocking; closed meshes also block their inside. The editor adds and removes them from the Supports menu.
+
+**Where.** `src/voxelmill/keepout.py`, `src/voxelmill/project.py`, `src/voxelmill/cli.py` (`_keepout`), `src/voxelmill/gui/document.py`, `src/voxelmill/gui/window.py`, `src/voxelmill/gui/viewport.py`
+
+### VM-108 — Raft autofit and lift above raft
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** A raft overshooting the usable plate by a fraction of a millimetre forced clipping the whole export, and the gap between the raft and the model could only be set as a plate-relative lift.
+
+**Fix.** `support.raft_autofit` (default on) trims a non-pad base back to the edge-clearance limit and keeps every foot pad; a lost foot is reported as `lost_foot_count` and `no_feasible_placement`. `process.lift_above_raft_mm` (`--lift-above-raft-mm`) places the lowest model point that far above the raft top for any base type; `stages.lift_above_raft` records the gap on the layer grid. `prepare` also measures clipped pixels by class.
+
+**Where.** `src/voxelmill/bases.py` (`_autofit_to_envelope`), `src/voxelmill/geometry.py` (`raft_top_mm`, `effective_lift_mm`), `src/voxelmill/goo.py` (`_measure_clip`), `src/voxelmill/pipeline.py`
+
+### VM-109 — Island loop capped at 128 islands per pass
+
+Ease 5 · Benefit 5 · Confidence: sure · Status: done
+
+**Problem.** `analyze_layers` keeps 128 diagnostics unless told otherwise, and island positions came from them, so each correction pass could add at most 128 contacts however many islands there were. Islands survived into the exported file.
+
+**Fix.** The island scan asks for up to 4000 examples (`MAX_FEEDBACK`). An island the cap did not name counts as actionable.
+
+**Where.** `src/voxelmill/island_guard.py` (`scan_assembly_islands`)
+
+### VM-110 — Display-model validation profile
+
+Ease 4 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** The strict validation rule fails a CT model on single-pixel voids, narrow drainage openings and a few unroutable contacts that are part of its shape.
+
+**Fix.** `validation.profile = display_model` (`--validation-profile`) turns the enclosed-voids, drainage-bottleneck, support-route and support-coverage failures into warnings while they stay inside `validation.void_max_total_mm3`, `drainage_min_opening_mm2`, `max_unroutable` and `min_support_coverage`. Measured values and limits go in `metrics.validation_profile`. It applies in `prepare`, `validate`, `slice`, GOO verify and CTB verify. The anatomical class sets it.
+
+**Where.** `src/voxelmill/validation_profile.py`, `src/voxelmill/goo.py`, `src/voxelmill/ctb.py`, `src/voxelmill/pipeline.py`
+
+### VM-111 — GOO reader mirror key
+
+Ease 4 · Benefit 3 · Confidence: sure · Status: done
+
+**Problem.** Whether a GOO read flips frames by the header mirror bytes was a hard-coded machine-name rule.
+
+**Fix.** `printer.goo_reader_header_mirror` (`auto`, `ignore`, `apply`). `auto` keeps the legacy rule; the Mars 5 Ultra profile sets `ignore`. It applies to every GOO read under that profile.
+
+**Where.** `src/voxelmill/goo.py` (`pixel_mirror_flags`), `profiles/mars5-ultra.ptr`, `src/voxelmill/data/mars5-ultra.ptr`
+
+### VM-112 — `reslice` at another layer height
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** Changing the layer height of a prepared plate meant routing every support again.
+
+**Fix.** `voxelmill reslice job.voxmil --layer-height-mm H -o out.goo`. `prepare --project` stores the support solids in `supports/solids.npz`. Reslice rounds the raft top up to whole layers and shifts the model and supports by the difference, so the gap is kept exactly, then redoes island correction on the new grid. Projects without a store are prepared again (`mode: rerouted`).
+
+**Where.** `src/voxelmill/reslice.py`, `src/voxelmill/project.py`, `src/voxelmill/cli.py` (`cmd_reslice`)
+
+### VM-113 — Support tree export and exclusion
+
+Ease 3 · Benefit 3 · Confidence: sure · Status: done
+
+**Problem.** Supports could only be exported fused, so a bad route could not be removed on its own.
+
+**Fix.** A tree is a connected group of the support graph without brace edges. `--components` writes `<stem>-trees/tree-<id>.stl`, `braces.stl` and `<stem>-graph.json`; `--graph-out` writes the graph alone; `--exclude-trees` drops trees and the braces touching them. In `prepare` island correction does not run again after the exclusion; `reslice` runs it. `slice` and `validate` refuse the flag. The `prepare --exclude-trees` help text still says "component STLs" although the union is also assembled without the trees.
+
+**Where.** `src/voxelmill/support_export.py`, `src/voxelmill/pipeline.py` (`_export_trees`, `_write_components`), `src/voxelmill/contracts.py`
+
+### VM-114 — Process flag aliases
+
+Ease 5 · Benefit 2 · Confidence: sure · Status: done
+
+**Problem.** Exposure, bottom exposure, layer counts and rest could only be set with `--set`.
+
+**Fix.** `--exposure-s`, `--bottom-exposure-s`, `--bottom-layers`, `--transition-layers` and `--rest-s` on every settings-taking command.
+
+**Where.** `src/voxelmill/settings_schema.py`, `src/voxelmill/cli.py`
+
+### VM-115 — Calibration patterns: mirror glyph and anti-aliasing wedge
+
+Ease 4 · Benefit 3 · Confidence: sure · Status: done
+
+**Problem.** The header mirror flags and the anti-aliasing behaviour could only be settled by printing a real part.
+
+**Fix.** `calibrate mirror-glyph` (F, R and an arrow on five numbered tabs) and `calibrate antialias` (a step wedge of fine bars per level, `--levels`). Each writes a `.txt` that says how to read the print. The prints themselves are VM-117 and VM-118.
+
+**Where.** `src/voxelmill/calibrate.py`, `src/voxelmill/cli.py` (`cmd_calibrate_pattern`), `docs/calibration.md`
+
+### VM-116 — PySide6 6.12 corrupts the heap on `Signal.emit`
+
+Ease 5 · Benefit 5 · Confidence: sure · Status: done
+
+**Problem.** PySide6 6.12.0 corrupts the heap on any `Signal.emit` (about twenty emits abort the interpreter), so the editor and its tests crashed in CI.
+
+**Fix.** The `gui` extra is `PySide6>=6.6,<6.12`; CI prints the resolved GUI versions. Lifting the cap is VM-126.
+
+**Where.** `pyproject.toml`, `.github/workflows/ci.yml`, `docs/packaging.md`, `docs/platforms.md`
+
+### VM-117 — Print the mirror glyph on the Mars 5 Ultra and with SatelLite
+
+Ease 1 · Benefit 4 · Confidence: sure · Status: open (hardware)
+
+**Problem.** The header mirror flags are verified for the Mars 5 Ultra only through one part. The SatelLite reference stores `mirror_x=0, mirror_y=1`, which nothing explains.
+
+**Fix.** Print `voxelmill calibrate mirror-glyph` on the Mars 5 Ultra and with the SatelLite layout, read it with the generated `.txt`, and record the result in the profiles.
+
+**Where.** `docs/calibration.md`, `profiles/mars5-ultra.ptr`
+
+### VM-118 — Calibrate anti-aliasing on the Mars 5 Ultra
+
+Ease 1 · Benefit 3 · Confidence: sure · Status: open (hardware)
+
+**Problem.** Whether the Mars 5 Ultra honours gray values, and what dose a partial pixel gets, is unknown, so `process.antialias_levels` above 1 is unused in practice.
+
+**Fix.** Print `voxelmill calibrate antialias` and compare the zones; set `process.antialias_levels` only if a level is clearly better.
+
+**Where.** `docs/calibration.md`, `docs/goo-format.md`
+
+### VM-119 — Establish the real Mars 5 Ultra motion settings
+
+Ease 1 · Benefit 4 · Confidence: sure · Status: open (hardware)
+
+**Problem.** The 18 `printer.motion` fields in `mars5-ultra.ptr` (lift and retract height and speed all `0.05`) were copied from a reference GOO. Their units are unverified, and a tilt-release firmware may ignore them. The print-time estimate is built from them.
+
+**Fix.** Establish the real values on the printer (units, whether the firmware reads them) and record them in the profile; then calibrate `PrintTime`.
+
+**Where.** `profiles/mars5-ultra.ptr`, `docs/calibration.md`
+
+### VM-120 — Simple routes fence openings, leaving `collides_supports` anchors
+
+Ease 2 · Benefit 3 · Confidence: sure · Status: open
+
+**Problem.** Simple routes are placed before deferred ones. Single-elbow pillars about 3 mm apart can fence an opening that a plate route would have used, so some contacts end as `collides_supports` model anchors under `last_resort`.
+
+**Fix.** Search deferred contacts before committing simple routes in the contested region, or let a plate route displace a simple one. Measure on the pilot half-skulls first.
+
+**Where.** `src/voxelmill/supports.py` (`route_contacts`), `src/voxelmill/support_routing.py`
+
+### VM-121 — Plate-route A* is GIL-bound
+
+Ease 2 · Benefit 2 · Confidence: sure · Status: open
+
+**Problem.** The multi-segment A* runs in threads but is bound by the GIL, so extra workers do not speed it up. `last_resort` took 82 to 89 s against 47 s for `allow` on a 131 k face model with 1752 contacts (about 30 s of it the full-resolution commit).
+
+**Fix.** Measure a native A* or process-based search before changing it; results must stay identical regardless of worker count.
+
+**Where.** `src/voxelmill/support_routing.py` (`search_all`), `docs/performance.md`
+
+### VM-122 — The exact union of a 20 M face part needs 23 GiB
+
+Ease 2 · Benefit 3 · Confidence: sure · Status: open
+
+**Problem.** A 19.9 M face valid solid builds the exact union and peaks at 22.7 GiB (547 s `prepare`), while the real half-skulls, which use far less memory, probably take the raster union path (not checked).
+
+**Fix.** Measure where the union's memory goes, or fall back to the raster union above a face count. A 32 GiB machine is the practical limit today.
+
+**Where.** `src/voxelmill/assembly.py`, `tests/test_samples.py`, `docs/performance.md`
+
+### VM-123 — A GUI re-save drops the supports store
+
+Ease 3 · Benefit 3 · Confidence: sure · Status: open
+
+**Problem.** The editor does not carry the support store, so saving a project from it drops `supports/solids.npz`, and `reslice` then prepares the plate again instead of reusing the supports.
+
+**Fix.** Keep the store in the editor's document, or write it from the last `prepare` result.
+
+**Where.** `src/voxelmill/gui/document.py`, `src/voxelmill/project.py`
+
+### VM-124 — `reslice` skips the advisory checks `prepare` runs
+
+Ease 4 · Benefit 2 · Confidence: sure · Status: open
+
+**Problem.** `reslice` does not run the advisory checks `prepare` runs (peel, overhang and the like), so a resliced file has fewer warnings than the original.
+
+**Fix.** Run `pipeline._advisory_checks` on the resliced plate and put the result in the report.
+
+**Where.** `src/voxelmill/reslice.py`, `src/voxelmill/pipeline.py`
+
+### VM-125 — No hover tooltip on a model anchor
+
+Ease 4 · Benefit 1 · Confidence: sure · Status: open
+
+**Problem.** The anchor-colouring overlay shows a reason by colour only; the viewport can find the reason of the nearest anchor but no tooltip uses it.
+
+**Fix.** Show the reason, the contact and the failure of each routing level on hover.
+
+**Where.** `src/voxelmill/gui/viewport.py`, `src/voxelmill/gui/window.py`
+
+### VM-126 — Lift the PySide6 `<6.12` cap
+
+Ease 5 · Benefit 3 · Confidence: sure · Status: open
+
+**Problem.** The `gui` extra excludes every PySide6 release from 6.12.0 on, so the editor cannot take upstream fixes or security releases.
+
+**Fix.** When a release newer than 6.12.0 survives a repro of 300 emits of a bare `Signal(int)` and the GUI tests, lift the cap in `pyproject.toml`, run CI on all three platforms, and update `docs/packaging.md` and `docs/platforms.md`.
+
+**Where.** `pyproject.toml`, `.github/workflows/ci.yml`
+
+### VM-127 — `plate_reachable_but_anchored` is always 0
+
+Ease 3 · Benefit 2 · Confidence: sure · Status: open
+
+**Problem.** `metrics.supports.plate_reachable_but_anchored` exists when the policy is not `allow`, but the router never sets it, so it is always 0 and reads as evidence that no anchor could have been avoided.
+
+**Fix.** Count the anchors for which a plate route was found later or by another level, or drop the key.
+
+**Where.** `src/voxelmill/supports.py` (`route_contacts` metrics)
 
 ## Feature backlog
 

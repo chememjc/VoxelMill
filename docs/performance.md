@@ -71,7 +71,7 @@ Reports are identical at every step. Drainage's per-pocket bisection was the sin
 Measured on the 32-thread development machine (62 GiB RAM) while another large
 job was running, so wall times are noisy; read them as ranges.
 
-### The ctscans pilot (real half-skulls)
+### Production pilot (CT temporal-bone and half-skull models)
 
 A 17.4 M face model, run through `prepare` then `slice`:
 

@@ -877,6 +877,175 @@ is a full route-and-assemble, so `support.max_island_passes` (default 5,
 range 1-10) is a time limit as much as a policy; `prepare`'s `--max-passes`
 overrides it for that run.
 
+### Which islands are corrected, and which decisions win
+
+Three things changed in 0.6.2.
+
+**The scan no longer truncates.** `analyze_layers` keeps 128 diagnostics unless
+told otherwise, and the island positions come from those diagnostics, so each
+pass could add at most 128 contacts however many islands the count reported.
+The island scan now keeps up to 4000 (`MAX_FEEDBACK`). An island that the cap
+did not name cannot be sized, so it counts as actionable rather than being
+waved through.
+
+**Thresholds.** `island_guard.is_actionable` decides from the island's area and
+height. With `support.island_min_area_mm2` and `support.island_near_base_mm`
+both 0, every island is actionable (the 0.6.1 rule). Otherwise an island is
+actionable when its area is at least `island_min_area_mm2`, or when it lies
+within `island_near_base_mm` of the lowest model point and its area is at least
+`island_near_base_area_mm2`. A speck inside an organic surface is a pixel of
+grid noise; the same speck at the base can still fail a print. The rest are
+counted as `non_actionable` and listed in the residual.
+
+**Vetoes.** The loop calls the planner with the user's contacts and the contacts
+it added itself; the planner (`supports._screen_island_births`) may veto the
+latter:
+
+| Rule | Effect | Reported as |
+| --- | --- | --- |
+| A birth within the removal radius of a removed contact | Dropped. A removal is a decision; the island it leaves is for the user to see. | `islands_left_by_removal` |
+| A birth inside a painted blocker or a contact keep-out | Follows `support.island_policy_in_blocked`: `support` keeps it, `fine_tip` keeps it with the smallest tip, `skip` drops it. | `islands_in_blocked`, `islands_skipped_in_blocked`, `fine_tip_contacts` |
+| A manual contact or an enforcer | Never vetoed. | |
+
+A vetoed island is still in every scan, so the count cannot reach zero and the
+loop stops on the no-progress rule; the vetoed island is listed with its area
+rather than counted as a failure of the loop.
+
+**Convergence.** With `support.island_until_converged` the loop may use all
+`max_island_passes` and stops early when the actionable count is 0 or has not
+fallen for two passes in a row (patience 2); otherwise one pass without
+improvement ends it. The result is under `report['islands']`: `residual`
+(`actionable`, `non_actionable`, up to 20 examples), the thresholds, the number
+of passes and the reason the loop stopped.
+
+## Multi-segment plate routing
+
+When the model anchor policy is `last_resort` or `forbid`, a contact that neither
+a vertical pillar nor a single elbow reaches is *deferred*: its tip is reserved,
+and it is searched only after every simple route is placed (`support_routing.py`,
+`supports.route_contacts`).
+
+**The grid.** `RouteLattice` builds a coarse 3-D lattice of cell size
+`support.route_grid_mm` (default 0.4 mm) over the placed model, reaching 12 mm
+past the column field and clipped to the printable area. Occupancy comes from the
+column field's solid runs. A Euclidean distance transform gives each cell its
+clearance from the model, with Z squashed (by `1 / (1 + tan a)`, between 0.3 and
+1) because the full-resolution shaft check tests the whole height an inclined
+shaft spans, so a 45 degree segment needs about twice the clearance below a
+ledge as beside it. A cell is free when its clearance is at least the pillar
+radius plus `support_clearance_mm`. Supports already routed, and keep-out
+regions that block routes, are removed from the free cells.
+
+**Moves and cost.** Moves are monotone downward: sixteen lateral directions (every
+primitive offset within two cells), each at its shallowest drop that keeps the
+route angle (`min_route_angle_deg`, or `pillar_angle_deg` when 0) from
+horizontal and at twice its reach, plus a vertical step, so every segment is
+printable without support of its own. A move costs its length times
+`1 + 0.25 / clearance` at the cell it ends in, which keeps a route off a surface
+it would mark or fuse to without letting a long route beat a short one. A
+cost-to-go table from every free cell to the plate is computed once; A* then
+runs almost straight down it.
+
+**Limits.** The path is pulled tight into straight segments and bends are counted
+after that, because a lattice staircase is one line once simplified. A path with
+more than `max_route_bends` bends is searched again with a penalty of six cells
+per direction change and a 1.5 heuristic inflation; if it still has too many,
+the contact fails with `too_many_bends`. A path longer than
+`max_route_length_factor` times the vertical drop fails `too_long`; a search that
+expands `route_node_budget` cells fails `budget`; a start or foot outside the
+printable area fails `out_of_lcd`; a start with no free cell below fails
+`blocked_by_model`.
+
+**Commit and re-search.** The searches run together on the lattice as built
+(`search_all`, a thread pool; results come back in job order). The routes are then
+committed one contact at a time, in contact order. Each candidate segment is
+checked at full resolution against the model, the supports and tips committed
+since the lattice was built, and keep-outs, as the simple routes are. A route
+that fails is searched once more against the overlay of what was committed in
+the meantime, avoiding the lattice nodes along the segment that failed, with the
+heuristic inflated by 2 (an exact heuristic floods the free volume: 2.9 M
+expansions against 127 k on a 314-contact hall). A contact still without a route
+goes on to trunk joins, then the policy decides between a model anchor and
+`unroutable`.
+
+**Determinism.** Everything the parallel search reads is fixed while it runs, the
+lattice is built from the field in one order, and results are merged in job
+order, so a result depends on the contact and the grid, never on the thread
+count. The A* is bound by the GIL, so threads give no speedup.
+
+### Trunk joins
+
+With `support.join_trunks`, a contact whose multi-segment search failed may hang
+from an already routed plate-rooted trunk instead. `find_trunk_link` samples the
+trunks within two spacings of the tip base at 19 points along each shaft piece,
+keeps links that fall at least the route angle from horizontal and are not
+longer than two spacings, sorts them by length and returns the first of the
+shortest 48 that clears the model, every other support, every tip and the
+keep-outs. A trunk already carrying `max_contacts_per_trunk` contacts, or
+thinner than the link, is not offered. The link is a short pillar of the
+contact's own radius; a sphere fuses it into the trunk. It is reported as
+routing level `trunk_join`.
+
+### Why simple routes go first
+
+Simple routes are placed before deferred ones so that the default shape of
+every supported contact is unchanged. The consequence is that single-elbow
+pillars about 3 mm apart can fence an opening that a plate route would have used,
+and some contacts end as `collides_supports` anchors. This is a known limitation.
+
+## Keep-out distance queries
+
+`keepout.KeepOuts` holds one region per mesh: the mesh in plate coordinates (the
+model's matrix applied), a margin and a mode. For a point, the question is
+whether it is inside the mesh or within the margin of its surface. The surface is
+sampled with a lattice no coarser than `margin / 2` (0.1 mm for a margin of 0.2 mm
+or less, and coarsened by 1.5 whenever the sample count would pass 6 M), the
+samples go in a KD-tree, and the query radius is the margin plus the lattice's own
+reach, so a point between samples is never missed; it can be blocked up to about
+0.3 of the margin early. The lattice is deterministic. Points inside a closed mesh
+are found by slicing it into a raster of at most 3072 pixels a side, which is why
+an open mesh blocks only its surface. `blocks_contact` serves the contact modes
+(`contacts`, `both`), `blocks_anchor` the anchor modes (`anchors`, `both`),
+`blocks_route` a shaft that would pass through, and `fine_tip_only` marks contacts
+that may be placed only with the smallest tip.
+
+## Raft autofit
+
+`bases._autofit_to_envelope` runs after a base is built. It measures how far the
+base alone overshoots the usable plate (the build size minus
+`printer.edge_clearance_mm`) on each side. If none overshoots by more than 1e-8 mm
+it does nothing. Otherwise, with `support.raft_autofit` on, it cuts the base back
+to the limit minus 2e-5 mm (an STL stores float32, so a cut exactly on the limit
+can round past the envelope check). The flare, skirt and rim are expendable; the
+pad under each foot is not, so if a foot with its radius itself reaches past the
+limit the base is left alone, the result records `lost_foot_count` and the
+plate-fit check reports `no_feasible_placement`. `pad` and `skate` bases are
+never trimmed (`reason: individual pads are not trimmed`) because each is the
+foot's own base. The outcome is `stages.raft_autofit` and the base record's
+`raft_autofit`: `enabled`, `applied`, `fitted` and `shrink_mm` per side.
+
+## Union cleanup
+
+The exact union is valid in float64, but where a brace or tip grazes a surface it
+leaves slivers of 1e-11 to 1e-9 mm2, and the STL stores float32, which collapses
+them to zero-area triangles and folds neighbouring faces. A strict re-import
+(`inspect`, or `prepare` of our own output) then fails. Slicing and `validate`
+rasterize and never notice. `union_cleanup.clean_union` runs after the union in
+`prepare`: it snaps every vertex to float32, collapses edges shorter than 10 nm
+with `Manifold.simplify`, rebuilds, and repeats up to three passes. The result is
+kept only if the solid stays valid and its volume moves by less than 1e-6
+relative; a solid with no zero-area triangle and no edge under 10 nm after the
+snap skips the simplify. Measured on a strict re-import, the default torus goes
+from 3 degenerate triangles, 7 boundary edges and 22 self-intersections to 0 / 0
+/ 0, and the overhang bracket from 56 / 6 / 386 to 0 / 0 / 22 (the rest is real
+near-tangent geometry that a 10 nm collapse cannot merge). Cost: two to four
+times the union itself above a few million faces (5.5 s on a 2.9 s union at 2 M
+faces, 61 s on 16 s at 10 M, 12.2 GiB peak), so unions above
+`assembly.union_cleanup_max_faces` (default 3 000 000) skip it and
+`stages.union_cleanup` records `status: skipped`. Triangle counts of default
+mechanical output change slightly, for example the bracket from 206 992 to
+198 750.
+
 ## Unsupported overhangs
 
 `overhangs.analyze_overhangs` (the `unsupported_overhangs` check,

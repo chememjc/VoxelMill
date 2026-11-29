@@ -62,7 +62,9 @@ resolution while retaining the 256 px fallback.
 # Same via the wrapper:
 # scripts/make_appimage.sh --cli-only --stage-only --appdir output/appimage/VoxelMill.AppDir
 
-# Full editor (includes PySide6 and VTK; ~406 MiB packed)
+# Full editor (includes PySide6 and VTK; ~406 MiB packed). The gui extra pins
+# PySide6 below 6.12, whose Signal.emit corrupts the heap; a build venv that
+# already holds 6.12 must be downgraded first (see VM-126 in ISSUES.md).
 curl -L -o packaging/appimage/appimagetool \
   https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
 chmod +x packaging/appimage/appimagetool
@@ -89,8 +91,8 @@ cmake -S . -B build/appimage-cpu -G Ninja \
 cmake --build build/appimage-cpu -j2
 
 APPIMAGE_EXTRACT_AND_RUN=1 .venv/bin/python scripts/build_appimage.py \
-  --appdir output/appimage-055/VoxelMill.AppDir \
-  --output output/appimage-055/VoxelMill-0.5.5-linux-x86_64.AppImage \
+  --appdir output/appimage-062/VoxelMill.AppDir \
+  --output output/appimage-062/VoxelMill-0.6.2-linux-x86_64.AppImage \
   --tool packaging/appimage/appimagetool \
   --native-extension build/appimage-cpu/_native.cpython-310-x86_64-linux-gnu.so
 ```
@@ -109,23 +111,23 @@ outside a restricted execution sandbox:
 
 ```sh
 .venv/bin/python scripts/appimage_acceptance.py \
-  output/appimage-055/VoxelMill-0.5.5-linux-x86_64.AppImage \
-  --output-dir output/appimage-055/acceptance-final \
-  --expected-version 0.5.5 --support-options
+  output/appimage-062/VoxelMill-0.6.2-linux-x86_64.AppImage \
+  --output-dir output/appimage-062/acceptance-final \
+  --expected-version 0.6.2 --support-options
 ```
 
 For an artifact downloaded from the tagged release, use a new evidence
 directory and record the workflow run that produced it:
 
 ```sh
-mkdir -p /tmp/voxelmill-v0.5.5
-gh release download v0.5.5 \
-  --pattern 'VoxelMill-0.5.5-linux-x86_64.AppImage' \
-  --dir /tmp/voxelmill-v0.5.5
+mkdir -p /tmp/voxelmill-v0.6.2
+gh release download v0.6.2 \
+  --pattern 'VoxelMill-0.6.2-linux-x86_64.AppImage' \
+  --dir /tmp/voxelmill-v0.6.2
 .venv/bin/python scripts/appimage_acceptance.py \
-  /tmp/voxelmill-v0.5.5/VoxelMill-0.5.5-linux-x86_64.AppImage \
-  --output-dir output/appimage-055/published-acceptance \
-  --expected-version 0.5.5 --support-options \
+  /tmp/voxelmill-v0.6.2/VoxelMill-0.6.2-linux-x86_64.AppImage \
+  --output-dir output/appimage-062/published-acceptance \
+  --expected-version 0.6.2 --support-options \
   --workflow-url https://github.com/OWNER/REPOSITORY/actions/runs/RUN_ID
 ```
 
