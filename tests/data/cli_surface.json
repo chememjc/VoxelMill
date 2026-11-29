@@ -878,6 +878,7 @@
   "--candidate-rank",
   "--candidates",
   "--center-offset",
+  "--clear-paint",
   "--clip-to-build-volume",
   "--components",
   "--contact-parameters",

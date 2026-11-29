@@ -94,6 +94,26 @@ def test_clearing_paint_only_clears_the_selected_part(tmp_path):
     window.close()
 
 
+def test_clear_all_paint_clears_every_part_and_undoes(tmp_path):
+    from PySide6 import QtWidgets
+    QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    source = tmp_path / 'other.stl'
+    source.write_bytes(b'fixture')
+    window = MainWindow(resolve_settings(), None, headless=True)
+    window.reload = lambda: None
+    window.document.add_extra_model({'path': source})
+    window._sync_widgets_from_document()
+    window.document.paint_marks('blocked', [[1.0, 2.0, 3.0]], 0)
+    window.document.paint_marks('enforced', [[7.0, 8.0, 9.0]], 1)
+    assert window.findChild(QtWidgets.QPushButton, 'clear_all_paint') is not None
+    window._clear_all_paint()
+    assert all(not r['blocked'] and not r['enforced'] for r in window.document.paint)
+    window.document.undo()
+    assert window.document.paint[0]['blocked'] == [[1.0, 2.0, 3.0]]
+    assert window.document.paint[1]['enforced'] == [[7.0, 8.0, 9.0]]
+    window.close()
+
+
 def test_add_model_action_exists():
     from PySide6 import QtWidgets
     QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

@@ -70,6 +70,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-110 | Display-model validation profile | Feature | 4 | 4 | 16 | done |
 | VM-128 | Plate routes whose pillars cross the edge clearance fail the plate fit | Bug | 4 | 4 | 16 | done |
 | VM-129 | Plate routes landing on a diagonal push the union below the plate | Bug | 4 | 4 | 16 | done |
+| VM-131 | Clear paint from the command line and across the whole plate | Feature | 4 | 4 | 16 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -1301,7 +1302,7 @@ Ease 3 · Benefit 2 · Confidence: sure · Status: done
 
 Ease 4 · Benefit 4 · Confidence: sure · Status: done
 
-**Problem.** The multi-segment search accepted a plate foot whose centre lay inside the build area minus `edge_clearance_mm` while its pillar crossed that limit. Raft autofit never trims a foot circle, so the CT-derived pilot (edge clearance 0.5 mm) failed `plate_fit` with `no_feasible_placement`: three feet at |y| = 38.32 mm against a 38.38 mm limit, and elbows higher up stood in the band at |y| = 38.88 mm, because the lattice spanned the whole build area. Found after the v0.6.2 tag; fixed on `master`.
+**Problem.** The multi-segment search accepted a plate foot whose centre lay inside the build area minus `edge_clearance_mm` while its pillar crossed that limit. Raft autofit never trims a foot circle, so the CT-derived pilot (edge clearance 0.5 mm) failed `plate_fit` with `no_feasible_placement`: three feet at |y| = 38.32 mm against a 38.38 mm limit, and elbows higher up stood in the band at |y| = 38.88 mm, because the lattice spanned the whole build area. Found after the v0.6.2 tag; fixed in 0.6.3.
 
 **Fix.** The lattice is clipped to the build area minus the edge clearance minus the pillar radius, and `verify_route` refuses any route point whose own pillar crosses the limit (`out_of_lcd`), which triggers the re-search. Braces already checked their feet this way. Tested in `tests/test_plate_routing.py`.
 
@@ -1311,11 +1312,21 @@ Ease 4 · Benefit 4 · Confidence: sure · Status: done
 
 Ease 4 · Benefit 4 · Confidence: sure · Status: done
 
-**Problem.** A multi-segment route could reach the plate on an inclined leg. Its cylinder's tilted end disc reached up to the pillar radius below z = 0, so the supported union left the build volume and `plate_fit` failed with `no_feasible_placement` even on a small part: the overhang bracket under `--model-class anatomical` reached z = -0.318 mm in the published v0.6.2 assets on Linux and macOS. Found after the v0.6.2 tag; fixed on `master`.
+**Problem.** A multi-segment route could reach the plate on an inclined leg. Its cylinder's tilted end disc reached up to the pillar radius below z = 0, so the supported union left the build volume and `plate_fit` failed with `no_feasible_placement` even on a small part: the overhang bracket under `--model-class anatomical` reached z = -0.318 mm in the published v0.6.2 assets on Linux and macOS. Found after the v0.6.2 tag; fixed in 0.6.3.
 
 **Fix.** `support_routing.plant_foot` ends every plate route on a vertical foot: the inclined leg stops one pillar radius above the plate. It is applied before verification. The bracket now exports. Tested in `tests/test_plate_routing.py`.
 
 **Where.** `src/voxelmill/support_routing.py` (`plant_foot`), `src/voxelmill/supports.py` (plate-route commit)
+
+### VM-131 — Clear paint from the command line and across the whole plate
+
+Ease 4 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** Blocked paint keeps contacts and model anchors off the painted faces in every model class. Paint stored in a `.voxmil` project was reused by every later `prepare`, and the command line had no way to drop it short of writing an empty paint file. The editor cleared paint only one part at a time.
+
+**Fix.** `prepare --clear-paint {all,blocked,enforced}` drops that kind from the project's paint or the `--paint` file before preparing, and `--project` saves the cleared result. The kind is a required value, so a flag written before the input path cannot take the path as its value. The editor has **Clear all paint on the plate**, one undo step. Paint keeps applying in every model class (a decision made for 0.6.3). Tested in `tests/test_paint_clear.py` and `tests/test_gui_paint.py`.
+
+**Where.** `src/voxelmill/paint.py` (`without_paint`), `src/voxelmill/cli.py` (`prepare`), `src/voxelmill/gui/window.py`
 
 ### VM-130 — Deferred contacts reserve full plate tips
 

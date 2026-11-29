@@ -139,7 +139,9 @@ attributed to whichever part the brush landed on, and every mark is stored in
 that part's own mesh frame, so moving or rotating a painted part carries its
 paint with it instead of leaving it behind on the faces it no longer covers.
 **Clear blocked on this part** and **Clear enforced on this part** do exactly
-that: the selected part only. This is what the `.voxmil` schema-2 bump records;
+that: the selected part only. **Clear all paint on the plate** clears both
+kinds on every part. Each clear is one undo step. Paint applies in every
+model class, `mechanical` and `anatomical` alike. This is what the `.voxmil` schema-2 bump records;
 a schema-1 project is refused rather than converted, because its
 plate-coordinate marks cannot be attributed to a part after the fact. **Parts → Add model...** (also the object panel's
 **Add...** button) places one or more further STLs on the plate; overlapping

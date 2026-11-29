@@ -324,6 +324,9 @@ def cmd_prepare(args):
         # per-object form once the placements exist.
         paint = (_paint_file(args.paint, settings, source) if args.paint is not None
                  else edits.get('paint'))
+        if args.clear_paint:
+            from .paint import without_paint
+            paint = without_paint(paint, args.clear_paint)
         # Every other edit falls back to the project; added parts used to be
         # the exception, so preparing a multi-part project from the command
         # line silently produced a single-part plate. load_project has already
@@ -1306,6 +1309,10 @@ def build_parser():
     prep.add_argument('--contacts', help='JSON array of manual [x,y,z] contacts in final plate coordinates')
     prep.add_argument('--contact-parameters', help='JSON file of per-contact position_mm and parameters records')
     prep.add_argument('--paint', help='JSON object with blocked and enforced arrays of plate-coordinate centroids')
+    prep.add_argument('--clear-paint', default=None, choices=('all', 'blocked', 'enforced'),
+                      help='drop painted marks before preparing: all, blocked or enforced. Applies '
+                           'to the paint stored in an input project or given by --paint; '
+                           '--project then saves the result')
     prep.add_argument('--add-model', action='append', metavar='PATH',
                       help='additional STL on the same plate; refuse only if the model solids intersect, '
                            'not if support envelopes overlap. Repeatable.')

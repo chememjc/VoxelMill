@@ -850,6 +850,11 @@ class MainWindow(QtWidgets.QMainWindow):
                               'selected part only.')
             paint_buttons.addWidget(button)
         form.addRow(self._wrap(paint_buttons))
+        clear_all = QtWidgets.QPushButton('Clear all paint on the plate')
+        clear_all.setObjectName('clear_all_paint')
+        clear_all.setToolTip('Clears blocked and enforced paint on every part. Undo restores it.')
+        clear_all.clicked.connect(self._clear_all_paint)
+        form.addRow(clear_all)
         form.addRow('scale X Y Z', self._wrap(scales))
         form.addRow('mirror axes', self._wrap(mirrors))
         form.addRow('measured size', self.measurement)
@@ -4276,6 +4281,14 @@ class MainWindow(QtWidgets.QMainWindow):
     def _clear_paint(self, kind):
         """Clear this kind on the selected part, not across the whole plate."""
         self.document.clear_paint(kind, object_index=self.object_panel.current_index())
+        self._refresh_undo()
+        if self.document.derived.model_triangles is not None:
+            self._redisplay_models()
+        self.rebuild()
+
+    def _clear_all_paint(self):
+        """Clear blocked and enforced paint on every part of the plate."""
+        self.document.clear_paint(None, object_index=None)
         self._refresh_undo()
         if self.document.derived.model_triangles is not None:
             self._redisplay_models()

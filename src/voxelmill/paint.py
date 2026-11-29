@@ -104,6 +104,28 @@ def apply_paint(samples, paint, spacing):
         'block_wins_over_enforce': True,
     }
 
+def without_paint(paint, kind='all'):
+    """Paint with ``kind`` (``blocked``, ``enforced`` or ``all``) removed.
+
+    Accepts every form prepare takes: nothing, one plate-coordinate table, or
+    one record per plate object, and returns the same form.
+    """
+    if kind not in ('all', 'blocked', 'enforced'):
+        raise VoxelMillError('invalid_paint', 'Paint kind must be blocked, enforced or all')
+    kinds = ('blocked', 'enforced') if kind == 'all' else (kind,)
+
+    def strip(record):
+        record = normalize_paint(record)
+        for name in kinds:
+            record[name] = []
+        return record
+    if paint in (None, {}, []):
+        return paint
+    if isinstance(paint, dict):
+        return strip(paint)
+    return [strip(record) for record in paint]
+
+
 def empty_object_paint(count=1):
     """One empty record per plate object."""
     return [empty_paint() for _ in range(max(1, int(count)))]
