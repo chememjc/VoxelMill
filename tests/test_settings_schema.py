@@ -66,3 +66,56 @@ def test_every_dedicated_flag_sets_its_own_setting():
             argv, expected = [field.flag, '1.5'], 1.5
         args = parser.parse_args(['prepare', 'part.stl', *argv])
         assert _overrides(args)[section][key] == expected, (path, argv)
+
+
+def test_new_sections_and_choices_are_declared_with_the_validators_choices():
+    assert DEFAULTS['assembly']['model_class'] == 'mechanical'
+    assert FIELDS['assembly.model_class'].choices == ('mechanical', 'anatomical')
+    assert FIELDS['support.model_anchor_policy'].choices == ('allow', 'last_resort', 'forbid')
+    assert FIELDS['validation.profile'].choices == ('strict', 'display_model')
+    assert FIELDS['printer.goo_reader_header_mirror'].choices == ('auto', 'ignore', 'apply')
+
+
+def test_dropdown_fields_have_gui_choices():
+    from voxelmill.gui import editors
+    for path in ('support.model_anchor_policy', 'support.island_policy_in_blocked',
+                 'printer.goo_reader_header_mirror'):
+        section, key = path.split('.')
+        assert tuple(editors.ENUMS[(section, key)]) == FIELDS[path].choices
+    assert 'model_anchor_policy' in editors.ANCHOR_LABELS
+
+
+def test_route_and_island_bounds_are_enforced():
+    import copy
+    import pytest
+    from voxelmill.config import validate_settings
+    from voxelmill.contracts import VoxelMillError
+    for path, bad in (('support.max_route_bends', 0), ('support.max_route_bends', 9),
+                      ('support.max_route_length_factor', 0.5), ('support.route_grid_mm', 0.05),
+                      ('support.min_route_angle_deg', 10.0), ('support.min_route_angle_deg', 95.0),
+                      ('support.island_min_area_mm2', -1.0), ('support.max_contacts_per_trunk', 0),
+                      ('process.lift_above_raft_mm', -1.0), ('validation.min_support_coverage', 2.0),
+                      ('validation.max_unroutable', -1), ('support.model_anchor_policy', 'never')):
+        settings = copy.deepcopy(DEFAULTS)
+        section, key = path.split('.')
+        settings[section][key] = bad
+        with pytest.raises(VoxelMillError):
+            validate_settings(settings)
+    settings = copy.deepcopy(DEFAULTS)
+    settings['support']['min_route_angle_deg'] = 30.0
+    settings['process']['lift_above_raft_mm'] = 2.5
+    validate_settings(settings)
+
+
+def test_archives_without_the_062_keys_load_with_their_defaults():
+    import copy
+    from voxelmill.config import fill_legacy_settings, validate_settings
+    old = copy.deepcopy(DEFAULTS)
+    del old['validation']
+    del old['assembly']['model_class']
+    del old['printer']['goo_reader_header_mirror']
+    del old['process']['lift_above_raft_mm']
+    for key in ('model_anchor_policy', 'join_trunks', 'raft_autofit', 'route_node_budget',
+                'island_until_converged'):
+        del old['support'][key]
+    assert validate_settings(fill_legacy_settings(old)) == DEFAULTS

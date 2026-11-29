@@ -15,7 +15,8 @@ from .versioning import CURRENT_VERSIONS, upgrade
 
 # Choice lists live with the field declarations; re-exported for callers.
 from .settings_schema import (BASE_TYPES, BRACE_DESTINATIONS, BRACE_PATTERNS,  # noqa: E402,F401
-                              FIELDS, MODEL_ANCHOR_SHAPES, SMALL_PILLAR_MODES,
+                              FIELDS, MODEL_ANCHOR_POLICIES, MODEL_ANCHOR_SHAPES,
+                              MODEL_CLASSES, SMALL_PILLAR_MODES,
                               SMALL_PILLAR_SHAPES, SUPPORT_VOID_POLICIES, TIP_SHAPES,
                               _number, check_field)
 #: Layouts of the illustrative support fixture. Here rather than in
@@ -34,6 +35,9 @@ DEFAULTS = {
         # firmware wants unmirrored pixels with mirror_x=1 in the header
         # (measured on a printed part, 2026-11).
         'goo_header_mirror_x': 'auto', 'goo_header_mirror_y': 'auto',
+        # How to treat the mirror bytes of a GOO file being read back. auto
+        # keeps the legacy machine-name set.
+        'goo_reader_header_mirror': 'auto',
         # False until someone confirms the LCD orientation against a printed
         # part. The two reference GOO files for this machine disagree
         # (CHITUBOX mirror_x=1, ELEGOO SatelLite mirror_y=1), and a mirrored
@@ -69,6 +73,9 @@ DEFAULTS = {
         # 1 is binary occupancy. 2 or 4 supersample coverage grayscale.
         # Support tips stay binary unless antialias_supports is true.
         'antialias_levels': 1, 'antialias_supports': False,
+        # Model height above the plate when the supports end in a raft. null
+        # keeps the placement's own model_lift_mm.
+        'lift_above_raft_mm': None,
     },
     'hollow': {
         'enabled': False, 'wall_thickness_mm': 2.0, 'voxel_size_mm': 0.0,
@@ -183,6 +190,30 @@ DEFAULTS = {
         'max_island_passes': 5,
         # 0 derives the limit from spacing_mm; see docs/algorithms.md.
         'max_contact_gap_mm': 0.0, 'max_contact_load_mm2': 0.0,
+        # Whether a primary support may stand on the model. allow is the
+        # historical behaviour; last_resort tries the plate and support
+        # network first; forbid never anchors on the model.
+        'model_anchor_policy': 'allow',
+        # Limits on a routed support's path from contact to ground. The
+        # length factor is a multiple of the vertical drop; an angle of 0
+        # follows pillar_angle_deg.
+        'max_route_bends': 3, 'max_route_length_factor': 3.0,
+        'min_route_angle_deg': 0.0, 'route_grid_mm': 0.4,
+        'route_node_budget': 200000,
+        # Merge nearby contacts onto one trunk, at most this many per trunk.
+        'join_trunks': False, 'max_contacts_per_trunk': 4,
+        # What to do with an island whose only candidate site is blocked.
+        'island_policy_in_blocked': 'support',
+        # Islands smaller than island_min_area_mm2 are not actionable, and a
+        # smaller bar applies within island_near_base_mm of the support base.
+        # 0 keeps every island actionable.
+        'island_min_area_mm2': 0.0, 'island_near_base_area_mm2': 0.0,
+        'island_near_base_mm': 0.0,
+        # Stop the island passes early once the actionable count is 0 or
+        # stops falling, instead of always running max_island_passes.
+        'island_until_converged': False,
+        # Size the raft to the feet it carries.
+        'raft_autofit': True,
     },
     # Peel analysis is advisory until calibrated against measured prints.
     'peel': {'enabled': True, 'max_angle_deg': 10.0,
@@ -205,7 +236,16 @@ DEFAULTS = {
     'assembly': {'union': 'auto', 'require_raster_parity': True, 'max_parity_examples': 16,
                  # Off by default: clipping destroys geometry the printer
                  # cannot reach, and that must be asked for, never assumed.
-                 'clip_to_build_volume': False},
+                 'clip_to_build_volume': False,
+                 # mechanical is the historical behaviour. anatomical applies
+                 # MODEL_CLASS_OVERLAYS under the user's own settings.
+                 'model_class': 'mechanical'},
+    # How strictly a prepared part is judged. strict is the historical rule;
+    # display_model turns the findings a display piece can live with into
+    # warnings, up to the thresholds below.
+    'validation': {'profile': 'strict', 'void_max_total_mm3': 0.1,
+                   'drainage_min_opening_mm2': 0.0, 'max_unroutable': 25,
+                   'min_support_coverage': 0.0},
     'resources': {'memory_gib': 32.0,
                   # 0 derives the count from the machine's physical cores.
                   'workers': 0, 'worker_policy': 'performance',
@@ -244,8 +284,15 @@ def fill_legacy_settings(settings):
     """
     if not isinstance(settings, dict):
         return settings
-    for section in ('assembly', 'peel', 'hollow'):
+    for section in ('assembly', 'peel', 'hollow', 'validation'):
         settings.setdefault(section, deepcopy(DEFAULTS[section]))
+    # Keys added to tables that older archives did cover. Each default
+    # reproduces what the older release did, so an absent key is unambiguous.
+    for section, key in (('assembly', 'model_class'), ('printer', 'goo_reader_header_mirror'),
+                         ('process', 'lift_above_raft_mm')):
+        table = settings.get(section)
+        if isinstance(table, dict):
+            table.setdefault(key, deepcopy(DEFAULTS[section][key]))
     support = settings.get('support')
     if isinstance(support, dict):
         for key, value in DEFAULTS['support'].items():
@@ -318,7 +365,8 @@ def validate_settings(settings):
     if set(settings) != set(DEFAULTS):
         _error('Resolved settings require all sections and schema_version 1')
     upgrade('settings', settings, code='invalid_profile')
-    for section in ('printer', 'resin', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow'):
+    for section in ('printer', 'resin', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow',
+                    'validation'):
         _keys(settings[section], DEFAULTS[section], section)
         if set(settings[section]) != set(DEFAULTS[section]):
             _error(f'Incomplete resolved {section} settings')
@@ -352,6 +400,8 @@ def validate_settings(settings):
         _error('support.model_anchor_diameter_mm requires a positive model_anchor_length_mm')
     if s['part_to_part_avoidance'] > 1:
         _error('support.part_to_part_avoidance must be between 0 and 1')
+    if s['min_route_angle_deg'] and not 30 <= s['min_route_angle_deg'] <= 90:
+        _error('support.min_route_angle_deg must be 0 (follow pillar_angle_deg) or between 30 and 90')
     if not 0 < s['overhang_angle_deg'] < 90:
         _error('support.overhang_angle_deg must be between 0 and 90 exclusive')
     if not 0 < s['brace_angle_deg'] < 90:
@@ -453,6 +503,50 @@ def _support_overlay_from_preset(source, embedded):
     return load_preset(source)['support']
 
 
+#: Values a model class sets before the user's own settings are applied.
+#: ``mechanical`` is the historical behaviour and sets nothing.
+MODEL_CLASS_OVERLAYS = {
+    'mechanical': {},
+    'anatomical': {
+        'support.model_anchor_policy': 'last_resort',
+        'support.join_trunks': True,
+        'support.island_min_area_mm2': 0.03,
+        'support.island_near_base_area_mm2': 0.02,
+        'support.island_near_base_mm': 0.6,
+        'support.max_island_passes': 10,
+        'support.island_until_converged': True,
+        'validation.profile': 'display_model',
+    },
+}
+
+
+def _overlay_of(settings):
+    name = settings['assembly'].get('model_class')
+    return MODEL_CLASS_OVERLAYS.get(name, {}) if isinstance(name, str) else {}
+
+
+def apply_model_class_overlay(settings):
+    """Write the overlay of ``assembly.model_class`` into ``settings`` in place.
+
+    Returns the ``{section.key: value}`` it applied. An unknown class applies
+    nothing here; ``validate_settings`` rejects it.
+    """
+    overlay = _overlay_of(settings)
+    for path, value in overlay.items():
+        section, key = path.split('.', 1)
+        settings[section][key] = deepcopy(value)
+    return deepcopy(overlay)
+
+
+def model_class_overlay(settings):
+    """The overlay keys of the settings' class with their current values.
+
+    What the report records as ``model_class_overlay``: empty for mechanical.
+    """
+    overlay = _overlay_of(settings)
+    return {path: deepcopy(settings[path.split('.')[0]][path.split('.', 1)[1]]) for path in overlay}
+
+
 def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
                      support_preset=None):
     """Resolve defaults → printer → resin process → named support preset → overrides."""
@@ -498,6 +592,12 @@ def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
         _merge(settings['support'],
                _support_overlay_from_preset(support_preset, embedded_presets),
                'support')
+    # The class may come from the profile or from an explicit override; either
+    # way its overlay goes under the overrides so a stated value still wins.
+    assembly_override = (overrides or {}).get('assembly')
+    if isinstance(assembly_override, dict) and 'model_class' in assembly_override:
+        settings['assembly']['model_class'] = assembly_override['model_class']
+    apply_model_class_overlay(settings)
     if overrides is not None:
         _merge(settings, overrides, 'settings')
     return validate_settings(settings)

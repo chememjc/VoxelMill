@@ -337,6 +337,10 @@ class PrepareRun:
     extra_models: object = ()
     paint: object = None
     object_paint: object = None
+    # Export options carried through unchanged; the stages that honour them read these.
+    graph_out: object = None
+    exclude_trees: object = ()
+    keepouts: object = ()
     # Produced by the stages
     asset: dict | None = None
     placement: object = None
@@ -364,7 +368,7 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
             overhang_check=True, project=None, manual_contacts=(), removed_contacts=(),
             scale=(1.0, 1.0, 1.0), mirror=(False, False, False),
             candidates=None, candidate_rank=None, contact_parameters=(),
-            paint=None, extra_models=()):
+            paint=None, extra_models=(), graph_out=None, exclude_trees=(), keepouts=()):
     """Prepare one part and return a JSON-serializable evidence report.
 
     The stages run in order: place the primary part, build the model (added
@@ -383,6 +387,9 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
         report={}, scratch=None, started=time.monotonic())
     _resolve_options(run, max_passes, rotate, candidates, candidate_rank, contact_parameters,
                      extra_models, paint)
+    run.graph_out = graph_out
+    run.exclude_trees = tuple(exclude_trees or ())
+    run.keepouts = tuple(keepouts or ())
     run.report.update({'schema_version': 1, 'source': str(source), 'settings': settings,
                        'stages': {}, 'diagnostics': [], 'passes': []})
     run.scratch = tempfile.TemporaryDirectory(prefix='voxelmill-prepare-',

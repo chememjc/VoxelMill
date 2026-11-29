@@ -9,12 +9,13 @@ import tempfile
 
 from PySide6 import QtCore, QtWidgets
 
-from ..config import (BRACE_DESTINATIONS, BRACE_PATTERNS, BASE_TYPES, MODEL_ANCHOR_SHAPES, SMALL_PILLAR_MODES,
-                      SMALL_PILLAR_SHAPES, TIP_SHAPES, resolve_settings, validate_settings)
+from ..config import (BRACE_DESTINATIONS, BRACE_PATTERNS, BASE_TYPES, MODEL_ANCHOR_POLICIES,
+                      MODEL_ANCHOR_SHAPES, SMALL_PILLAR_MODES, SMALL_PILLAR_SHAPES, TIP_SHAPES, resolve_settings, validate_settings)
 from ..contracts import VoxelMillError
 from .. import profiles
 from ..presets import apply_preset, save_preset
 from ..support_example import support_example
+from ..settings_schema import GOO_READER_MIRROR_MODES, ISLAND_BLOCKED_POLICIES
 from .helptext import help_for
 from .jobs import JobRunner
 
@@ -36,6 +37,9 @@ ENUMS = {('support', 'brace_destination'): BRACE_DESTINATIONS,
          ('support', 'brace_pattern'): BRACE_PATTERNS,
          ('support', 'base_type'): BASE_TYPES,
          ('support', 'model_anchor_shape'): MODEL_ANCHOR_SHAPES,
+         ('support', 'model_anchor_policy'): MODEL_ANCHOR_POLICIES,
+         ('support', 'island_policy_in_blocked'): ISLAND_BLOCKED_POLICIES,
+         ('printer', 'goo_reader_header_mirror'): GOO_READER_MIRROR_MODES,
          ('support', 'small_pillar_mode'): SMALL_PILLAR_MODES,
          ('support', 'small_pillar_shape'): SMALL_PILLAR_SHAPES,
          ('support', 'tip_shape'): TIP_SHAPES}
@@ -47,6 +51,7 @@ ENUMS = {('support', 'brace_destination'): BRACE_DESTINATIONS,
 ANCHOR_LABELS = {
     'allow_part_to_part': 'Allow anchoring on the model',
     'part_to_part_avoidance': 'Prefer plate routes (0 = never, 1 = always)',
+    'model_anchor_policy': 'When a support may stand on the model',
     'model_anchor_shape': 'Bottom connector shape',
     'model_anchor_length_mm': 'Bottom connector height above surface (mm)',
     'model_anchor_diameter_mm': 'Bottom connector buried diameter (mm)',

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from copy import deepcopy
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -20,12 +21,15 @@ import time
 import numpy as np
 
 from .contracts import CancellationToken, VoxelMillError, ResourceBudget
-from .config import (BASE_TYPES, EXAMPLE_LAYOUTS as LAYOUTS, MODEL_ANCHOR_SHAPES,
-                     SMALL_PILLAR_MODES, SMALL_PILLAR_SHAPES, SUPPORT_VOID_POLICIES,
-                     TIP_SHAPES, _merge, fill_legacy_settings, layer_exposure,
+from .config import (BASE_TYPES, EXAMPLE_LAYOUTS as LAYOUTS, MODEL_ANCHOR_POLICIES,
+                     MODEL_ANCHOR_SHAPES, MODEL_CLASSES, SMALL_PILLAR_MODES,
+                     SMALL_PILLAR_SHAPES, SUPPORT_VOID_POLICIES, TIP_SHAPES, _merge,
+                     apply_model_class_overlay, fill_legacy_settings, layer_exposure,
                      resin_usage, resolve_settings, validate_settings)
+from .settings_schema import VALIDATION_PROFILES
 
-SECTIONS = ('printer', 'resin', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow')
+SECTIONS = ('printer', 'resin', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow',
+            'validation')
 
 
 def _scale(value):
@@ -87,6 +91,58 @@ def _workers(value):
                              f'--workers expects an integer from 1 to 32 or auto, got {value!r}') from None
 
 
+#: Which contacts and supports a keep-out mesh applies to.
+KEEPOUT_MODES = ('contacts', 'anchors', 'both', 'fine_tip')
+KEEPOUT_MARGIN_MM = 0.5
+
+
+def _tree_ids(value):
+    """Parse ``--exclude-trees`` (a comma list of tree ids) into a tuple of ints."""
+    if value is None:
+        return ()
+    try:
+        ids = tuple(int(part) for part in str(value).split(',') if part.strip())
+    except ValueError:
+        raise VoxelMillError('invalid_option',
+                             f'--exclude-trees expects a comma list of integers, got {value!r}') from None
+    if any(item < 0 for item in ids):
+        raise VoxelMillError('invalid_option', '--exclude-trees ids must not be negative')
+    return ids
+
+
+def _number_or_none(text):
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _keepout(spec):
+    """Parse one ``PATH[:margin_mm[:mode]]`` into a plain record.
+
+    Read from the right so a drive letter or a colon in the path survives: a
+    trailing mode needs the margin before it, and a trailing number is a margin.
+    """
+    parts = str(spec).split(':')
+    margin, mode, path = KEEPOUT_MARGIN_MM, 'both', str(spec)
+    if len(parts) >= 3 and parts[-1] in KEEPOUT_MODES and _number_or_none(parts[-2]) is not None:
+        path, margin, mode = ':'.join(parts[:-2]), _number_or_none(parts[-2]), parts[-1]
+    elif len(parts) >= 3 and _number_or_none(parts[-2]) is not None and _number_or_none(parts[-1]) is None:
+        raise VoxelMillError('invalid_option',
+                             f'--keepout-mesh mode must be one of {KEEPOUT_MODES}, got {parts[-1]!r}')
+    elif len(parts) >= 2 and _number_or_none(parts[-1]) is not None:
+        path, margin = ':'.join(parts[:-1]), _number_or_none(parts[-1])
+    if not path:
+        raise VoxelMillError('invalid_option', '--keepout-mesh needs a path')
+    if not math.isfinite(margin) or margin < 0:
+        raise VoxelMillError('invalid_option', '--keepout-mesh margin must be a finite number of mm, 0 or more')
+    return {'path': path, 'margin_mm': margin, 'mode': mode}
+
+
+def _keepouts(values):
+    return tuple(_keepout(item) for item in values or ())
+
+
 def _overrides(args):
     changes = {}
     if getattr(args, 'process_preset', None):
@@ -144,6 +200,16 @@ def _settings(args, stored=None):
                _support_overlay_from_preset(support_preset, {}),
                'support')
     changes = _overrides(args)
+    # A project already carries its class's values, including any the user
+    # edited since, so the overlay goes in only when the class changes or a
+    # preset has just replaced the support table.
+    chosen = ((changes or {}).get('assembly') or {}).get('model_class')
+    if chosen is not None and (chosen != settings['assembly'].get('model_class')
+                               or support_preset is not None):
+        settings['assembly']['model_class'] = chosen
+        apply_model_class_overlay(settings)
+    elif support_preset is not None:
+        apply_model_class_overlay(settings)
     if changes:
         _merge(settings, changes, 'settings')
     return validate_settings(settings)
@@ -275,7 +341,9 @@ def cmd_prepare(args):
                            removed_contacts=removed_contacts,
                            candidates=args.candidates, candidate_rank=args.candidate_rank,
                            contact_parameters=contact_parameters,
-                           paint=paint, extra_models=extra_models)
+                           paint=paint, extra_models=extra_models,
+                           graph_out=args.graph_out, exclude_trees=_tree_ids(args.exclude_trees),
+                           keepouts=_keepouts(args.keepout_mesh))
 
     if project_input:
         from .project import load_project
@@ -947,6 +1015,31 @@ def build_parser():
     common.add_argument('--part-to-part-avoidance', type=float,
                         help='0 scores routes equally by length; 1 always prefers an available plate '
                              'route; intermediate values require proportionally shorter model routes')
+    common.add_argument('--model-anchor-policy', choices=MODEL_ANCHOR_POLICIES,
+                        help='when a support may stand on the model: allow (default), '
+                             'last_resort (only when the plate and support network cannot be '
+                             'reached), or forbid')
+    common.add_argument('--model-class', choices=MODEL_CLASSES,
+                        help='mechanical (default) changes nothing; anatomical applies the '
+                             'support and validation values for organic display models, under '
+                             'any value you give explicitly')
+    common.add_argument('--validation-profile', choices=VALIDATION_PROFILES,
+                        help='strict (default) fails on every finding; display_model downgrades '
+                             'the findings a display piece can live with to warnings')
+    common.add_argument('--lift-above-raft-mm', type=float,
+                        help='height of the lowest model point above the plate when the supports '
+                             'end in a raft or base; unset keeps the placement lift')
+    common.add_argument('--exposure-s', type=float,
+                        help='normal-layer exposure in seconds (process.normal_exposure_s)')
+    common.add_argument('--bottom-exposure-s', type=float,
+                        help='bottom-layer exposure in seconds (process.bottom_exposure_s)')
+    common.add_argument('--bottom-layers', type=int,
+                        help='number of bottom layers (process.bottom_layers)')
+    common.add_argument('--transition-layers', type=int,
+                        help='layers ramping from bottom to normal exposure (process.transition_layers)')
+    common.add_argument('--rest-s', type=float,
+                        help='rest after each normal exposure in seconds '
+                             '(process.normal_rest_after_exposure_s)')
     common.add_argument('--overhang-angle-deg', type=float,
                         help='face angle from horizontal below which a downward face is treated '
                              'as an overhang needing support')
@@ -1097,6 +1190,14 @@ def build_parser():
                       help='correction passes, 1 to 10; defaults to support.max_island_passes. Each '
                            'pass adds contacts where the search found unsupported material and '
                            'stops on success or no progress')
+    prep.add_argument('--graph-out', metavar='PATH',
+                      help='write the support graph (nodes, edges, tree ids) as JSON here')
+    prep.add_argument('--exclude-trees', metavar='IDS',
+                      help='comma list of support tree ids to leave out of the component STLs')
+    prep.add_argument('--keepout-mesh', action='append', metavar='PATH[:MARGIN_MM[:MODE]]',
+                      help='STL the supports must stay clear of, with a margin in mm (default '
+                           '0.5) and a mode of contacts, anchors, both (default) or fine_tip. '
+                           'Repeatable.')
     prep.add_argument('--no-drainage', action='store_true',
                       help='skip the trapped-resin analysis; the check then reports not_run')
     prep.add_argument('--no-void-analysis', action='store_true',
@@ -1110,6 +1211,8 @@ def build_parser():
 
     validate = sub.add_parser('validate', parents=[common], help='reslice and check an existing STL')
     validate.add_argument('input')
+    validate.add_argument('--exclude-trees', metavar='IDS',
+                          help='comma list of support tree ids to leave out of the check')
     validate.add_argument('--no-drainage', action='store_true',
                           help='skip the trapped-resin analysis; the check reports not_run')
     validate.add_argument('--no-void-analysis', action='store_true',
@@ -1119,6 +1222,8 @@ def build_parser():
     sliced = sub.add_parser('slice', parents=[common],
                             help='validate prepared STL and export verified GOO or unencrypted CTB v3')
     sliced.add_argument('input')
+    sliced.add_argument('--exclude-trees', metavar='IDS',
+                        help='comma list of support tree ids to leave out of the export')
     sliced.add_argument('--output', required=True,
                         help='GOO (.goo) or unencrypted CTB v3 (.ctb) destination')
     sliced.add_argument('--allow-unresolved', action='store_true',

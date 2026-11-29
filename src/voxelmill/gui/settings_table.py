@@ -433,6 +433,12 @@ class SettingsTableWidget(QtWidgets.QWidget):
         text = widget.text().strip()
         if descriptor.value_type == 'optional_str':
             return text or None
+        if descriptor.value_type == 'optional_float':
+            # A malformed number stays text so validation names the setting.
+            try:
+                return float(text) if text else None
+            except ValueError:
+                return text
         if descriptor.value_type == 'list':
             import json
             return json.loads(text) if text else []

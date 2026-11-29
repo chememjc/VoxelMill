@@ -30,6 +30,11 @@ TIP_SHAPES = ('cone', 'cylinder')
 BRACE_DESTINATIONS = ('supports', 'base', 'both')
 BRACE_PATTERNS = ('single', 'alternating', 'x')
 SUPPORT_VOID_POLICIES = ('fail', 'ignore', 'fill')
+MODEL_ANCHOR_POLICIES = ('allow', 'last_resort', 'forbid')
+ISLAND_BLOCKED_POLICIES = ('support', 'fine_tip', 'skip')
+MODEL_CLASSES = ('mechanical', 'anatomical')
+VALIDATION_PROFILES = ('strict', 'display_model')
+GOO_READER_MIRROR_MODES = ('auto', 'ignore', 'apply')
 
 
 @dataclass(frozen=True)
@@ -43,6 +48,7 @@ class Field:
       requires an int;
     * ``int``: an int. With a ``message`` and no ``count`` the type and range
       are checked together and share that message;
+    * ``optional_number``: None or a number checked as ``number``;
     * ``bool``, ``text`` (nonempty string), ``optional_text`` (None or a
       nonempty string), ``text_list`` (nonempty list of nonempty strings),
       ``choice`` (one of ``choices``), ``currency``;
@@ -111,6 +117,11 @@ def check_field(path, value, field):
             _number(value, path, field.minimum, field.positive)
             if type(value) is not int:
                 _error(f'{path} must be an integer')
+    elif kind == 'optional_number':
+        if value is not None:
+            _number(value, path, field.minimum, field.positive)
+            if field.maximum is not None and value > field.maximum:
+                _error(field.message or f'{path} must be <= {field.maximum}')
     elif kind == 'bool':
         if type(value) is not bool:
             _error(f'{path} must be boolean')
@@ -154,6 +165,7 @@ FIELDS: dict[str, Field] = {
     'printer.image_mirror_y': Field('bool', tier='expert', risk='caution', help='Mirror the exported raster top to bottom before writing it, to match the LCD orientation of this machine.'),
     'printer.goo_header_mirror_x': Field('choice', choices=('auto', 'on', 'off'), message='printer.goo_header_mirror_x must be auto, on or off', tier='expert', risk='caution', help='The mirror_x byte written to the GOO header, independent of image_mirror_x (which flips pixels). auto copies image_mirror_x; on or off forces it. The Mars 5 Ultra profile uses on with unmirrored pixels, as CHITUBOX does.'),
     'printer.goo_header_mirror_y': Field('choice', choices=('auto', 'on', 'off'), message='printer.goo_header_mirror_y must be auto, on or off', tier='expert', risk='caution', help='The mirror_y byte written to the GOO header, independent of image_mirror_y (which flips pixels). auto copies image_mirror_y; on or off forces it.'),
+    'printer.goo_reader_header_mirror': Field('choice', choices=GOO_READER_MIRROR_MODES, message='printer.goo_reader_header_mirror must be auto, ignore or apply', tier='expert', risk='caution', help='How reading a GOO file back treats its header mirror bytes. auto applies them for the machines known to need it and ignores them elsewhere; ignore never flips the pixels; apply always does.'),
     'printer.image_mirror_verified': Field('bool', tier='expert', risk='caution', help='Whether the mirror settings above have been checked against an actual printed part. False keeps a goo_orientation_unverified warning on every export; true suppresses it.'),
     'printer.layer_height_range_mm': Field('number', count=2, positive=True, tier='expert', unit='mm', help='Hard minimum and maximum layer height in mm, as a JSON array.'),
     'printer.output_formats': Field('text_list', tier='expert', help='Export formats this printer profile supports, such as goo. Must be a nonempty list of strings; records the printer format, not hardware verification status.'),
@@ -164,18 +176,19 @@ FIELDS: dict[str, Field] = {
     'resin.cost_per_liter': Field('number', tier='advanced', range=(0.0, 1000000.0), help='Resin price per liter in the chosen currency. 0 means unknown.'),
     'resin.currency': Field('currency', tier='advanced', help='Currency symbol or code used for cost figures. Must be a nonempty ASCII string of at most 8 bytes, the size of the GOO header currency field.'),
     'process.layer_height_mm': Field('number', positive=True, tier='simple', unit='mm', range=(0.001, 1.0), flag='--layer-height-mm', help='Sliced layer thickness, in mm. Must fall within printer.layer_height_range_mm.'),
-    'process.bottom_exposure_s': Field('number', positive=True, tier='simple', unit='s', range=(0.01, 300.0), help='Exposure time for each bottom layer, in seconds. Longer than the normal exposure so the first layers stick to the plate.'),
-    'process.normal_exposure_s': Field('number', positive=True, tier='simple', unit='s', range=(0.01, 300.0), help='Exposure time for each normal layer after the bottom and transition layers, in seconds.'),
-    'process.bottom_layers': Field('int', tier='simple', range=(0, 1000), help='Number of initial layers exposed at bottom_exposure_s for plate adhesion.'),
-    'process.transition_layers': Field('int', tier='simple', range=(0, 1000), help='Number of layers after the bottom layers whose exposure ramps linearly from bottom_exposure_s to normal_exposure_s. 0 jumps straight to normal exposure on the next layer.'),
+    'process.bottom_exposure_s': Field('number', positive=True, tier='simple', unit='s', range=(0.01, 300.0), flag='--bottom-exposure-s', help='Exposure time for each bottom layer, in seconds. Longer than the normal exposure so the first layers stick to the plate.'),
+    'process.normal_exposure_s': Field('number', positive=True, tier='simple', unit='s', range=(0.01, 300.0), flag='--exposure-s', help='Exposure time for each normal layer after the bottom and transition layers, in seconds.'),
+    'process.bottom_layers': Field('int', tier='simple', range=(0, 1000), flag='--bottom-layers', help='Number of initial layers exposed at bottom_exposure_s for plate adhesion.'),
+    'process.transition_layers': Field('int', tier='simple', range=(0, 1000), flag='--transition-layers', help='Number of layers after the bottom layers whose exposure ramps linearly from bottom_exposure_s to normal_exposure_s. 0 jumps straight to normal exposure on the next layer.'),
     'process.bottom_rest_after_exposure_s': Field('number', help='Dwell time after curing a bottom layer, before the plate lifts.'),
-    'process.normal_rest_after_exposure_s': Field('number', help='Dwell time after curing a normal layer, before the plate lifts.'),
+    'process.normal_rest_after_exposure_s': Field('number', flag='--rest-s', help='Dwell time after curing a normal layer, before the plate lifts.'),
     'process.bottom_settle_before_exposure_s': Field('number', help='Dwell time after reaching a bottom layer print position, before exposure starts, to let resin settle.'),
     'process.normal_settle_before_exposure_s': Field('number', help='Dwell time after reaching a normal layer print position, before exposure starts, to let resin settle.'),
     'process.bottom_wait_after_lift_s': Field('number', help='Dwell time after the lift and retract motion for a bottom layer, before the next layer begins.'),
     'process.normal_wait_after_lift_s': Field('number', help='Dwell time after the lift and retract motion for a normal layer, before the next layer begins.'),
     'process.elephant_foot_compensation_mm': Field('number', tier='advanced', risk='caution', unit='mm', flag='--elephant-foot-mm', help='Radius, in mm, shrunk from the exported bottom layers to counter elephant-foot overcure widening, ramping linearly to zero over elephant_foot_layers. 0 disables it; values above 1.0 mm are rejected because they would erase bottom geometry instead of compensating it.'),
     'process.elephant_foot_layers': Field('int', flag='--elephant-foot-layers', help='Number of layers the elephant-foot compensation ramps down to zero over. 0 derives the count from bottom_layers.'),
+    'process.lift_above_raft_mm': Field('optional_number', value_type='optional_float', tier='advanced', unit='mm', range=(0.0, 50.0), flag='--lift-above-raft-mm', help='Height of the lowest model point above the plate, in mm, when the supports end in a raft or base. null keeps the placement\'s own model lift.'),
     'process.shrink_percent_xy': Field('number', minimum=-2.0, tier='expert', risk='uncalibrated', unit='%', help='Slice-time XY scale correction, as a percent, applied about the plate center without changing the source mesh. 0 disables it; uncalibrated.'),
     'process.shrink_percent_z': Field('number', minimum=-2.0, tier='expert', risk='uncalibrated', unit='%', help='Slice-time Z scale correction, as a percent. 0 disables it; uncalibrated.'),
     'process.tolerance_offset_mm': Field('number', minimum=-2.0, tier='expert', risk='uncalibrated', unit='mm', help='Morphological radius applied to normal layers: positive erodes for over-cure, negative dilates. 0 disables it; uncalibrated.'),
@@ -251,6 +264,20 @@ FIELDS: dict[str, Field] = {
     'support.max_island_passes': Field('int', minimum=1, maximum=10, message='support.max_island_passes must be an integer from 1 to 10', help='How many times routing may add contacts under newly found islands before reporting what is left. Each pass is a full route plus an assembly, so this is a time limit as much as a policy.'),
     'support.max_contact_gap_mm': Field('number', help='Largest gap allowed between neighbouring contacts before coverage is reported as failing. 0 derives the limit from the support spacing.'),
     'support.max_contact_load_mm2': Field('number', help='Largest downward area one contact is allowed to carry before coverage is reported as failing. 0 derives the limit from the support spacing.'),
+    'support.model_anchor_policy': Field('choice', choices=MODEL_ANCHOR_POLICIES, message='support.model_anchor_policy must be allow, last_resort or forbid', tier='advanced', risk='caution', flag='--model-anchor-policy', help='When a support may stand on the model. allow takes the shortest route, plate or model. last_resort tries the plate and the support network first and anchors on the model only when no other route exists. forbid never anchors on the model, so a contact with no other route is reported unroutable.'),
+    'support.max_route_bends': Field('int', minimum=1, maximum=8, message='support.max_route_bends must be an integer from 1 to 8', tier='expert', range=(1, 8), help='Most bends a routed support may take between its contact and the ground.'),
+    'support.max_route_length_factor': Field('number', minimum=1.0, maximum=10.0, tier='expert', range=(1.0, 10.0), help='Longest routed support, as a multiple of the vertical drop from its contact to the ground.'),
+    'support.min_route_angle_deg': Field('number', maximum=90.0, tier='expert', unit='deg', range=(0.0, 90.0), help='Shallowest angle from horizontal a routed segment may take. 0 follows pillar_angle_deg; otherwise from 30 to 90.'),
+    'support.route_grid_mm': Field('number', minimum=0.1, maximum=2.0, tier='expert', unit='mm', range=(0.1, 2.0), help='Cell size of the grid the router searches. Finer finds tighter paths and takes longer.'),
+    'support.route_node_budget': Field('int', minimum=1, message='support.route_node_budget must be a positive integer', tier='expert', range=(1000, 5000000), help='Most grid cells the router may expand for one contact before it gives up and reports the contact unroutable.'),
+    'support.join_trunks': Field('bool', tier='advanced', risk='caution', help='Merge routed supports that run close together onto one shared trunk. Off keeps one pillar per contact.'),
+    'support.max_contacts_per_trunk': Field('int', minimum=1, maximum=64, message='support.max_contacts_per_trunk must be an integer from 1 to 64', tier='advanced', range=(1, 64), help='Most contacts that may share one joined trunk.'),
+    'support.island_policy_in_blocked': Field('choice', choices=ISLAND_BLOCKED_POLICIES, message='support.island_policy_in_blocked must be support, fine_tip or skip', tier='advanced', risk='caution', help='What to do for an island whose support site lies in a blocked region. support places the support anyway, fine_tip places the thinnest tip, and skip leaves the island and reports it.'),
+    'support.island_min_area_mm2': Field('number', tier='advanced', unit='mm²', range=(0.0, 10.0), help='Islands smaller than this are not acted on. 0 treats every island as actionable.'),
+    'support.island_near_base_area_mm2': Field('number', tier='advanced', unit='mm²', range=(0.0, 10.0), help='Smaller island area that is still acted on within island_near_base_mm of the support base. 0 disables the exception.'),
+    'support.island_near_base_mm': Field('number', tier='advanced', unit='mm', range=(0.0, 20.0), help='Height above the support base within which the near-base island area applies. 0 disables it.'),
+    'support.island_until_converged': Field('bool', tier='advanced', help='Stop the island passes early once no actionable island is left or the count stops falling, rather than always using max_island_passes.'),
+    'support.raft_autofit': Field('bool', tier='advanced', help='Size the raft to the feet it carries instead of using the fixed expansion alone.'),
     'peel.enabled': Field('bool', tier='advanced', risk='uncalibrated', flag='--peel-analysis', help='Run the peel-risk advisory check. Uncalibrated: it screens geometry and is not fitted to measured peel forces.'),
     'peel.max_angle_deg': Field('number', below=90, message='peel.max_angle_deg must be less than 90', tier='advanced', risk='uncalibrated', unit='deg', help='Downward-facing angle, from straight down, within which triangle normals are grouped into a peel-risk region. Must be less than 90.'),
     'peel.area_threshold_mm2': Field('number', positive=True, tier='advanced', risk='uncalibrated', unit='mm²', help='Projected area a grouped peel-risk region must reach to produce an advisory warning, in mm2.'),
@@ -271,6 +298,12 @@ FIELDS: dict[str, Field] = {
     'assembly.require_raster_parity': Field('bool', tier='expert', risk='caution', help='Require the raster union path to be checked against reopened STL group masks. Disabling it records the parity check as not_run, which cannot pass validation.'),
     'assembly.max_parity_examples': Field('int', minimum=0, maximum=256, message='assembly.max_parity_examples must be an integer from 0 to 256', help='Most raster/mask mismatch examples recorded in the parity report, from 0 to 256.'),
     'assembly.clip_to_build_volume': Field('bool', tier='simple', risk='caution', flag='--clip-to-build-volume', help='Off refuses a part outside the reachable envelope of the printer with goo_envelope, changing nothing. On, prepare and slice proceed against only the reachable geometry and record how much was discarded, but the export still needs --allow-unresolved because the clipped_geometry diagnostic is error severity.'),
+    'assembly.model_class': Field('choice', choices=MODEL_CLASSES, message='assembly.model_class must be mechanical or anatomical', tier='simple', flag='--model-class', help='mechanical keeps every default. anatomical sets the support and validation values suited to organic display models (see the report\'s model_class_overlay for the list); settings you give explicitly still win.'),
+    'validation.profile': Field('choice', choices=VALIDATION_PROFILES, message='validation.profile must be strict or display_model', tier='simple', risk='caution', flag='--validation-profile', help='strict fails on every finding. display_model turns the findings a display piece can live with into warnings, up to the thresholds below.'),
+    'validation.void_max_total_mm3': Field('number', tier='advanced', unit='mm³', range=(0.0, 100.0), help='Under display_model, total enclosed void volume up to this is a warning rather than a failure.'),
+    'validation.drainage_min_opening_mm2': Field('number', tier='advanced', unit='mm²', range=(0.0, 100.0), help='Under display_model, smallest drainage opening that still passes. Narrower openings are warnings. 0 disables the check.'),
+    'validation.max_unroutable': Field('int', minimum=0, message='validation.max_unroutable must be a nonnegative integer', tier='advanced', range=(0, 1000), help='Under display_model, most unroutable contacts tolerated before validation fails.'),
+    'validation.min_support_coverage': Field('number', maximum=1.0, tier='advanced', range=(0.0, 1.0), help='Under display_model, smallest covered fraction of the downward area that passes, from 0 to 1. 0 disables the check.'),
     'resources.memory_gib': Field('number', minimum=0.25, tier='advanced', unit='GiB', range=(0.25, 1024.0), flag='--memory-gib', help='Memory budget assumed available for analysis and repair, in GiB. Minimum 0.25; several voxel and grid operations size themselves against it.'),
     'resources.workers': Field('int', minimum=0, maximum=32, message='resources.workers must be an integer from 0 to 32, where 0 derives it from the machine', tier='advanced', range=(0, 32), flag='--workers', help='Number of worker CPUs to use, from 0 to 32. 0 derives the count from the physical cores of the machine.'),
     'resources.worker_policy': Field('choice', choices=('performance', 'efficiency', 'all'), message='resources.worker_policy must be performance, efficiency, or all', tier='advanced', flag='--worker-policy', help='performance picks P-cores first. efficiency picks E-cores first, for background work that must not stall an interactive session. all uses every allowed CPU with no restriction.'),
