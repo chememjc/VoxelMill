@@ -44,12 +44,13 @@ def _chimney():
     return slab + walls
 
 
-def _route(solid, contacts, policy, workers=2, keepouts=None, **support):
+def _route(solid, contacts, policy, workers=2, keepouts=None, printer=None, **support):
     triangles = manifold_triangles(solid).astype(np.float32)
     flat = triangles.reshape(-1, 3)
     bounds = np.stack((flat.min(axis=0), flat.max(axis=0)))
     settings = resolve_settings(overrides={'support': {'model_anchor_policy': policy, **support},
-                                           'resources': {'workers': workers}})
+                                           'resources': {'workers': workers},
+                                           **({'printer': printer} if printer else {})})
     field = build_column_field(triangles, bounds, settings)
     plan, _raft = route_contacts(contacts, field, settings, keepouts=keepouts)
     return plan, settings
@@ -99,6 +100,20 @@ def test_an_anchor_with_a_plate_route_past_the_model_counts_as_plate_reachable()
     plan, _ = _route(_dome(), [(-6, 0, 30)], 'last_resort', route_node_budget=1)
     assert plan.metrics['model_anchor']['reasons'] == {'budget': 1}
     assert plan.metrics['plate_reachable_but_anchored'] == 1
+
+
+def test_a_plate_route_foot_keeps_its_pillar_inside_the_edge_clearance():
+    # The dome opens toward +X near the plate edge. A foot whose centre is
+    # inside the usable area but whose pillar crosses it fails the plate fit,
+    # because raft autofit never trims a foot circle.
+    clearance = 4.6
+    plan, settings = _route(_dome().translate((60, 0, 0)), [(54, 0, 30)], 'last_resort',
+                            printer={'edge_clearance_mm': clearance})
+    assert plan.metrics['routing_levels']['multi_segment'] == 1
+    limit = settings['printer']['build_mm'][0] / 2 - clearance
+    radius = settings['support']['pillar_diameter_mm'] / 2
+    foot, = [node.position_mm for node in plan.graph.nodes if node.kind == 'foot']
+    assert foot[0] + radius <= limit
 
 
 def test_a_closed_cup_anchors_only_as_a_last_resort_and_forbid_reports_it():

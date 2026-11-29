@@ -954,7 +954,11 @@ the contact fails with `too_many_bends`. A path longer than
 `max_route_length_factor` times the vertical drop fails `too_long`; a search that
 expands `route_node_budget` cells fails `budget`; a start or foot outside the
 printable area fails `out_of_lcd`; a start with no free cell below fails
-`blocked_by_model`.
+`blocked_by_model`. A foot counts as inside only when its whole pillar is: the
+goal is the build area minus `edge_clearance_mm` minus the pillar radius, and
+verification checks the contact's own pillar radius again. Raft autofit never
+trims a foot circle, so a foot whose centre is inside but whose pillar crosses
+the edge clearance would make the plate fit fail with `no_feasible_placement`.
 
 **Commit and re-search.** The searches run together on the lattice as built
 (`search_all`, a thread pool; results come back in job order). The routes are then

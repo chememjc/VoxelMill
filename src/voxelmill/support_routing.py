@@ -51,6 +51,9 @@ EXTRA_MARGIN_MM = 12.0
 #: Cost-to-go offset for plate nodes in the edge-clearance band: reachable,
 #: but not a place a foot may stand.
 OUTSIDE_LCD = 1.0e6
+#: Margin, past the pillar radius, between a plate route's foot and the usable
+#: edge; above raft autofit's own inset (bases.AUTOFIT_INSET_MM).
+FOOT_INSET_MM = 1e-4
 #: XY border of blocked nodes, as wide as the longest lateral move, so a move
 #: never needs a bounds check.
 PAD = 4
@@ -206,8 +209,12 @@ class RouteLattice:
         free = model_free & ~supports
         xs = x0 + np.arange(nx) * c
         ys = y0 + np.arange(ny) * c
-        goal = ((xs[None, :] >= lx0 - 1e-9) & (xs[None, :] <= lx1 + 1e-9)
-                & (ys[:, None] >= ly0 - 1e-9) & (ys[:, None] <= ly1 + 1e-9))
+        # The foot's own pillar must stay inside the usable area too: raft
+        # autofit never trims a foot circle, so a foot whose centre is inside
+        # but whose pillar crosses the edge clearance fails the plate fit.
+        inset = self.pillar_r + FOOT_INSET_MM
+        goal = ((xs[None, :] >= lx0 + inset - 1e-9) & (xs[None, :] <= lx1 - inset + 1e-9)
+                & (ys[:, None] >= ly0 + inset - 1e-9) & (ys[:, None] <= ly1 - inset + 1e-9))
         factor = (1.0 + NEAR_MODEL_WEIGHT_MM / np.maximum(clear, c)).astype(np.float32)
         del clear
         self.moves = lattice_moves(self.tangent)

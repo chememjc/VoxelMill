@@ -2133,8 +2133,16 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         emit_tip(order, point, base_z, spec, support, link_r, shaft_mark, exempt,
                  link['length_mm'], details)
 
+    foot_limit = (np.asarray(settings['printer']['build_mm'][:2], dtype=float) / 2
+                  - float(settings['printer']['edge_clearance_mm']))
+
     def verify_route(points, spec, clearance_mm, exclude):
         """Full-resolution check of each segment; ``(None, None)`` or ``(reason, segment)``."""
+        foot = np.asarray(points[-1][:2], dtype=float)
+        if np.any(np.abs(foot) + spec.pillar_r > foot_limit):
+            # A contact's own pillar can be wider than the one the lattice
+            # assumed; raft autofit cannot trim a foot circle off the edge.
+            return 'out_of_lcd', (points[-1], points[-2])
         for index in range(len(points) - 1):
             lower, upper = points[index + 1], points[index]
             if not _shaft_clear(field, lower, upper, spec.pillar_r, clearance_mm, cancel, exclude):
