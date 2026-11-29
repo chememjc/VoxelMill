@@ -920,38 +920,21 @@ of passes and the reason the loop stopped.
 
 ## Multi-segment plate routing
 
-When the model anchor policy is `last_resort` or `forbid`, every contact is
-first routed as under `allow` (vertical pillar, single elbow, model anchor),
-except that a model anchor is taken only when neither simple shape reaches the
-plate; `part_to_part_avoidance` does not apply. A *replacement pass* then visits
-every model anchor and every unroutable contact, in contact order, and swaps it
-for a plate route where it finds one (`support_routing.py`,
-`supports.route_contacts`). The pass only ever removes anchors, so
-`last_resort` never anchors more than `allow`. Deferring the hard contacts until
-after the simple routes, the first design, did worse on a CT-derived pilot: the
-anchors, tried last, found their connectors blocked by their neighbours.
-
-An anchor that another support hangs from (a trunk join or a branch onto its
-shaft) is kept, with reason `joined_by_other_support`, because removing it
-would leave the dependent support in the air. An unroutable contact whose own
-tip column is taken is not searched.
+When the model anchor policy is `last_resort` or `forbid`, a contact that neither
+a vertical pillar nor a single elbow reaches is *deferred*: its tip is reserved,
+and it is searched only after every simple route is placed (`support_routing.py`,
+`supports.route_contacts`).
 
 **The grid.** `RouteLattice` builds a coarse 3-D lattice of cell size
 `support.route_grid_mm` (default 0.4 mm) over the placed model, reaching 12 mm
-past the column field and clipped to the printable area. A cell is occupied
-when any part of it holds model material (a max-pool over the column field's
-solid runs, not a sample at its centre). A node is free only when no occupied
-cell lies inside the cylinder the full-resolution shaft test reads: the pillar
-radius plus `support_clearance_mm`, grown by a cell's half diagonal and half a
-cell for chords between nodes, over the height the shaft spans there. A
-Euclidean (sphere) clearance let most proposed routes on a CT-derived part fail
-the full-resolution check. Around each tip, where the coarse grid is too coarse,
-the nodes the full-resolution test would let a shaft pass are read again from
-the field (the *tip zone*). Supports already routed are counted per node, with a
-small pad (0.75 cell around tips, 0.25 around shafts: a full pad closed the
-2.1 mm gaps of a 3 mm row of pillars that a 0.9 mm route passes at full
-resolution). The candidate's own anchor shafts and tips are not counted against
-it. Keep-out regions that block routes are removed from the free cells.
+past the column field and clipped to the printable area. Occupancy comes from the
+column field's solid runs. A Euclidean distance transform gives each cell its
+clearance from the model, with Z squashed (by `1 / (1 + tan a)`, between 0.3 and
+1) because the full-resolution shaft check tests the whole height an inclined
+shaft spans, so a 45 degree segment needs about twice the clearance below a
+ledge as beside it. A cell is free when its clearance is at least the pillar
+radius plus `support_clearance_mm`. Supports already routed, and keep-out
+regions that block routes, are removed from the free cells.
 
 **Moves and cost.** Moves are monotone downward: sixteen lateral directions (every
 primitive offset within two cells), each at its shallowest drop that keeps the
@@ -973,26 +956,17 @@ expands `route_node_budget` cells fails `budget`; a start or foot outside the
 printable area fails `out_of_lcd`; a start with no free cell below fails
 `blocked_by_model`.
 
-**Search, verify and re-search.** The searches run together on the lattice as
-built (`search_all`, a thread pool; results come back in job order). The
-results are then committed one candidate at a time, in contact order. The
-candidate's anchor shafts and tips are taken out of the full-resolution index
-and the lattice while its replacement is tested. Each segment of a found route
-is checked at full resolution against the model, the supports and tips
-committed so far, and keep-outs, as the simple routes are. A route that fails is
-searched again, up to three times (`MAX_RESEARCHES`), against the current
-support counts and with the lattice nodes along every segment that failed
-blocked; the heuristic is inflated by 2 (an exact heuristic floods the free
-volume: 2.9 M expansions against 127 k on a 314-contact hall). A candidate still
-without a route tries a trunk join. If that fails too, its anchor shafts and
-tips are put back and it keeps its anchor (`last_resort`) or becomes
-`unroutable` with `model_anchor_forbidden` (`forbid`).
-
-**`plate_reachable_but_anchored`.** It counts the anchors left after the pass
-whose plate search failed for `collides_supports` or `budget`, the two reasons
-for which a plate route past the model exists. It is 0 when every remaining
-anchor is `blocked_by_model`, `too_long`, `too_many_bends`, `out_of_lcd` or
-`joined_by_other_support`.
+**Commit and re-search.** The searches run together on the lattice as built
+(`search_all`, a thread pool; results come back in job order). The routes are then
+committed one contact at a time, in contact order. Each candidate segment is
+checked at full resolution against the model, the supports and tips committed
+since the lattice was built, and keep-outs, as the simple routes are. A route
+that fails is searched once more against the overlay of what was committed in
+the meantime, avoiding the lattice nodes along the segment that failed, with the
+heuristic inflated by 2 (an exact heuristic floods the free volume: 2.9 M
+expansions against 127 k on a 314-contact hall). A contact still without a route
+goes on to trunk joins, then the policy decides between a model anchor and
+`unroutable`.
 
 **Determinism.** Everything the parallel search reads is fixed while it runs, the
 lattice is built from the field in one order, and results are merged in job
@@ -1014,28 +988,27 @@ routing level `trunk_join`.
 
 ### Why simple routes go first
 
-Simple routes are placed first so that the default shape of every supported
-contact is unchanged. The replacement pass takes out only the candidate's own
-anchor, so single-elbow pillars about 3 mm apart can still fence an opening a
-plate route would have used. Those anchors are counted in
-`plate_reachable_but_anchored` (VM-120).
+Simple routes are placed before deferred ones so that the default shape of
+every supported contact is unchanged. The consequence is that single-elbow
+pillars about 3 mm apart can fence an opening that a plate route would have used,
+and some contacts end as `collides_supports` anchors. This is a known limitation
+(VM-120). They are counted in `plate_reachable_but_anchored`, together with
+`budget` anchors: the two reasons for which a plate route past the model exists.
 
-### Pilot measurement
+A replacement post-pass was tried instead: route every contact as under `allow`
+first, then swap each anchor for a plate route with its own shafts taken out. It
+did worse on a full CT-derived `prepare` (2209 contacts, same job, anatomical
+class):
 
-On a 2295-contact CT-derived temporal-bone slab, routing only:
-
-| | `allow` | `last_resort` |
+| | deferred (shipped) | post-pass (rejected) |
 | --- | --- | --- |
-| vertical / elbow | 739 / 101 | 739 / 101 |
-| multi_segment / trunk_join | 0 / 0 | 7 / 35 |
-| model anchors | 885 | 852 |
-| unroutable | 470 | 461 |
-| plate_reachable_but_anchored | n/a | 0 |
-| routing time | 271 s | 324 s |
+| multi_segment / trunk_join | 30 / 92 | 7 / 37 |
+| model anchors | 791 | 861 |
+| unroutable | 458 | 465 |
 
-Of the 1330 candidates, 1305 had no plate route past the model
-(`blocked_by_model`): on geometry like this, most anchors cannot be avoided by
-routing, only by orientation, keep-outs or accepting the anchor.
+With every anchor already placed, the trunk links and plate routes found far
+less free space. Deferred contacts are searched while their neighbours'
+anchors do not yet exist.
 
 ## Keep-out distance queries
 

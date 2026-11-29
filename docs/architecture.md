@@ -179,17 +179,16 @@ Support detection, routing, and geometry.
 | `SupportPlan` | — | Class | Result: graph, feet, solids, diagnostics, metrics |
 
 ### support_routing.py
-Multi-segment plate routes for the replacement pass that swaps model anchors and unroutable contacts for plate routes (used when `model_anchor_policy` is not `allow`).
+Multi-segment plate routes for deferred contacts (used when `model_anchor_policy` is not `allow`).
 
 | Name | Purpose |
 |------|---------|
-| `RouteLattice(field, settings, top_z, *, keepouts=None, cancel=None)` | Coarse grid of the placed model (max-pooled occupancy, shaft-test cylinder clearance), per-node support counts and a cost-to-go table to the plate |
-| `RouteLattice.search(point, base_z, *, exclude, max_bends, max_length, budget, own=None, blocked=(), weight=SEARCH_WEIGHT)` | A* for one contact: `{'status': 'found', 'points': ...}` or a failure `reason` from `REASONS` |
-| `RouteLattice.search_all(jobs, *, workers=1)` | Search every candidate on the shared lattice; results in job order |
-| `RouteLattice.mark(start, end, radius, *, tip=False, delta=1)` | Count (or with `delta=-1` uncount) a routed shaft or tip |
-| `RouteLattice.own_counts(shafts, tips)`, `RouteLattice.nodes_along(start, end)` | A candidate's own anchor counts, so they do not block it; the nodes a failed segment crosses, blocked on re-search |
+| `RouteLattice(field, settings, top_z, *, keepouts=None, cancel=None)` | Coarse clearance grid of the placed model, with a cost-to-go table to the plate |
+| `RouteLattice.search(point, base_z, *, zone_radius, max_bends, max_length, budget, use_overlay=False, blocked=(), weight=1.0)` | A* for one contact: `{'status': 'found', 'points': ...}` or a failure `reason` from `REASONS` |
+| `RouteLattice.search_all(jobs, *, workers=1)` | Search every deferred contact on the shared lattice; results in job order |
+| `RouteLattice.mark(start, end, radius)` | Add a committed support to the overlay |
 | `lattice_moves(tangent)`, `route_angle_deg(support)`, `lcd_bounds(settings)` | Move set, route slope, and the plate area a foot may stand in |
-| `retract_capsule(index, position)`, `restore_capsule(index, position)` | Take a capsule out of the spatial buckets, or put it back |
+| `retract_capsule(index, position)` | Take a deferred contact's reserved tip out of the spatial buckets |
 
 ### keepout.py
 Protected regions given as meshes.

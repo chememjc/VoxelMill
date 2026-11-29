@@ -323,16 +323,15 @@ the anchor point, the `reason` and what each routing level failed on.
 | --- | --- | --- |
 | `policy_allow` | `model_anchor_policy = allow` anchors by choice, where the model is the shorter route. | `--model-anchor-policy last_resort`, or `--model-class anatomical` |
 | `blocked_by_model` | No plate route past the model exists, or the contact's own tip was blocked before any plate route was tried. | Rotate the part, or lift it with `--lift-above-raft-mm` to leave the router room under it |
-| `collides_supports` | A route exists but crosses supports already placed. The replacement pass removes only the contact's own anchor, so neighbouring simple routes can fence an opening; this is a known limitation (VM-120). | `join_trunks`, `spacing_mm`, or accept it |
+| `collides_supports` | A route exists but crosses supports already placed. Simple routes are placed first and can fence an opening; this is a known limitation (VM-120). | `join_trunks`, `spacing_mm`, or accept it |
 | `too_long` | The route is longer than `max_route_length_factor` times the vertical drop. | `max_route_length_factor` |
 | `too_many_bends` | More than `max_route_bends` bends after simplification. | `max_route_bends` |
 | `out_of_lcd` | The route would leave the printable area. | Move the part with `--center-offset`, or shrink the base |
 | `budget` | The search spent `route_node_budget` cells. | `route_node_budget`, `route_grid_mm` (coarser) |
 
 `plate_reachable_but_anchored` is present when the policy is not `allow`. It
-counts the remaining anchors with reason `collides_supports` or `budget`, where a
-plate route past the model exists. `joined_by_other_support` anchors are kept
-because another support hangs from them.
+counts the anchors with reason `collides_supports` or `budget`, where a plate
+route past the model exists; the rest had none.
 
 **`model_anchor_forbidden`.** Under `--model-anchor-policy forbid` a contact that
 neither a vertical, an elbow, a multi-segment route nor a trunk join reaches is

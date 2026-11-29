@@ -1,24 +1,24 @@
 """Multi-segment plate routes on a coarse clearance lattice.
 
-A contact that ended on a model anchor (or unroutable) can often still reach
+A contact whose own column and single elbow are both blocked can still reach
 the plate by a longer path around the model: out from under a dome, past the
 rim of a pit. :class:`RouteLattice` builds a coarse 3-D grid of the placed
-model from the column field's runs, blocked conservatively (a cell holding any
-material at all, dilated by the same cylinder the full-resolution shaft test
-sweeps), a count of the supports already routed through each node, and a
-cost-to-go table from every node to the plate over the model alone. Bends are
-counted only after the lattice path is pulled tight into straight segments,
-because a staircase of lattice moves is one line once simplified.
+model (from the column field's runs), dilated by the pillar radius plus
+``support_clearance_mm`` and by the supports already routed, and a cost-to-go
+table from every free node to the plate. The table is exact for the lattice's
+own cost (length plus a near-model penalty), so the per-contact A* runs almost
+straight down it; bends are counted only after the lattice path is pulled
+tight into straight segments, because a staircase of lattice moves is one
+line once simplified.
 
 Moves are monotone downward: every one drops at least one cell and keeps at
 least the route angle from horizontal, so each segment prints without
 support of its own. The lattice only proposes routes. ``route_contacts``
 checks every segment at full resolution before it builds one.
 
-The parallel search reads a lattice nobody changes while it runs, so a result
-depends only on the contact and the grid, never on the worker count. Commits
-and anchor removals then update the support counts in place, one contact at a
-time, in contact order.
+Everything here reads a lattice that does not change during the parallel
+search, so a result depends only on the contact and the grid, never on the
+worker count.
 """
 from __future__ import annotations
 
@@ -38,12 +38,13 @@ NEAR_MODEL_WEIGHT_MM = 0.25
 #: Second attempt's cost per direction change, in lattice cells. Used only
 #: when the cheapest path still has too many bends once simplified.
 BEND_PENALTY_CELLS = 6.0
-#: Heuristic inflation. The cost-to-go table counts neither bends nor
-#: supports, so an exact A* floods the whole free volume around a corridor
-#: that supports block; on a 314-contact hall the re-searches alone took
-#: 2.9 M expansions and 286 s before inflation.
-SEARCH_WEIGHT = 2.0
-BEND_WEIGHT = 2.0
+#: Heuristic inflation for the bend-penalised attempt and for a re-search
+#: against the overlay. The cost-to-go table counts neither bends nor routes
+#: committed after it was built, so an exact A* there floods the whole free
+#: volume around a blocked corridor; on a 314-contact hall the re-searches
+#: alone took 2.9 M expansions and 286 s before inflation.
+BEND_WEIGHT = 1.5
+RESEARCH_WEIGHT = 2.0
 #: How far past the column field, in mm, the lattice reaches for plate.
 #: The field already keeps up to 12 mm around the part.
 EXTRA_MARGIN_MM = 12.0
@@ -53,17 +54,14 @@ OUTSIDE_LCD = 1.0e6
 #: XY border of blocked nodes, as wide as the longest lateral move, so a move
 #: never needs a bounds check.
 PAD = 4
-#: Extra reach, in cells, around a routed support when it is counted on the
+#: Extra reach, in cells, around a routed support when it is marked on the
 #: lattice. A chord between nodes can pass up to a half diagonal closer to a
 #: support than any node it is sampled at; without a pad most proposed routes
 #: through a field of thin tips failed their full-resolution check. Shafts get
-#: less: a full pad closed the 2.1 mm gaps of a 3 mm row of pillars, which a
-#: 0.9 mm route with 0.3 mm clearance passes at full resolution.
+#: none: a pad closed the 2.1 mm gaps of a 3 mm row of pillars, which a 0.9 mm
+#: route with 0.3 mm clearance passes at full resolution.
 TIP_PAD_CELLS = 0.75
-SHAFT_PAD_CELLS = 0.25
-#: Re-searches after a segment fails its full-resolution check, each with the
-#: failing segment's nodes blocked.
-MAX_RESEARCHES = 3
+SHAFT_PAD_CELLS = 0.0
 #: Steps per lattice cell when a straight segment is tested against the grid.
 LOS_STEPS_PER_CELL = 2
 
@@ -125,24 +123,13 @@ def _intermediate(move):
     return out
 
 
-def restore_capsule(index, position):
-    """Put a capsule taken out by :func:`retract_capsule` back in its buckets."""
-    start, end, radius = index.capsules[position]
-    low = np.minimum(start[:2], end[:2]) - radius
-    high = np.maximum(start[:2], end[:2]) + radius
-    for cell in index._cells(low, high):
-        bucket = index._buckets.setdefault(cell, [])
-        if position not in bucket:
-            bucket.append(position)
-
-
 def retract_capsule(index, position):
     """Take capsule ``position`` out of a CapsuleIndex's spatial buckets.
 
     The capsule stays in ``index.capsules`` so identity references held
     elsewhere keep working; it is simply never returned by ``near`` again.
-    Used to take a model anchor's own shafts and tips out of the way while a
-    plate route that would replace it is tested.
+    Used for a deferred contact's reserved tip, which must not block its own
+    route or anchor.
     """
     start, end, radius = index.capsules[position]
     low = np.minimum(start[:2], end[:2]) - radius
@@ -154,7 +141,7 @@ def retract_capsule(index, position):
 
 
 class RouteLattice:
-    """The coarse grid: model clearance, support counts, cost-to-go and the search."""
+    """The coarse clearance grid, its cost-to-go table, and the route search."""
 
     def __init__(self, field, settings, top_z, *, keepouts=None, cancel=None):
         started = time.monotonic()
@@ -181,32 +168,30 @@ class RouteLattice:
         occupied = self._model_occupancy(field, nz, ny, nx)
         if cancel is not None:
             cancel.check()
-        # The full-resolution shaft test (_brace_clear) reads every column
-        # within reach of the shaft's XY path over the height the shaft spans
-        # there, padded by the reach: a cylinder in XY, not a sphere. A node is
-        # free only when no occupied cell lies inside that cylinder, grown by
-        # the cell's own half diagonal (material can sit anywhere in it) and
-        # half a cell for chords between nodes. A sphere-shaped (Euclidean)
-        # test let most proposed routes on a CT-derived part fail it.
-        self.reach = (self.pillar_r + self.clearance_mm
-                      + math.hypot(grid.dx, grid.dy) / 2)
-        radius_xy = int(math.ceil((self.reach + c * (math.sqrt(0.5) + 0.5)) / c - 1e-9))
-        radius_z = int(math.ceil((self.reach + c) / c - 1e-9))
-        self.radius_xy, self.radius_z = radius_xy, radius_z
-        di = np.arange(-radius_xy, radius_xy + 1)
-        self.disc = ((di[:, None] ** 2 + di[None, :] ** 2) <= radius_xy ** 2)[None, :, :]
-        model_free = ~self._dilate(occupied)
-        # Read again around each tip (_zone), where the coarse grid is too coarse.
-        self.field = field
+        # Vertical distances count for less than lateral ones. The shaft check
+        # at full resolution tests each column under an inclined segment over
+        # the whole height the segment spans within reach, so a segment at
+        # slope tan(a) above a ledge needs about (1 + tan a) times the
+        # clearance below it; a lattice route that ignored this would be
+        # proposed only to be refused.
+        squash = min(1.0, max(0.3, 1.0 / (1.0 + self.tangent)))
         if occupied.any():
-            clear = ndi.distance_transform_edt(~occupied, sampling=c).astype(np.float32)
+            clear = ndi.distance_transform_edt(~occupied, sampling=(c * squash, c, c)).astype(
+                np.float32) - c / 2
         else:
             clear = np.full(occupied.shape, np.float32(1e3))
         del occupied
+        need = self.pillar_r + self.clearance_mm
+        model_free = clear >= need
+        supports = np.zeros(model_free.shape, dtype=bool)
+        for capsules, extra in ((field.occupied_capsules, need), (field.tip_capsules, self.pillar_r)):
+            pad = (TIP_PAD_CELLS if capsules is field.tip_capsules else SHAFT_PAD_CELLS) * c
+            for start, end, radius in capsules:
+                self._rasterize(supports, start, end, float(radius) + extra + pad)
         keepout_nodes = 0
         if keepouts is not None and getattr(keepouts, 'blocks_route', None) is not None:
             candidates = np.flatnonzero(model_free.ravel())
-            hit = np.zeros(len(candidates), dtype=bool)
+            blocked = np.zeros(len(candidates), dtype=bool)
             for chunk in range(0, len(candidates), 500_000):
                 if cancel is not None:
                     cancel.check()
@@ -214,9 +199,11 @@ class RouteLattice:
                 kk, rem = np.divmod(part, ny * nx)
                 jj, ii = np.divmod(rem, nx)
                 points = np.stack((x0 + ii * c, y0 + jj * c, kk * c), axis=1)
-                hit[chunk:chunk + len(part)] = np.asarray(keepouts.blocks_route(points), dtype=bool)
-            model_free.ravel()[candidates[hit]] = False
-            keepout_nodes = int(hit.sum())
+                blocked[chunk:chunk + len(part)] = np.asarray(keepouts.blocks_route(points), dtype=bool)
+            flat = model_free.ravel()
+            flat[candidates[blocked]] = False
+            keepout_nodes = int(blocked.sum())
+        free = model_free & ~supports
         xs = x0 + np.arange(nx) * c
         ys = y0 + np.arange(ny) * c
         goal = ((xs[None, :] >= lx0 - 1e-9) & (xs[None, :] <= lx1 + 1e-9)
@@ -224,47 +211,37 @@ class RouteLattice:
         factor = (1.0 + NEAR_MODEL_WEIGHT_MM / np.maximum(clear, c)).astype(np.float32)
         del clear
         self.moves = lattice_moves(self.tangent)
-        free_pad = self._pad(model_free, False)
+        free_pad = self._pad(free, False)
+        model_pad = self._pad(model_free, False)
         factor_pad = self._pad(factor, np.float32(1.0))
-        # Over the model (and keep-outs) only: supports change as anchors are
-        # replaced, and fewer obstacles keep the table a lower bound.
         cost_to_go = self._cost_to_go(free_pad, factor_pad, goal, cancel)
+        reach_model = self._reach(model_pad, cancel)
         self.free = free_pad.astype(np.uint8).tobytes()
+        self.reach_model = reach_model.astype(np.uint8).tobytes()
         self.H = array('f')
         self.H.frombytes(cost_to_go.astype(np.float32).tobytes())
-        del cost_to_go
         self.F = array('f')
         self.F.frombytes(factor_pad.astype(np.float32).tobytes())
-        self.sup = array('H', bytes(2 * len(self.free)))
-        self.sup_view = np.frombuffer(self.sup, dtype=np.uint16)
-        for start, end, radius in field.occupied_capsules:
-            self.mark(start, end, radius)
-        for start, end, radius in field.tip_capsules:
-            self.mark(start, end, radius, tip=True)
+        self._overlay = bytearray(len(self.free))
+        self.overlay = np.frombuffer(self._overlay, dtype=np.uint8)
         plane = self.plane
         self.steps = []
         for move in self.moves:
-            di_, dj_, dk_ = move
-            offset = -dk_ * plane + dj_ * self.NX + di_
+            di, dj, dk = move
+            offset = -dk * plane + dj * self.NX + di
             inter = tuple(-ok * plane + oj * self.NX + oi for oi, oj, ok in _intermediate(move))
-            length = c * math.sqrt(di_ * di_ + dj_ * dj_ + dk_ * dk_)
-            self.steps.append((offset, dk_, length, inter, len(self.steps)))
+            length = c * math.sqrt(di * di + dj * dj + dk * dk)
+            self.steps.append((offset, dk, length, inter, len(self.steps)))
         self.metrics = {'cell_mm': c, 'shape': [nz, ny, nx], 'nodes': int(nz * ny * nx),
-                        'model_free_nodes': int(model_free.sum()),
+                        'free_nodes': int(free.sum()), 'support_blocked_nodes': int((model_free & supports).sum()),
                         'keepout_blocked_nodes': keepout_nodes, 'moves': len(self.moves),
-                        'dilation_cells': [radius_xy, radius_z],
                         'route_angle_deg': round(math.degrees(math.atan(self.tangent)), 4),
                         'build_seconds': round(time.monotonic() - started, 4)}
 
     # --- construction -------------------------------------------------------
 
     def _model_occupancy(self, field, nz, ny, nx):
-        """Coarse cells holding any model material: a max-pool over the field.
-
-        A fine column is filed under every coarse cell its footprint
-        overlaps, and a run under every cell its height range overlaps, so a
-        septum thinner than a coarse cell still blocks the cell it is in.
-        """
+        """Coarse nodes whose cell holds any model material (a run of the field)."""
         c = self.cell
         grid = field.grid
         counts = np.diff(field.ptr)
@@ -273,32 +250,26 @@ class RouteLattice:
             return occupied
         columns = np.repeat(np.arange(len(counts), dtype=np.int64), counts)
         rows, cols = np.divmod(columns, grid.width)
-        fx = grid.x0 + (cols + .5) * grid.dx - self.x0
-        fy = grid.y0 + (rows + .5) * grid.dy - self.y0
+        ii = np.rint((grid.x0 + (cols + .5) * grid.dx - self.x0) / c).astype(np.int64)
+        jj = np.rint((grid.y0 + (rows + .5) * grid.dy - self.y0) / c).astype(np.int64)
         z_lo = field.z0 + field.lo.astype(np.float64) * field.dz
         z_hi = field.z0 + field.hi.astype(np.float64) * field.dz
         k_lo = np.maximum(0, np.ceil((z_lo - c / 2) / c - 1e-9)).astype(np.int64)
         k_hi = np.minimum(nz - 1, np.floor((z_hi + c / 2) / c + 1e-9)).astype(np.int64)
+        keep = (ii >= 0) & (ii < nx) & (jj >= 0) & (jj < ny) & (k_hi >= k_lo)
+        ii, jj, k_lo, k_hi = ii[keep], jj[keep], k_lo[keep], k_hi[keep]
         size = (nz + 1) * ny * nx
-        diff = np.zeros(size, dtype=np.int64)
-        i_range = (np.floor((fx - grid.dx / 2) / c + .5).astype(np.int64),
-                   np.floor((fx + grid.dx / 2) / c + .5).astype(np.int64))
-        j_range = (np.floor((fy - grid.dy / 2) / c + .5).astype(np.int64),
-                   np.floor((fy + grid.dy / 2) / c + .5).astype(np.int64))
-        for ii in i_range:
-            for jj in j_range:
-                keep = (ii >= 0) & (ii < nx) & (jj >= 0) & (jj < ny) & (k_hi >= k_lo)
-                base = jj[keep] * nx + ii[keep]
-                diff += np.bincount(k_lo[keep] * ny * nx + base, minlength=size)
-                diff -= np.bincount((k_hi[keep] + 1) * ny * nx + base, minlength=size)
+        base = jj * nx + ii
+        diff = (np.bincount(k_lo * ny * nx + base, minlength=size)
+                - np.bincount((k_hi + 1) * ny * nx + base, minlength=size))
         occupied[:] = np.cumsum(diff.reshape(nz + 1, ny, nx), axis=0)[:nz] > 0
         return occupied
 
-    def _dilate(self, occupied):
-        """Nodes within the shaft test's cylinder of any occupied cell."""
-        blocked = ndi.maximum_filter1d(occupied, size=2 * self.radius_z + 1, axis=0,
-                                       mode='constant')
-        return ndi.binary_dilation(blocked, structure=self.disc)
+    def _rasterize(self, target, start, end, reach):
+        """Mark every node within ``reach`` of segment ``start``-``end`` in ``target``."""
+        kk, jj, ii = self._nodes_near(start, end, reach)
+        if len(kk):
+            target[kk, jj, ii] = True
 
     def _pad(self, values, fill):
         out = np.full((values.shape[0], self.NY, self.NX), fill, dtype=values.dtype)
@@ -308,10 +279,10 @@ class RouteLattice:
     def _cost_to_go(self, free_pad, factor_pad, goal, cancel):
         """Cheapest lattice cost from every node to plate, layer by layer upward.
 
-        Over the model only, so it is an admissible A* heuristic for any set
-        of supports. In-LCD plate nodes cost 0; plate nodes in the edge band
-        cost ``OUTSIDE_LCD``, which lets a failed search tell "plate only
-        outside the LCD" from "no plate at all".
+        Exact for the search's own cost without bends, so it is an admissible
+        and nearly perfect A* heuristic. In-LCD plate nodes cost 0; plate
+        nodes in the edge band cost ``OUTSIDE_LCD``, which lets a failed
+        search tell "plate only outside the LCD" from "no plate at all".
         """
         nz, NY, NX = free_pad.shape
         ny, nx = NY - 2 * PAD, NX - 2 * PAD
@@ -323,8 +294,8 @@ class RouteLattice:
         plans = []
         for move in self.moves:
             di, dj, dk = move
-            plans.append((di, dj, dk, np.float32(c * math.sqrt(di * di + dj * dj + dk * dk)),
-                          _intermediate(move)))
+            inter = _intermediate(move)
+            plans.append((di, dj, dk, np.float32(c * math.sqrt(di * di + dj * dj + dk * dk)), inter))
         for k in range(1, nz):
             if cancel is not None:
                 cancel.check()
@@ -344,36 +315,45 @@ class RouteLattice:
             H[k][inner] = np.where(here, best, np.inf)
         return H
 
-    # --- supports -----------------------------------------------------------
+    def _reach(self, model_pad, cancel):
+        """Nodes from which some monotone path reaches any plate node, model only."""
+        nz, NY, NX = model_pad.shape
+        ny, nx = NY - 2 * PAD, NX - 2 * PAD
+        inner = (slice(PAD, PAD + ny), slice(PAD, PAD + nx))
+        R = np.zeros(model_pad.shape, dtype=bool)
+        R[0] = model_pad[0]
+        for k in range(1, nz):
+            if cancel is not None:
+                cancel.check()
+            here = model_pad[k][inner]
+            if not here.any():
+                continue
+            hit = np.zeros((ny, nx), dtype=bool)
+            for move in self.moves:
+                di, dj, dk = move
+                if dk > k:
+                    continue
+                window = (slice(PAD + dj, PAD + dj + ny), slice(PAD + di, PAD + di + nx))
+                valid = R[k - dk][window]
+                for oi, oj, ok in _intermediate(move):
+                    valid = valid & model_pad[k - ok][PAD + oj:PAD + oj + ny, PAD + oi:PAD + oi + nx]
+                hit |= valid
+            R[k][inner] = here & hit
+        return R
 
-    def _support_reach(self, radius, tip):
-        if tip:
-            return float(radius) + self.pillar_r + TIP_PAD_CELLS * self.cell
-        return float(radius) + self.pillar_r + self.clearance_mm + SHAFT_PAD_CELLS * self.cell
+    # --- dynamic overlay ----------------------------------------------------
 
-    def capsule_nodes(self, start, end, radius, *, tip=False):
-        """Flat ids of the nodes a routed shaft (or tip) blocks."""
-        kk, jj, ii = self._nodes_near(start, end, self._support_reach(radius, tip))
-        return (kk * self.NY + jj + PAD) * self.NX + ii + PAD
+    def mark(self, start, end, radius, *, tip=False):
+        """Block the nodes a newly committed shaft (or tip) occupies.
 
-    def mark(self, start, end, radius, *, tip=False, delta=1):
-        """Count (``delta=1``) or uncount (``-1``) one routed shaft or tip.
-
-        Sequential only: the parallel search never runs while counts change.
+        Sequential commit only; the parallel search never reads the overlay.
+        A tip keeps no clearance, as in the collision audit.
         """
-        flat = self.capsule_nodes(start, end, radius, tip=tip)
-        if len(flat):
-            values = self.sup_view[flat].astype(np.int32) + int(delta)
-            self.sup_view[flat] = np.clip(values, 0, 65535).astype(np.uint16)
-
-    def own_counts(self, shafts, tips):
-        """How many times each node is counted by one contact's own supports."""
-        own = {}
-        for capsules, tip in ((shafts, False), (tips, True)):
-            for start, end, radius in capsules:
-                for n in self.capsule_nodes(start, end, radius, tip=tip).tolist():
-                    own[n] = own.get(n, 0) + 1
-        return own
+        extra = self.pillar_r + (0.0 if tip else self.clearance_mm)
+        pad = (TIP_PAD_CELLS if tip else SHAFT_PAD_CELLS) * self.cell
+        kk, jj, ii = self._nodes_near(start, end, float(radius) + extra + pad)
+        if len(kk):
+            self.overlay[(kk * self.NY + jj + PAD) * self.NX + ii + PAD] = 1
 
     def nodes_along(self, start, end):
         """Flat ids of the nodes on a segment's axis, to keep a re-search off it."""
@@ -413,118 +393,41 @@ class RouteLattice:
         c = self.cell
         return (self.x0 + (i - PAD) * c, self.y0 + (j - PAD) * c, k * c)
 
-    def _zone(self, x, y, base_z, exclude):
-        """Nodes near the tip that the full-resolution test would let a shaft pass.
+    def _zone(self, x, y, z, base_z, radius):
+        """Nodes around the contact's own tip that the model test does not apply to.
 
-        ``route_contacts`` excludes spheres along the tip column from its
-        shaft test: the surface the tip lands on is meant to be touched. The
-        coarse grid cannot honour that, so around the tip the clearance is
-        recomputed from the field's own columns, with each column's material
-        cut by those spheres exactly as ``_outside_exclude`` cuts it. A node
-        is kept when no remaining material lies within the shaft test's
-        cylinder of it, plus half a cell for chords between nodes. Exempting a
-        whole neighbourhood instead let most proposed routes on a CT-derived
-        part fail their first segment; the coarse grid's own slack alone left
-        most starts blocked.
+        The tip base sits a tip length under the surface it supports; the
+        same neighbourhood ``route_contacts`` excludes from its shaft test
+        would otherwise make every start look buried.
         """
-        if not exclude:
-            return set()
-        field = self.field
-        grid = field.grid
-        c = self.cell
         nz, ny, nx = self.shape
-        centres = np.asarray([centre for centre, _radius in exclude], dtype=float).reshape(-1, 3)
-        radii = np.asarray([radius for _centre, radius in exclude], dtype=float)
-        reach = self.pillar_r + self.clearance_mm
-        reach_xy = reach + math.hypot(grid.dx, grid.dy) / 2 + c / 2
-        reach_z = reach + c / 2
-        low = (centres - radii[:, None]).min(axis=0)
-        high = (centres + radii[:, None]).max(axis=0)
-        i0 = max(0, int(math.floor((low[0] - self.x0) / c)))
-        i1 = min(nx - 1, int(math.ceil((high[0] - self.x0) / c)))
-        j0 = max(0, int(math.floor((low[1] - self.y0) / c)))
-        j1 = min(ny - 1, int(math.ceil((high[1] - self.y0) / c)))
-        k0 = max(0, int(math.floor(low[2] / c)))
-        k1 = min(nz - 1, int(math.ceil(high[2] / c)))
-        if i1 < i0 or j1 < j0 or k1 < k0:
-            return set()
-        node_x = self.x0 + np.arange(i0, i1 + 1) * c
-        node_y = self.y0 + np.arange(j0, j1 + 1) * c
-        node_z = np.arange(k0, k1 + 1) * c
-        c0 = max(0, int(math.floor((node_x[0] - reach_xy - grid.x0) / grid.dx)))
-        c1 = min(grid.width, int(math.ceil((node_x[-1] + reach_xy - grid.x0) / grid.dx)) + 1)
-        r0 = max(0, int(math.floor((node_y[0] - reach_xy - grid.y0) / grid.dy)))
-        r1 = min(grid.height, int(math.ceil((node_y[-1] + reach_xy - grid.y0) / grid.dy)) + 1)
-        z_low, z_high = node_z[0] - reach_z, node_z[-1] + reach_z
-        rows, cols = np.meshgrid(np.arange(r0, r1), np.arange(c0, c1), indexing='ij')
-        columns = (rows * grid.width + cols).ravel()
-        first, stop = field.ptr[columns], field.ptr[columns + 1]
-        counts = (stop - first).astype(np.int64)
-        shape = (len(node_z), len(node_y), len(node_x))
-        if not counts.sum():
-            blocked = np.zeros(shape, dtype=bool)
-        else:
-            owner = np.repeat(np.arange(len(columns)), counts)
-            index = np.repeat(first - np.cumsum(counts) + counts, counts) + np.arange(counts.sum())
-            bottom = field.z0 + field.lo[index].astype(float) * field.dz
-            top = field.z0 + field.hi[index].astype(float) * field.dz
-            fx = grid.x0 + (cols.ravel()[owner] + .5) * grid.dx
-            fy = grid.y0 + (rows.ravel()[owner] + .5) * grid.dy
-            keep = (top >= z_low) & (bottom <= z_high)
-            bottom, top = np.maximum(bottom[keep], z_low), np.minimum(top[keep], z_high)
-            fx, fy = fx[keep], fy[keep]
-            # Each sphere's chord through each run's column, swept in order of
-            # its lower end, leaves the run's material outside every chord.
-            d2 = (fx[:, None] - centres[None, :, 0]) ** 2 + (fy[:, None] - centres[None, :, 1]) ** 2
-            half = np.sqrt(np.maximum(radii[None, :] ** 2 - d2, 0.0))
-            inside = radii[None, :] ** 2 > d2
-            cut_lo = np.where(inside, centres[None, :, 2] - half, np.inf)
-            cut_hi = np.where(inside, centres[None, :, 2] + half, -np.inf)
-            order = np.argsort(cut_lo, axis=1, kind='stable')
-            cut_lo = np.take_along_axis(cut_lo, order, axis=1)
-            cut_hi = np.take_along_axis(cut_hi, order, axis=1)
-            cursor = bottom.copy()
-            pieces_lo, pieces_hi, pieces_at = [], [], []
-            for sphere in range(cut_lo.shape[1]):
-                lo, hi = cut_lo[:, sphere], cut_hi[:, sphere]
-                piece_hi = np.minimum(lo, top)
-                ok = piece_hi > cursor
-                pieces_lo.append(cursor[ok])
-                pieces_hi.append(piece_hi[ok])
-                pieces_at.append(np.flatnonzero(ok))
-                cursor = np.where(np.isfinite(hi), np.maximum(cursor, hi), cursor)
-            ok = top > cursor
-            pieces_lo.append(cursor[ok])
-            pieces_hi.append(top[ok])
-            pieces_at.append(np.flatnonzero(ok))
-            piece_lo, piece_hi = np.concatenate(pieces_lo), np.concatenate(pieces_hi)
-            at = np.concatenate(pieces_at)
-            if not len(at):
-                blocked = np.zeros(shape, dtype=bool)
-            else:
-                px, py = fx[at], fy[at]
-                layers = ((node_z[None, :] >= piece_lo[:, None] - reach_z)
-                          & (node_z[None, :] <= piece_hi[:, None] + reach_z))
-                near = (np.hypot(node_x[None, None, :] - px[:, None, None],
-                                 node_y[None, :, None] - py[:, None, None]) <= reach_xy)
-                blocked = (layers.T.astype(np.float32)
-                           @ near.reshape(len(at), -1).astype(np.float32)).reshape(shape) > 0
-        kk, jj, ii = np.nonzero(~blocked)
-        flat = ((kk + k0) * self.NY + jj + j0 + PAD) * self.NX + ii + i0 + PAD
-        free = self.free
-        return {n for n in flat.tolist() if not free[n]}
+        c = self.cell
+        reach = radius + c / 2
+        zone = set()
+        i0 = max(0, int(math.floor((x - reach - self.x0) / c)))
+        i1 = min(nx - 1, int(math.ceil((x + reach - self.x0) / c)))
+        j0 = max(0, int(math.floor((y - reach - self.y0) / c)))
+        j1 = min(ny - 1, int(math.ceil((y + reach - self.y0) / c)))
+        k0 = max(0, int(math.floor((base_z - reach) / c)))
+        k1 = min(nz - 1, int(math.ceil(z / c)))
+        for k in range(k0, k1 + 1):
+            for j in range(j0, j1 + 1):
+                for i in range(i0, i1 + 1):
+                    if math.hypot(self.x0 + i * c - x, self.y0 + j * c - y) <= reach:
+                        zone.add(self._flat(i, j, k))
+        return zone
 
-    def search(self, point, base_z, *, exclude, max_bends, max_length, budget,
-               own=None, blocked=(), weight=SEARCH_WEIGHT):
+    def search(self, point, base_z, *, zone_radius, max_bends, max_length, budget,
+               use_overlay=False, blocked=(), weight=1.0):
         """Best plate route for one contact, or why there is none.
 
         Returns a dict: ``status`` ``'found'`` with ``points`` (tip base first,
         plate foot last, straight segments between), or ``'failed'`` with a
-        ``reason`` from :data:`REASONS`. ``own`` is :meth:`own_counts` of the
-        contact's own anchor, which a replacement route may pass through;
-        ``blocked`` is a set of extra nodes to avoid (a segment that failed
-        its full-resolution check); ``exclude`` is the contact's own
-        ``(centre, radius)`` spheres the full-resolution test ignores.
+        ``reason`` from :data:`REASONS`. ``use_overlay`` adds routes committed
+        since the lattice was built; ``blocked`` is a set of extra nodes to
+        avoid (a segment that failed its full-resolution check). ``weight`` > 1
+        trades optimality for speed when the cost-to-go table no longer
+        describes the grid (a re-search against the overlay).
         """
         x, y, z = (float(v) for v in point)
         base_z = float(base_z)
@@ -538,62 +441,66 @@ class RouteLattice:
         k0 = min(nz - 1, int(math.floor((base_z - lateral * self.tangent) / c + 1e-9)))
         if k0 < 0:
             return {'status': 'failed', 'reason': 'blocked_by_model', 'expansions': 0}
-        zone = self._zone(x, y, base_z, exclude)
+        zone = self._zone(x, y, z, base_z, zone_radius)
         start = self._flat(i0, j0, k0)
-        own = own or {}
-        stats = {'expansions': 0, 'length_pruned': False, 'support_pruned': False,
-                 'best_static': math.inf}
+        stats = {'expansions': 0, 'length_pruned': False, 'overlay_pruned': False,
+                 'best_static': math.inf, 'reach_model': False}
         attempts = [(0.0, weight)]
         if max_bends is not None:
             attempts.append((BEND_PENALTY_CELLS * c, max(weight, BEND_WEIGHT)))
         last = None
         for penalty, inflation in attempts:
             nodes = self._astar(start, k0, zone, penalty, max_length, budget - stats['expansions'],
-                                own, blocked, stats, inflation)
+                                use_overlay, blocked, stats, inflation)
             if nodes is None:
                 break
             points = self.simplify([(x, y, base_z)] + [self._coords(n) for n in nodes],
-                                   zone, own, blocked)
+                                   zone, use_overlay, blocked)
             length = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
             bends = len(points) - 2
             last = {'points': points, 'length_mm': length, 'bends': bends}
             if length > max_length + 1e-6:
                 return {'status': 'failed', 'reason': 'too_long', 'expansions': stats['expansions'],
-                        **last}
+                        'foot': points[-1], **last}
             if max_bends is None or bends <= max_bends:
                 return {'status': 'found', 'expansions': stats['expansions'], **last}
         if last is not None:
             return {'status': 'failed', 'reason': 'too_many_bends', 'expansions': stats['expansions'],
-                    **last}
+                    'foot': last['points'][-1], **last}
         if stats.get('budget'):
             reason = 'budget'
         elif stats['best_static'] < OUTSIDE_LCD:
-            reason = 'too_long' if stats['length_pruned'] and not stats['support_pruned'] \
-                else 'collides_supports'
+            reason = 'too_long' if stats['length_pruned'] else 'collides_supports'
         elif stats['best_static'] < math.inf:
             reason = 'out_of_lcd'
+        elif stats['reach_model'] or stats['overlay_pruned']:
+            reason = 'collides_supports'
         else:
             reason = 'blocked_by_model'
         return {'status': 'failed', 'reason': reason, 'expansions': stats['expansions']}
 
-    def _astar(self, start, k0, zone, penalty, max_length, budget, own, blocked, stats, weight):
+    def _astar(self, start, k0, zone, penalty, max_length, budget, use_overlay, blocked, stats,
+               weight=1.0):
         """Lattice A*; returns the node path or None. ``weight`` inflates the heuristic.
 
         The inner loop is written out by hand: it runs tens of millions of
         times on a large part, and a generator or closure per neighbour more
         than doubled the search time.
         """
-        free, sup, H, F = self.free, self.sup, self.H, self.F
+        free, H, F, reach = self.free, self.H, self.F, self.reach_model
+        overlay = self._overlay if use_overlay else None
         c = self.cell
         steps = self.steps
         inf = math.inf
         outside = OUTSIDE_LCD
-        support_pruned = False
+        pruned = False
         best_static = stats['best_static']
+        reach_seen = stats['reach_model']
 
         def node_ok(n):
-            return ((free[n] or n in zone) and n not in blocked
-                    and (not sup[n] or sup[n] <= own.get(n, 0)))
+            if free[n] and (overlay is None or not overlay[n]) and n not in blocked:
+                return True
+            return n in zone
 
         if not node_ok(start):
             return None
@@ -633,19 +540,17 @@ class RouteLattice:
                 if dk > k:
                     continue
                 m = n + offset
-                if (not free[m] and m not in zone) or m in blocked:
-                    continue
-                count = sup[m]
-                if count and count > own.get(m, 0):
-                    support_pruned = True
-                    continue
+                if not (free[m] and (overlay is None or not overlay[m]) and m not in blocked):
+                    if m not in zone:
+                        if free[m]:
+                            pruned = True
+                        continue
                 if inter:
                     ok = True
                     for o in inter:
                         q = n + o
-                        count = sup[q]
-                        if ((not free[q] and q not in zone) or q in blocked
-                                or (count and count > own.get(q, 0))):
+                        if not (free[q] and (overlay is None or not overlay[q])
+                                and q not in blocked) and q not in zone:
                             ok = False
                             break
                     if not ok:
@@ -657,6 +562,8 @@ class RouteLattice:
                     continue
                 h2 = H[m]
                 if h2 == inf:
+                    if reach[m]:
+                        reach_seen = True
                     if m not in zone:
                         continue
                     h2 = k2 * c
@@ -676,8 +583,9 @@ class RouteLattice:
                 heapq.heappush(heap, (g2 + weight * h2, h2, sequence, key, m, k2, g2, glen2, index))
         stats['expansions'] = expansions
         stats['best_static'] = best_static
-        if support_pruned:
-            stats['support_pruned'] = True
+        stats['reach_model'] = reach_seen
+        if pruned:
+            stats['overlay_pruned'] = True
         if found is None:
             return None
         path = []
@@ -687,7 +595,7 @@ class RouteLattice:
             state = parent[state]
         return path[::-1]
 
-    def _visible(self, a, b, zone, own, blocked):
+    def _visible(self, a, b, zone, use_overlay, blocked):
         """Whether the straight segment a-b stays on usable nodes and slopes enough."""
         a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
         drop = a[2] - b[2]
@@ -706,35 +614,35 @@ class RouteLattice:
                 or (kk >= nz).any():
             return False
         flat = (kk * self.NY + jj + PAD) * self.NX + ii + PAD
-        free, sup = self.free, self.sup
+        free = self.free
+        overlay = self._overlay if use_overlay else None
         for n in flat.tolist():
-            count = sup[n]
-            if ((not free[n] and n not in zone) or n in blocked
-                    or (count and count > own.get(n, 0))):
+            if n in zone:
+                continue
+            if not free[n] or (overlay is not None and overlay[n]) or n in blocked:
                 return False
         return True
 
-    def simplify(self, points, zone, own=None, blocked=()):
+    def simplify(self, points, zone, use_overlay=False, blocked=()):
         """Pull a lattice path tight: the farthest visible point, repeatedly.
 
         A chord between two points of a monotone path slopes at least as
         steeply as the shallowest move between them, so every chord kept is
         printable. The foot is put exactly on the plate.
         """
-        own = own or {}
         points = [tuple(float(v) for v in p) for p in points]
         out = [points[0]]
         anchor = 0
         last = len(points) - 1
         while anchor < last:
-            if self._visible(points[anchor], points[last], zone, own, blocked):
+            if self._visible(points[anchor], points[last], zone, use_overlay, blocked):
                 reach = last
             else:
                 low, high = anchor + 1, last
                 reach = low
                 while low <= high:
                     middle = (low + high) // 2
-                    if self._visible(points[anchor], points[middle], zone, own, blocked):
+                    if self._visible(points[anchor], points[middle], zone, use_overlay, blocked):
                         reach, low = middle, middle + 1
                     else:
                         high = middle - 1
@@ -748,23 +656,22 @@ class RouteLattice:
             u, v = b - a, c - b
             nu, nv = np.linalg.norm(u), np.linalg.norm(v)
             if nu > 1e-9 and nv > 1e-9 and float(u @ v) / (nu * nv) > math.cos(math.radians(2.0)) \
-                    and self._visible(merged[-1], out[index + 1], zone, own, blocked):
+                    and self._visible(merged[-1], out[index + 1], zone, use_overlay, blocked):
                 continue
             merged.append(out[index])
         merged.append(out[-1])
         return merged
 
     def search_all(self, jobs, *, workers=1):
-        """Search every job ``(point, base_z, exclude, max_bends, max_length, budget, own)``.
+        """Search every job ``(point, base_z, zone_radius, max_bends, max_length, budget)``.
 
-        Threads share the lattice, which nothing changes while they run;
-        results come back in job order, so the outcome does not depend on
-        ``workers``.
+        Threads share the read-only lattice; results come back in job order,
+        so the outcome does not depend on ``workers``.
         """
         def run(job):
-            point, base_z, exclude, max_bends, max_length, budget, own = job
-            return self.search(point, base_z, exclude=exclude, max_bends=max_bends,
-                               max_length=max_length, budget=budget, own=own)
+            point, base_z, zone_radius, max_bends, max_length, budget = job
+            return self.search(point, base_z, zone_radius=zone_radius, max_bends=max_bends,
+                               max_length=max_length, budget=budget)
         workers = max(1, int(workers))
         if workers == 1 or len(jobs) < 2:
             return [run(job) for job in jobs]

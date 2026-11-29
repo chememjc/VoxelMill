@@ -426,10 +426,9 @@ support table. The editor behaves the same way on **Apply**; see
 `support.model_anchor_policy` decides when a support may stand on the model.
 `allow` (default) is the 0.6.1 behaviour: a vertical pillar, a single elbow, or
 a model anchor, whichever is shorter, weighted by `part_to_part_avoidance`.
-`last_resort` anchors only where neither simple shape reaches the plate, then
-a replacement pass searches multi-segment plate routes and trunk links for every
-anchor and unroutable contact and keeps an anchor only if both fail, so it never
-anchors more than `allow`. `forbid` never anchors: the contact is `unroutable` with
+`last_resort` defers every contact that neither simple shape reaches, searches
+multi-segment plate routes and trunk links for it, and anchors on the model only
+if both fail. `forbid` never anchors: the contact is `unroutable` with
 `model_anchor_forbidden`. `part_to_part_avoidance` applies only under `allow`.
 
 `max_route_bends`, `max_route_length_factor`, `min_route_angle_deg`,
