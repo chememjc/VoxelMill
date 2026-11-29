@@ -102,6 +102,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-092 | CHITUBOX-style cross bracing | Feature | 2 | 5 | 10 | done |
 | VM-105 | Plate-first support routing and model-anchor policy | Feature | 2 | 5 | 10 | done |
 | VM-114 | Process flag aliases | Feature | 5 | 2 | 10 | done |
+| VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | open |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | A5 | Profile compatibility conditions | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | B2 | CTB v4/v5 reader | Feature | 3 | 3 | 9 | deferred (decision) |
@@ -1313,6 +1314,16 @@ Ease 4 · Benefit 4 · Confidence: sure · Status: done
 **Fix.** `support_routing.plant_foot` ends every plate route on a vertical foot: the inclined leg stops one pillar radius above the plate. It is applied before verification. The bracket now exports. Tested in `tests/test_plate_routing.py`.
 
 **Where.** `src/voxelmill/support_routing.py` (`plant_foot`), `src/voxelmill/supports.py` (plate-route commit)
+
+### VM-130 — Deferred contacts reserve full plate tips
+
+Ease 3 · Benefit 3 · Confidence: likely · Status: open
+
+**Problem.** Under `last_resort` a deferred contact reserves its tip at the full plate tip base (`tip_base_diameter_mm`) until its plate search runs. Most deferred contacts end as model anchors with the thinner anchor tip, but while reserved the wider column blocks neighbours' tips. On a 2295-contact CT-derived slab with mechanical-class settings, routing the same contacts gave 25 `tip_blocked` failures under `last_resort` against 0 under `allow` (unroutable 684 against 683 overall, anchors 583 against 673).
+
+**Fix.** Reserve the thinner anchor tip and check the plate tip only when a plate route is emitted, falling back to the anchor if it is blocked. Measure on the same slab.
+
+**Where.** `src/voxelmill/supports.py` (`route_contacts`, deferral)
 
 ## Feature backlog
 

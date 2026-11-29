@@ -129,7 +129,8 @@ enforced tools) is a manual brush. Block never places an automatic contact on
 the painted faces; enforce always does. An island birth on blocked faces
 follows `support.island_policy_in_blocked`: by default it is still supported,
 because an unsupported island will not print; `fine_tip` uses the smallest tip
-and `skip` leaves it, listed in the report. Click and drag on the model;
+and `skip` leaves it, listed in the report. Blocked faces also refuse model
+anchors within half a support spacing (`anchor_rejected:keepout`). Click and drag on the model;
 blocked faces are magenta and enforced faces are green on the same model
 actor. Nothing is painted automatically.
 
