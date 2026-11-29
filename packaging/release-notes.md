@@ -44,6 +44,12 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. A bug-fix and
 
 - **PySide6 below 6.12.** PySide6 6.12.0 corrupts memory on any signal emit, which crashes the editor, so the `gui` extra is capped below it. CI prints the resolved GUI versions.
 
+## Known limitations
+
+- Projects saved by 0.6.2 hold extra members (stored supports, keep-out meshes), and 0.6.1 refuses to open them.
+- On enclosed anatomy most model anchors have no plate route past the part; plate-first routing removes only some of them. The report's `plate_reachable_but_anchored` counts the anchors that neighbouring supports fenced in.
+- The header mirror flags and gray-level output still need a calibration print to confirm them on hardware.
+
 This is a beta. The GUI editor, CLI (`prepare`, `slice`, …), and CPU-only native kernels are bundled. CUDA is not. Qt is used via PySide6 under LGPL v3; see `licenses/THIRD-PARTY.md`. Physical print strength has not been validated.
 
 ## Install

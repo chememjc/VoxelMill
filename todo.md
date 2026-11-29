@@ -20,9 +20,9 @@ here. Keep this file under a screen.
 - Code and documentation are done (VM-105 to VM-116 in ISSUES.md; version 0.6.2). The release is being verified.
 - The 0.6.1 known issue "island badge counts the model before supports" is fixed: the badge reads "islands before supports: N" until Compute attachments runs.
 - Next:
-  1. Re-run a large anatomical model with `--model-class anatomical` and record the routing counts in the release report.
-  2. CI and release builds green, tag v0.6.2, re-test the published assets (`reports/releases/v0.6.2.md`).
-  3. Hardware: print the mirror glyph and the anti-aliasing wedge (VM-117, VM-118, VM-119).
+  1. CI and release builds green, tag v0.6.2, re-test the published assets (`reports/releases/v0.6.2.md`).
+  2. Hardware: print the mirror glyph and the anti-aliasing wedge (VM-117, VM-118, VM-119).
+- Anatomical re-run done: deferred plate routing kept (791 anchors on the CT-derived pilot); a replacement post-pass was measured worse and reverted (VM-120, docs/algorithms.md).
 
 ## Deferred past beta
 
