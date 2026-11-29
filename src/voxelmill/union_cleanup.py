@@ -24,12 +24,29 @@ def _arrays(solid):
             np.asarray(mesh.tri_verts).astype(np.int64))
 
 
+_CHUNK = 1 << 20
+
+
+def _degenerate_counts(vertices, faces):
+    """``(zero-area triangles, edges shorter than COLLAPSE_MM)`` after the float32 snap.
+
+    Chunked so a 20 M face solid does not allocate a few GiB of temporaries.
+    """
+    snapped = vertices.astype(np.float32).astype(np.float64)
+    zero = short = 0
+    limit = COLLAPSE_MM * COLLAPSE_MM
+    for start in range(0, len(faces), _CHUNK):
+        t = snapped[faces[start:start + _CHUNK]]
+        a, b, c = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0], t[:, 2] - t[:, 1]
+        zero += int(np.all(np.cross(a, b) == 0, axis=1).sum())
+        edges = np.stack([(a * a).sum(axis=1), (b * b).sum(axis=1), (c * c).sum(axis=1)])
+        short += int((edges < limit).any(axis=0).sum())
+    return zero, short
+
+
 def zero_area_after_float32(solid):
     """Triangles that would be zero-area once written as float32 STL."""
-    vertices, faces = _arrays(solid)
-    t = vertices.astype(np.float32)[faces].astype(np.float64)
-    cross = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
-    return int(np.all(cross == 0, axis=1).sum())
+    return _degenerate_counts(*_arrays(solid))[0]
 
 
 def _snap(solid):
@@ -44,7 +61,12 @@ def _snap(solid):
 def clean_union(solid):
     """Return ``(solid, info)``; the input comes back unchanged if cleanup is unsafe."""
     import manifold3d as m
-    before = {'triangles': int(solid.num_tri()), 'zero_area': zero_area_after_float32(solid)}
+    zero, short = _degenerate_counts(*_arrays(solid))
+    before = {'triangles': int(solid.num_tri()), 'zero_area': zero}
+    if not zero and not short:
+        # Nothing for the simplify to collapse. It costs about twice the union
+        # itself on multi-million-face solids, so a clean solid skips it.
+        return solid, {'status': 'unchanged', 'reason': 'no_degenerate_triangles', **before}
     volume = float(solid.volume())
     current = solid
     for _ in range(_PASSES):

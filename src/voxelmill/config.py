@@ -242,7 +242,11 @@ DEFAULTS = {
                  'clip_to_build_volume': False,
                  # mechanical is the historical behaviour. anatomical applies
                  # MODEL_CLASS_OVERLAYS under the user's own settings.
-                 'model_class': 'mechanical'},
+                 'model_class': 'mechanical',
+                 # The post-union cleanup (VM-096) costs two to four times the
+                 # union above a few million faces, and more than linearly, so
+                 # larger unions skip it and say so. 0 never cleans.
+                 'union_cleanup_max_faces': 3_000_000},
     # How strictly a prepared part is judged. strict is the historical rule;
     # display_model turns the findings a display piece can live with into
     # warnings, up to the thresholds below.
@@ -296,6 +300,9 @@ def fill_legacy_settings(settings):
         table = settings.get(section)
         if isinstance(table, dict):
             table.setdefault(key, deepcopy(DEFAULTS[section][key]))
+    # Older releases never cleaned the union.
+    if isinstance(settings.get('assembly'), dict):
+        settings['assembly'].setdefault('union_cleanup_max_faces', 0)
     support = settings.get('support')
     if isinstance(support, dict):
         for key, value in DEFAULTS['support'].items():

@@ -96,9 +96,16 @@ conservative about the difference between *measured*, *computed* and
 VOXELMILL_SAMPLES=1 .venv/bin/python -m pytest -q -ra    # full, with sample fixtures
 .venv/bin/python scripts/check.py             # tests plus the benchmark comparison
 .venv/bin/python scripts/equivalence.py --jobs 4        # reports vs reports/golden/
+.venv/bin/python scripts/test_count.py      # collected count (not samples)
+.venv/bin/python scripts/test_count.py --check handoff.md   # fail if a marked line quotes another number
 .venv/bin/ruff check src tests scripts         # lint (pip install '.[lint]')
 .venv/bin/mypy src/voxelmill                  # types; see [tool.mypy] overrides
 ```
+
+`scripts/test_count.py` prints what `pytest --collect-only -q -m "not samples"`
+collects, so a document does not hand-write it. With `--check FILE` it fails
+when a line of FILE containing `test-count` quotes a different number, for
+example `<!-- test-count --> 1,449 pass`; a file with no such line also fails.
 
 `.github/workflows/ci.yml` runs the suite on every push and pull request, and
 runs the golden comparison as an advisory job. When a change alters reports on

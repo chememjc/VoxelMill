@@ -147,3 +147,19 @@ def test_clean_union_removes_float32_zero_area_slivers():
     assert cleaned.status() == m.Error.NoError and len(cleaned.decompose()) == 1
     assert zero_area_after_float32(cleaned) == 0
     assert cleaned.volume() == pytest.approx(solid.volume(), rel=1e-6)
+
+
+def test_clean_union_skips_the_simplify_when_nothing_is_degenerate():
+    import manifold3d as m
+    solid = m.Manifold.cube((5.0, 5.0, 5.0)) + m.Manifold.cylinder(8.0, 1.0, 1.0, 32)
+    cleaned, info = clean_union(solid)
+    assert cleaned is solid
+    assert info['status'] == 'unchanged' and info['reason'] == 'no_degenerate_triangles'
+
+
+def test_union_cleanup_is_skipped_above_the_face_limit_and_for_old_projects():
+    from voxelmill.config import DEFAULTS, fill_legacy_settings
+    assert DEFAULTS['assembly']['union_cleanup_max_faces'] == 3_000_000
+    legacy = {'assembly': {'union': 'auto'}}
+    fill_legacy_settings(legacy)
+    assert legacy['assembly']['union_cleanup_max_faces'] == 0

@@ -678,8 +678,15 @@ def _write_and_reslice(run, track_voids):
     """Write the accepted assembly to scratch and validate the written file."""
     settings, union = run.settings, run.union
     if union.solid is not None:
-        with run.timer.stage('union_cleanup'):
-            cleaned, info = clean_union(union.solid)
+        limit = int(settings['assembly'].get('union_cleanup_max_faces', 0))
+        faces = int(union.solid.num_tri())
+        if limit and faces <= limit:
+            with run.timer.stage('union_cleanup'):
+                cleaned, info = clean_union(union.solid)
+        else:
+            cleaned, info = union.solid, {'status': 'skipped', 'triangles': faces,
+                                          'reason': 'disabled' if not limit else 'too_large',
+                                          'max_faces': limit}
         run.report['stages']['union_cleanup'] = info
         if cleaned is not union.solid:
             union = run.union = dataclasses.replace(union, solid=cleaned)
@@ -703,6 +710,8 @@ def _write_and_reslice(run, track_voids):
     if autofit is not None:
         autofit = {**autofit, 'union_fits': bool(run.fits)}
         run.report['stages']['raft_autofit'] = autofit
+    if not run.fits and settings['assembly'].get('clip_to_build_volume', False):
+        _measure_prepare_clip(run, validation)
     if not run.fits:
         validation.diagnostics.append(Diagnostic(
             'no_feasible_placement', 'no feasible placement found for the supported assembly',
@@ -738,6 +747,31 @@ def _write_and_reslice(run, track_voids):
                                          'stopped': (guard['passes'][-1].get('stopped')
                                                     if guard['passes'] else None)}))
     run.validation = validation
+
+
+def _measure_prepare_clip(run, validation):
+    """Pixels the build volume removes from the written assembly, split by class."""
+    from .goo import _check_export_bounds, _measure_clip
+    union = run.union
+    _layers, clip = _check_export_bounds(run.union_bounds, run.settings)
+    if clip is None:
+        return
+    group = next((g for g in union.groups if g.name == 'model'), None)
+    groups = {}
+    if group is not None:
+        groups['model'] = group.triangles
+    if run.plan.solids:
+        groups['support'] = np.concatenate(
+            [geometry.manifold_triangles(s) for s in run.plan.solids]).astype(np.float32)
+    if run.raft is not None:
+        groups['raft'] = geometry.manifold_triangles(run.raft).astype(np.float32)
+    merged = union.triangle_arrays
+    merged = merged[0] if len(merged) == 1 else np.concatenate(merged)
+    clip.update(_measure_clip(merged, run.union_bounds, run.settings, clip['retained_layers'],
+                              budget=run.budget, cancel=run.cancel, progress=run.progress,
+                              groups=groups))
+    validation.metrics['clipped'] = clip
+    run.report['stages']['build_volume']['clipped_pixels_by_class'] = clip['clipped_pixels_by_class']
 
 
 def _record_passes(run):
@@ -949,6 +983,13 @@ def _save_project(run, project, rotate, center_offset, lift_mm, candidates, cand
         if run.extra_parts and (primary['blocked'] or primary['enforced']):
             report['stages'].setdefault('paint', {})['attribution'] = (
                 'plate-coordinate --paint marks were recorded against the primary part')
+    # The support solids without their raft, so `reslice` can slice this plate
+    # again at another layer height. Built first: it numbers the trees, which
+    # the stored graph below then carries.
+    from .reslice import build_support_store
+    support_arrays, support_meta = build_support_store(
+        run.plan, run.settings, raft_top_mm=geometry.raft_top_mm(run.settings),
+        model_bottom_mm=float(placement.bounds[0][2]))
     save_project(project, {'schema_version': PROJECT_SCHEMA_VERSION, 'settings': run.settings,
                            'placement': asdict(placement), 'source': {'sha256': run.asset['sha256']},
                            # A chosen finalist is an authored pose. Reopening
@@ -977,7 +1018,8 @@ def _save_project(run, project, rotate, center_offset, lift_mm, candidates, cand
                                      'extra_models': [deepcopy(spec) for spec in run.extra_models]},
                            'support_graph': graph_dict(run.plan.graph),
                            'validation': run.validation.to_dict(),
-                           'stages': report['stages']}, run.source)
+                           'support_store': support_meta,
+                           'stages': report['stages']}, run.source, supports=support_arrays)
 
 
 def _finish_report(run):

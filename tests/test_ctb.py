@@ -129,3 +129,23 @@ def test_cli_exposes_ctb_commands_and_acceleration_flags():
     assert _overrides(args)['resources'] == {'acceleration': 'cuda', 'cuda_device': 2}
     assert parser.parse_args(['ctb-info', 'part.ctb']).func.__name__ == 'cmd_info'
     assert parser.parse_args(['convert', 'a.goo', 'b.ctb']).func.__name__ == 'cmd_convert'
+
+
+def test_ctb_verify_applies_the_validation_profile(tmp_path):
+    # A sealed pocket: solid, ring, solid.
+    solid = np.zeros((24, 32), np.uint8)
+    solid[6:18, 6:26] = 255
+    ring = solid.copy()
+    ring[10:14, 12:20] = 0
+    path = tmp_path / 'pocket.ctb'
+    with CtbWriter(path, settings(), 3) as writer:
+        for index, image in enumerate((solid, ring, solid)):
+            writer.add_layer(image, (index + 1) * .1)
+    strict = verify_ctb(path, settings(), track_voids=True)['report']
+    assert strict['checks']['enclosed_voids'] == 'fail'
+    relaxed = settings()
+    relaxed['validation'] = {**(relaxed.get('validation') or {}), 'profile': 'display_model',
+                             'void_max_total_mm3': 5.0}
+    report = verify_ctb(path, relaxed, track_voids=True)['report']
+    assert report['checks']['enclosed_voids'] == 'warn'
+    assert report['metrics']['validation_profile']['checks']['enclosed_voids']['result'] == 'warn'

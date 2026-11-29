@@ -1763,3 +1763,14 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - A deferred contact reserves its tip in `field.tip_capsules`; `support_routing.retract_capsule` takes it out of the buckets (not the list, so identity references survive) before its own route or anchor is tested, or its own tip blocks it.
 - Contacts whose plate route fails because the simple routes of earlier contacts fence an opening (single-elbow pillars about 3 mm apart) still anchor under `last_resort`; the order is simple routes first, so plate routing cannot reopen the fence.
 - The short-gap solid pillar is gated by `support.short_gap_pillars` (default off, on in the anatomical overlay): it welds the two surfaces, which would print a mechanical slot or hinge shut.
+
+## 0.6.2 — reslice
+- `prepare --project` now stores `supports/solids.npz` (float32 vertices, int32 faces, per-solid counts and owner tree id, plan feet) and `support_store` in the manifest. It holds the plan AFTER `--exclude-trees`; the raft is rebuilt from the feet. A GUI re-save drops it (save_project removes `support_store` when no arrays are passed), so those projects fall back to re-routing.
+- Reslice snaps the raft top UP to whole new layers and moves model and supports by the same delta, so the gap is preserved by construction. It refuses a delta that would push stored pillars below z=0 (thinner raft) and a `lift_above_raft_mm` that differs from the stored gap.
+- Island correction on the new grid calls `plan_supports` with `support.automatic=False` on a copy: only the guard's correction contacts are routed, in a column field built from model + stored supports, so new pillars avoid the old ones. New tree ids start past every stored id (excluded numbers are not reused).
+- float32 STL storage: a gap measured from the written file is exact only to ~1e-6 at z~10; the report's gap is computed in float64.
+
+## 0.6.2 — perf
+
+- `union_cleanup.clean_union`'s simplify costs 2 to 4 times the exact union at 2 to 10 M faces (sphere plus 60 thin cylinders): 5.5 s on a 2.9 s union at 2 M, 17 s on 7.5 s at 5 M, 61 s on 16 s at 10 M, peak RSS 12.2 GiB at 10 M. The skip for solids with no zero-area triangle and no edge under 10 nm only fires on very clean solids; 4 short edges in 5 M faces were enough to run the full simplify.
+- Before 0.6.2 only `slice_stl` measured clipped pixels. `prepare` now does, from the separated model, support and raft groups, when `assembly.clip_to_build_volume` is on and the union does not fit. The clip is to the physical panel, not the edge clearance, so a raft that overshoots only the clearance reports zero clipped pixels.

@@ -586,6 +586,41 @@ def cmd_slice(args):
     return 0 if report.get('written') and not report.get('warned') else 2
 
 
+def cmd_reslice(args):
+    """Slice a project's stored supports again at another layer height."""
+    from .reslice import reslice
+    from .resources import execution_limits
+    from .project import load_project
+    input_path = Path(args.input)
+    if input_path.suffix.lower() != '.voxmil':
+        raise VoxelMillError('invalid_option', 'reslice takes a .voxmil project; use slice for an STL')
+    if not args.output.lower().endswith('.goo'):
+        raise VoxelMillError('slice_format', 'reslice writes a .goo file')
+    stored = load_project(input_path).get('settings')
+    if isinstance(stored, dict):
+        stored = fill_legacy_settings(deepcopy(stored))
+    settings = _settings(args, stored)
+    with execution_limits(_budget(settings), hard_memory=not args.no_memory_limit):
+        report = reslice(input_path, settings, output=args.output,
+                         exclude_trees=_tree_ids(args.exclude_trees),
+                         save_project=args.save_project, allow_unresolved=args.allow_unresolved,
+                         print_time_s=args.print_time_s, report_path=args.report,
+                         cancel=CancellationToken(), progress=_progress(args.progress))
+    if not settings['printer']['image_mirror_verified']:
+        print('WARNING: the LCD image orientation for this printer is unverified and the two '
+              'reference files disagree. A mirrored threaded or keyed part is scrap. See the '
+              'goo_orientation_unverified diagnostic.', file=sys.stderr)
+    if args.timing:
+        from .stage_timing import print_timing_table
+        print_timing_table((report.get('reslice') or {}).get('timing') or report.get('timing') or {},
+                           (report.get('reslice') or {}).get('seconds'))
+    _emit(report, args.report)
+    hook = (report.get('hooks') or {}).get('post_slice')
+    if hook is not None and not hook.get('ok', True):
+        return 2
+    return 0 if report.get('written') and not report.get('warned') else 2
+
+
 def cmd_report_html(args):
     """Render a saved JSON report as a static HTML page."""
     from .report_html import render_report
@@ -1332,6 +1367,25 @@ def build_parser():
     sliced.add_argument('--no-memory-limit', action='store_true',
                         help='do not set an address-space ceiling for this run')
     sliced.set_defaults(func=cmd_slice)
+
+    resliced = sub.add_parser(
+        'reslice', parents=[common],
+        help='slice a project\'s stored supports again at another layer height')
+    resliced.add_argument('input', help='a .voxmil project saved by prepare --project')
+    resliced.add_argument('-o', '--output', required=True, help='GOO (.goo) destination')
+    resliced.add_argument('--exclude-trees', metavar='IDS',
+                          help='comma list of support tree ids to leave out; island correction '
+                               'then runs on what is left')
+    resliced.add_argument('--save-project', metavar='PATH',
+                          help='also save the resliced plate as a new .voxmil project')
+    resliced.add_argument('--allow-unresolved', action='store_true',
+                          help='keep the export even when validation fails; every diagnostic is '
+                               'preserved and the file is marked warned')
+    resliced.add_argument('--print-time-s', type=int, default=0,
+                          help='override PrintTime in seconds; 0 uses the uncalibrated estimate')
+    resliced.add_argument('--no-memory-limit', action='store_true',
+                          help='do not set an address-space ceiling for this run')
+    resliced.set_defaults(func=cmd_reslice)
 
     info = sub.add_parser('info', aliases=['goo-info', 'ctb-info'],
                           help='read GOO or classic CTB v3 metadata, optionally decode every layer')

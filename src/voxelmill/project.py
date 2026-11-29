@@ -1,15 +1,17 @@
 """Versioned .voxmil ZIP archives with streamed, verified source preservation.
 
 Recognized members are manifest.json, source/original.stl, and optional
-source/models/N.stl extra-model meshes and source/keepouts/N.stl keep-out
-meshes. Reading never follows external source
-paths or extracts arbitrary archive paths.
+source/models/N.stl extra-model meshes, source/keepouts/N.stl keep-out
+meshes and supports/solids.npz, the support solids without their raft, which
+``reslice`` needs to slice the same supports again at another layer height.
+Reading never follows external source paths or extracts arbitrary archive paths.
 """
 from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import asdict, is_dataclass
 import hashlib
+import io
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -27,6 +29,8 @@ MANIFEST_NAME = 'manifest.json'
 SOURCE_NAME = 'source/original.stl'
 EXTRA_SOURCE_RE = re.compile(r'source/models/([0-9]+)\.stl')
 KEEPOUT_RE = re.compile(r'source/keepouts/([0-9]+)\.stl')
+SUPPORTS_NAME = 'supports/solids.npz'
+MAX_SUPPORT_BYTES = 4 * 1024**3
 MAX_MANIFEST_BYTES = 16 * 1024 * 1024
 MAX_ARCHIVE_BYTES = 32 * 1024**3
 MAX_SOURCE_BYTES = 16 * 1024**3
@@ -98,11 +102,14 @@ def _decode(data):
     return manifest
 
 
-def save_project(path, manifest: dict, source_path=None):
+def save_project(path, manifest: dict, source_path=None, supports=None):
     """Atomically save finite state and optionally embed an original STL.
 
     Caller state may include settings, placement, edits, support_graph, validation,
     and input hashes. Supplied source.sha256 is checked against streamed bytes.
+    ``supports`` is a dict of numpy arrays stored as ``supports/solids.npz`` and
+    described by ``manifest['support_store']``; without it that key is dropped,
+    so a project never points at arrays it does not hold.
     Returns the saved manifest, with schema and source metadata filled in.
     """
     path = Path(path)
@@ -180,6 +187,20 @@ def save_project(path, manifest: dict, source_path=None):
                 row['size_bytes'] = total
                 row['name'] = _display_name(row.get('name'), extra_path)
             _embed_keepouts(archive, edits if isinstance(edits, dict) else {})
+            store = state.get('support_store')
+            if supports and isinstance(store, dict):
+                import numpy as np
+                buffer = io.BytesIO()
+                np.savez_compressed(buffer, **supports)
+                data = buffer.getvalue()
+                # The npz is already deflated; storing it keeps the archive's
+                # own compression-ratio check meaningful.
+                archive.writestr(SUPPORTS_NAME, data)
+                state['support_store'] = {**store, 'archive_member': SUPPORTS_NAME,
+                                          'sha256': hashlib.sha256(data).hexdigest(),
+                                          'size_bytes': len(data)}
+            else:
+                state.pop('support_store', None)
             state = _decode(_encode(state))
             archive.writestr(MANIFEST_NAME, _encode(state))
         with temporary.open('rb') as handle:
@@ -319,7 +340,7 @@ def _check_members(archive):
         name = info.filename
         parts = PurePosixPath(name).parts
         recognized = (name in (MANIFEST_NAME, SOURCE_NAME) or EXTRA_SOURCE_RE.fullmatch(name)
-                      or KEEPOUT_RE.fullmatch(name))
+                      or KEEPOUT_RE.fullmatch(name) or name == SUPPORTS_NAME)
         if name in seen or not recognized or '\\' in name or '..' in parts or name.startswith('/'):
             _fail(f'Unexpected or unsafe archive member: {name!r}')
         seen.add(name)
@@ -490,3 +511,37 @@ def load_project(path, extract_dir=None):
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def load_support_store(path, state=None):
+    """The stored support arrays of a project, or ``None`` when it holds none.
+
+    ``state`` is the manifest from :func:`load_project`; the archive's hash and
+    size are checked against the metadata recorded in it.
+    """
+    import numpy as np
+    try:
+        _preflight(path)
+        with zipfile.ZipFile(path, 'r') as archive:
+            members = _check_members(archive)
+            if state is None:
+                with archive.open(MANIFEST_NAME) as stream:
+                    state = _decode(stream.read(MAX_MANIFEST_BYTES + 1))
+            store = state.get('support_store')
+            if not isinstance(store, dict) or SUPPORTS_NAME not in members:
+                return None
+            info = archive.getinfo(SUPPORTS_NAME)
+            if info.file_size > MAX_SUPPORT_BYTES:
+                _fail('Stored supports exceed the size limit')
+            data = archive.read(SUPPORTS_NAME)
+        if hashlib.sha256(data).hexdigest() != store.get('sha256') or len(data) != store.get('size_bytes'):
+            _fail('Stored supports do not match their recorded hash')
+        with zipfile.ZipFile(io.BytesIO(data)) as inner:
+            if sum(item.file_size for item in inner.infolist()) > MAX_SUPPORT_BYTES:
+                _fail('Stored supports expand beyond the size limit')
+        with np.load(io.BytesIO(data), allow_pickle=False) as arrays:
+            return {name: arrays[name] for name in arrays.files}
+    except VoxelMillError:
+        raise
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError, EOFError, struct.error) as exc:
+        raise VoxelMillError('invalid_project', f'Cannot read stored supports: {exc}') from exc

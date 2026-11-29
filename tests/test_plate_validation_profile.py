@@ -166,6 +166,27 @@ def test_prepare_fits_a_raft_that_overshot_by_about_a_third_of_a_millimetre(tmp_
     assert report['validation']['checks']['plate_fit'] == 'fail'
 
 
+def test_prepare_reports_clipped_pixels_by_class_when_the_raft_overshoots(tmp_path):
+    source = tmp_path / 'block.stl'
+    write_stl(source, box((-3, -3, 0), (3, 3, 3)))
+    wide = settings_for(printer={'build_mm': [60.0, 60.0, 30.0], 'pixels': [600, 600]},
+                        support={'raft_thickness_mm': 1.0})
+    first = prepare(source, wide, max_passes=1)
+    bounds = np.asarray(first['passes'][-1]['union_bounds'])
+    reach = float(max(abs(bounds[0, 0]), abs(bounds[1, 0])))
+    tight = copy.deepcopy(wide)
+    # The panel itself, not only the edge clearance, ends inside the raft.
+    tight['printer']['pixels'][0] = int(round(2 * (reach - 0.3) / 0.1))
+    tight['printer']['build_mm'][0] = tight['printer']['pixels'][0] * 0.1
+    tight['support']['raft_autofit'] = False
+    tight['assembly']['clip_to_build_volume'] = True
+    report = prepare(source, tight, max_passes=1, allow_unresolved=True)
+    by_class = report['stages']['build_volume']['clipped_pixels_by_class']
+    assert by_class['raft'] > 0
+    assert by_class['model'] == 0
+    assert report['validation']['metrics']['clipped']['clipped_pixels'] > 0
+
+
 # ---- clipped pixels by class ----------------------------------------------
 
 def test_clipped_pixels_are_split_by_class_when_groups_are_given():

@@ -66,6 +66,70 @@ Saturn 4 Ultra 16K geometry (15120×6230, 0.014 mm), 8 workers, a plate-filling 
 
 Reports are identical at every step. Drainage's per-pocket bisection was the single worst cost at this size: 386 whole-volume labelings for 48 pockets.
 
+## Large anatomical meshes (0.6.2)
+
+Measured on the 32-thread development machine (62 GiB RAM) while another large
+job was running, so wall times are noisy; read them as ranges.
+
+### The ctscans pilot (real half-skulls)
+
+A 17.4 M face model, run through `prepare` then `slice`:
+
+| step | time | peak RSS |
+| --- | --- | --- |
+| `prepare` | 695 to 1319 s | about 4.4 GiB |
+| `slice` (1481 layers at 0.05 mm) | 118 to 271 s | about 3.7 GiB |
+
+The half-skull models are 20 to 24 M faces, larger than anything in
+`fixtures/manifest.json`. Their memory is far below the synthetic
+valid-solid figure below; the likely reason is that they take the raster union
+path rather than an exact solid, but that was not checked.
+
+### Post-union cleanup (`union_cleanup.clean_union`)
+
+A dense sphere unioned with 60 thin cylinders, timed against the exact union:
+
+| faces | union | `clean_union` | ratio | peak RSS |
+| --- | --- | --- | --- | --- |
+| 2 M | 2.9 s | 5.5 s | 1.9 | 2.9 GiB |
+| 5 M | 7.5 s | 17.1 s | 2.3 | 6.6 GiB |
+| 10 M | 16.4 s | 61.0 s | 3.7 | 12.2 GiB |
+
+The cost is the `simplify` at 10 nm, and it is well above 10% of the union.
+20 M faces was not run because 10 M already reached the 12 GiB limit set for
+this measurement; the trend is super-linear. A solid with no zero-area
+triangle and no edge shorter than 10 nm after the float32 snap now skips the
+simplify (2 M faces: 0.5 s instead of 5.5 s). It is a narrow skip: four short
+edges in the 5 M face solid were enough to run the full pass. An opt-out
+setting is the open decision.
+
+### A 20 M face valid solid, end to end
+
+`tests/test_samples.py::test_twenty_million_face_anatomical_model_prepares_and_slices`
+(opt-in, `VOXELMILL_SAMPLES=1`) generates a 19.9 M face relief ellipsoid
+(32 x 26 x 22 mm), runs `prepare` with `--model-class anatomical` at
+`support.spacing_mm = 8` (reduced contact density), then slices:
+
+| step | time |
+| --- | --- |
+| `prepare` | 547 s |
+| `prepare` plus `slice` | 622 s |
+| peak RSS | 22.7 GiB |
+
+Because this model is a valid solid, `prepare` builds and writes the exact
+union, which costs several times the memory of the raster path. A 20 M face
+valid solid needs about 23 GiB; plan for that on a 32 GiB machine.
+
+### Support routing cost
+
+The anatomical `last_resort` routing hierarchy (vertical, elbow,
+multi-segment, trunk join, then a model anchor) costs more than `allow` at the
+same contact count. On a 131 k face model with 1752 contacts, `last_resort`
+took 82 to 89 s against 47 s for `allow`. The coarse grid search took 3 to 4 s;
+the commit of routes with full-resolution checks took about 30 s. The A* is
+bound by the GIL, so extra threads do not speed it up, but results are
+deterministic regardless of thread count.
+
 ## Dock-separator drags (2026-09-28)
 
 `scripts/resize_benchmark.py` replays 80 separator steps (`resizeDocks`, 8 ms
