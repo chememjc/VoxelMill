@@ -152,3 +152,26 @@ def test_added_models_are_embedded_and_extracted_portably(tmp_path):
     assert saved['edits']['extra_models'][0]['archive_member'] == 'source/models/0.stl'
     with zipfile.ZipFile(project) as archive:
         assert 'source/models/0.stl' in archive.namelist()
+
+
+@pytest.mark.skipif(not hasattr(__import__('os'), 'O_ACCMODE'), reason='needs POSIX descriptor flags')
+def test_every_fsync_goes_through_a_writable_handle(tmp_path, monkeypatch):
+    """Windows refuses fsync on a read-only handle (EBADF), which made every
+    project save fail there. Hold POSIX to the same rule."""
+    import errno
+    import fcntl
+    import os
+    import voxelmill.project as project
+    real = os.fsync
+
+    def windows_fsync(fd):
+        if fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE == os.O_RDONLY:
+            raise OSError(errno.EBADF, 'Bad file descriptor')
+        real(fd)
+    monkeypatch.setattr(project.os, 'fsync', windows_fsync)
+    source = tmp_path / 'part.stl'
+    source.write_bytes(b'solid part\nendsolid part\n')
+    saved = save_project(tmp_path / 'p.voxmil', {'settings': resolve_settings()}, source)
+    assert saved['source']['size_bytes'] == source.stat().st_size
+    state = load_project(tmp_path / 'p.voxmil', tmp_path / 'x')
+    assert Path(state['source']['extracted_path']).read_bytes() == source.read_bytes()

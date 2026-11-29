@@ -203,7 +203,9 @@ def save_project(path, manifest: dict, source_path=None, supports=None):
                 state.pop('support_store', None)
             state = _decode(_encode(state))
             archive.writestr(MANIFEST_NAME, _encode(state))
-        with temporary.open('rb') as handle:
+        # Windows flushes a file only through a handle that can write it;
+        # fsync on a read-only one fails with EBADF.
+        with temporary.open('r+b') as handle:
             os.fsync(handle.fileno())
         os.replace(temporary, path)
         temporary = None

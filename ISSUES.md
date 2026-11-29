@@ -70,6 +70,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-110 | Display-model validation profile | Feature | 4 | 4 | 16 | done |
 | VM-128 | Plate routes whose pillars cross the edge clearance fail the plate fit | Bug | 4 | 4 | 16 | done |
 | VM-129 | Plate routes landing on a diagonal push the union below the plate | Bug | 4 | 4 | 16 | done |
+| VM-132 | Saving a project fails on Windows | Bug | 5 | 4 | 20 | done |
 | VM-131 | Clear paint from the command line and across the whole plate | Feature | 4 | 4 | 16 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
@@ -1327,6 +1328,16 @@ Ease 4 · Benefit 4 · Confidence: sure · Status: done
 **Fix.** `prepare --clear-paint {all,blocked,enforced}` drops that kind from the project's paint or the `--paint` file before preparing, and `--project` saves the cleared result. The kind is a required value, so a flag written before the input path cannot take the path as its value. The editor has **Clear all paint on the plate**, one undo step. Paint keeps applying in every model class (a decision made for 0.6.3). Tested in `tests/test_paint_clear.py` and `tests/test_gui_paint.py`.
 
 **Where.** `src/voxelmill/paint.py` (`without_paint`), `src/voxelmill/cli.py` (`prepare`), `src/voxelmill/gui/window.py`
+
+### VM-132 — Saving a project fails on Windows
+
+Ease 5 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** `save_project` flushed its finished archive with `os.fsync` on a handle opened read-only. Windows refuses that with `EBADF`, so every project save there failed with `project_write: Cannot save project: [Errno 9] Bad file descriptor`. That covers `prepare --project`, `reslice --save-project` and saving from the editor. The line dates from the first import. Earlier Windows checks only opened projects, so it surfaced in the 0.6.3 Windows battery on the published zip. Linux and macOS accept the call.
+
+**Fix.** The archive is reopened `r+b` for the flush. `tests/test_project.py` makes `fsync` refuse read-only descriptors on POSIX, as Windows does. Every other `fsync` in the package already uses a writable handle.
+
+**Where.** `src/voxelmill/project.py` (`save_project`)
 
 ### VM-130 — Deferred contacts reserve full plate tips
 
