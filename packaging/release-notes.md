@@ -5,6 +5,7 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. A bug-fix upd
 - **Plate routes stay inside the usable plate.** A route that went around the part could stand its pillar in the edge-clearance band, which then failed the plate fit with `no_feasible_placement` on anatomical exports. Routes now keep the whole pillar inside the band.
 - **Plate routes land vertically.** A route whose last leg reached the plate at an angle left part of its cylinder below the plate, which also failed the plate fit. Each plate route now ends in a short vertical foot.
 - **Clearing paint.** `prepare --clear-paint all` (or `blocked`, `enforced`) drops the paint stored in an input project or given by `--paint`; with `--project` the cleared project is saved. The editor has a **Clear all paint on the plate** button beside the per-part buttons, and each clear is one undo step.
+- **Saving projects on Windows.** Saving a project failed on Windows with `Bad file descriptor`. This affected `prepare --project`, `reslice --save-project` and saving from the editor. It now works.
 - **Paint applies in every model class.** Blocked paint keeps contacts and model anchors off the painted faces for `mechanical` and `anatomical` parts alike, as in 0.6.2.
 
 Mechanical (default) exports route exactly as in 0.6.2.

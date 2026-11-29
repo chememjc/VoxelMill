@@ -17,11 +17,11 @@ here. Keep this file under a screen.
 
 ## In flight (v0.6.3)
 
-- v0.6.3 carries the VM-128 and VM-129 plate-fit fixes and paint clearing (VM-131). Its record is `reports/releases/v0.6.3.md`.
+- v0.6.3 is published as a pre-release (tag on `1b8a0ee`); see `reports/releases/v0.6.3.md`. Linux, the Intel iMac and Win11 passed the battery.
+- `master` has VM-132 (Windows project save) after the tag, so the published Windows zip cannot save projects. Release-notes text for it is already in `packaging/release-notes.md` under "New in 0.6.3"; it ships with the next tag.
 - Next:
-  1. Tag `v0.6.3`, confirm the pre-release and its four assets, and run the battery on Linux, the Intel iMac and the Win11 guest (now reachable with guest control).
-  2. Hardware: print the mirror glyph and the anti-aliasing wedge (VM-117, VM-118, VM-119).
-  3. The CT-derived pilot still exits 2 on voids, sealed drainage, unroutable contacts and 26 residual islands. Decide thresholds with the print-job pipeline (`validation.*`) or reduce residual islands.
+  1. Hardware: print the mirror glyph and the anti-aliasing wedge (VM-117, VM-118, VM-119).
+  2. The CT-derived pilot still exits 2 on voids, sealed drainage, unroutable contacts and 26 residual islands. Decide thresholds with the print-job pipeline (`validation.*`) or reduce residual islands.
 
 ## Deferred past beta
 
