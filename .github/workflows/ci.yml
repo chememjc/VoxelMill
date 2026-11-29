@@ -64,6 +64,10 @@ jobs:
           .venv/bin/python -m pip install --no-build-isolation '.[gui,test]'
           .venv/bin/python -c "import voxelmill._native as n; print('HAS_TBB', n.HAS_TBB)"
 
+      # Dependencies float, so record what this run resolved.
+      - name: Resolved versions
+        run: .venv/bin/python -m pip freeze | grep -iE 'pyside|vtk|numpy|scipy|manifold'
+
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
