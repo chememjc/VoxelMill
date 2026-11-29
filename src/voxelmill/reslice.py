@@ -258,12 +258,16 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
     top, layers = snap_to_grid(nominal, height)
     delta = top - old_top
     lowest = float(np.min(arrays['vertices'][:, 2])) if len(arrays['vertices']) else 0.0
-    if lowest + delta < -1e-6:
+    # Moving up is always safe. Moving down (a thinner raft) is only safe while
+    # the supports stay on the plate; feet that already embed below z=0 (skate
+    # and pad bases) were measured against their own base, so they are not
+    # judged against the plate.
+    if delta < -1e-6 and lowest >= -1e-6 and lowest + delta < -1e-6:
         raise VoxelMillError(
             'invalid_option',
-            f'the raft would be {-delta:.4f} mm thinner than the stored supports allow; reslice can '
-            'only keep or thicken the raft, so prepare the project again to thin it',
-            {'snap_delta_mm': delta, 'lowest_support_z_mm': lowest})
+            f'the raft would become {-delta:.4f} mm thinner, which would put the stored supports '
+            'below the plate; reslice only keeps or thickens the raft, so prepare the project '
+            'again to thin it', {'snap_delta_mm': delta, 'lowest_support_z_mm': lowest})
     timer = StageTimer()
     scratch = tempfile.TemporaryDirectory(prefix='voxelmill-reslice-', dir=settings['resources']['scratch_dir'])
     try:

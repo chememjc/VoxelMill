@@ -1,5 +1,6 @@
 """Reslicing a stored project at another layer height."""
 import json
+from pathlib import Path
 
 import manifold3d as m
 import numpy as np
@@ -146,3 +147,22 @@ def test_cli_reslice_exit_code_and_report(prepared, tmp_path):
     assert main(['reslice', str(directory / 'model.stl'), '-o', str(tmp_path / 'x.goo')]) == 3
     # A project cannot be replaced by its own reslice.
     assert main(['reslice', str(project), '-o', str(project)]) == 3
+
+
+@pytest.mark.parametrize('preset', [None, 'chitubox-mars5'])
+@pytest.mark.parametrize('layer', [.03, .035])
+def test_reslice_thickens_the_raft_for_every_base(tmp_path, preset, layer):
+    """Skate and pad feet embed below z=0; a positive snap must never be refused."""
+    shapes = Path(__file__).resolve().parents[1] / 'fixtures' / 'shapes'
+    base = overrides(.05)
+    settings = resolve_settings(overrides=base, support_preset=preset) if preset else resolve_settings(overrides=base)
+    project = tmp_path / 'p.voxmil'
+    prepare(shapes / 'overhang_bracket.stl', settings, output=tmp_path / 'p.stl', project=project,
+            allow_unresolved=True)
+    report = reslice(project, resolve_settings(overrides=overrides(layer), support_preset=preset)
+                     if preset else resolve_settings(overrides=overrides(layer)),
+                     output=tmp_path / 'o.goo', allow_unresolved=True)
+    detail = report['reslice']
+    assert detail['raft']['snap_delta_mm'] >= -1e-9
+    assert detail['gap']['mm'] == pytest.approx(GAP, abs=1e-6)
+    assert detail['raft']['top_mm'] / layer == pytest.approx(round(detail['raft']['top_mm'] / layer), abs=1e-9)

@@ -116,11 +116,29 @@ def test_autofit_trims_a_raft_that_overshoots_by_a_fraction_of_a_millimetre(kind
     assert np.asarray(off['solid'].bounding_box()).reshape(2, 3)[1, 0] > limit
 
 
-def test_autofit_leaves_individual_pads_alone():
-    settings = settings_for(printer=MARS, support={'base_type': 'pad'})
-    feet = _edge_feet(settings, settings['support']['raft_expansion_mm'] + 0.3)
-    fit = build_base(feet, settings, 0.6)['record']['raft_autofit']
-    assert not fit['applied'] and fit['reason'] == 'individual pads are not trimmed'
+@pytest.mark.parametrize('kind', ['pad', 'skate'])
+def test_autofit_cuts_an_overshooting_pad_flat_and_keeps_the_others(kind):
+    settings = settings_for(printer=MARS, support={'base_type': kind, 'base_touch_diameter_mm': 4.68})
+    limit = 153.36 / 2 - settings['printer']['edge_clearance_mm']
+    feet = [[limit - 2.04, 0.0], [0.0, 0.0], [-20.0, 5.0]]   # edge pad reaches 0.3 mm past
+    base = build_base(feet, settings, 0.4)
+    fit = base['record']['raft_autofit']
+    assert fit['applied'] and fit['fitted'] and fit['pads_trimmed'] == 1
+    assert fit['max_shrink_mm'] == pytest.approx(0.3, abs=0.02)
+    assert np.asarray(base['solid'].bounding_box()).reshape(2, 3)[1, 0] <= limit
+    # The foot circle survives: the cut pad still covers a 0.4 mm disc about the pillar.
+    assert base['record']['contact_area_mm2'] > 3 * 3.14 * 0.4 ** 2
+    settings['support']['raft_autofit'] = False
+    assert not build_base(feet, settings, 0.4)['record']['raft_autofit']['applied']
+
+
+def test_autofit_reports_lost_feet_when_the_pillar_foot_itself_is_past_the_limit():
+    settings = settings_for(printer=MARS, support={'base_type': 'skate', 'base_touch_diameter_mm': 4.68})
+    limit = 153.36 / 2 - settings['printer']['edge_clearance_mm']
+    base = build_base([[limit - 0.1, 0.0], [0.0, 0.0]], settings, 0.4)
+    fit = base['record']['raft_autofit']
+    assert not fit['applied'] and not fit['fitted']
+    assert fit['lost_foot_count'] == 1 and fit['max_shrink_mm'] > 1.9
 
 
 def test_autofit_is_a_no_op_when_everything_fits():
@@ -131,6 +149,14 @@ def test_autofit_is_a_no_op_when_everything_fits():
     off = build_base(feet, settings, 0.6)
     assert not on['record']['raft_autofit']['applied'] and on['record']['raft_autofit']['fitted']
     assert on['record']['volume_mm3'] == off['record']['volume_mm3']
+    for kind in ('pad', 'skate'):
+        settings['support'].update(base_type=kind, raft_autofit=True)
+        a = build_base(feet, settings, 0.6)
+        settings['support']['raft_autofit'] = False
+        b = build_base(feet, settings, 0.6)
+        assert not a['record']['raft_autofit']['applied']
+        assert a['record']['volume_mm3'] == b['record']['volume_mm3']
+    settings['support'].update(base_type='plate', raft_autofit=False)
     assert on['solid'].bounding_box() == off['solid'].bounding_box()
 
 

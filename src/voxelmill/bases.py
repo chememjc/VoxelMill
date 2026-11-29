@@ -316,6 +316,22 @@ def _autofit_to_envelope(solid, footprint, c):
     build = np.asarray(c.settings['printer']['build_mm'], dtype=float)
     clearance = float(c.settings['printer'].get('edge_clearance_mm', 2.0))
     limit = build[:2] / 2 - clearance
+    fit = record.pop('_pad_fit', None)
+    if fit is not None:
+        # Pads were already cut one by one while they were built (_fit_pad).
+        clipped = np.asarray(solid.bounding_box(), dtype=float).reshape(2, 3)
+        result = {'enabled': enabled, 'applied': fit['trimmed'] > 0,
+                  'fitted': bool(np.all(clipped[0, :2] >= -limit - AUTOFIT_TOLERANCE_MM)
+                                 and np.all(clipped[1, :2] <= limit + AUTOFIT_TOLERANCE_MM)),
+                  'shrink_mm': {k: round(v, 6) for k, v in fit['shrink'].items()},
+                  'pads_trimmed': fit['trimmed'],
+                  'max_shrink_mm': round(max(fit['shrink'].values()), 6),
+                  'basis': 'each overshooting pad cut flat at the edge-clearance limit; '
+                           'pillar foot circles kept'}
+        if fit['lost']:
+            result.update(lost_foot_count=len(fit['lost']), lost_feet=fit['lost'][:8])
+        record['raft_autofit'] = result
+        return solid, footprint
     bounds = np.asarray(solid.bounding_box(), dtype=float).reshape(2, 3)
     over = {'x_min': max(0.0, -limit[0] - bounds[0, 0]), 'x_max': max(0.0, bounds[1, 0] - limit[0]),
             'y_min': max(0.0, -limit[1] - bounds[0, 1]), 'y_max': max(0.0, bounds[1, 1] - limit[1])}
@@ -327,11 +343,6 @@ def _autofit_to_envelope(solid, footprint, c):
               'shrink_mm': {key: round(value, 6) for key, value in over.items()}}
     record['raft_autofit'] = result
     if not enabled:
-        return solid, footprint
-    if c.kind in ('pad', 'skate'):
-        # Each pad is the foot's own base, not a flare around it; cutting one back
-        # would shrink the contact the user configured.
-        result['reason'] = 'individual pads are not trimmed'
         return solid, footprint
     safe = limit - AUTOFIT_INSET_MM
     radii = (np.full(len(c.feet), c.pillar_radius) if c.foot_radii is None
@@ -402,6 +413,46 @@ def _base_plate(c):
     return solid, solid.project()
 
 
+def _envelope_limit(c):
+    printer = c.settings['printer']
+    return np.asarray(printer['build_mm'][:2], dtype=float) / 2 - float(
+        printer.get('edge_clearance_mm', 2.0))
+
+
+def _fit_pad(c, shape, point, diameter):
+    """Cut one pad flat at the usable edge, keeping the pillar's own foot circle.
+
+    Only a pad that crosses the limit is touched, so a base that fits is built
+    exactly as before. A pad wider than the usable plate is a configuration
+    error, not a flare, and is left for the plate-fit check to refuse. If the
+    foot circle itself crosses the limit nothing is cut and the foot is
+    counted as lost.
+    """
+    if not c.support.get('raft_autofit', True):
+        return shape
+    limit = _envelope_limit(c)
+    x0, y0, x1, y1 = shape.bounds()
+    over = {'x_min': max(0.0, -limit[0] - x0), 'x_max': max(0.0, x1 - limit[0]),
+            'y_min': max(0.0, -limit[1] - y0), 'y_max': max(0.0, y1 - limit[1])}
+    if max(over.values()) <= AUTOFIT_TOLERANCE_MM:
+        return shape
+    fit = c.record.setdefault('_pad_fit', {'trimmed': 0, 'lost': [], 'shrink': dict.fromkeys(over, 0.0)})
+    for side, value in over.items():
+        fit['shrink'][side] = max(fit['shrink'][side], value)
+    if diameter > 2 * limit.min():
+        fit['lost'].append([float(v) for v in point])
+        return shape
+    radius = float(c.pillar_radius if c.foot_radii is None else np.max(c.foot_radii))
+    safe = limit - AUTOFIT_INSET_MM
+    if np.any(np.abs(point) + radius > safe):
+        fit['lost'].append([float(v) for v in point])
+        return shape
+    import manifold3d as m
+    x, y = safe
+    fit['trimmed'] += 1
+    return shape ^ m.CrossSection([[(-x, -y), (x, -y), (x, y), (-x, y)]])
+
+
 def _foot_pads(c):
     """A pad (disc, or capsule for skate) under each unique foot; returns the shapes."""
     support, record = c.support, c.record
@@ -424,7 +475,7 @@ def _foot_pads(c):
                 float(support['base_rotation_deg'])).translate(tuple(point))
         else:
             shape = _circle(radius, point, segments=24 if c.kind == 'pad' else CIRCLE_SEGMENTS)
-        shapes.append(shape)
+        shapes.append(_fit_pad(c, shape, point, diameter))
     if c.kind == 'skate':
         record['skate_length_mm'] = length
     return thickness, shapes
