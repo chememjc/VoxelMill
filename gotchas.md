@@ -1757,11 +1757,13 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 ## 0.6.2 — plate-first routing
 
-- `_brace_clear` tests each column under an inclined shaft over the whole height the shaft spans within reach, so a 45 degree segment above a ledge needs about twice `pillar_r + support_clearance_mm` of vertical room. The route lattice squashes Z in its distance transform by `1 / (1 + tan a)`; without that, lattice routes over a ledge were proposed and then refused.
-- Padding routed shafts on the lattice by even 0.25 cell closed the gaps in a 3 mm row of pillars that a 0.9 mm route passes at full resolution. Tips are padded (0.75 cell), shafts are not.
-- A re-search against the overlay with the static cost-to-go as an exact heuristic floods the free volume: 2.9 M expansions and 286 s on a 314-contact hall. Inflating the heuristic (2.0 for re-search, 1.5 for the bend attempt) cut it to 127 k and 5 s, and routed more contacts.
-- A deferred contact reserves its tip in `field.tip_capsules`; `support_routing.retract_capsule` takes it out of the buckets (not the list, so identity references survive) before its own route or anchor is tested, or its own tip blocks it.
-- Contacts whose plate route fails because the simple routes of earlier contacts fence an opening (single-elbow pillars about 3 mm apart) still anchor under `last_resort`; the order is simple routes first, so plate routing cannot reopen the fence.
+- Deferring contacts that fail the simple shapes until after every simple route made `last_resort` worse than `allow` on a CT-derived pilot (unroutable 458 vs fewer): the anchors, tried last, found their connectors blocked by neighbours' routes and tips. Route like `allow` first, then replace anchors in a post-pass; it can only remove anchors.
+- `_brace_clear` tests every column within reach of a shaft's XY path over the height the shaft spans there: a cylinder, not a sphere. A Euclidean (EDT) lattice clearance let most proposed routes fail it; the lattice now dilates a max-pooled occupancy by that cylinder plus the cell's half diagonal.
+- The full-resolution test ignores material inside spheres along the tip column (`_outside_exclude`). Exempting a whole neighbourhood of the tip on the lattice made nearly every pilot route fail its first segment at t=0; the lattice recomputes the tip neighbourhood from the field's runs with the same per-column chords.
+- Padding routed shafts on the lattice by a full cell closed the gaps in a 3 mm row of pillars that a 0.9 mm route passes at full resolution. Tips get 0.75 cell, shafts 0.25.
+- An exact A* with a cost-to-go that ignores supports floods the free volume around a blocked corridor (2.9 M expansions, 286 s on a 314-contact hall); the search inflates the heuristic by 2.
+- Removing an anchor: every list route_contacts appends to only grows (edges are replaced in place when split), so the anchor's emission is recorded as list positions, tombstoned with None, and filtered once after the pass. Filtering a list in place mid-pass shifts every later anchor's positions.
+- An anchor another support hangs from (`_join_shaft` onto its shaft, `_join_stub` onto it) is never replaced; removing it would leave that support in the air.
 - The short-gap solid pillar is gated by `support.short_gap_pillars` (default off, on in the anatomical overlay): it welds the two surfaces, which would print a mechanical slot or hinge shut.
 
 ## 0.6.2 — reslice

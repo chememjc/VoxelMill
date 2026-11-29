@@ -145,9 +145,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-043 | Break up the god functions in routing and orchestration | Arch | 2 | 3 | 6 | deferred (post-beta) |
 | VM-045 | Strategy registry for bases, tips and anchors | Arch | 2 | 3 | 6 | done |
 | VM-082 | macOS signing and notarization | Release | 2 | 3 | 6 | deferred (post-beta) |
-| VM-120 | Simple routes fence openings, leaving `collides_supports` anchors | Bug | 2 | 3 | 6 | open |
+| VM-120 | Simple routes fence openings, leaving `collides_supports` anchors | Bug | 2 | 3 | 6 | partial |
 | VM-122 | The exact union of a 20 M face part needs 23 GiB | Perf | 2 | 3 | 6 | open |
-| VM-127 | `plate_reachable_but_anchored` is always 0 | Bug | 3 | 2 | 6 | open |
+| VM-127 | `plate_reachable_but_anchored` is always 0 | Bug | 3 | 2 | 6 | done |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
 | VM-047 | Deduplicate voxel-size bisection | Arch | 5 | 1 | 5 | done |
@@ -1068,7 +1068,7 @@ Ease 2 · Benefit 5 · Confidence: sure · Status: done
 
 **Problem.** A contact that no vertical pillar or single elbow reached was anchored on the model, which marks a display surface. CT parts need the plate or the support network tried first.
 
-**Fix.** `support.model_anchor_policy` (`allow`, `last_resort`, `forbid`). Under the last two, deferred contacts are searched after every simple route: a multi-segment plate route on a coarse clearance grid (A*, monotone downward, at most `max_route_bends` bends), then a link to a plate-rooted trunk (`join_trunks`), and only then a model anchor (`last_resort`) or `unroutable` with `model_anchor_forbidden`. The report gains `routing_levels`, `model_anchor.reasons`, `model_anchors`, `plate_routing` and per-edge `routing_level` / `anchor_reason`. `part_to_part_avoidance` applies only under `allow`. Default (`allow`) output is unchanged and frozen by `tests/test_mechanical_regression.py`.
+**Fix.** `support.model_anchor_policy` (`allow`, `last_resort`, `forbid`). Under the last two, every contact is routed first (a model anchor only where no simple plate route exists), then a replacement pass swaps each anchor and unroutable contact for a multi-segment plate route on a coarse clearance grid (A*, monotone downward, at most `max_route_bends` bends), then a link to a plate-rooted trunk (`join_trunks`), and only then a model anchor (`last_resort`) or `unroutable` with `model_anchor_forbidden`. The report gains `routing_levels`, `model_anchor.reasons`, `model_anchors`, `plate_routing` and per-edge `routing_level` / `anchor_reason`. `part_to_part_avoidance` applies only under `allow`. Default (`allow`) output is unchanged and frozen by `tests/test_mechanical_regression.py`.
 
 **Where.** `src/voxelmill/support_routing.py`, `src/voxelmill/supports.py` (`route_contacts`, `explain_unroutable`), `src/voxelmill/config.py`, `src/voxelmill/settings_schema.py`, `docs/anatomical-models.md`, `docs/algorithms.md`
 
@@ -1214,11 +1214,13 @@ Ease 1 · Benefit 4 · Confidence: sure · Status: open (hardware)
 
 ### VM-120 — Simple routes fence openings, leaving `collides_supports` anchors
 
-Ease 2 · Benefit 3 · Confidence: sure · Status: open
+Ease 2 · Benefit 3 · Confidence: sure · Status: partial
 
-**Problem.** Simple routes are placed before deferred ones. Single-elbow pillars about 3 mm apart can fence an opening that a plate route would have used, so some contacts end as `collides_supports` model anchors under `last_resort`.
+**Problem.** Simple routes are placed before plate routes. Single-elbow pillars about 3 mm apart can fence an opening that a plate route would have used, so some contacts end as `collides_supports` model anchors under `last_resort`.
 
-**Fix.** Search deferred contacts before committing simple routes in the contested region, or let a plate route displace a simple one. Measure on the pilot half-skulls first.
+**Progress.** The replacement pass (VM-105) takes each anchor's own shafts and tips out while it searches, and re-searches up to three times around segments that fail the full-resolution check. On the temporal-bone pilot no `collides_supports` anchor is left (`plate_reachable_but_anchored` 0). A neighbour's simple route is still never displaced.
+
+**Fix.** Let a plate route displace a neighbour's simple route in the contested region. Measure on the pilot half-skulls first.
 
 **Where.** `src/voxelmill/supports.py` (`route_contacts`), `src/voxelmill/support_routing.py`
 
@@ -1284,11 +1286,11 @@ Ease 5 · Benefit 3 · Confidence: sure · Status: open
 
 ### VM-127 — `plate_reachable_but_anchored` is always 0
 
-Ease 3 · Benefit 2 · Confidence: sure · Status: open
+Ease 3 · Benefit 2 · Confidence: sure · Status: done
 
 **Problem.** `metrics.supports.plate_reachable_but_anchored` exists when the policy is not `allow`, but the router never sets it, so it is always 0 and reads as evidence that no anchor could have been avoided.
 
-**Fix.** Count the anchors for which a plate route was found later or by another level, or drop the key.
+**Fix.** It now counts the anchors left after the replacement pass whose plate search failed for `collides_supports` or `budget`. Tested in `tests/test_plate_routing.py`.
 
 **Where.** `src/voxelmill/supports.py` (`route_contacts` metrics)
 

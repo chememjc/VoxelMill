@@ -1835,31 +1835,40 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
     deferred_stubs = []
     policy = global_support.get('model_anchor_policy', 'allow')
     # Every plate-first step below is gated on this, so 'allow' routes
-    # exactly as before. part_to_part_avoidance, which weighs a plate route
-    # against a shorter model anchor, applies only under 'allow': the other
-    # policies never trade a plate route for an anchor.
+    # exactly as before. Outside 'allow' every contact is first routed the
+    # 'allow' way, except that a model anchor is taken only when no plate
+    # route of the simple shapes exists (part_to_part_avoidance, which weighs
+    # a plate route against a shorter anchor, applies only under 'allow').
+    # A replacement pass then swaps anchors for plate routes where it can, so
+    # the plate-first policies only ever remove anchors. Routing every contact
+    # first and deferring the hard ones did worse on a CT-derived pilot: the
+    # anchors, tried last, found their connectors blocked by the neighbours.
     plate_first = policy != 'allow'
     join_trunks = plate_first and bool(global_support.get('join_trunks', False))
     max_per_trunk = int(global_support.get('max_contacts_per_trunk', 4))
     route_tangent = math.tan(math.radians(
         float(global_support.get('min_route_angle_deg', 0) or 0)
         or float(global_support['pillar_angle_deg'])))
-    pending = []
+    contexts = {}
+    anchors_made = {}
+    pending_capture = []
+    failed_contacts = {}
+    depended_on = set()
     levels = {'multi_segment': 0, 'trunk_join': 0}
     anchor_reasons = {}
     anchor_list = []
     contact_details = {}
-    route_stats = {'deferred': 0, 'searched': 0, 'found': 0, 'verified': 0, 're_searched': 0,
+    route_stats = {'candidates': 0, 'searched': 0, 'found': 0, 'verified': 0,
+                   'anchors_replaced': 0, 'unroutable_replaced': 0, 're_searched': 0,
                    'conflicts': 0, 'expansions': 0, 'trunk_links': 0, 'search_seconds': 0.0,
                    'commit_seconds': 0.0, 'failures': {}, 'verify_failures': {}, 'workers': 1,
-                   'lattice': None}
-    lattice_box = {}
+                   'kept_for_dependents': 0, 'lattice': None}
     trunks = {}
     trunk_index = CapsuleIndex(spacing)
     trunk_owner = {}
 
     def record_failure(position, evidence, support, *, policy_refused=False, fit_failed=False,
-                       anchor_forbidden=False):
+                       anchor_forbidden=False, order=None):
         # Internal overhangs inside a porous part are genuinely unreachable;
         # they are counted in full and sampled in the diagnostics.
         nonlocal failures
@@ -1867,11 +1876,34 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             evidence, support, policy_refused=policy_refused, fit_failed=fit_failed,
             anchor_forbidden=anchor_forbidden)
         failure_reasons[reason] = failure_reasons.get(reason, 0) + 1
-        unroutable_positions.append(list(position))
+        position = list(position)
+        unroutable_positions.append(position)
+        diagnostic = None
         if len(diagnostics) < max_diagnostics:
-            diagnostics.append(Diagnostic('support_unroutable', message, severity='warning',
-                                          position_mm=list(position), details=details))
+            diagnostic = Diagnostic('support_unroutable', message, severity='warning',
+                                    position_mm=list(position), details=details)
+            diagnostics.append(diagnostic)
         failures += 1
+        if plate_first and order is not None:
+            # Kept so the replacement pass can take the failure back if it
+            # finds a plate route after all.
+            failed_contacts[order] = {'reason': reason, 'position': position,
+                                      'diagnostic': diagnostic}
+
+    def unrecord_failure(order):
+        nonlocal failures
+        record = failed_contacts.pop(order)
+        failure_reasons[record['reason']] -= 1
+        if not failure_reasons[record['reason']]:
+            del failure_reasons[record['reason']]
+        unroutable_positions[:] = [p for p in unroutable_positions if p is not record['position']]
+        if record['diagnostic'] is not None:
+            # A tombstone, not a removal: anchors' recorded list positions
+            # must stay valid until the pass filters every list once.
+            for index, diagnostic in enumerate(diagnostics):
+                if diagnostic is record['diagnostic']:
+                    diagnostics[index] = None
+        failures -= 1
 
     def route_blocked(start, end):
         """Whether a shaft axis passes through a keep-out that forbids routes."""
@@ -1899,21 +1931,12 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                 trunk_index.add(low, high, record['radius'])
                 trunk_owner[id(trunk_index.capsules[-1])] = record
 
-    def note_anchor(order, point, anchor_point, evidence, foot=None, plate_existed=False):
+    def note_anchor(order, point, anchor_point, failed, reason, foot=None, plate_existed=False):
         """Count a model anchor and keep its record for the report.
 
         Under 'allow' the reason is the policy itself; otherwise it is why the
-        multi-segment search failed, or a blocked tip when the contact never
-        reached the plate levels at all.
+        plate levels failed for this contact in the replacement pass.
         """
-        if plate_first:
-            failed = dict(evidence.get('routing') or {})
-            if evidence.get('tip'):
-                failed.setdefault('tip', 'blocked')
-            reason = failed.get('multi_segment') or ('collides_supports' if 'tip' in failed
-                                                     else 'blocked_by_model')
-        else:
-            failed, reason = {}, 'policy_allow'
         anchor_reasons[reason] = anchor_reasons.get(reason, 0) + 1
         if plate_first:
             contact_details[f'contact{order}'] = {'routing_level': 'model_anchor',
@@ -1922,44 +1945,39 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             entry = {'contact_mm': [round(float(v), 4) for v in point],
                      'plate_xy_mm': None if foot is None else [round(float(v), 4) for v in foot[:2]],
                      'anchor_mm': [round(float(v), 4) for v in anchor_point],
-                     'reason': reason, 'level_failures': failed}
+                     'reason': reason, 'level_failures': dict(failed)}
             if not plate_first:
                 entry['plate_route_existed'] = bool(plate_existed)
             anchor_list.append(entry)
 
-    def search_pending():
-        """Build the lattice once and search every deferred contact on it, in parallel."""
-        from .support_routing import RouteLattice
-        clock = time.monotonic()
-        top = max(item['point'][2] for item in pending)
-        lattice = RouteLattice(field, settings, top, keepouts=keepouts, cancel=cancel)
-        lattice_box['lattice'] = lattice
-        lattice_box['marked'] = (len(field.occupied_capsules), len(tip_index))
-        workers = ResourceBudget(**settings['resources']).workers
-        jobs = [route_job(item) for item in pending]
-        results = lattice.search_all(jobs, workers=workers)
-        route_stats['workers'] = int(workers)
-        route_stats['searched'] = len(jobs)
-        route_stats['found'] = sum(result['status'] == 'found' for result in results)
-        route_stats['expansions'] += sum(int(result.get('expansions', 0)) for result in results)
-        route_stats['lattice'] = lattice.metrics
-        route_stats['search_seconds'] = round(time.monotonic() - clock, 4)
-        return results
+    # Everything one contact's emission appends, as list positions, so a model
+    # anchor can be taken back out when a plate route replaces it. Every list
+    # here only grows (edges are replaced in place when split), so positions
+    # stay valid until the replacement pass filters the tombstones out.
+    tracked = {'solids': solids, 'nodes': graph.nodes, 'edges': graph.edges,
+               'overrides': graph.overrides, 'diagnostics': diagnostics,
+               'examples': anchor_examples, 'heights': heights, 'tips_used': tips_used,
+               'automatic': routed_automatic, 'shaft_records': shaft_records,
+               'stub_records': stub_records}
 
-    def route_job(item):
-        support, base_z = item['support'], item['base_z']
-        return (item['point'], base_z, item['zone_radius'], int(support['max_route_bends']),
-                float(support['max_route_length_factor']) * base_z,
-                int(support['route_node_budget']))
+    def snapshot():
+        lengths = {name: len(values) for name, values in tracked.items()}
+        lengths['shafts'] = len(field.occupied_capsules)
+        lengths['tips'] = len(tip_index)
+        lengths['counters'] = (small_pillars, small_models, short_gaps, shortened, stubs)
+        return lengths
 
-    def sync_overlay(lattice):
-        """Mark every shaft and tip committed since the lattice was built."""
-        shafts, tips = lattice_box['marked']
-        for start, end, radius in field.occupied_capsules.capsules[shafts:]:
-            lattice.mark(start, end, radius)
-        for start, end, radius in tip_index.capsules[tips:]:
-            lattice.mark(start, end, radius, tip=True)
-        lattice_box['marked'] = (len(field.occupied_capsules), len(tip_index))
+    def capture(order, before, point, anchor_point, context):
+        """Remember what a model anchor's emission added, for the replacement pass."""
+        after = snapshot()
+        entry = {'order': order, 'point': point, 'anchor': tuple(float(v) for v in anchor_point),
+                 'context': context, 'ranges': {name: (before[name], after[name])
+                                                for name in list(tracked) + ['shafts', 'tips']},
+                 'counters': tuple(b - a for a, b in zip(before['counters'], after['counters']))}
+        for name in ('shaft_records', 'stub_records'):
+            for record in tracked[name][before[name]:after[name]]:
+                record['owner'] = order
+        anchors_made[order] = entry
 
     def emit_tip(order, point, base_z, spec, support, run_r, shaft_mark, exempt, length, details):
         """The tip, its reservation and bookkeeping for a plate-first route.
@@ -2146,25 +2164,19 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                 return 'keepout', (lower, upper)
         return None, None
 
-    def contact_queue():
-        for order, point in enumerate(contacts):
-            yield order, point, None
-        if pending:
-            route_stats['deferred'] = len(pending)
-            for item, result in zip(pending, search_pending()):
-                item['search'] = result
-                yield item['order'], item['point'], item
-
-    for order, point, stage in contact_queue():
+    for order, point in enumerate(contacts):
         cancel.check()
         key = contact_key(point)
-        if stage is None:
-            if key in seen_keys:
-                # The same point twice (an island the correction loop found
-                # again on a second scan) would route twice, or fail twice.
-                duplicates += 1
-                continue
-            seen_keys.add(key)
+        if key in seen_keys:
+            # The same point twice (an island the correction loop found again
+            # on a second scan) would route twice, or fail twice.
+            duplicates += 1
+            continue
+        seen_keys.add(key)
+        while pending_capture:
+            item = pending_capture.pop()
+            capture(*item, contexts.get(item[0]))
+        before = snapshot() if plate_first else None
         local_parameters = parameters_for_contact(normalized_parameters, point)
         if key in normalized_parameters.by_position:
             matched_override_keys.add(key)
@@ -2234,104 +2246,30 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             return (_shaft_clear(field, start, end, radius, 0.0, cancel, exclude)  # noqa: B023
                     and (keepouts is None or not route_blocked(start, end)))
 
-        if stage is None:
-            evidence = {}
-            plate_kind, plate_anchor, plate_elbow, skipped = _plate_route(
-                field, column, contact_index, (x, y, z), base_z, spec, spacing, clearance_mm,
-                branch_attempts, _usable_shaft, exempt, _model_shaft_clear, evidence)
-        else:
-            # A deferred contact already failed both simple shapes; only
-            # more supports have been placed since, so they stay failed.
-            evidence = stage['evidence']
-            plate_kind = plate_anchor = plate_elbow = None
-            skipped = False
+        evidence = {}
+        plate_kind, plate_anchor, plate_elbow, skipped = _plate_route(
+            field, column, contact_index, (x, y, z), base_z, spec, spacing, clearance_mm,
+            branch_attempts, _usable_shaft, exempt, _model_shaft_clear, evidence)
         if skipped:
             density_skipped += 1
             continue
         if plate_kind is not None:
             kind, anchor, elbow = plate_kind, plate_anchor, plate_elbow
-        if plate_first and kind is None and stage is None:
-            # Defer to the plate levels, after every simple route. The tip
-            # column is fixed by the contact, so it is reserved now: later
-            # routes keep out of it as they would of an emitted tip.
-            own_tip = _tip_capsules((x, y, base_z), (x, y, z), tip_base_r, contact_r)
-            if any(_tip_blocked(field, start, end, radius) for start, end, radius in own_tip):
-                evidence['tip'] = {'blocked': True, 'tip_base_z_mm': round(base_z, 4),
-                                   'route': 'deferred'}
-            else:
-                positions = []
-                for start, end, radius in own_tip:
-                    positions.append(len(tip_index))
-                    tip_index.add(start, end, radius)
-                pending.append({'order': order, 'point': (x, y, z), 'base_z': base_z,
-                                'support': support, 'evidence': evidence,
-                                'tip_positions': positions, 'zone_radius': contact_pad,
-                                'levels': {}})
-                continue
-        if stage is not None:
-            from .support_routing import RESEARCH_WEIGHT, retract_capsule
-            for position in stage['tip_positions']:
-                retract_capsule(tip_index, position)
-            clock = time.monotonic()
-            lattice = lattice_box['lattice']
-            result = stage['search']
-            points = None
-            for attempt in range(2):
-                if result.get('points'):
-                    stage['nearest_foot'] = result['points'][-1]
-                if result['status'] != 'found':
-                    why_route = result['reason']
-                    break
-                why_route, segment = verify_route(result['points'], spec, clearance_mm, exclude)
-                if why_route is None:
-                    points = result['points']
-                    break
-                route_stats['conflicts'] += 1
-                failed = route_stats['verify_failures']
-                failed[why_route] = failed.get(why_route, 0) + 1
-                if attempt:
-                    break
-                # Re-search once against everything committed since the
-                # parallel search, and off the segment that failed.
-                route_stats['re_searched'] += 1
-                sync_overlay(lattice)
-                result = lattice.search(
-                    (x, y, z), base_z, zone_radius=stage['zone_radius'],
-                    max_bends=int(support['max_route_bends']),
-                    max_length=float(support['max_route_length_factor']) * base_z,
-                    budget=int(support['route_node_budget']), use_overlay=True,
-                    blocked=lattice.nodes_along(*segment), weight=RESEARCH_WEIGHT)
-                route_stats['expansions'] += int(result.get('expansions', 0))
-            if points is not None:
-                route_stats['verified'] += 1
-                emit_route(order, (x, y, z), base_z, points, spec, support, local_parameters, exempt)
-                routed['branched'] += 1
-                levels['multi_segment'] += 1
-                route_stats['commit_seconds'] += time.monotonic() - clock
-                continue
-            stage['levels']['multi_segment'] = why_route
-            route_stats['failures'][why_route] = route_stats['failures'].get(why_route, 0) + 1
-            if join_trunks:
-                link, why_link = find_trunk_link((x, y, z), base_z, spec, exclude, clearance_mm)
-                if link is not None:
-                    emit_link(order, (x, y, z), base_z, link, spec, support, local_parameters, exempt)
-                    routed['branched'] += 1
-                    levels['trunk_join'] += 1
-                    route_stats['trunk_links'] += 1
-                    route_stats['commit_seconds'] += time.monotonic() - clock
-                    continue
-                stage['levels']['trunk_join'] = why_link
-            evidence['routing'] = dict(stage['levels'])
-            route_stats['commit_seconds'] += time.monotonic() - clock
+        if plate_first:
+            # What the replacement pass needs to route this contact again.
+            contexts[order] = {'point': (x, y, z), 'base_z': base_z, 'spec': spec,
+                               'support': support, 'exclude': exclude,
+                               'clearance_mm': clearance_mm, 'zone_radius': contact_pad,
+                               'local_parameters': local_parameters, 'exempt': exempt,
+                               'evidence': evidence}
         # Evaluate a model anchor even when a plate branch exists. At zero
         # avoidance both candidates compete on total centerline length; at one
         # the historical plate-first order is preserved exactly. A plate
         # candidate whose capsule hit the model or an existing shaft already
         # fell through, so this is "the other of plate vs model".
         anchor_info = evidence['anchor'] = {}
-        if plate_first and (kind is not None or policy == 'forbid'):
-            # Outside 'allow' a plate route is never traded for an anchor,
-            # and under 'forbid' there is no anchor to weigh.
+        if plate_first and kind is not None:
+            # Outside 'allow' a plate route is never traded for an anchor.
             model_anchor, candidate_small, rejected = None, False, False
         else:
             model_anchor, candidate_small, rejected = _model_anchor_candidate(
@@ -2356,7 +2294,7 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                                 (elbow[2] + math.dist(elbow, (x, y, base_z)) + tip
                                  if elbow is not None else z))
                 avoidance = float(support['part_to_part_avoidance'])
-                choose_model = kind is None or (avoidance < 1 and
+                choose_model = kind is None or (not plate_first and avoidance < 1 and
                     z - model_anchor[2] < plate_length * (1 - avoidance))
                 if choose_model:
                     kind, anchor, elbow = 'model_anchor', model_anchor, None
@@ -2401,13 +2339,17 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             continue
         if kind is None:
             record_failure((x, y, z), evidence, support, policy_refused=policy_refused,
-                           fit_failed=model_anchor is not None and not policy_refused,
-                           anchor_forbidden=policy == 'forbid' and not evidence.get('tip'))
+                           fit_failed=model_anchor is not None and not policy_refused, order=order)
             continue
         routed[kind] += 1
         if kind == 'model_anchor':
-            note_anchor(order, (x, y, z), anchor, evidence,
-                        foot=(stage or {}).get('nearest_foot'), plate_existed=plate_kind is not None)
+            if plate_first:
+                # Captured at the next contact (or after the loop), once its
+                # emission is complete.
+                pending_capture.append((order, before, (x, y, z), anchor))
+            else:
+                note_anchor(order, (x, y, z), anchor, {}, 'policy_allow',
+                            plate_existed=plate_kind is not None)
         elif plate_first:
             contact_details[f'contact{order}'] = {'routing_level': kind}
         if short_gap:
@@ -2602,22 +2544,9 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
     for _z, order, point, column, contact_index, spec, support, local_parameters, evidence in sorted(
             deferred_stubs, key=lambda item: item[:2]):
         cancel.check()
-        if plate_first:
-            # Hanging from a shaft leaves no new mark on the model, so outside
-            # 'allow' it is tried before any stub, and under 'forbid' alone.
-            joint = _join_shaft(field, point, spec, support, shaft_records, cancel)
-            if joint is not None:
-                _emit_joined_tip(joint, order, point, spec, support, graph, solids, field,
-                                 stub_records, local_parameters)
-                routed['branched'] += 1
-                levels['trunk_join'] += 1
-                tips_joined += 1
-                heights.append(joint['length_mm'])
-                contact_details[f'contact{order}'] = {'routing_level': 'trunk_join'}
-                continue
-            if policy == 'forbid':
-                record_failure(point, evidence, support, anchor_forbidden=not evidence.get('tip'))
-                continue
+        while pending_capture:
+            item = pending_capture.pop()
+            capture(*item, contexts.get(item[0]))
         stub, why = _model_stub(field, column, contact_index, point, spec, tips=tip_index)
         if stub is not None and keepouts is not None and anchor_blocked(stub['surface']):
             stub, why = None, 'keepout'
@@ -2629,29 +2558,40 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                         'radius_mm': spec.contact_r,
                         'length_mm': math.dist(junction, point) + spec.penetration,
                         'joins': joined}
-        if stub is None and not plate_first:
+                if joined.get('owner') is not None:
+                    depended_on.add(joined['owner'])
+        if stub is None:
             # A pillar or anchor shaft beside the contact: hang the contact
             # from it with an angled tip. This is not a model anchor, so
             # allow_part_to_part does not apply.
             joint = _join_shaft(field, point, spec, support, shaft_records, cancel)
             if joint is not None:
+                if joint['record'].get('owner') is not None:
+                    # Hangs from an anchor's shaft: that anchor must stay.
+                    depended_on.add(joint['record']['owner'])
                 _emit_joined_tip(joint, order, point, spec, support, graph, solids, field,
                                  stub_records, local_parameters)
                 routed['branched'] += 1
                 tips_joined += 1
                 heights.append(joint['length_mm'])
+                if plate_first:
+                    contact_details[f'contact{order}'] = {'routing_level': 'branched'}
                 continue
         if stub is None:
             evidence['stub'] = {'why': why, 'reach_mm': round(stub_reach_mm(spec, field), 4)}
-            record_failure(point, evidence, support)
+            record_failure(point, evidence, support, order=order)
             continue
         if not support['allow_part_to_part']:
             policy_blocked += 1
-            record_failure(point, evidence, support, policy_refused=True)
+            record_failure(point, evidence, support, policy_refused=True, order=order)
             continue
+        before = snapshot() if plate_first else None
         routed['model_anchor'] += 1
         stubs += 1
-        note_anchor(order, point, stub['surface'], evidence)
+        if plate_first:
+            pending_capture.append((order, before, point, stub['surface']))
+        else:
+            note_anchor(order, point, stub['surface'], {}, 'policy_allow')
         _emit_stub(stub, order, point, graph, solids, field, stub_records, local_parameters)
         heights.append(stub['length_mm'])
         if len(anchor_examples) < max_diagnostics:
@@ -2659,6 +2599,181 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                                     'bottom_z_mm': stub['foot'][2], 'junction_z_mm': point[2],
                                     'diameter_mm': 2 * stub['radius_mm'], 'stub': True,
                                     'length_mm': round(stub['length_mm'], 4)})
+
+    while pending_capture:
+        item = pending_capture.pop()
+        capture(*item, contexts.get(item[0]))
+    if plate_first:
+        outcomes = {}
+        candidates = []
+        for order in sorted(set(anchors_made) | set(failed_contacts)):
+            context = contexts.get(order)
+            if context is None or (order in failed_contacts and context['evidence'].get('tip')):
+                continue  # outside the analysis, sealed, or its own tip column is taken
+            if order in anchors_made and order in depended_on:
+                # Another support hangs from this anchor; removing it would
+                # leave that one in the air.
+                route_stats['kept_for_dependents'] += 1
+                outcomes[order] = ({}, None, 'joined_by_other_support')
+                continue
+            candidates.append(order)
+        route_stats['candidates'] = len(candidates)
+        lattice = None
+        if candidates:
+            from .support_routing import (MAX_RESEARCHES, RouteLattice, restore_capsule,
+                                          retract_capsule)
+            clock = time.monotonic()
+            lattice = RouteLattice(field, settings, max(contexts[o]['point'][2] for o in candidates),
+                                   keepouts=keepouts, cancel=cancel)
+            route_stats['lattice'] = lattice.metrics
+
+            def own_range(order):
+                entry = anchors_made.get(order)
+                if entry is None:
+                    return range(0), range(0)
+                return range(*entry['ranges']['shafts']), range(*entry['ranges']['tips'])
+
+            jobs = []
+            for order in candidates:
+                context, own_support = contexts[order], contexts[order]['support']
+                shafts, tips = own_range(order)
+                own = lattice.own_counts([field.occupied_capsules.capsules[i] for i in shafts],
+                                         [tip_index.capsules[i] for i in tips])
+                jobs.append((context['point'], context['base_z'], context['exclude'],
+                             int(own_support['max_route_bends']),
+                             float(own_support['max_route_length_factor']) * context['base_z'],
+                             int(own_support['route_node_budget']), own))
+            workers = ResourceBudget(**settings['resources']).workers
+            results = lattice.search_all(jobs, workers=workers)
+            route_stats['workers'] = int(workers)
+            route_stats['searched'] = len(jobs)
+            route_stats['found'] = sum(result['status'] == 'found' for result in results)
+            route_stats['expansions'] += sum(int(result.get('expansions', 0)) for result in results)
+            route_stats['search_seconds'] = round(time.monotonic() - clock, 4)
+            clock = time.monotonic()
+            for order, job, result in zip(candidates, jobs, results):
+                cancel.check()
+                context = contexts[order]
+                spec, own_support = context['spec'], context['support']
+                point, base_z = context['point'], context['base_z']
+                entry = anchors_made.get(order)
+                shafts, tips = own_range(order)
+                # The anchor's own shafts and tips are out of the way while its
+                # replacement is tested, at full resolution and on the lattice.
+                for index in shafts:
+                    retract_capsule(field.occupied_capsules, index)
+                    lattice.mark(*field.occupied_capsules.capsules[index], delta=-1)
+                for index in tips:
+                    retract_capsule(tip_index, index)
+                    lattice.mark(*tip_index.capsules[index], tip=True, delta=-1)
+                failed, nearest, points, link, blocked = {}, None, None, None, set()
+                for attempt in range(MAX_RESEARCHES + 1):
+                    if result.get('points'):
+                        nearest = result['points'][-1]
+                    if result['status'] != 'found':
+                        why_route = result['reason']
+                        break
+                    why_route, segment = verify_route(result['points'], spec,
+                                                      context['clearance_mm'], context['exclude'])
+                    if why_route is None:
+                        points = result['points']
+                        break
+                    route_stats['conflicts'] += 1
+                    route_stats['verify_failures'][why_route] = (
+                        route_stats['verify_failures'].get(why_route, 0) + 1)
+                    if attempt == MAX_RESEARCHES:
+                        break
+                    # Off the failing segment, and against everything committed
+                    # since the parallel search (the counts are current).
+                    route_stats['re_searched'] += 1
+                    blocked |= lattice.nodes_along(*segment)
+                    result = lattice.search(
+                        point, base_z, exclude=context['exclude'],
+                        max_bends=job[3], max_length=job[4], budget=job[5], blocked=blocked)
+                    route_stats['expansions'] += int(result.get('expansions', 0))
+                if points is None:
+                    failed['multi_segment'] = why_route
+                    route_stats['failures'][why_route] = route_stats['failures'].get(why_route, 0) + 1
+                    if join_trunks:
+                        link, why_link = find_trunk_link(point, base_z, spec, context['exclude'],
+                                                         context['clearance_mm'])
+                        if link is None:
+                            failed['trunk_join'] = why_link
+                if points is None and link is None:
+                    for index in shafts:
+                        restore_capsule(field.occupied_capsules, index)
+                        lattice.mark(*field.occupied_capsules.capsules[index])
+                    for index in tips:
+                        restore_capsule(tip_index, index)
+                        lattice.mark(*tip_index.capsules[index], tip=True)
+                    outcomes[order] = (failed, nearest, failed['multi_segment'])
+                    continue
+                if entry is not None:
+                    for name, (low, high) in entry['ranges'].items():
+                        if name in tracked:
+                            values = tracked[name]
+                            for index in range(low, high):
+                                values[index] = None
+                    routed['model_anchor'] -= 1
+                    small_pillars, small_models, short_gaps, shortened, stubs = (
+                        value - delta for value, delta in zip(
+                            (small_pillars, small_models, short_gaps, shortened, stubs),
+                            entry['counters']))
+                    del anchors_made[order]
+                    route_stats['anchors_replaced'] += 1
+                else:
+                    unrecord_failure(order)
+                    route_stats['unroutable_replaced'] += 1
+                shaft_mark, tip_mark = len(field.occupied_capsules), len(tip_index)
+                if points is not None:
+                    route_stats['verified'] += 1
+                    emit_route(order, point, base_z, points, spec, own_support,
+                               context['local_parameters'], context['exempt'])
+                    levels['multi_segment'] += 1
+                else:
+                    emit_link(order, point, base_z, link, spec, own_support,
+                              context['local_parameters'], context['exempt'])
+                    levels['trunk_join'] += 1
+                    route_stats['trunk_links'] += 1
+                routed['branched'] += 1
+                for capsule in field.occupied_capsules.capsules[shaft_mark:]:
+                    lattice.mark(*capsule)
+                for capsule in tip_index.capsules[tip_mark:]:
+                    lattice.mark(*capsule, tip=True)
+            route_stats['commit_seconds'] = round(time.monotonic() - clock, 4)
+        reachable_but_anchored = 0
+        for order in sorted(anchors_made):
+            entry = anchors_made[order]
+            failed, nearest, reason = outcomes.get(order, ({}, None, 'blocked_by_model'))
+            if reason in ('collides_supports', 'budget'):
+                reachable_but_anchored += 1
+            if policy == 'forbid':
+                # The anchor only held its place while the others routed.
+                for name, (low, high) in entry['ranges'].items():
+                    if name in tracked:
+                        values = tracked[name]
+                        for index in range(low, high):
+                            values[index] = None
+                for index in range(*entry['ranges']['shafts']):
+                    retract_capsule(field.occupied_capsules, index)
+                for index in range(*entry['ranges']['tips']):
+                    retract_capsule(tip_index, index)
+                routed['model_anchor'] -= 1
+                small_pillars, small_models, short_gaps, shortened, stubs = (
+                    value - delta for value, delta in zip(
+                        (small_pillars, small_models, short_gaps, shortened, stubs),
+                        entry['counters']))
+                evidence = dict(entry['context']['evidence'])
+                evidence['routing'] = failed
+                record_failure(entry['point'], evidence, entry['context']['support'],
+                               anchor_forbidden=True)
+            else:
+                note_anchor(order, entry['point'], entry['anchor'], failed, reason, foot=nearest)
+        for values in tracked.values():
+            values[:] = [value for value in values if value is not None]
+        if policy == 'forbid':
+            anchors_made.clear()
+        route_stats['plate_reachable_but_anchored'] = reachable_but_anchored
 
     # Everything below describes the run as configured, not the last contact:
     # per-contact overrides applied only inside the loop.
@@ -2720,7 +2835,8 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         'model_anchor_policy': policy,
         'model_anchors': anchor_list,
         'model_anchors_capped_at': MODEL_ANCHOR_LIST_CAP,
-        **({'plate_reachable_but_anchored': 0} if plate_first else {}),
+        **({'plate_reachable_but_anchored': route_stats.get('plate_reachable_but_anchored', 0)}
+           if plate_first else {}),
         'allow_part_to_part': support['allow_part_to_part'],
         'part_to_part_avoidance': support['part_to_part_avoidance'],
         'contacts_blocked_by_policy': policy_blocked,

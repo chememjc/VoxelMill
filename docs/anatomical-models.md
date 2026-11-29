@@ -40,8 +40,10 @@ in the project survive reopening.
 
 Under the default `support.model_anchor_policy = allow`, a contact that cannot
 drop straight to the plate takes the shortest of a plate route and a model
-anchor, as in 0.6.1. Under `last_resort` or `forbid`, plate routes are tried
-first and the router goes down this list:
+anchor, as in 0.6.1. Under `last_resort` or `forbid`, a model anchor is taken
+only when no simple plate route exists, and a replacement pass then tries to
+swap every anchor and every unroutable contact for a plate route, so the plate
+policies never anchor more than `allow`. The router goes down this list:
 
 1. **vertical**: a straight pillar to the plate.
 2. **elbow** (reported as `branched`): one angled branch, then vertical.
@@ -66,7 +68,8 @@ the routing stage):
   `model_anchor`.
 - `model_anchor.reasons` says why each model anchor exists, as a count per
   reason. Under `allow` every anchor is `policy_allow`. Under `last_resort` the
-  reason is why the plate search failed: `blocked_by_model` (no plate route past
+  reason is why the plate search failed, or `joined_by_other_support` (another
+  support hangs from the anchor, so it is kept): `blocked_by_model` (no plate route past
   the model, or a contact whose own tip was blocked before any plate route was
   tried), `collides_supports` (a route exists but crosses supports already
   placed), `too_long` or `too_many_bends` (the route exceeds
@@ -75,19 +78,28 @@ the routing stage):
 - `model_anchors` lists up to 2000 anchors with their contact, the plate foot
   position tried, the anchor point, the reason and the failure of each level.
   `model_anchors_capped_at` says where the list was cut.
-- `plate_routing` records the policy and search statistics: contacts deferred,
-  searched, found, verified, re-searched and the time spent.
-- `plate_reachable_but_anchored` is present when the policy is not `allow`. In
-  this version it is always `0`: the router does not yet count anchors that a
-  longer plate route could have replaced. Do not read it as evidence.
+- `plate_routing` records the policy and the replacement pass: `candidates`,
+  `searched`, `found`, `verified`, `anchors_replaced`, `unroutable_replaced`,
+  `re_searched`, `conflicts`, `trunk_links`, `kept_for_dependents`, failure
+  counts and the time spent.
+- `plate_reachable_but_anchored` is present when the policy is not `allow`: the
+  anchors left whose plate search failed for `collides_supports` or `budget`,
+  that is, where a route past the model exists but supports or the node budget
+  stood in the way.
 
 The editor can colour the anchors by reason; see
 [gui.md](gui.md#keep-outs-anchor-colouring-model-class-and-validation).
 
 `collides_supports` is the reason to look at first. It means a route exists but
-the simple routes placed earlier fenced it in, because simple routes are placed
-before the deferred ones and a plate route cannot reopen the fence. It is a
-known limitation, tracked in [ISSUES.md](../ISSUES.md) (VM-120).
+neighbouring supports fenced it in: the replacement pass removes only the
+candidate's own anchor, never a neighbour's simple route. It is a known
+limitation, tracked in [ISSUES.md](../ISSUES.md) (VM-120).
+
+On a CT-derived temporal-bone pilot (2295 contacts), `last_resort` cut model
+anchors from 885 to 852 and unroutable contacts from 470 to 461, with
+`plate_reachable_but_anchored` 0: 1305 of the 1330 anchors had no plate route
+past the model at all. Expect routing to remove a few percent of anchors on
+enclosed anatomy; orientation and keep-outs do more.
 
 ## Keep-out meshes
 

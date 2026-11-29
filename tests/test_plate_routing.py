@@ -173,7 +173,7 @@ def test_allow_is_unchanged_by_an_empty_keepout_and_routes_every_level_it_did():
     assert _summary(plain) == _summary(empty)
     assert all(node.details is None for node in plain.graph.nodes)
     assert 'plate_reachable_but_anchored' not in plain.metrics
-    assert plain.metrics['plate_routing']['deferred'] == 0
+    assert plain.metrics['plate_routing']['candidates'] == 0
 
 
 class _NoAnchors:
@@ -235,3 +235,38 @@ def test_the_forbidden_reason_names_the_failed_plate_level():
     assert reason == 'model_anchor_forbidden'
     assert 'max_route_length_factor' in message
     assert details['routing'] == {'multi_segment': 'too_long'}
+
+
+def test_last_resort_only_replaces_anchors_and_is_never_worse_than_allow():
+    contacts = [(-6, y, 30) for y in (-3, 0, 3)] + [(-3, y, 30) for y in (-3, 0, 3)]
+    allowed, _ = _route(_dome(), contacts, 'allow')
+    plan, _ = _route(_dome(), contacts, 'last_resort')
+    assert plan.metrics['contacts_failed'] <= allowed.metrics['contacts_failed']
+    assert plan.metrics['routing']['model_anchor'] < allowed.metrics['routing']['model_anchor']
+    replaced = plan.metrics['plate_routing']['anchors_replaced']
+    assert replaced == allowed.metrics['routing']['model_anchor'] - plan.metrics['routing']['model_anchor']
+    # A replaced anchor leaves nothing behind: no model-anchor node, one contact each.
+    kinds = [node.kind for node in plan.graph.nodes]
+    assert kinds.count('model_anchor') == plan.metrics['routing']['model_anchor']
+    assert kinds.count('contact') == len(contacts)
+    # Every anchor still standing is one whose plate path the supports blocked.
+    assert plan.metrics['plate_reachable_but_anchored'] == sum(
+        record['reason'] in ('collides_supports', 'budget') for record in plan.metrics['model_anchors'])
+
+
+def test_an_unroutable_contact_is_given_a_plate_route_when_one_exists():
+    allowed, _ = _route(_dome(), [(-6, 0, 30)], 'allow', keepouts=_NoAnchors())
+    assert allowed.metrics['unroutable_reasons'] == {'anchor_rejected:keepout': 1}
+    plan, _ = _route(_dome(), [(-6, 0, 30)], 'last_resort', keepouts=_NoAnchors())
+    assert plan.metrics['contacts_failed'] == 0 and plan.metrics['unroutable_positions'] == []
+    assert plan.metrics['routing_levels']['multi_segment'] == 1
+    assert plan.metrics['plate_routing']['unroutable_replaced'] == 1
+    assert not [d for d in plan.diagnostics if d.code == 'support_unroutable']
+
+
+def test_forbid_removes_the_anchors_it_could_not_replace():
+    plan, _ = _route(_cup(), [(-4, 0, 12), (-6, 0, 12)], 'forbid')
+    assert plan.metrics['routing']['model_anchor'] == 0
+    assert plan.metrics['unroutable_reasons'] == {'model_anchor_forbidden': 2}
+    assert not [node for node in plan.graph.nodes if node.kind == 'model_anchor']
+    assert not plan.graph.edges and not plan.solids
