@@ -18,7 +18,7 @@ import numpy as np
 
 from ..config import resolve_settings, validate_settings
 from ..project import SCHEMA_VERSION as PROJECT_SCHEMA_VERSION
-from ..contracts import VoxelMillError, Placement
+from ..contracts import VoxelMillError, Placement, graph_dict
 
 
 @dataclass
@@ -148,6 +148,10 @@ class Document:
         # paint travels with the part instead of staying where the part was.
         self.paint: list[dict] = [{'blocked': [], 'enforced': []}]
         self.extra_models: list[dict] = []
+        # ``{path, margin_mm, mode}`` rows, in the input STL's frame, as the
+        # CLI writes them to edits.keepouts. Rows loaded from a project also
+        # carry the archive fields (sha256, ...) so a re-save embeds them again.
+        self.keepout_set: list[dict] = []
         self.derived = DerivedState()
         # What the profile stack resolved to before any editor edit. Every
         # "modified" marker and every revert is measured against this, so the
@@ -563,6 +567,38 @@ class Document:
             return apply
         return self.run(Command('clear extra models', assign([]), assign(before)))
 
+    def add_keepout(self, path, margin_mm=0.5, mode='both'):
+        """Add one keep-out mesh. ``mode`` is validated by ``keepout.KeepOuts.load``."""
+        from ..keepout import MODES
+        if mode not in MODES:
+            raise VoxelMillError('invalid_keepout',
+                                 f'keep-out mode must be one of {", ".join(MODES)}')
+        margin = float(margin_mm)
+        if not margin >= 0.0:
+            raise VoxelMillError('invalid_keepout', 'keep-out margin must be zero or more')
+        row = {'path': str(Path(path)), 'margin_mm': margin, 'mode': mode}
+
+        def assign(rows):
+            def apply(document):
+                document.keepout_set = deepcopy(rows)
+                document.derived.invalidate_from('supports')
+            return apply
+        before = deepcopy(self.keepout_set)
+        return self.run(Command('add keep-out', assign(before + [row]), assign(before)))
+
+    def remove_keepout(self, index):
+        if not 0 <= index < len(self.keepout_set):
+            raise VoxelMillError('invalid_keepout', 'no such keep-out')
+        before = deepcopy(self.keepout_set)
+        after = before[:index] + before[index + 1:]
+
+        def assign(rows):
+            def apply(document):
+                document.keepout_set = deepcopy(rows)
+                document.derived.invalidate_from('supports')
+            return apply
+        return self.run(Command('remove keep-out', assign(after), assign(before)))
+
     def plate_floor(self):
         """Height of the currently lowest part's bottom, in millimeters."""
         lifts = [float(self.model_lift_mm)]
@@ -655,8 +691,9 @@ class Document:
                       'removed_contacts': self.removed_contacts,
                       'contact_parameters': deepcopy(self.contact_parameters),
                       'paint': deepcopy(self.normalized_paint()),
+                      'keepouts': deepcopy(self.keepout_set),
                       'extra_models': deepcopy(self.extra_models)},
-            'support_graph': asdict(self.derived.plan.graph) if self.derived.plan else None,
+            'support_graph': graph_dict(self.derived.plan.graph) if self.derived.plan else None,
             'validation': self.saved_validation,
             # The name travels here rather than being re-derived from
             # self.source, which after a project reload is a hash-named
@@ -714,6 +751,7 @@ class Document:
         from ..contact_parameters import normalize_contact_parameters
         document.contact_parameters = list(normalize_contact_parameters(
             edits.get('contact_parameters') or [], document.settings))
+        document.keepout_set = [dict(row) for row in (edits.get('keepouts') or [])]
         document.extra_models = [document._normalize_extra_model(row)
                                  for row in (edits.get('extra_models') or [])]
         from ..paint import normalize_object_paint

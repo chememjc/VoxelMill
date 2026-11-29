@@ -119,6 +119,21 @@ def _plate_paint(document):
     return to_plate(records, matrices)
 
 
+def load_keepouts(document, budget=None, token=None):
+    """``KeepOuts`` for the document's keep-out rows, or None when it has none.
+
+    Uses the placement matrix the pipeline uses, so a keep-out authored in the
+    input STL's frame lands on the same anatomy as in the CLI.
+    """
+    rows = getattr(document, 'keepout_set', None)
+    if not rows:
+        return None
+    from ..keepout import KeepOuts
+    placement = getattr(document, 'placement', None)
+    matrix = None if placement is None else np.asarray(placement.matrix, dtype=float)
+    return KeepOuts.load(rows, matrix, budget=budget, cancel=token)
+
+
 def _support_replan(document, triangles, bounds, field, budget, token):
     """A ``replan(extra_contacts, progress) -> (plan, raft)`` closure.
 
@@ -135,6 +150,7 @@ def _support_replan(document, triangles, bounds, field, budget, token):
     paint = _plate_paint(document)
     from ..contact_parameters import contact_key
     user_keys = {contact_key(point) for point in document.manual_contacts}
+    keepouts = load_keepouts(document, budget, token)
 
     def replan(extra_contacts, progress):
         correction = [point for point in extra_contacts if contact_key(point) not in user_keys]
@@ -143,7 +159,7 @@ def _support_replan(document, triangles, bounds, field, budget, token):
                              removed_contacts=document.removed_contacts,
                              contact_parameters=getattr(document, 'contact_parameters', ()),
                              paint=paint, object_groups=groups,
-                             keepouts=getattr(document, 'keepout_set', None),
+                             keepouts=keepouts,
                              correction_contacts=correction)
     return replan
 

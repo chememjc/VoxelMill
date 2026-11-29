@@ -753,7 +753,7 @@ def test_every_cli_subcommand_has_a_place_in_the_editor():
         'profile': 'profile_library_dialog', 'islands': 'check_islands',
         'measure': 'measure_stl', 'batch': 'operation_dialog',
         'support-example': 'support_editor_dialog',
-        'import-step': 'operation_dialog',
+        'import-step': 'operation_dialog', 'reslice': 'operation_dialog',
         'boolean': 'operation_dialog', 'trim': 'operation_dialog',
         'cap': 'operation_dialog', 'hollow': 'operation_dialog',
         'thickness': 'operation_dialog', 'calibrate': 'operation_dialog',
@@ -800,7 +800,8 @@ def test_island_badge_starts_unchecked_and_says_what_it_does_not_cover(applicati
     assert 'drainage_bottlenecks' in window.island_badge.toolTip()
     window._set_island_badge({'island_count': 3, 'layers': 40, 'min_overlap_pixels': 1,
                               'not_examined': []})
-    assert window.island_badge.text() == 'islands: 3 islands'
+    # No supports exist in this window, so the count is of the bare model.
+    assert window.island_badge.text() == 'islands before supports: 3 islands'
     window.close()
 
 
@@ -999,7 +1000,8 @@ def test_the_badge_is_earned_again_after_every_rebuild(application, source):
     drain(window, application)
     settle(window, application, lambda: window.island_summary is not None)
     assert not window.island_stale
-    assert window.island_badge.text().startswith('islands: ')
+    # No attachments yet, so the scan counts the unsupported model and says so.
+    assert window.island_badge.text().startswith('islands')
     window.rebuild()
     assert window.island_stale
     settle(window, application, lambda: not window.island_stale)

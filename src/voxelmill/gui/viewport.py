@@ -122,6 +122,52 @@ LAYER_COLORS = {
 }
 
 
+#: Colour per ``anchor_reason`` a router records on a model-anchored contact.
+#: Only drawn when the anchor overlay is switched on; the default view is
+#: unchanged.
+ANCHOR_REASON_COLORS = {
+    'blocked_by_model': (0.90, 0.30, 0.25),
+    'collides_supports': (0.95, 0.75, 0.20),
+    'too_long': (0.65, 0.40, 0.85),
+    'too_many_bends': (0.45, 0.45, 0.90),
+    'budget': (0.60, 0.60, 0.60),
+    'out_of_lcd': (0.90, 0.50, 0.70),
+    'policy_allow': (0.30, 0.75, 0.80),
+}
+ANCHOR_REASON_FALLBACK = (0.85, 0.85, 0.85)
+KEEPOUT_COLOR = (0.85, 0.25, 0.60)
+
+
+def anchor_reason_color(reason):
+    return ANCHOR_REASON_COLORS.get(reason, ANCHOR_REASON_FALLBACK)
+
+
+def anchor_reason_points(graph):
+    """``(points, reasons)`` for every node or edge end that records an anchor reason.
+
+    Contact nodes carry the reason; a tip or route edge that carries one marks
+    its start node when the node itself has none. Nothing is returned for the
+    ``allow`` policy, where the router records no reasons.
+    """
+    if graph is None:
+        return np.empty((0, 3)), []
+    nodes = {node.id: node for node in graph.nodes}
+    found = {}
+    for node in graph.nodes:
+        reason = (node.details or {}).get('anchor_reason')
+        if reason:
+            found[node.id] = reason
+    for edge in graph.edges:
+        reason = (edge.details or {}).get('anchor_reason')
+        if reason:
+            for end in (edge.start, edge.end):
+                if end in nodes and nodes[end].kind == 'contact':
+                    found.setdefault(end, reason)
+    ids = list(found)
+    points = np.asarray([nodes[i].position_mm for i in ids], dtype=float).reshape(-1, 3)
+    return points, [found[i] for i in ids]
+
+
 #: Triangles the printer cannot reach are drawn in this color.  It has to read
 #: as a fault at a glance, so it is the same red as the build-volume edges.
 OUT_OF_BOUNDS_COLOR = (230, 60, 50)
@@ -714,6 +760,8 @@ class Scene:
         self.actors: dict[str, vtk.vtkActor] = {}
         self.preview_note = ''
         self.contact_points = np.empty((0, 3))
+        self.anchor_points = np.empty((0, 3))
+        self.anchor_reasons: list[str] = []
         self.picker = vtk.vtkCellPicker()
         self.picker.SetTolerance(0.002)
         self.out_of_bounds: dict[str, int] = {}
@@ -933,6 +981,63 @@ class Scene:
         actor.role = 'contacts'
         self.actors['contacts'] = actor
         self.renderer.AddActor(actor)
+
+    def set_anchor_reasons(self, points, reasons, radius=0.8):
+        """Optional overlay: one coloured ball per model-anchored contact."""
+        self.clear('anchor_reasons')
+        points = np.asarray(points, dtype=float).reshape(-1, 3)
+        self.anchor_points, self.anchor_reasons = points, list(reasons)
+        if not len(points):
+            return
+        holder = vtk.vtkPoints()
+        holder.SetData(numpy_support.numpy_to_vtk(np.ascontiguousarray(points, np.float32), deep=True))
+        colors = vtk.vtkUnsignedCharArray()
+        colors.SetNumberOfComponents(3)
+        colors.SetName('anchor_reason')
+        for reason in self.anchor_reasons:
+            colors.InsertNextTuple3(*(int(round(255 * c)) for c in anchor_reason_color(reason)))
+        data = vtk.vtkPolyData()
+        data.SetPoints(holder)
+        data.GetPointData().SetScalars(colors)
+        sphere = vtk.vtkSphereSource()
+        sphere.SetRadius(radius)
+        sphere.SetThetaResolution(10)
+        sphere.SetPhiResolution(10)
+        glyph = vtk.vtkGlyph3D()
+        glyph.SetInputData(data)
+        glyph.SetSourceConnection(sphere.GetOutputPort())
+        glyph.SetColorModeToColorByScalar()
+        glyph.ScalingOff()
+        mapper = vtk.vtkPolyDataMapper()
+        mapper.SetInputConnection(glyph.GetOutputPort())
+        mapper.SetScalarModeToUsePointData()
+        mapper.SetColorModeToDirectScalars()
+        actor = vtk.vtkActor()
+        actor.SetMapper(mapper)
+        actor.role = 'anchor_reasons'
+        actor.PickableOff()
+        self.actors['anchor_reasons'] = actor
+        self.renderer.AddActor(actor)
+
+    def anchor_reason_at(self, position, radius=1.5):
+        """The reason of the anchor nearest ``position`` within ``radius`` mm, else None."""
+        points = getattr(self, 'anchor_points', None)
+        if points is None or not len(points):
+            return None
+        distances = np.linalg.norm(points - np.asarray(position, dtype=float), axis=1)
+        index = int(np.argmin(distances))
+        return self.anchor_reasons[index] if distances[index] <= radius else None
+
+    def set_keepouts(self, meshes):
+        """Translucent keep-out meshes, one actor each, in plate coordinates."""
+        self.clear('keepout')
+        for index, triangles in enumerate(meshes or ()):
+            if triangles is None or not len(triangles):
+                continue
+            self.set_mesh('keepout', triangles, opacity=0.3, key=f'keepout:{index}')
+            actor = self.actors[f'keepout:{index}']
+            actor.GetProperty().SetColor(*KEEPOUT_COLOR)
+            actor.PickableOff()
 
     def clear(self, role=None):
         names = ([name for name in self.actors if name == role or name.startswith(f'{role}:')]

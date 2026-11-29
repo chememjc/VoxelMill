@@ -227,6 +227,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._island_check_after_supports = False
         self.island_summary = None
         self.island_stale = False
+        # Off by default so the plain view is unchanged.
+        self.show_anchor_reasons = False
         self._autosave_timer = QtCore.QTimer(self)
         self._autosave_timer.setInterval(5 * 60 * 1000)
         self._autosave_timer.timeout.connect(self._autosave)
@@ -820,6 +822,24 @@ class MainWindow(QtWidgets.QMainWindow):
         form.addRow(object_holder)
         form.addRow('orientation candidates', candidate_holder)
         form.addRow('per-contact support parameters', self._wrap(contact_holder))
+        self.keepout_list = QtWidgets.QListWidget()
+        self.keepout_list.setObjectName('keepout_list')
+        self.keepout_list.setMaximumHeight(90)
+        self.keepout_list.setToolTip('Keep-out meshes. Supports, anchors or contacts stay out of them '
+                                     'according to each one\'s mode. Drawn translucent in the viewport.')
+        self.remove_keepout_button = QtWidgets.QPushButton('Remove keep-out')
+        self.remove_keepout_button.setObjectName('remove_keepout')
+        self.remove_keepout_button.clicked.connect(self.remove_selected_keepout)
+        keepout_holder = QtWidgets.QVBoxLayout()
+        keepout_holder.addWidget(self.keepout_list)
+        keepout_holder.addWidget(self.remove_keepout_button)
+        form.addRow('keep-outs', self._wrap(keepout_holder))
+        self.anchor_legend = QtWidgets.QLabel()
+        self.anchor_legend.setObjectName('anchor_legend')
+        self.anchor_legend.setTextFormat(QtCore.Qt.RichText)
+        self.anchor_legend.setWordWrap(True)
+        self.anchor_legend.setVisible(False)
+        form.addRow(self.anchor_legend)
         form.addRow('paint mode', self.paint_mode)
         form.addRow('paint radius mm', self.paint_radius)
         paint_buttons = QtWidgets.QHBoxLayout()
@@ -1029,6 +1049,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.file_menu = file_menu
         edit_menu = bar.addMenu('&Edit')
         parts_menu = bar.addMenu('&Parts')
+        supports_menu = bar.addMenu('&Supports')
         verification_menu = bar.addMenu('&Verification')
         configuration_menu = bar.addMenu('&Configuration')
         tasks_menu = bar.addMenu('&Tasks')
@@ -1081,6 +1102,15 @@ class MainWindow(QtWidgets.QMainWindow):
                 lambda _checked=False, preset=name: self.apply_support_preset(preset))
         add(presets_menu, 'load_preset', 'Load preset JSON...', self.load_support_preset_dialog)
         add(presets_menu, 'save_preset', 'Save current support settings...', self.save_support_preset_dialog)
+
+        add(supports_menu, 'add_keepout', 'Add keep-out mesh...', self.add_keepout_dialog)
+        add(supports_menu, 'remove_keepout', 'Remove selected keep-out', self.remove_selected_keepout)
+        supports_menu.addSeparator()
+        anchor_colours = QtGui.QAction('Colour model anchors by reason', self, checkable=True)
+        anchor_colours.setChecked(self.show_anchor_reasons)
+        anchor_colours.toggled.connect(self._set_show_anchor_reasons)
+        supports_menu.addAction(anchor_colours)
+        self.actions_map['show_anchor_reasons'] = anchor_colours
 
         add(verification_menu, 'check_islands', 'Check islands now', self.check_islands, 'Ctrl+I')
         auto_islands = QtGui.QAction('Re-check islands after every edit', self, checkable=True)
@@ -1248,8 +1278,14 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             count = summary['island_count']
             body = 'no islands' if not count else f'{count} island{"s" if count != 1 else ""}'
-            text = f'islands: {body}'
-            tip = (f"{body} over {summary.get('layers')} layers at "
+            plan = self.document.derived.plan
+            before = (count > 0 and self.attachment_state == 'none'
+                      and (plan is None or not plan.graph.edges))
+            # Until Compute attachments runs the scan sees the model with no
+            # supports at all, so its count is every overhang, not a defect.
+            text = f'islands before supports: {body}' if before else f'islands: {body}'
+            tip = ('No supports exist yet, so this counts the unsupported model. '
+                   'Run Compute attachments for the real count. ' if before else '') + (f"{body} over {summary.get('layers')} layers at "
                    f"min_overlap_pixels={summary.get('min_overlap_pixels')}. "
                    f"Not examined: {', '.join(summary.get('not_examined', ()))}.")
         if stale:
@@ -1483,6 +1519,124 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _set_visible(self, role, state):
         self.scene.set_visible(role, state)
+        if self.viewport:
+            self.viewport.render()
+
+    # ---- keep-outs and anchor reasons ----------------------------------
+    def add_keepout(self, path, margin_mm=0.5, mode='both'):
+        """Add a keep-out mesh to the document; supports must be recomputed."""
+        try:
+            self.document.add_keepout(path, margin_mm, mode)
+        except VoxelMillError as error:
+            return self._report_error(error.to_dict())
+        self._keepouts_changed()
+        return True
+
+    def add_keepout_dialog(self):
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, 'Add keep-out mesh', '', 'STL (*.stl)')
+        if not path:
+            return None
+        from ..keepout import MODES
+        margin, ok = QtWidgets.QInputDialog.getDouble(
+            self, 'Keep-out margin', 'Margin around the mesh (mm)', 0.5, 0.0, 100.0, 2)
+        if not ok:
+            return None
+        mode, ok = QtWidgets.QInputDialog.getItem(
+            self, 'Keep-out mode', 'Keep out', list(MODES), MODES.index('both'), False)
+        if not ok:
+            return None
+        return self.add_keepout(path, margin, mode)
+
+    def remove_selected_keepout(self, _checked=False):
+        row = self.keepout_list.currentRow()
+        if row < 0:
+            self.statusBar().showMessage('select a keep-out in the list first', 5000)
+            return None
+        try:
+            self.document.remove_keepout(row)
+        except VoxelMillError as error:
+            return self._report_error(error.to_dict())
+        self._keepouts_changed()
+        return True
+
+    def _keepouts_changed(self):
+        self._refresh_undo()
+        self._refresh_keepouts()
+        if self.attachment_state == 'routed':
+            self.set_attachment_state('stale')
+        self.statusBar().showMessage('keep-outs changed: Compute attachments to apply them', 8000)
+
+    def _refresh_keepouts(self):
+        """Rebuild the keep-out list and its translucent overlay from the document."""
+        rows = self.document.keepout_set
+        self.keepout_list.clear()
+        for row in rows:
+            name = Path(row.get('name') or row['path']).name
+            self.keepout_list.addItem(f"{name}  margin {row.get('margin_mm', 0.5):g} mm, {row.get('mode', 'both')}")
+        placement = self.document.placement
+        key = (tuple((r['path'], r.get('sha256')) for r in rows),
+               None if placement is None else np.asarray(placement.matrix, dtype=float).tobytes())
+        if key == getattr(self, '_keepout_overlay_key', None):
+            return
+        self._keepout_overlay_key = key
+        meshes = []
+        if placement is not None:
+            from ..mesh import open_stl
+            matrix = np.asarray(placement.matrix, dtype=float)
+            for row in rows:
+                try:
+                    with open_stl(row['path']) as mesh:
+                        triangles = np.array(mesh.triangles, dtype=np.float64).reshape(-1, 3)
+                except (OSError, VoxelMillError):
+                    continue
+                placed = triangles @ matrix[:3, :3].T + matrix[:3, 3]
+                meshes.append(placed.reshape(-1, 3, 3))
+        had = any(n.startswith('keepout:') for n in self.scene.actors)
+        self.scene.set_keepouts(meshes)
+        # An empty overlay over an empty scene changes nothing; rendering then
+        # would touch the native view during startup, before it is shown.
+        if self.viewport and (meshes or had):
+            self.viewport.render()
+
+    def _set_show_anchor_reasons(self, state):
+        self.show_anchor_reasons = bool(state)
+        self._refresh_anchor_overlay()
+
+    def _refresh_anchor_overlay(self):
+        """Optional colouring of model anchors by the reason the router gave.
+
+        Nothing is drawn by default. Under the ``allow`` policy the router
+        records no reasons, and the legend says so rather than staying empty.
+        """
+        from .viewport import ANCHOR_REASON_COLORS, anchor_reason_color, anchor_reason_points
+        plan = self.document.derived.plan
+        if not self.show_anchor_reasons:
+            self.scene.clear('anchor_reasons')
+            self.anchor_legend.setVisible(False)
+        else:
+            points, reasons = anchor_reason_points(plan.graph if plan is not None else None)
+            self.scene.set_anchor_reasons(points, reasons)
+            counts = {}
+            for reason in reasons:
+                counts[reason] = counts.get(reason, 0) + 1
+            if not counts:
+                self.anchor_legend.setText('Model anchors by reason: none recorded '
+                                           '(reasons are only recorded outside the allow policy).')
+            else:
+                items = []
+                for reason, count in sorted(counts.items()):
+                    r, g, b = (int(255 * c) for c in anchor_reason_color(reason))
+                    items.append(f'<span style="color:rgb({r},{g},{b})">&#9679;</span> '
+                                 f'{reason.replace("_", " ")} ({count})')
+                self.anchor_legend.setText('Model anchors by reason: ' + ', '.join(items))
+            self.anchor_legend.setToolTip(
+                'blocked by model: no plate route exists past the model.\n'
+                'collides supports: a route exists but crosses other supports.\n'
+                'too long / too many bends: the plate route exceeds a length or bend limit.\n'
+                'budget: the route search ran out of its expansion budget.\n'
+                'out of lcd: the route would leave the printable area.\n'
+                'policy allow: the allow policy anchors on the model by choice.')
+            self.anchor_legend.setVisible(True)
         if self.viewport:
             self.viewport.render()
 
@@ -1755,6 +1909,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.object_panel.set_objects(self.object_specs(), selected=selected)
         self.set_attachment_state(self.attachment_state)
         self._sync_object_pose(self.object_panel.current_index())
+        self._refresh_keepouts()
 
     def _on_object_list_changed(self, index):
         self._sync_object_pose(index, attach_widget=True)
@@ -2173,6 +2328,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def set_attachment_state(self, state):
         """``none``, ``stale`` or ``routed``; shown on every object row."""
         self._attachment_state = state
+        if getattr(self, 'island_badge', None) is not None and self.island_summary is not None:
+            self._set_island_badge(self.island_summary, stale=self.island_stale)
         if getattr(self, 'object_panel', None) is not None:
             self.object_panel.set_objects(self.object_specs(),
                                           selected=self.object_panel.list.currentRow())
@@ -2245,6 +2402,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.scene.set_mesh('supports', manifold_triangles(supports) if supports else None)
         self.scene.set_mesh('raft', manifold_triangles(value['raft']) if value['raft'] else None)
         self.scene.set_contacts(contacts)
+        self._refresh_anchor_overlay()
         self._set_contact_list(contacts)
         for role, box in self.visibility.items():
             self.scene.set_visible(role, box.isChecked())
@@ -3173,6 +3331,29 @@ class MainWindow(QtWidgets.QMainWindow):
             self.statusBar().showMessage(message, 10000)
         return entry
 
+    def _apply_model_class_change(self, settings):
+        """Apply the overlay of a newly chosen model class, as the CLI does.
+
+        Only when the class differs from the document's: a project already
+        carries its class's values, including later edits. Values the user
+        changed in this same edit win over the overlay, matching the CLI's
+        overlay-then-explicit-overrides order. Returns the overlay applied.
+        """
+        from ..config import apply_model_class_overlay
+        current = self.document.settings
+        if settings['assembly'].get('model_class') == current['assembly'].get('model_class'):
+            return {}
+        explicit = {(section, key): deepcopy(value)
+                    for section, table in settings.items() if isinstance(table, dict)
+                    for key, value in table.items()
+                    if (section, key) != ('assembly', 'model_class')
+                    and current.get(section, {}).get(key) != value}
+        applied = apply_model_class_overlay(settings)
+        for (section, key), value in explicit.items():
+            settings[section][key] = value
+        return {path: value for path, value in applied.items()
+                if tuple(path.split('.', 1)) not in explicit}
+
     def apply_settings(self):
         self._clear_orientation_candidates()
         try:
@@ -3210,6 +3391,7 @@ class MainWindow(QtWidgets.QMainWindow):
         settings['repair']['seal_voids'] = self.seal.isChecked()
         settings['repair']['min_orifice_area_mm2'] = self.orifice.value()
         settings['assembly']['clip_to_build_volume'] = self.clip_to_build.isChecked()
+        overlaid = self._apply_model_class_change(settings)
         try:
             self.document.set_settings(settings)
         except VoxelMillError as error:
@@ -3233,6 +3415,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._sync_widgets_from_document()
         self._refresh_undo()
         self.reload()
+        if overlaid:
+            self.statusBar().showMessage(
+                f"model class {settings['assembly']['model_class']}: applied {len(overlaid)} "
+                'settings from its overlay (values you changed in this edit were kept)', 12000)
 
     def _on_plate_floor_changed(self, value):
         """Commit Setup lift immediately so Apply does not have to re-apply it."""
@@ -3745,6 +3931,7 @@ class MainWindow(QtWidgets.QMainWindow):
         elif self._orientation_candidates_context != context:
             self._clear_orientation_candidates()
         document.placement = placement
+        self._keepout_overlay_key = None
         self.placed = value['placed']
         extra = value.get('extra_models') or {}
         document.derived.part_meshes = extra.get('placed_parts')
@@ -3817,6 +4004,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.scene.set_mesh('supports', manifold_triangles(supports) if supports else None)
         self.scene.set_mesh('raft', manifold_triangles(value['raft']) if value['raft'] else None)
         self.scene.set_contacts(value['contacts'])
+        self._refresh_anchor_overlay()
         self._set_contact_list(value['contacts'])
         for role, box in self.visibility.items():
             self.scene.set_visible(role, box.isChecked())
