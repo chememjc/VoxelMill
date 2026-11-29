@@ -103,7 +103,7 @@ def test_an_anchor_with_a_plate_route_past_the_model_counts_as_plate_reachable()
     assert plan.metrics['plate_reachable_but_anchored'] == 1
 
 
-def test_a_plate_route_foot_keeps_its_pillar_inside_the_edge_clearance():
+def test_a_plate_route_keeps_its_pillar_inside_the_edge_clearance():
     # The dome opens toward +X near the plate edge. A foot whose centre is
     # inside the usable area but whose pillar crosses it fails the plate fit,
     # because raft autofit never trims a foot circle.
@@ -115,6 +115,8 @@ def test_a_plate_route_foot_keeps_its_pillar_inside_the_edge_clearance():
     radius = settings['support']['pillar_diameter_mm'] / 2
     foot, = [node.position_mm for node in plan.graph.nodes if node.kind == 'foot']
     assert foot[0] + radius <= limit
+    # Elbows too: the plate fit refuses the band at every height.
+    assert max(node.position_mm[0] for node in plan.graph.nodes) + radius <= limit
 
 
 def test_an_inclined_last_leg_gets_a_vertical_foot():

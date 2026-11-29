@@ -176,14 +176,17 @@ class RouteLattice:
         self.pillar_r = float(support['pillar_diameter_mm']) / 2
         self.clearance_mm = float(support['support_clearance_mm'])
         self.tangent = math.tan(math.radians(route_angle_deg(support)))
-        (lx0, ly0, lx1, ly1), (bx, by) = lcd_bounds(settings)
+        (lx0, ly0, lx1, ly1), _build = lcd_bounds(settings)
         grid = field.grid
         fx0, fy0 = grid.x0, grid.y0
         fx1, fy1 = grid.x0 + grid.width * grid.dx, grid.y0 + grid.height * grid.dy
-        x0 = max(-bx, fx0 - EXTRA_MARGIN_MM)
-        y0 = max(-by, fy0 - EXTRA_MARGIN_MM)
-        x1 = min(bx, fx1 + EXTRA_MARGIN_MM)
-        y1 = min(by, fy1 + EXTRA_MARGIN_MM)
+        # The plate fit refuses any part of the union in the edge-clearance
+        # band, at every height, so no shaft or elbow may stand there either.
+        edge = self.pillar_r + FOOT_INSET_MM
+        x0 = max(lx0 + edge, fx0 - EXTRA_MARGIN_MM)
+        y0 = max(ly0 + edge, fy0 - EXTRA_MARGIN_MM)
+        x1 = min(lx1 - edge, fx1 + EXTRA_MARGIN_MM)
+        y1 = min(ly1 - edge, fy1 + EXTRA_MARGIN_MM)
         self.x0, self.y0 = x0, y0
         nx = max(1, int(math.floor((x1 - x0) / c)) + 1)
         ny = max(1, int(math.floor((y1 - y0) / c)) + 1)

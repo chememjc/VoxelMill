@@ -927,7 +927,9 @@ and it is searched only after every simple route is placed (`support_routing.py`
 
 **The grid.** `RouteLattice` builds a coarse 3-D lattice of cell size
 `support.route_grid_mm` (default 0.4 mm) over the placed model, reaching 12 mm
-past the column field and clipped to the printable area. Occupancy comes from the
+past the column field and clipped to the build area minus `edge_clearance_mm`
+minus the pillar radius: the plate fit refuses any part of the union in the
+edge-clearance band, at every height. Occupancy comes from the
 column field's solid runs. A Euclidean distance transform gives each cell its
 clearance from the model, with Z squashed (by `1 / (1 + tan a)`, between 0.3 and
 1) because the full-resolution shaft check tests the whole height an inclined
@@ -954,9 +956,9 @@ the contact fails with `too_many_bends`. A path longer than
 `max_route_length_factor` times the vertical drop fails `too_long`; a search that
 expands `route_node_budget` cells fails `budget`; a start or foot outside the
 printable area fails `out_of_lcd`; a start with no free cell below fails
-`blocked_by_model`. A foot counts as inside only when its whole pillar is: the
-goal is the build area minus `edge_clearance_mm` minus the pillar radius, and
-verification checks the contact's own pillar radius again. Raft autofit never
+`blocked_by_model`. A foot or elbow counts as inside only when its whole pillar
+is (the lattice clip above), and verification checks every route point again
+with the contact's own pillar radius. Raft autofit never
 trims a foot circle, so a foot whose centre is inside but whose pillar crosses
 the edge clearance would make the plate fit fail with `no_feasible_placement`.
 
