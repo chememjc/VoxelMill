@@ -236,7 +236,6 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
     from . import pipeline as P
     from .assembly import assemble
     from .bases import build_base
-    from .contact_parameters import normalize_contact_parameters
     from .island_guard import route_without_islands
     from .mesh import open_stl, write_stl
     from .support_export import exclude_trees as drop_trees

@@ -1,6 +1,5 @@
 """Reslicing a stored project at another layer height."""
 import json
-from pathlib import Path
 
 import manifold3d as m
 import numpy as np

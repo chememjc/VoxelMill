@@ -1608,7 +1608,7 @@ class MainWindow(QtWidgets.QMainWindow):
         Nothing is drawn by default. Under the ``allow`` policy the router
         records no reasons, and the legend says so rather than staying empty.
         """
-        from .viewport import ANCHOR_REASON_COLORS, anchor_reason_color, anchor_reason_points
+        from .viewport import anchor_reason_color, anchor_reason_points
         plan = self.document.derived.plan
         if not self.show_anchor_reasons:
             self.scene.clear('anchor_reasons')

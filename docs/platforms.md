@@ -32,7 +32,7 @@ with a uniform fallback; affinity and address-space ceilings do not.
 | Vehicle | Role |
 |---|---|
 | Linux x86_64 AppImage (`scripts/build_appimage.py`) | Ship vehicle; Actions job on `ubuntu-22.04`. |
-| macOS arm64 `.app` / DMG (PyInstaller) | Actions `macos-14`; thin arm64 only (not universal2). Unsigned. |
+| macOS arm64 `.app` / DMG (PyInstaller) | Actions `macos-15` (the `macos-14` image is no longer offered); thin arm64 only (not universal2). Unsigned. |
 | macOS x86_64 `.app` / DMG (PyInstaller) | Actions `macos-15-intel`; thin x86_64. Unsigned. |
 | Windows onedir zip (PyInstaller `VoxelMill.exe`) | Actions `windows-latest`; unzip and run. Unsigned. |
 

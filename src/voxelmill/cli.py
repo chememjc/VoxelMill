@@ -483,7 +483,7 @@ def _paint_file(path, settings, source=None):
                 if ids.dtype.kind not in 'iu' or ids.min() < 0 or ids.max() >= len(triangles):
                     raise ValueError(f'paint {name} face ids must be integers inside the input mesh')
                 local[name] = np.asarray(triangles[np.unique(ids)], dtype=float).mean(axis=1).tolist()
-        for name, points in records.items():
+        for _name, points in records.items():
             if points:
                 raise ValueError('paint may give face ids or plate positions, not both')
         return [normalize_paint(local)]

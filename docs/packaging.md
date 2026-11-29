@@ -25,7 +25,7 @@ Linux stays on the AppImage path above. macOS and Windows use
 Homebrew). Output is under `output/portable/`.
 
 - **Two thin Mac DMGs**, not a universal2 binary: VTK and PySide6 wheels are
-  architecture-specific, so Actions builds arm64 on `macos-14` and x86_64 on
+  architecture-specific, so Actions builds arm64 on `macos-15` and x86_64 on
   `macos-15-intel`, each producing its own `.app` then `hdiutil` DMG.
 - **Unsigned.** After download, clear Gatekeeper quarantine before first open:
 

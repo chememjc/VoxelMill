@@ -516,7 +516,7 @@ def antialias_wedge(settings, output, *, levels=WEDGE_LEVELS, progress=no_progre
                     # Layers above the tab hold only the raised features the printer must resolve.
                     cursor = zx + 6 * dx
                     for w_px in WEDGE_BAR_WIDTHS_PX:
-                        for bar in range(WEDGE_BARS_PER_GROUP):
+                        for _bar in range(WEDGE_BARS_PER_GROUP):
                             plane.rect(cursor, bottom + zone_h * 0.3, cursor + w_px * dx,
                                        bottom + zone_h * 0.3 + bar_len)
                             cursor += w_px * dx + gap

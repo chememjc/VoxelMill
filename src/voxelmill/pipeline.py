@@ -31,7 +31,7 @@ from . import geometry
 from .contracts import (CancellationToken, VoxelMillError, Diagnostic, ResourceBudget,
                         graph_dict, no_progress)
 from .mesh import open_stl, write_stl
-from .support_export import (assign_trees, exclude_trees, graph_json, tree_shells,
+from .support_export import (assign_trees, exclude_trees, tree_shells,
                              write_graph_json)
 from .union_cleanup import clean_union
 from .raster import MeshLayerStream

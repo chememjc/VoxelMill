@@ -42,7 +42,7 @@ jobs:
           targets = [
               {'name': 'linux-appimage', 'os': 'ubuntu-22.04', 'python': '3.10',
                'kind': 'appimage', 'group': 'linux'},
-              {'name': 'macos-arm', 'os': 'macos-14', 'python': '3.11', 'kind': 'mac',
+              {'name': 'macos-arm', 'os': 'macos-15', 'python': '3.11', 'kind': 'mac',
                'dmg': 'VoxelMill-macos-arm64.dmg', 'artifact': 'VoxelMill-macos-arm64-dmg',
                'group': 'mac'},
               {'name': 'macos-intel', 'os': 'macos-15-intel', 'python': '3.11', 'kind': 'mac',
