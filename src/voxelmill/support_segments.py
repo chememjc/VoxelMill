@@ -160,3 +160,29 @@ def shoulder_joint(center, radius, tip_radius, tip_span):
     collar_r = min(radius, tip_radius) * .5
     return joint + cylinder_between(center - [0., 0., overlap],
                                     center + [0., 0., overlap], collar_r)
+
+
+def short_gap_pillar(p0, p1, radius, embed_mm=0.0, *, segments=32):
+    """Solid cylinder across a gap too short for two tip cones.
+
+    ``p0`` and ``p1`` are the two surface points. Each end runs ``embed_mm``
+    past its surface, the depth a tip is driven into the model, so the pillar
+    and the model form one solid rather than touching shells. The radius is
+    the pillar's own: there is no room for a taper.
+    """
+    from .geometry import cylinder_between
+    try:
+        p0, p1 = np.asarray(p0, dtype=float), np.asarray(p1, dtype=float)
+        values = np.r_[p0.reshape(-1), p1.reshape(-1), radius, embed_mm]
+    except (TypeError, ValueError):
+        raise VoxelMillError('invalid_support', 'Short-gap pillar parameters must be finite') from None
+    if (p0.shape != (3,) or p1.shape != (3,) or not np.isfinite(values).all()
+            or radius <= 0 or embed_mm < 0):
+        raise VoxelMillError('invalid_support', 'Invalid short-gap pillar parameters')
+    axis = p1 - p0
+    length = float(np.linalg.norm(axis))
+    if length <= 1e-9:
+        raise VoxelMillError('invalid_support', 'Short-gap pillar endpoints must define a positive segment')
+    axis /= length
+    return cylinder_between(p0 - axis * embed_mm, p1 + axis * embed_mm, float(radius),
+                            segments=int(segments))

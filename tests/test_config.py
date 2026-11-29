@@ -20,7 +20,7 @@ def test_profiles_match_defaults_and_do_not_mutate():
     # header-only mirror bytes, and a verified orientation. Defaults stay
     # 'auto'/unverified so other profiles keep the old coupling.
     expected['printer'].update(goo_header_mirror_x='on', goo_header_mirror_y='off',
-                               image_mirror_verified=True)
+                               goo_reader_header_mirror='ignore', image_mirror_verified=True)
     assert settings == expected
     settings['printer']['build_mm'][0] = 1
     assert resolve_settings()['printer']['build_mm'][0] == 153.36

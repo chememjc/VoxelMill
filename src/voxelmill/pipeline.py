@@ -10,6 +10,7 @@ evidence and any export are built from.
 """
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import asdict, dataclass, field
 import math
 import os
@@ -25,13 +26,17 @@ except ImportError:  # Windows
 
 import numpy as np
 
-from .config import resin_usage_from_metrics
+from .config import model_class_overlay, resin_usage_from_metrics
 from . import geometry
 from .contracts import (CancellationToken, VoxelMillError, Diagnostic, ResourceBudget,
-                        no_progress)
+                        graph_dict, no_progress)
 from .mesh import open_stl, write_stl
+from .support_export import (assign_trees, exclude_trees, graph_json, tree_shells,
+                             write_graph_json)
+from .union_cleanup import clean_union
 from .raster import MeshLayerStream
 from .assembly import prepare_model, assemble, RasterParity, volume_tap
+from .validation_profile import apply_validation_profile
 from .supports import plan_supports, build_column_field, apply_support_validation
 from .validation import (analyze_layers, analyze_drainage, drainage_check,
                          attribute_drainage_by_model, attribute_enclosed_voids_by_model,
@@ -39,7 +44,7 @@ from .validation import (analyze_layers, analyze_drainage, drainage_check,
 from .peel import apply_peel_check
 from .overhangs import apply_overhang_check
 from .island_guard import route_without_islands
-from .contact_parameters import normalize_contact_parameters
+from .contact_parameters import contact_key, normalize_contact_parameters
 from .stage_timing import StageTimer
 
 CHUNK = 65536
@@ -299,6 +304,7 @@ def validate_stl(source, settings, *, budget=None, cancel=None, progress=no_prog
         else:
             report.checks['drainage_bottlenecks'] = 'not_run'
     soften_unattributed_voids(report, settings)
+    apply_validation_profile(report, settings)
     report.metrics['timing'] = timer.as_dict()
     return report
 
@@ -340,7 +346,10 @@ class PrepareRun:
     # Export options carried through unchanged; the stages that honour them read these.
     graph_out: object = None
     exclude_trees: object = ()
+    components: bool = False
+    full_plan: object = None
     keepouts: object = ()
+    keepout_set: object = None
     # Produced by the stages
     asset: dict | None = None
     placement: object = None
@@ -388,10 +397,13 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
     _resolve_options(run, max_passes, rotate, candidates, candidate_rank, contact_parameters,
                      extra_models, paint)
     run.graph_out = graph_out
+    run.components = bool(components)
     run.exclude_trees = tuple(exclude_trees or ())
     run.keepouts = tuple(keepouts or ())
     run.report.update({'schema_version': 1, 'source': str(source), 'settings': settings,
-                       'stages': {}, 'diagnostics': [], 'passes': []})
+                       'stages': {}, 'diagnostics': [], 'passes': [],
+                       'model_class': settings['assembly'].get('model_class', 'mechanical'),
+                       'model_class_overlay': model_class_overlay(settings)})
     run.scratch = tempfile.TemporaryDirectory(prefix='voxelmill-prepare-',
                                               dir=settings['resources']['scratch_dir'])
     try:
@@ -446,6 +458,7 @@ def _resolve_options(run, max_passes, rotate, candidates, candidate_rank, contac
 def _place_primary(run, rotate, center_offset, lift_mm, scale, mirror, candidates, candidate_rank):
     """Load the source, choose its pose, and write the placed triangles to scratch."""
     settings, report, timer, cancel = run.settings, run.report, run.timer, run.cancel
+    lift_mm, lift_record = geometry.effective_lift_mm(settings, lift_mm)
     # open_stl loads in its constructor, so the load stage wraps construction
     # and place runs while the mesh handle is still held open.
     with timer.stage('load'):
@@ -489,6 +502,12 @@ def _place_primary(run, rotate, center_offset, lift_mm, scale, mirror, candidate
                     mesh.triangles, settings, rotate or (0.0, 0.0, 0.0), center_offset, lift_mm,
                     cancel, scale, mirror)
             report['placement'] = asdict(placement)
+            if lift_record is not None:
+                measured = float(placement.bounds[0][2]) - lift_record['raft_top_mm']
+                report['stages']['lift_above_raft'] = {
+                    **lift_record, 'measured_gap_mm': measured,
+                    'measured_gap_on_layer_grid_mm': float(placement.bounds[0][2])
+                                                     - lift_record['raft_top_on_grid_mm']}
             if rotate == 'auto':
                 report['stages']['orientation_selection'] = {
                     'requested_candidates': run.candidate_count,
@@ -563,14 +582,26 @@ def _route_supports(run, manual_contacts, removed_contacts):
     with run.timer.stage('supports'):
         column_field = build_column_field(model_triangles, model_bounds, settings, budget=budget,
                                           cancel=cancel, progress=progress)
+        if run.keepouts:
+            from .keepout import KeepOuts
+            # The same matrix that placed the model, so a keep-out authored in
+            # the input STL's frame lands on the same anatomy.
+            run.keepout_set = KeepOuts.load(run.keepouts, np.asarray(run.placement.matrix, dtype=float),
+                                            budget=budget, cancel=cancel)
+            run.report['stages']['keepouts'] = run.keepout_set.describe()
+        user_keys = {contact_key(point) for point in manual_contacts}
 
         def replan(extra_contacts):
+            # Whatever the guard added on top of the user's own contacts is
+            # island correction, which a removal or a blocked region may veto.
+            correction = [point for point in extra_contacts if contact_key(point) not in user_keys]
             return plan_supports(model_triangles, model_bounds, settings, field=column_field,
                                  budget=budget, cancel=cancel, progress=progress,
                                  extra_contacts=extra_contacts, removed_contacts=removed_contacts,
                                  contact_parameters=run.contact_parameters, paint=run.paint,
                                  object_groups=support_object_groups(
-                                     settings, run.extra_models, run.part_meshes))
+                                     settings, run.extra_models, run.part_meshes),
+                                 keepouts=run.keepout_set, correction_contacts=correction)
         if not settings['support']['automatic']:
             # Manual routing: plan once here. Automatic mode plans inside
             # island_guard via the same replan callable.
@@ -585,6 +616,7 @@ def _route_supports(run, manual_contacts, removed_contacts):
                                           extra_contacts=manual_contacts)
             run.plan, run.raft, run.union = guard['plan'], guard['raft'], guard['union']
         run.guard = guard
+        run.report['islands'] = _island_report(settings, guard)
         # A guard that settled on its first, whole-build scan finding
         # nothing to fix ran no real correction. The full reslice reports
         # that identical clean state with actual validation attached, so
@@ -598,11 +630,59 @@ def _route_supports(run, manual_contacts, removed_contacts):
         with run.timer.stage('assemble'):
             run.union = assemble(model, run.plan.solids, run.raft, budget=budget, cancel=cancel)
     run.report['stages']['assembly'] = run.union.report
+    _export_trees(run, model)
+
+
+def _island_report(settings, guard):
+    """What island correction left, and which of it the user's decisions caused."""
+    support = settings['support']
+    return {
+        'residual': guard.get('residual'),
+        'thresholds': {'island_min_area_mm2': support.get('island_min_area_mm2', 0.0),
+                       'island_near_base_area_mm2': support.get('island_near_base_area_mm2', 0.0),
+                       'island_near_base_mm': support.get('island_near_base_mm', 0.0)},
+        'until_converged': bool(support.get('island_until_converged', False)),
+        'passes': len(guard['passes']),
+        'stopped': guard['passes'][-1].get('stopped') if guard['passes'] else None,
+        'policy_in_blocked': support.get('island_policy_in_blocked', 'support'),
+        'left_by_removal': guard.get('islands_left_by_removal', []),
+        'in_blocked': guard.get('islands_in_blocked', []),
+        'skipped_in_blocked': guard.get('islands_skipped_in_blocked', []),
+    }
+
+
+def _export_trees(run, model):
+    """Number the trees, write the graph file and drop excluded trees from the union.
+
+    Ids are assigned on the full graph first, so ``--exclude-trees`` and the
+    graph file always agree on what a number means.
+    """
+    wanted = run.graph_out or run.exclude_trees or run.components
+    if not wanted:
+        return
+    summary = {'trees': {str(key): value for key, value in assign_trees(run.plan.graph).items()}}
+    if run.graph_out:
+        summary['graph_out'] = write_graph_json(run.plan.graph, run.graph_out, run.exclude_trees)
+    if run.exclude_trees:
+        run.full_plan = run.plan
+        run.plan, removed = exclude_trees(run.plan, run.exclude_trees)
+        summary.update(removed)
+        with run.timer.stage('exclude_trees'):
+            run.union = assemble(model, run.plan.solids, run.raft, budget=run.budget,
+                                 cancel=run.cancel)
+        run.report['stages']['assembly'] = run.union.report
+    run.report['stages']['support_trees'] = summary
 
 
 def _write_and_reslice(run, track_voids):
     """Write the accepted assembly to scratch and validate the written file."""
     settings, union = run.settings, run.union
+    if union.solid is not None:
+        with run.timer.stage('union_cleanup'):
+            cleaned, info = clean_union(union.solid)
+        run.report['stages']['union_cleanup'] = info
+        if cleaned is not union.solid:
+            union = run.union = dataclasses.replace(union, solid=cleaned)
     run.union_bounds = np.asarray(union.bounding_box()).reshape(2, 3)
     run.fits = geometry.envelope_fits(run.union_bounds, settings)
     triangles = union.triangle_arrays
@@ -619,11 +699,32 @@ def _write_and_reslice(run, track_voids):
                               track_voids=track_voids, assembly=union)
     apply_support_validation(validation, run.plan, settings)
     validation.checks['plate_fit'] = 'pass' if run.fits else 'fail'
+    autofit = (run.plan.metrics.get('base') or {}).get('raft_autofit')
+    if autofit is not None:
+        autofit = {**autofit, 'union_fits': bool(run.fits)}
+        run.report['stages']['raft_autofit'] = autofit
     if not run.fits:
         validation.diagnostics.append(Diagnostic(
             'no_feasible_placement', 'no feasible placement found for the supported assembly',
-            details={'bounds': run.union_bounds.tolist()}))
+            details={'bounds': run.union_bounds.tolist(),
+                     **({'raft_autofit': autofit} if autofit is not None else {})}))
     guard = run.guard
+    if guard is not None and guard.get('islands_left_by_removal'):
+        left = guard['islands_left_by_removal']
+        validation.diagnostics.append(Diagnostic(
+            'islands_left_by_removal',
+            f'{len(left)} island(s) were left unsupported because their contacts were removed; '
+            'they will not print unless supported',
+            severity='warning', position_mm=left[0]['position_mm'],
+            details={'islands': left[:64], 'count': len(left)}))
+    if guard is not None and guard.get('islands_skipped_in_blocked'):
+        skipped = guard['islands_skipped_in_blocked']
+        validation.diagnostics.append(Diagnostic(
+            'islands_skipped_in_blocked',
+            f'{len(skipped)} island(s) in blocked regions were left unsupported '
+            '(support.island_policy_in_blocked=skip)',
+            severity='warning', position_mm=skipped[0]['position_mm'],
+            details={'islands': skipped[:64], 'count': len(skipped)}))
     if guard is not None and not guard['resolved']:
         # The guard gave up with islands still on the plate; the full reslice
         # will already fail its own connectivity check on the same evidence,
@@ -727,6 +828,7 @@ def _advisory_checks(run, overhang_check, drainage, track_voids):
         run.report['stages']['support_cavity_fill'] = fill
         validation.metrics['support_cavity_fill'] = fill
     apply_support_void_policy(validation, settings)
+    apply_validation_profile(validation, settings)
     with run.timer.stage('collision_audit'):
         _collision_audit(run)
     if run.load_diagnostics:
@@ -738,7 +840,7 @@ def _advisory_checks(run, overhang_check, drainage, track_voids):
             'model_transformed', f'The model was {run.transform_note}', severity='warning',
             details=run.report['stages']['transform']))
     run.report['validation'] = validation.to_dict()
-    run.report['support_graph'] = asdict(run.plan.graph)
+    run.report['support_graph'] = graph_dict(run.plan.graph)
 
 
 def _collision_audit(run):
@@ -866,11 +968,14 @@ def _save_project(run, project, rotate, center_offset, lift_mm, candidates, cand
                                      'removed_contacts': list(removed_contacts),
                                      'contact_parameters': list(contact_parameters),
                                      'paint': saved_paint,
+                                     # save_project embeds each mesh as
+                                     # source/keepouts/N.stl.
+                                     'keepouts': [dict(spec) for spec in run.keepouts],
                                      # save_project embeds each of these as
                                      # source/models/N.stl, so the archive stays
                                      # portable after the originals move.
                                      'extra_models': [deepcopy(spec) for spec in run.extra_models]},
-                           'support_graph': asdict(run.plan.graph),
+                           'support_graph': graph_dict(run.plan.graph),
                            'validation': run.validation.to_dict(),
                            'stages': report['stages']}, run.source)
 
@@ -919,6 +1024,21 @@ def _write_components(output, model, plan, raft, cancel, progress):
         supports = m.Manifold.batch_boolean(plan.solids, m.OpType.Add)
         written['supports'] = str(stem) + '-supports.stl'
         write_stl(written['supports'], geometry.manifold_triangles(supports), cancel, progress)
+        # One STL per tree, named by the id in the graph file, so a route can be
+        # dropped by deleting a file. Braces span trees and get their own file.
+        shells, braces = tree_shells(plan.graph, plan.solids, cancel)
+        folder = Path(str(stem) + '-trees')
+        folder.mkdir(parents=True, exist_ok=True)
+        written['trees'] = {}
+        for key, shell in shells.items():
+            name = 'loose.stl' if key < 0 else f'tree-{key}.stl'
+            write_stl(folder / name, geometry.manifold_triangles(shell), cancel, progress)
+            written['trees'][str(key)] = str(folder / name)
+        if braces is not None:
+            write_stl(folder / 'braces.stl', geometry.manifold_triangles(braces), cancel, progress)
+            written['braces'] = str(folder / 'braces.stl')
+    if plan.graph.nodes:
+        written['graph'] = write_graph_json(plan.graph, str(stem) + '-graph.json')
     if raft is not None:
         written['raft'] = str(stem) + '-raft.stl'
         write_stl(written['raft'], geometry.manifold_triangles(raft), cancel, progress)
@@ -993,6 +1113,7 @@ def measure_stl(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift
         raise VoxelMillError('invalid_option',
                         'measure takes explicit angles; an automatic search result is not a '
                         'measurement of a pose the caller chose')
+    lift_mm, _lift_record = geometry.effective_lift_mm(settings, lift_mm)
     with open_stl(source, budget, cancel, progress) as mesh:
         source_bounds = np.asarray(mesh.asset.bounds, dtype=float)
         placement, fits, overflow = geometry.placement_or_overflow(

@@ -1723,3 +1723,43 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   centres. Measuring the slope allowance to the far side of a cell let a
   vertical wall 0.5 mm away pass as a 60° slope on a coarse grid.
 
+
+## 0.6.2 — island correction
+- **`analyze_layers` keeps 128 diagnostics unless told otherwise.** The island scan read its
+  positions from those diagnostics, so each correction pass could add at most 128 contacts however
+  many islands the count metric reported. `scan_assembly_islands` now passes `max_examples=4000`.
+  The scan's layer lattice already matched the slice (same `z=(i+.5)*layer_height`, same
+  LCD-anchored pixel origin, crop only trims it); the one real divergence is grayscale AA, where the
+  scan keeps supports binary but a single-soup slice antialiases them.
+- **A vetoed island stays counted.** An island left because the user removed its contact (or
+  blocked its region) is still in every scan, so the guard's count cannot reach zero; it stops on
+  the no-progress rule and lists the island in `islands_left_by_removal` instead.
+- **Keep-out distance is conservative by a lattice reach.** The surface lattice is at most
+  margin/2 apart, and the query radius is margin plus spacing/sqrt(3), so a point is never missed
+  for lying between samples; it can be blocked up to ~0.29 margin early.
+
+## 0.6.2 — support export
+
+- A strict STL re-import fails on the exact union mostly because of float32, not the boolean: slivers of 1e-11 mm²
+  survive in float64 and collapse to zero area on write. Snap to float32 and `simplify(1e-5)` before judging
+  (`union_cleanup.clean_union`). Manifold itself silently drops a 1 nm vertex displacement, so test slivers must
+  come from a thin plate, not a nudged vertex.
+- Trees are components of the support graph without brace edges. Counting braces fuses the whole plate.
+- Planner solids carry no edge tag. `support_export.solid_owners` assigns each by bounding-box centre to the
+  nearest edge axis; ties at a node go to a non-brace edge.
+
+## 0.6.2 — plate fit, validation profile, calibration
+
+- `printer.goo_reader_header_mirror = ignore` in a profile applies to every GOO read with that profile, not only files whose machine name matches. A test or tool that reads another machine's file under the Mars 5 Ultra profile and wants header-driven unflipping must set `auto` or `apply`.
+- A calibration pattern's "raised" layers must not contain the tab: layers above the tab hold only the glyph. Drawing tab plus glyph gave a top layer identical to the tab layer.
+- `trim_by_plane(normal, offset)` keeps the side where `dot(normal, p) >= offset`. Raft autofit clips at `limit - 2e-5` mm because STL stores float32 and a cut exactly on the limit can round past `envelope_fits`.
+- The pipeline reads raft autofit from `plan.metrics['base']['raft_autofit']`; it is recorded on every base (applied or not), so the base record gains a key even when nothing changes.
+
+## 0.6.2 — plate-first routing
+
+- `_brace_clear` tests each column under an inclined shaft over the whole height the shaft spans within reach, so a 45 degree segment above a ledge needs about twice `pillar_r + support_clearance_mm` of vertical room. The route lattice squashes Z in its distance transform by `1 / (1 + tan a)`; without that, lattice routes over a ledge were proposed and then refused.
+- Padding routed shafts on the lattice by even 0.25 cell closed the gaps in a 3 mm row of pillars that a 0.9 mm route passes at full resolution. Tips are padded (0.75 cell), shafts are not.
+- A re-search against the overlay with the static cost-to-go as an exact heuristic floods the free volume: 2.9 M expansions and 286 s on a 314-contact hall. Inflating the heuristic (2.0 for re-search, 1.5 for the bend attempt) cut it to 127 k and 5 s, and routed more contacts.
+- A deferred contact reserves its tip in `field.tip_capsules`; `support_routing.retract_capsule` takes it out of the buckets (not the list, so identity references survive) before its own route or anchor is tested, or its own tip blocks it.
+- Contacts whose plate route fails because the simple routes of earlier contacts fence an opening (single-elbow pillars about 3 mm apart) still anchor under `last_resort`; the order is simple routes first, so plate routing cannot reopen the fence.
+- The short-gap solid pillar is gated by `support.short_gap_pillars` (default off, on in the anatomical overlay): it welds the two surfaces, which would print a mechanical slot or hinge shut.

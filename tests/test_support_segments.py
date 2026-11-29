@@ -472,3 +472,24 @@ def test_the_support_drainage_bottleneck_belongs_to_the_tip_not_the_base():
     alone = analyze_drainage(manifold_triangles(solid).astype(np.float32), box,
                              resolve_settings())
     assert alone['bottlenecked_components'] == 0
+
+
+def test_short_gap_pillar_spans_a_one_layer_gap_and_overlaps_both_surfaces():
+    from voxelmill.support_segments import short_gap_pillar
+    from voxelmill.contracts import VoxelMillError
+    pillar = short_gap_pillar((0, 0, 5.0), (0, 0, 5.05), 0.4, 0.1)
+    x0, y0, z0, x1, y1, z1 = pillar.bounding_box()
+    assert z0 == pytest.approx(4.9) and z1 == pytest.approx(5.15)
+    assert pillar.status() == m.Error.NoError and len(pillar.decompose()) == 1
+    # A slice plane through the gap is lit: the section is the full pillar disc.
+    gap_plane = pillar.slice(5.025).to_polygons()
+    area = sum(0.5 * abs(np.dot(p[:, 0], np.roll(p[:, 1], -1)) - np.dot(p[:, 1], np.roll(p[:, 0], -1)))
+               for p in gap_plane)
+    assert area == pytest.approx(math.pi * 0.4 ** 2, rel=0.03)
+    # Joined to a plate below and a block above it makes one body.
+    below = m.Manifold.cube((4, 4, 1), True).translate((0, 0, 4.5))
+    above = m.Manifold.cube((4, 4, 1), True).translate((0, 0, 5.55))
+    assert len((below + above + pillar).decompose()) == 1
+    assert len((below + above).decompose()) == 2
+    with pytest.raises(VoxelMillError):
+        short_gap_pillar((0, 0, 1), (0, 0, 1), 0.4)

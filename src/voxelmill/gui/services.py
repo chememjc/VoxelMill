@@ -133,13 +133,18 @@ def _support_replan(document, triangles, bounds, field, budget, token):
     part_meshes = extra_report.get('placed_parts') or getattr(document.derived, 'part_meshes', None)
     groups = support_object_groups(settings, getattr(document, 'extra_models', None), part_meshes)
     paint = _plate_paint(document)
+    from ..contact_parameters import contact_key
+    user_keys = {contact_key(point) for point in document.manual_contacts}
 
     def replan(extra_contacts, progress):
+        correction = [point for point in extra_contacts if contact_key(point) not in user_keys]
         return plan_supports(triangles, bounds, settings, field=field, budget=budget, cancel=token,
                              progress=progress, extra_contacts=extra_contacts,
                              removed_contacts=document.removed_contacts,
                              contact_parameters=getattr(document, 'contact_parameters', ()),
-                             paint=paint, object_groups=groups)
+                             paint=paint, object_groups=groups,
+                             keepouts=getattr(document, 'keepout_set', None),
+                             correction_contacts=correction)
     return replan
 
 

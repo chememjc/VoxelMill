@@ -30,7 +30,8 @@ def small_settings(*, mirror_x=False, mirror_y=False):
                      # The shipped profile writes header-only mirror bytes and is
                      # verified; these tests exercise the generic pixel-mirror path.
                      'name': 'Small test panel', 'goo_header_mirror_x': 'auto',
-                     'goo_header_mirror_y': 'auto', 'image_mirror_verified': False},
+                     'goo_header_mirror_y': 'auto', 'goo_reader_header_mirror': 'auto',
+                     'image_mirror_verified': False},
          'process': {'layer_height_mm': 0.1, 'bottom_layers': 1, 'transition_layers': 2,
                      'bottom_exposure_s': 8.0, 'normal_exposure_s': 2.0}})
 

@@ -937,7 +937,17 @@ def analyze_drainage(triangles, bounds, settings, *, budget=None, cancel=None, p
     result = drainage_clearance(empty, clearance, pitch, radius, cancel,
                                 float(settings['repair']['min_void_volume_mm3']))
     t_clearance = time.monotonic() - mark
-    result.update(status='complete', analysis_pitch_mm=pitch, analysis_grid=[nx, ny, nz],
+    origin = np.array([x0, y0, z0], dtype=float)
+    for pocket in result['drainage_chambers']:
+        # seed_zyx is a voxel of the pocket's eroded core; its cell center is a
+        # point certainly inside the chamber, which a centroid of a curved
+        # chamber might not be.
+        z, y, x = pocket['seed_zyx']
+        pocket['position_mm'] = [float(v) for v in origin + (np.array([x, y, z]) + 0.5) * pitch]
+        pocket['volume_mm3'] = pocket['core_volume_mm3']
+        pocket['opening_mm2'] = pocket['bottleneck_area_mm2']
+    result.update(status='complete', analysis_pitch_mm=pitch,
+                  drainage_chambers_basis='position_mm is the center of the first voxel of the chamber core', analysis_grid=[nx, ny, nz],
                   min_orifice_area_mm2=area, clearance_radius_mm=radius,
                   z_subsamples_per_cell=subsamples,
                   unclosed_rows=unclosed_rows, unclosed_slices=unclosed_slices,
@@ -1179,6 +1189,10 @@ def _border_ids(labels):
                                     labels[:, :, 0].ravel(), labels[:, :, -1].ravel())))
 
 
+#: Most chambers listed under ``drainage_chambers``; the total is always reported.
+DRAINAGE_CHAMBERS_CAP = 500
+
+
 def drainage_clearance(empty, clearance, pitch, radius, cancel=None, min_volume_mm3=0.0):
     """Find chambers disconnected by clearance erosion, even within exterior air.
 
@@ -1240,6 +1254,10 @@ def drainage_clearance(empty, clearance, pitch, radius, cancel=None, min_volume_
             'bottlenecked_volume_mm3': sum(p['core_volume_mm3'] for p in reported),
             'bottleneck_volume_definition': 'eroded chamber cores; excludes narrow neck and boundary shell',
             'bottleneck_examples': sorted(reported, key=lambda p: -p['core_volume_mm3'])[:32],
+            # Every reported pocket, largest first, for the user to find and flush; the
+            # caller that knows the grid origin adds each one's position in mm.
+            'drainage_chambers': sorted(reported, key=lambda p: -p['core_volume_mm3'])[:DRAINAGE_CHAMBERS_CAP],
+            'drainage_chambers_total': len(reported),
             'min_void_volume_mm3': floor,
             'ignored_bottlenecked_components': len(ignored),
             'ignored_bottlenecked_volume_mm3': sum(p['core_volume_mm3'] for p in ignored),

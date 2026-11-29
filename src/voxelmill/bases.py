@@ -271,6 +271,7 @@ def build_base(feet, settings, pillar_radius, *, foot_radii=None, cancel=None):
     if solid is None:
         return {'solid': None, 'record': record}
     cancel.check()
+    solid, footprint = _autofit_to_envelope(solid, footprint, context)
     if kind in EXPORT_SIMPLIFIED:
         # Intersecting grid strips can leave near-coincident vertices along a
         # pad boundary. Their double-precision triangles have positive area,
@@ -290,6 +291,71 @@ def build_base(feet, settings, pillar_radius, *, foot_radii=None, cancel=None):
                         'increase base_strut_width_mm')
     record.update(solid=True, volume_mm3=float(solid.volume()))
     return {'solid': solid, 'record': record}
+
+
+#: Clip inset below the usable edge: STL stores float32, so a clip exactly on the
+#: limit can round past it and fail the envelope check it was meant to satisfy.
+AUTOFIT_INSET_MM = 2e-5
+#: Overshoots at or below this are the envelope check's own tolerance, not a flare.
+AUTOFIT_TOLERANCE_MM = 1e-8
+
+
+def _autofit_to_envelope(solid, footprint, c):
+    """Trim the base per side where it alone overshoots the usable plate.
+
+    The flare, skirt and rim are expendable; the pad under each pillar foot is
+    not. Where the base crosses the edge-clearance limit it is cut back to it,
+    so a raft that overshoots by a fraction of a millimetre no longer forces
+    clipping the whole export. If a foot itself lies outside the limit the base
+    is left alone (trimming would lose that pad) and ``fitted`` is false, which
+    the plate-fit check then reports as ``no_feasible_placement``. A base that
+    fits is returned untouched.
+    """
+    record = c.record
+    enabled = bool(c.support.get('raft_autofit', True))
+    build = np.asarray(c.settings['printer']['build_mm'], dtype=float)
+    clearance = float(c.settings['printer'].get('edge_clearance_mm', 2.0))
+    limit = build[:2] / 2 - clearance
+    bounds = np.asarray(solid.bounding_box(), dtype=float).reshape(2, 3)
+    over = {'x_min': max(0.0, -limit[0] - bounds[0, 0]), 'x_max': max(0.0, bounds[1, 0] - limit[0]),
+            'y_min': max(0.0, -limit[1] - bounds[0, 1]), 'y_max': max(0.0, bounds[1, 1] - limit[1])}
+    if max(over.values()) <= AUTOFIT_TOLERANCE_MM:
+        record['raft_autofit'] = {'enabled': enabled, 'applied': False, 'fitted': True,
+                                  'shrink_mm': {key: 0.0 for key in over}}
+        return solid, footprint
+    result = {'enabled': enabled, 'applied': False, 'fitted': False,
+              'shrink_mm': {key: round(value, 6) for key, value in over.items()}}
+    record['raft_autofit'] = result
+    if not enabled:
+        return solid, footprint
+    if c.kind in ('pad', 'skate'):
+        # Each pad is the foot's own base, not a flare around it; cutting one back
+        # would shrink the contact the user configured.
+        result['reason'] = 'individual pads are not trimmed'
+        return solid, footprint
+    safe = limit - AUTOFIT_INSET_MM
+    radii = (np.full(len(c.feet), c.pillar_radius) if c.foot_radii is None
+             else np.asarray(c.foot_radii, dtype=float))
+    reach = np.abs(c.feet) + radii[:, None]
+    lost = np.flatnonzero((reach > safe).any(axis=1))
+    if len(lost):
+        result['lost_feet'] = [[float(v) for v in c.feet[i]] for i in lost[:8]]
+        result['lost_foot_count'] = int(len(lost))
+        return solid, footprint
+    import manifold3d as m
+    for axis in (0, 1):
+        for sign in (1.0, -1.0):
+            normal = [0.0, 0.0, 0.0]
+            normal[axis] = -sign
+            # Keep the side where sign * coordinate <= safe.
+            solid = solid.trim_by_plane(normal, -safe[axis])
+    x, y = safe
+    footprint = footprint ^ m.CrossSection([[(-x, -y), (x, -y), (x, y), (-x, y)]])
+    clipped = np.asarray(solid.bounding_box(), dtype=float).reshape(2, 3)
+    result.update(applied=True, fitted=bool(np.all(clipped[0, :2] >= -limit - AUTOFIT_TOLERANCE_MM)
+                                            and np.all(clipped[1, :2] <= limit + AUTOFIT_TOLERANCE_MM)),
+                  basis='base cut back per side at the edge-clearance limit; foot pads kept')
+    return solid, footprint
 
 
 @dataclass

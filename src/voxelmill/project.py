@@ -1,7 +1,8 @@
 """Versioned .voxmil ZIP archives with streamed, verified source preservation.
 
 Recognized members are manifest.json, source/original.stl, and optional
-source/models/N.stl extra-model meshes. Reading never follows external source
+source/models/N.stl extra-model meshes and source/keepouts/N.stl keep-out
+meshes. Reading never follows external source
 paths or extracts arbitrary archive paths.
 """
 from __future__ import annotations
@@ -25,6 +26,7 @@ from .versioning import CURRENT_VERSIONS, upgrade
 MANIFEST_NAME = 'manifest.json'
 SOURCE_NAME = 'source/original.stl'
 EXTRA_SOURCE_RE = re.compile(r'source/models/([0-9]+)\.stl')
+KEEPOUT_RE = re.compile(r'source/keepouts/([0-9]+)\.stl')
 MAX_MANIFEST_BYTES = 16 * 1024 * 1024
 MAX_ARCHIVE_BYTES = 32 * 1024**3
 MAX_SOURCE_BYTES = 16 * 1024**3
@@ -177,6 +179,7 @@ def save_project(path, manifest: dict, source_path=None):
                 row['sha256'] = digest.hexdigest()
                 row['size_bytes'] = total
                 row['name'] = _display_name(row.get('name'), extra_path)
+            _embed_keepouts(archive, edits if isinstance(edits, dict) else {})
             state = _decode(_encode(state))
             archive.writestr(MANIFEST_NAME, _encode(state))
         with temporary.open('rb') as handle:
@@ -191,6 +194,87 @@ def save_project(path, manifest: dict, source_path=None):
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def _embed_keepouts(archive, edits):
+    """Copy each keep-out mesh into the archive and record how to find it again."""
+    rows = edits.get('keepouts') or []
+    if not isinstance(rows, list):
+        _fail('Keep-outs must be an array')
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict) or not row.get('path'):
+            _fail('Each keep-out needs a path')
+        path = Path(row['path'])
+        member = f'source/keepouts/{index}.stl'
+        digest = hashlib.sha256()
+        total = 0
+        with path.open('rb') as source:
+            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                _fail('A keep-out must be a regular file')
+            with archive.open(member, 'w', force_zip64=True) as destination:
+                while chunk := source.read(CHUNK_BYTES):
+                    total += len(chunk)
+                    if total > MAX_SOURCE_BYTES:
+                        _fail('Keep-out exceeds 16 GiB limit')
+                    digest.update(chunk)
+                    destination.write(chunk)
+        row.setdefault('original_path', str(path.resolve()))
+        row['archive_member'] = member
+        row['sha256'] = digest.hexdigest()
+        row['size_bytes'] = total
+        row['name'] = _display_name(row.get('name'), path)
+
+
+def _extract_keepouts(archive, members, edits, extract_dir):
+    """Verify each embedded keep-out and, given a directory, point its row at the extracted copy."""
+    rows = edits.get('keepouts') or []
+    if not isinstance(rows, list):
+        _fail('Keep-outs must be an array')
+    expected_members = set()
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            _fail('Keep-out state must be an object')
+        member = f'source/keepouts/{index}.stl'
+        if row.get('archive_member') != member or member not in members:
+            _fail('Keep-out requires its matching embedded mesh')
+        expected_members.add(member)
+        expected_hash, expected_size = row.get('sha256'), row.get('size_bytes')
+        if not isinstance(expected_hash, str) or not re.fullmatch('[0-9a-f]{64}', expected_hash):
+            _fail('Invalid keep-out SHA-256')
+        if type(expected_size) is not int or expected_size != archive.getinfo(member).file_size:
+            _fail('Invalid keep-out byte count')
+        digest = hashlib.sha256()
+        total = 0
+        payload = None
+        if extract_dir is not None:
+            directory = _safe_extract_dir(extract_dir)
+            payload = tempfile.NamedTemporaryFile(prefix='.voxmil-keepout-', dir=directory, delete=False)
+        try:
+            with archive.open(member) as stream:
+                while chunk := stream.read(CHUNK_BYTES):
+                    total += len(chunk)
+                    if total > expected_size:
+                        _fail('Keep-out expands beyond advertised size')
+                    digest.update(chunk)
+                    if payload is not None:
+                        payload.write(chunk)
+            if total != expected_size or digest.hexdigest() != expected_hash:
+                _fail('Embedded keep-out hash or byte count mismatch')
+            if payload is not None:
+                payload.flush(); os.fsync(payload.fileno()); payload.close()
+                target = directory / f'keepout-{expected_hash}.stl'
+                if target.is_symlink():
+                    _fail('Extracted keep-out destination cannot be a symlink')
+                os.replace(payload.name, target)
+                row['path'] = str(target)
+                payload = None
+        finally:
+            if payload is not None:
+                name = payload.name
+                payload.close()
+                Path(name).unlink(missing_ok=True)
+    if {name for name in members if KEEPOUT_RE.fullmatch(name)} != expected_members:
+        _fail('Archive contains an unreferenced keep-out mesh')
 
 
 def _preflight(path):
@@ -234,7 +318,8 @@ def _check_members(archive):
     for info in infos:
         name = info.filename
         parts = PurePosixPath(name).parts
-        recognized = name in (MANIFEST_NAME, SOURCE_NAME) or EXTRA_SOURCE_RE.fullmatch(name)
+        recognized = (name in (MANIFEST_NAME, SOURCE_NAME) or EXTRA_SOURCE_RE.fullmatch(name)
+                      or KEEPOUT_RE.fullmatch(name))
         if name in seen or not recognized or '\\' in name or '..' in parts or name.startswith('/'):
             _fail(f'Unexpected or unsafe archive member: {name!r}')
         seen.add(name)
@@ -396,6 +481,7 @@ def load_project(path, extract_dir=None):
             actual_members = {name for name in members if EXTRA_SOURCE_RE.fullmatch(name)}
             if actual_members != expected_members:
                 _fail('Archive contains an unreferenced added-model source')
+            _extract_keepouts(archive, members, edits if isinstance(edits, dict) else {}, extract_dir)
             return state
     except VoxelMillError:
         raise

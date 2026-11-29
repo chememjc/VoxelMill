@@ -29,6 +29,8 @@ from .validation import analyze_layers
 MIN_PAD_MM = 3.0
 # Same cap ``pipeline.prepare`` puts on the contacts one pass may feed back.
 MAX_FEEDBACK = 4000
+# Islands kept as examples in a residual summary.
+RESIDUAL_EXAMPLES = 20
 
 
 def _crop_pad_mm(settings):
@@ -53,6 +55,40 @@ def local_window(contacts, settings, layer_count):
     layer_height = float(settings['process']['layer_height_mm'])
     last = min(layer_count - 1, int(math.floor(float(high[2]) / layer_height)) + 2)
     return bounds, (0, last)
+
+
+def island_thresholds(settings):
+    """``(min_area_mm2, near_base_area_mm2, near_base_mm)``; all zero means every island counts."""
+    support = settings['support']
+    return (float(support.get('island_min_area_mm2', 0.0) or 0.0),
+            float(support.get('island_near_base_area_mm2', 0.0) or 0.0),
+            float(support.get('island_near_base_mm', 0.0) or 0.0))
+
+
+def is_actionable(area_mm2, z_mm, thresholds, base_z_mm):
+    """Whether an island is big enough, or low enough, that it should be corrected.
+
+    The area clause is on when ``island_min_area_mm2`` is above zero and the
+    near-base clause when ``island_near_base_mm`` is. With neither on, every
+    island is actionable, which is what a run without thresholds always did.
+    A speck of a few pixels in the middle of a model is a pixel of noise from
+    the grid; the same speck at the base can still be where a print fails.
+    """
+    min_area, near_area, near_mm = thresholds
+    if min_area <= 0 and near_mm <= 0:
+        return True
+    if min_area > 0 and area_mm2 >= min_area:
+        return True
+    return bool(near_mm > 0 and base_z_mm is not None and z_mm - base_z_mm <= near_mm
+                and area_mm2 >= near_area)
+
+
+def _lowest_model_z(union):
+    """Lowest z of the model group (not the raft), or of the whole build as a fallback."""
+    for group in union.groups:
+        if group.name == 'model' and len(group.triangles):
+            return float(np.min(np.asarray(group.triangles)[..., 2]))
+    return float(np.asarray(union.bounds, dtype=float).reshape(2, 3)[0][2])
 
 
 def scan_assembly_islands(union, settings, *, crop_bounds=None, layer_range=None,
@@ -92,8 +128,13 @@ def scan_assembly_islands(union, settings, *, crop_bounds=None, layer_range=None
                               progress=progress)
     raster_seconds = time.monotonic() - started
     analyze_started = time.monotonic()
+    # analyze_layers keeps 128 examples unless told otherwise, and every
+    # island it does not name is an island this pass cannot correct. With
+    # thousands born at once that cap, not the pass count, was what left
+    # islands behind for the exported file to find.
     report = analyze_layers(stream, grid, settings, cancel=cancel, budget=budget,
-                            progress=progress, track_voids=False, check_growth=False)
+                            progress=progress, track_voids=False, check_growth=False,
+                            max_examples=MAX_FEEDBACK)
     analyze_seconds = time.monotonic() - analyze_started
     diagnostics = [d for d in report.diagnostics if d.code == 'raster_island' and d.position_mm]
     if local:
@@ -102,13 +143,32 @@ def scan_assembly_islands(union, settings, *, crop_bounds=None, layer_range=None
     on_edge = int(report.metrics.get('island_components_on_crop_edge') or 0)
     if local:
         count = max(0, count - on_edge)
-    positions = [tuple(float(v) for v in d.position_mm) for d in diagnostics[:MAX_FEEDBACK]]
+    thresholds = island_thresholds(settings)
+    base_z = _lowest_model_z(union)
+    pixel_area = float(grid.dx * grid.dy)
+    details = []
+    for d in diagnostics[:MAX_FEEDBACK]:
+        area = float(d.details.get('pixels') or 0) * pixel_area
+        position = tuple(float(v) for v in d.position_mm)
+        details.append({'position_mm': list(position), 'area_mm2': area, 'layer': d.layer,
+                        'actionable': is_actionable(area, position[2], thresholds, base_z)})
+    # An island the examples cap did not name cannot be sized, so it counts as
+    # actionable rather than being quietly waved through.
+    non_actionable = sum(1 for item in details if not item['actionable'])
+    positions = [tuple(item['position_mm']) for item in details if item['actionable']]
+    total = count
+    count = max(0, total - non_actionable)
     seconds = time.monotonic() - started
     return {
         'scan': 'local' if local else 'full',
         'islands': count,
+        'islands_total': total,
+        'islands_non_actionable': non_actionable,
         'positions': positions,
         'positions_truncated': count > len(positions),
+        'island_details': details,
+        'residual': {'actionable': count, 'non_actionable': non_actionable,
+                     'examples': sorted(details, key=lambda item: not item['actionable'])[:RESIDUAL_EXAMPLES]},
         'discarded_on_crop_edge': on_edge if local else 0,
         'layers_scanned': int(stream.scan_count),
         'layer_range': [int(stream.first_index), int(stream.last_index)],
@@ -129,9 +189,20 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     column field it already built) instead of this function inventing them.
     ``max_passes`` defaults to ``support.max_island_passes``.
 
+    Only actionable islands (see :func:`is_actionable`) are corrected and
+    counted; the rest are reported in ``residual``. With
+    ``support.island_until_converged`` the loop may use every pass up to the
+    limit, and stops early once nothing actionable is left or the count has not
+    fallen for two passes in a row; without it, one pass that does not improve
+    ends the search, as it always has.
+
     The returned ``resolved`` is only ever true on the evidence of a full scan.
     When passes run out with islands left, that is reported as it is, with the
     count and the positions, rather than presented as a routing that worked.
+    ``replan`` is called with the user's contacts and the contacts this loop
+    added; a removal or a blocked region may veto the latter, and what it
+    vetoed comes back in ``islands_left_by_removal`` and
+    ``islands_skipped_in_blocked``.
     """
     budget = budget or ResourceBudget(**settings['resources'])
     cancel = cancel or CancellationToken()
@@ -140,7 +211,11 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     max_passes = max(1, int(max_passes))
     layer_height = float(settings['process']['layer_height_mm'])
     extra = [tuple(float(v) for v in point) for point in extra_contacts]
+    converged = bool(settings['support'].get('island_until_converged', False))
+    patience = 2 if converged else 1
+    stalled = 0
     passes, previous, added = [], {}, []
+    sizes = {}
     plan = raft = union = record = None
     for attempt in range(1, max_passes + 1):
         cancel.check()
@@ -162,6 +237,8 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
                                        progress=progress)
         record['pass'] = attempt
         record['contacts_added'] = 0
+        for item in record.get('island_details', ()):
+            sizes[contact_key(item['position_mm'])] = item
         passes.append(record)
         if not record['islands']:
             record['stopped'] = 'no_islands_found'
@@ -171,9 +248,11 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
         # of the same kind. Comparing across kinds would read a smaller window
         # as progress.
         prior = previous.get(record['scan'])
-        if prior is not None and record['islands'] >= prior:
-            record['stopped'] = 'no_progress'
-            break
+        if prior is not None:
+            stalled = stalled + 1 if record['islands'] >= prior else 0
+            if stalled >= patience:
+                record['stopped'] = 'no_progress'
+                break
         previous[record['scan']] = record['islands']
         # Two scans of the same island differ in float noise (a crop moves
         # the grid origin), so compare at the contact-key resolution.
@@ -194,6 +273,8 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     if record is not None and record['scan'] == 'local':
         confirm = scan_assembly_islands(union, settings, budget=budget, cancel=cancel,
                                         progress=progress)
+        for item in confirm.get('island_details', ()):
+            sizes[contact_key(item['position_mm'])] = item
         confirm['pass'] = len(passes) + 1
         confirm['contacts_added'] = 0
         confirm['confirms_pass'] = record['pass']
@@ -203,6 +284,23 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     if plan is not None:
         union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel)
     remaining = int(record['islands']) if record is not None else 0
+    metrics = plan.metrics if plan is not None else {}
+    for scanned in passes:
+        # Sizes are kept for the vetoed list above; the per-island table would
+        # only bloat every pass record in the report.
+        scanned.pop('island_details', None)
+
+    def sized(entries):
+        # The contact that was vetoed was an island position, so the scan that
+        # found it already measured it.
+        result = []
+        for entry in entries or ():
+            found = sizes.get(contact_key(entry['position_mm']))
+            area = entry['area_mm2'] if entry.get('area_mm2') is not None else (
+                found['area_mm2'] if found else None)
+            result.append({**entry, 'area_mm2': area})
+        return result
+
     return {
         'plan': plan,
         'raft': raft,
@@ -211,6 +309,12 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
         'passes': passes,
         'islands_remaining': remaining,
         'island_positions': list(record['positions']) if record is not None else [],
+        'residual': dict(record.get('residual') or {'actionable': remaining, 'non_actionable': 0,
+                                                    'examples': []}) if record is not None else
+        {'actionable': 0, 'non_actionable': 0, 'examples': []},
+        'islands_left_by_removal': sized(metrics.get('islands_left_by_removal')),
+        'islands_in_blocked': sized(metrics.get('islands_in_blocked')),
+        'islands_skipped_in_blocked': sized(metrics.get('islands_skipped_in_blocked')),
         'max_passes': max_passes,
         'resolved': bool(record is not None and record['scan'] == 'full' and not remaining),
     }

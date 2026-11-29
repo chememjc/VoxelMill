@@ -897,6 +897,10 @@ class MainWindow(QtWidgets.QMainWindow):
             sections=('resources',), tier='advanced')
         self.resources_table.setObjectName('resources_settings_table')
         form.addRow('resources', self.resources_table)
+        self.validation_table = SettingsTableWidget(
+            sections=('validation',), tier='advanced')
+        self.validation_table.setObjectName('validation_settings_table')
+        form.addRow('validation', self.validation_table)
         self.orientation_weights = OrientationWeightsWidget()
         form.addRow('orientation weights', self.orientation_weights)
 
@@ -1742,6 +1746,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.assembly_table.load_settings(settings)
         if getattr(self, 'resources_table', None) is not None:
             self.resources_table.load_settings(settings)
+        if getattr(self, 'validation_table', None) is not None:
+            self.validation_table.load_settings(settings)
         self._refresh_modified_markers()
         self._sync_orientation_controls(automatic)
         self.object_panel.set_limits(settings['printer']['build_mm'])
@@ -2547,7 +2553,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def _generated_settings_tables(self):
         """Every generated typed page, for the search box to filter as one set."""
         names = ('settings_table', 'motion_table', 'repair_expert_table',
-                 'hollow_table', 'peel_table', 'assembly_table', 'resources_table')
+                 'hollow_table', 'peel_table', 'assembly_table', 'resources_table',
+                 'validation_table')
         return [table for table in (getattr(self, name, None) for name in names)
                 if table is not None]
 
@@ -2782,7 +2789,8 @@ class MainWindow(QtWidgets.QMainWindow):
         if getattr(self, 'repair_expert_table', None) is not None:
             self.repair_expert_table.set_tier('expert')
             self.repair_expert_table.setVisible(show_expert)
-        for table_name in ('hollow_table', 'peel_table', 'assembly_table', 'resources_table'):
+        for table_name in ('hollow_table', 'peel_table', 'assembly_table', 'resources_table',
+                 'validation_table'):
             table = getattr(self, table_name, None)
             if table is not None:
                 # These sections mix simple/advanced/expert fields (unlike the
@@ -3174,7 +3182,8 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.visibility_tier in ('advanced', 'expert') and getattr(self, 'settings_table', None):
             settings = self.settings_table.apply_to_settings(settings)
         if self.visibility_tier in ('advanced', 'expert'):
-            for table_name in ('hollow_table', 'peel_table', 'assembly_table', 'resources_table'):
+            for table_name in ('hollow_table', 'peel_table', 'assembly_table', 'resources_table',
+                 'validation_table'):
                 table = getattr(self, table_name, None)
                 if table is not None:
                     settings = table.apply_to_settings(settings)

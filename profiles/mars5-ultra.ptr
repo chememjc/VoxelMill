@@ -14,6 +14,9 @@ image_mirror_x = false
 image_mirror_y = false
 goo_header_mirror_x = "on"
 goo_header_mirror_y = "off"
+# Reading a GOO back: this firmware takes unmirrored pixels whatever the header bytes say,
+# so the reader must not flip frames by them (same as the former machine-name rule).
+goo_reader_header_mirror = "ignore"
 image_mirror_verified = true
 # Configurable software range; firmware/profile calibration remains required.
 layer_height_range_mm = [0.01, 0.2]

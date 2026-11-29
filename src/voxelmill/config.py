@@ -202,6 +202,9 @@ DEFAULTS = {
         'route_node_budget': 200000,
         # Merge nearby contacts onto one trunk, at most this many per trunk.
         'join_trunks': False, 'max_contacts_per_trunk': 4,
+        # One solid pillar across a model-to-model gap too short for two tips.
+        # Off for mechanical parts: it welds the two surfaces together.
+        'short_gap_pillars': False,
         # What to do with an island whose only candidate site is blocked.
         'island_policy_in_blocked': 'support',
         # Islands smaller than island_min_area_mm2 are not actionable, and a
@@ -510,6 +513,7 @@ MODEL_CLASS_OVERLAYS = {
     'anatomical': {
         'support.model_anchor_policy': 'last_resort',
         'support.join_trunks': True,
+        'support.short_gap_pillars': True,
         'support.island_min_area_mm2': 0.03,
         'support.island_near_base_area_mm2': 0.02,
         'support.island_near_base_mm': 0.6,

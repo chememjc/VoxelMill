@@ -91,6 +91,10 @@ class SupportNode:
     id: str
     position_mm: list[float]
     kind: str  # foot, junction, contact
+    # Set by support_export.assign_trees; -1 means "not assigned".
+    tree_id: int = -1
+    # Free-form extra facts (routing level, anchor reason). None when unset.
+    details: dict[str, Any] | None = None
 
 @dataclass
 class SupportEdge:
@@ -98,6 +102,8 @@ class SupportEdge:
     end: str
     radius_mm: float
     kind: str = "pillar"
+    tree_id: int = -1
+    details: dict[str, Any] | None = None
 
 @dataclass
 class SupportGraph:
@@ -105,6 +111,22 @@ class SupportGraph:
     edges: list[SupportEdge] = field(default_factory=list)
     overrides: list[dict[str, Any]] = field(default_factory=list)
     diagnostics: list[dict[str, Any]] = field(default_factory=list)
+
+def graph_dict(graph):
+    """``asdict`` for a SupportGraph that omits unset tree ids and details.
+
+    Reports and projects written before trees existed keep their exact shape;
+    the keys appear only once something sets them.
+    """
+    from dataclasses import asdict
+    out = asdict(graph)
+    for part in ("nodes", "edges"):
+        for item in out[part]:
+            if item.get("tree_id", -1) == -1:
+                item.pop("tree_id", None)
+            if item.get("details") is None:
+                item.pop("details", None)
+    return out
 
 @dataclass
 class Diagnostic:

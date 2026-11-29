@@ -309,14 +309,20 @@ def cmd_prepare(args):
             lift_mm = args.model_lift_mm
         edits = (state or {}).get('edits') or {}
         manual_contacts = _contacts(args.contacts) if args.contacts is not None else edits.get('manual_contacts', [])
-        removed_contacts = (_contacts(args.removed_contacts) if args.removed_contacts is not None
-                            else edits.get('removed_contacts', []))
+        if args.removed_contacts is not None:
+            removed_contacts = _contacts(args.removed_contacts, 'removed')
+        elif args.contacts is not None and Path(args.contacts).suffix.lower() == '.npz':
+            # A contacts .npz may carry the removals beside the points.
+            bundled = _contacts(args.contacts, 'removed') if 'removed' in _load_npz(args.contacts) else None
+            removed_contacts = bundled if bundled is not None else edits.get('removed_contacts', [])
+        else:
+            removed_contacts = edits.get('removed_contacts', [])
         contact_parameters = (_contact_parameters(args.contact_parameters, settings)
                               if args.contact_parameters is not None else edits.get('contact_parameters', []))
         # A project stores one local-frame record per object; --paint supplies a
         # single plate-coordinate table. prepare() accepts both and resolves the
         # per-object form once the placements exist.
-        paint = (_paint_file(args.paint, settings) if args.paint is not None
+        paint = (_paint_file(args.paint, settings, source) if args.paint is not None
                  else edits.get('paint'))
         # Every other edit falls back to the project; added parts used to be
         # the exception, so preparing a multi-part project from the command
@@ -343,7 +349,8 @@ def cmd_prepare(args):
                            contact_parameters=contact_parameters,
                            paint=paint, extra_models=extra_models,
                            graph_out=args.graph_out, exclude_trees=_tree_ids(args.exclude_trees),
-                           keepouts=_keepouts(args.keepout_mesh))
+                           keepouts=(_keepouts(args.keepout_mesh) if args.keepout_mesh
+                                     else tuple(edits.get('keepouts') or ())))
 
     if project_input:
         from .project import load_project
@@ -396,8 +403,18 @@ def _print_orientation_candidates(search):
         print('No feasible candidates; the report records the fallback pose.', file=sys.stderr)
 
 
+def _require_no_tree_exclusion(args, command):
+    """An STL carries no support graph, so ``--exclude-trees`` cannot apply to it."""
+    if _tree_ids(getattr(args, 'exclude_trees', None)):
+        raise VoxelMillError(
+            'invalid_option',
+            f'--exclude-trees cannot be used with {command}: the STL has no support graph. '
+            'Use it with prepare, or with reslice on a project that stores its supports')
+
+
 def cmd_validate(args):
     from .pipeline import validate_stl
+    _require_no_tree_exclusion(args, 'validate')
     settings = _settings(args)
     report = validate_stl(args.input, settings, budget=_budget(settings),
                           cancel=CancellationToken(), progress=_progress(args.progress),
@@ -415,13 +432,62 @@ def cmd_validate(args):
     return 0 if report.passed else 2
 
 
-def _paint_file(path, settings):
+#: Largest paint, contact or contact-parameter file read. A skull-sized part
+#: has hundreds of thousands of painted faces, which JSON spends 1 MiB on at
+#: about 30 000; a compressed ``.npz`` carries far more in the same bytes.
+MAX_EDIT_FILE_BYTES = 64 * 1024 * 1024
+
+
+def _edit_file_size(path, what):
+    if Path(path).stat().st_size > MAX_EDIT_FILE_BYTES:
+        raise ValueError(f'{what} exceeds {MAX_EDIT_FILE_BYTES // 1024 // 1024} MiB')
+
+
+def _load_npz(path):
+    """Arrays of a ``.npz``, read without pickle so a crafted file cannot run code."""
+    with np.load(path, allow_pickle=False) as archive:
+        return {name: np.asarray(archive[name]) for name in archive.files}
+
+
+def _paint_file(path, settings, source=None):
+    """Paint from JSON (``blocked``/``enforced`` plate positions) or ``.npz``.
+
+    An ``.npz`` holds ``blocked`` and ``enforced`` as either n x 3 plate
+    positions, as in JSON, or one-dimensional face ids of the input STL. Face
+    ids are turned into that part's own-frame face centroids, which prepare
+    moves onto the plate with the model, so they stay on the faces they name
+    whatever rotation the part is given. They need ``source``, the input STL.
+    """
     from .paint import normalize_paint
     try:
-        if Path(path).stat().st_size > 1024 * 1024:
-            raise ValueError('paint file exceeds 1 MiB')
-        return normalize_paint(json.loads(Path(path).read_text()))
-    except (OSError, ValueError, TypeError) as exc:
+        _edit_file_size(path, 'paint file')
+        if Path(path).suffix.lower() != '.npz':
+            return normalize_paint(json.loads(Path(path).read_text()))
+        arrays = _load_npz(path)
+        unknown = set(arrays) - {'blocked', 'enforced'}
+        if unknown:
+            raise ValueError(f'unknown paint arrays: {sorted(unknown)}')
+        faces = {name: array for name, array in arrays.items() if array.ndim == 1 and array.size}
+        records = {name: array for name, array in arrays.items() if name not in faces}
+        for name, array in records.items():
+            records[name] = array.reshape(-1, 3).tolist() if array.size else []
+        if not faces:
+            return normalize_paint(records)
+        if source is None:
+            raise ValueError('paint given as face ids needs the input STL it indexes')
+        from .mesh import open_stl
+        with open_stl(source) as mesh:
+            triangles = mesh.triangles
+            local = {}
+            for name, ids in faces.items():
+                if ids.dtype.kind not in 'iu' or ids.min() < 0 or ids.max() >= len(triangles):
+                    raise ValueError(f'paint {name} face ids must be integers inside the input mesh')
+                local[name] = np.asarray(triangles[np.unique(ids)], dtype=float).mean(axis=1).tolist()
+        for name, points in records.items():
+            if points:
+                raise ValueError('paint may give face ids or plate positions, not both')
+        return [normalize_paint(local)]
+    except (OSError, ValueError, TypeError, KeyError) as exc:
         raise VoxelMillError('invalid_paint', str(exc)) from exc
 
 
@@ -450,21 +516,33 @@ def _extra_models(values, spec_files=()):
 def _contact_parameters(path, settings):
     from .contact_parameters import normalize_contact_parameters
     try:
-        if Path(path).stat().st_size > 1024 * 1024:
-            raise ValueError('contact parameter file exceeds 1 MiB')
+        _edit_file_size(path, 'contact parameter file')
         return normalize_contact_parameters(json.loads(Path(path).read_text()), settings)
     except (OSError, ValueError, TypeError) as exc:
         raise VoxelMillError('invalid_contact_parameters', str(exc)) from exc
 
 
-def _contacts(path):
+def _contacts(path, role='points'):
+    """Contact positions from JSON, or an ``.npz`` with ``points`` and optional ``removed``.
+
+    ``role='removed'`` reads the ``removed`` array of an ``.npz`` and falls back
+    to ``points``, so one file can serve ``--removed-contacts`` as a plain list.
+    """
     if path is None:
         return []
     try:
-        if Path(path).stat().st_size > 1024 * 1024:
-            raise ValueError('contact file exceeds 1 MiB')
-        points = json.loads(Path(path).read_text())
-        import numpy as np
+        _edit_file_size(path, 'contact file')
+        if Path(path).suffix.lower() == '.npz':
+            arrays = _load_npz(path)
+            unknown = set(arrays) - {'points', 'removed'}
+            if unknown:
+                raise ValueError(f'unknown contact arrays: {sorted(unknown)}')
+            points = arrays.get(role, arrays.get('points') if role == 'removed' else None)
+            if points is None and not arrays:
+                raise ValueError('the .npz has no arrays')
+            points = [] if points is None or not points.size else points.reshape(-1, 3).tolist()
+        else:
+            points = json.loads(Path(path).read_text())
         array = np.asarray(points, dtype=float)
         if isinstance(points, list) and not points:
             return []
@@ -477,6 +555,7 @@ def _contacts(path):
 
 def cmd_slice(args):
     from .goo import slice_stl
+    _require_no_tree_exclusion(args, 'slice')
     from .hooks import run_post_slice_hook
     from .resources import execution_limits
     settings = _settings(args)
@@ -944,6 +1023,24 @@ def cmd_calibrate(args):
         layers=args.layers,
         progress=_progress(args.progress),
     )
+    _emit(payload, args.report)
+    return 0
+
+
+def cmd_calibrate_pattern(args):
+    """Write the orientation glyph or the anti-aliasing wedge, plus a how-to-read text."""
+    from .calibrate import antialias_wedge, mirror_glyph
+    settings = _settings(args)
+    if args.calibrate_command == 'mirror-glyph':
+        payload = mirror_glyph(settings, args.output, progress=_progress(args.progress))
+    else:
+        try:
+            levels = tuple(int(v) for v in args.levels.split(',') if v.strip())
+        except ValueError as exc:
+            raise VoxelMillError('invalid_option', '--levels expects a comma list of integers') from exc
+        payload = antialias_wedge(settings, args.output, levels=levels,
+                                  progress=_progress(args.progress))
+    print(payload['how_to_read'], file=sys.stderr)
     _emit(payload, args.report)
     return 0
 
@@ -1419,6 +1516,17 @@ def build_parser():
                             help='identical stacked layers for print thickness (default 2)')
         action.add_argument('--output', required=True, help='destination .goo path')
         action.set_defaults(func=cmd_calibrate)
+    for kind, help_text in (
+            ('mirror-glyph', 'asymmetric F/R/arrow glyph at five plate positions, to read the '
+                             'header mirror flags off a print'),
+            ('antialias', 'step wedge of fine bars at anti-aliasing levels 1/2/4/8 side by side')):
+        action = cal_sub.add_parser(kind, parents=[common], help=help_text)
+        action.add_argument('-o', '--output', required=True, help='destination .goo path; a .txt '
+                            'with how to read the print is written beside it')
+        if kind == 'antialias':
+            action.add_argument('--levels', default='1,2,4,8',
+                                help='comma list of anti-aliasing levels, one zone each (default 1,2,4,8)')
+        action.set_defaults(func=cmd_calibrate_pattern)
 
     completion = sub.add_parser('completion',
                                 help='print a shell completion script generated from this parser')

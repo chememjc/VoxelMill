@@ -1,8 +1,10 @@
 """Manual paint-on support blockers and enforcers, in final plate coordinates.
 
 Nothing here is automatic: a face is blocked or enforced only when the user
-paints it. Island births still receive contacts even on a blocked region,
-because an unsupported island will not print.
+paints it. An island born on a blocked region follows
+``support.island_policy_in_blocked``: a normal contact, a smallest-tip
+contact, or none (the island is listed). A removed contact outranks island
+correction, so the island it leaves is reported rather than re-supported.
 """
 
 import numpy as np
@@ -71,6 +73,12 @@ def _near_mask(points, marks, radius):
     from scipy.spatial import cKDTree
     distance = cKDTree(marks).query(points, distance_upper_bound=float(radius))[0]
     return np.isfinite(distance)
+
+
+def blocked_by_paint(points, paint, spacing):
+    """Mask of ``points`` within half a spacing of a blocked mark."""
+    paint = normalize_paint(paint)
+    return _near_mask(points, paint['blocked'], float(spacing) / 2)
 
 
 def apply_paint(samples, paint, spacing):

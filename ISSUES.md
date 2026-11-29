@@ -915,7 +915,20 @@ re-import (`inspect`, or `prepare` of our own output) notices.
 Neither `simplify` nor `set_tolerance` (up to 3 µm) removes them all. Keeping brace ends off shoulders
 removed the sphere's folds but broke the brace schedule, and was reverted.
 
-**Where.** `src/voxelmill/assembly.py` (`assemble`), `src/voxelmill/supports.py` (`_brace`, tip segments)
+**Findings (0.6.2).** The folds are mostly a float32 artifact. The float64 union holds slivers of 1e-11 to
+1e-9 mm² near the tangencies; the STL stores float32, which collapses them to zero-area triangles
+(torus 3, bracket 56), opens 7 / 6 boundary edges and folds neighbouring faces (22 / 386 self-intersections).
+`union_cleanup.clean_union` runs after the union in `prepare`: it collapses edges under 10 nm
+(`Manifold.simplify`), snaps every vertex to float32 and rebuilds, up to three passes, and keeps the result
+only if the solid stays valid and its volume moves by less than 1e-6 relative. Measured on a strict re-import:
+torus 3 / 7 / 22 becomes 0 / 0 / 0 (degenerate / boundary edges / self-intersections); overhang_bracket
+56 / 6 / 386 becomes 0 / 0 / 22 with 4 non-manifold edges left (5 before). The remaining bracket folds are real
+near-tangent geometry (a brace grazing a shoulder rim) that 10 nm collapsing cannot merge; raising the
+tolerance to 100 nm or 1 µm leaves more folds, not fewer. Status: partly fixed; the geometry-side fix
+(keep brace ends off shoulders) is still open.
+
+**Where.** `src/voxelmill/assembly.py` (`assemble`), `src/voxelmill/supports.py` (`_brace`, tip segments),
+`src/voxelmill/union_cleanup.py`
 
 ### VM-097 — A tip can touch a neighbouring model anchor's foot
 

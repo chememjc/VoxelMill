@@ -438,8 +438,12 @@ requested output path. A failed validation may be retained with
 or exact-pixel verification.
 
 The writer emits full 8-bit `uint8` LCD frames. Its current slicer produces
-binary `0`/`255` masks; grayscale RLE is codec-tested but antialiasing is not
-enabled until occupancy and physical exposure have been calibrated. Previews
+binary `0`/`255` masks by default; with `process.antialias_levels` above 1 it
+writes coverage grayscale, records the level in `AntiAliasingLevel` and sets
+`GrayScaleLevel` to 1 (levels 1 keeps both at 0, byte-identical to before).
+`GreyLevel` and `BlurLevel` stay 0. Whether the printer honours gray values is
+not established: print `voxelmill calibrate antialias` and read the step wedge
+before enabling it. Previews
 are deterministic gray height maps at the required 116×116 and 290×290 RGB565
 sizes.
 
@@ -489,7 +493,7 @@ against the reference file, because the file does not exercise them:
   pause-at-Z behavior is unconfirmed.
 - **`PerLayerSettings`** — `0` in the reference file, so the "advance mode"
   behavior (firmware honouring per-layer values) is unconfirmed.
-- **`AntiAliasingLevel`, `GreyLevel`, `BlurLevel`** — all `0`; their encodings
+- **`AntiAliasingLevel`, `GreyLevel`, `BlurLevel`** — all `0` in the reference file; VoxelMill writes the level into `AntiAliasingLevel` only for grayscale exports; their encodings
   and effect on the printer are unconfirmed.
 - **`GrayScaleLevel`** — stored `0` while the data is 8-bit; the intended
   meaning is unconfirmed (it is safe to ignore when decoding).

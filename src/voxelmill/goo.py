@@ -23,7 +23,7 @@ import time
 
 import numpy as np
 
-from .config import layer_exposure, resin_usage
+from .config import layer_exposure, model_class_overlay, resin_usage
 from .contracts import CancellationToken, VoxelMillError, Diagnostic, no_progress
 from .timing import estimate_print_time_s
 
@@ -162,12 +162,17 @@ def header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=
     if not isinstance(volume_mm3, (int, float)) or not math.isfinite(volume_mm3) or volume_mm3 < 0:
         raise VoxelMillError('goo_volume', 'volume_mm3 must be a finite nonnegative number')
     usage = resin_usage(settings, float(volume_mm3))
+    # Level 1 is binary occupancy and keeps the header bytes it always had (0);
+    # a grayscale export records its supersampling factor and that its pixel
+    # values use the full 0x00-0xFF range.
+    aa_level = int(process.get('antialias_levels', 1))
+    aa_level = aa_level if aa_level > 1 else 0
     values = {
         'software_name': software, 'software_version': software_version,
         'file_create_time': time.strftime('%Y-%m-%d %H:%M:%S', created or time.localtime()),
         'machine_name': printer['name'], 'machine_type': printer['name'],
         'profile_name': resin['name'],
-        'anti_aliasing_level': 0, 'gray_level': 0, 'blur_level': 0,
+        'anti_aliasing_level': aa_level, 'gray_level': 0, 'blur_level': 0,
         'layer_count': layer_count,
         'resolution_x': printer['pixels'][0], 'resolution_y': printer['pixels'][1],
         'mirror_x': header_mirror_flags(printer)[0], 'mirror_y': header_mirror_flags(printer)[1],
@@ -196,7 +201,7 @@ def header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=
         'material_grams': float(usage['mass_g'] or 0.0),
         'material_cost': float(usage['cost'] or 0.0),
         'price_currency': resin['currency'],
-        'layer_def_address': HEADER_BYTES, 'grayscale_level': 0,
+        'layer_def_address': HEADER_BYTES, 'grayscale_level': 1 if aa_level else 0,
         'transition_layer_count': process['transition_layers'],
     }
     if (not isinstance(print_time_s, (int, float)) or not math.isfinite(print_time_s)
@@ -481,9 +486,18 @@ def header_mirror_flags(printer):
 HEADER_ONLY_MIRROR_MACHINES = frozenset({'elegoo mars 5 ultra'})  # compared lower-case
 
 
-def pixel_mirror_flags(header):
-    """``(x, y)`` ints: how a decoded frame must be flipped into plate orientation."""
-    if ' '.join(str(header['machine_name']).split()).lower() in HEADER_ONLY_MIRROR_MACHINES:
+def pixel_mirror_flags(header, mode='auto'):
+    """``(x, y)`` ints: how a decoded frame must be flipped into plate orientation.
+
+    ``mode`` is ``printer.goo_reader_header_mirror``. ``ignore`` treats the header
+    bytes as informational (the pixels are already in plate orientation),
+    ``apply`` always flips by them, and ``auto`` falls back to the machine-name
+    set above so files from profiles without the key read as they always did.
+    """
+    if mode == 'ignore':
+        return 0, 0
+    if mode == 'auto' and ' '.join(
+            str(header['machine_name']).split()).lower() in HEADER_ONLY_MIRROR_MACHINES:
         return 0, 0
     return int(header['mirror_x']), int(header['mirror_y'])
 
@@ -882,7 +896,8 @@ def _clipped_triangles(triangles, settings, cancel):
     return count
 
 
-def _measure_clip(triangles, bounds, settings, retained_layers, *, budget, cancel, progress):
+def _measure_clip(triangles, bounds, settings, retained_layers, *, budget, cancel, progress,
+                  groups=None):
     """Exactly how many exposed pixels the build volume removes.
 
     One extra raster pass on a grid extended past the panel at the printer's
@@ -893,6 +908,12 @@ def _measure_clip(triangles, bounds, settings, retained_layers, *, budget, cance
 
     This runs only when clipping was explicitly requested.  Losing geometry is
     not something to estimate.
+
+    ``groups`` maps a class name (model, support, raft, or a combination the
+    assembly cannot separate) to its triangles. Each is rasterized on the same
+    grid and reported under ``clipped_pixels_by_class``; a pixel two classes
+    both cover counts once per class, so the classes can sum to more than
+    ``clipped_pixels``. Without groups the split is ``unseparated``.
     """
     from . import _native
     from .raster import RasterGrid
@@ -912,12 +933,23 @@ def _measure_clip(triangles, bounds, settings, retained_layers, *, budget, cance
     budget.require(grid.width * grid.height * 3 + len(triangles) * 80 + 192 * 1024 ** 2,
                    'build volume clip measurement')
     raster = _native.Rasterizer(np.asarray(triangles), cancel.check)
+    class_rasters = {name: _native.Rasterizer(np.asarray(group), cancel.check)
+                     for name, group in (groups or {}).items() if len(group)}
+    class_clipped = {name: 0 for name in (groups or {})}
     source_pixels = retained_pixels = 0
     dropped_layer_pixels = 0
     for index in range(source_layers):
         cancel.check()
         mask = raster.slice((index + 0.5) * layer_height, grid.width, grid.height,
                             grid.x0, grid.y0, grid.dx, grid.dy, cancel.check, 'nonzero')['mask']
+        for name, class_raster in class_rasters.items():
+            part = class_raster.slice((index + 0.5) * layer_height, grid.width, grid.height,
+                                      grid.x0, grid.y0, grid.dx, grid.dy, cancel.check,
+                                      'nonzero')['mask']
+            kept = (part[pad_bottom:pad_bottom + height, pad_left:pad_left + width]
+                    if index < retained_layers else None)
+            class_clipped[name] += (int(np.count_nonzero(part))
+                                    - (int(np.count_nonzero(kept)) if kept is not None else 0))
         total = int(np.count_nonzero(mask))
         source_pixels += total
         if index < retained_layers:
@@ -929,6 +961,7 @@ def _measure_clip(triangles, bounds, settings, retained_layers, *, budget, cance
     return {'source_pixels': source_pixels, 'retained_pixels': retained_pixels,
             'clipped_pixels': source_pixels - retained_pixels,
             'clipped_pixels_above_machine_z': dropped_layer_pixels,
+            'clipped_pixels_by_class': class_clipped if groups else 'unseparated',
             'source_layers': source_layers,
             'measurement_grid': [grid.width, grid.height],
             'panel_origin_px': [pad_left, pad_bottom]}
@@ -1045,7 +1078,8 @@ class GooLayerStream:
     that points at the wrong side of the plate is worse than none.
     """
 
-    def __init__(self, reader, *, cancel=None, budget=None, progress=no_progress, crop=None):
+    def __init__(self, reader, *, cancel=None, budget=None, progress=no_progress, crop=None,
+                 header_mirror='auto'):
         from .contracts import Layer
         from .raster import RasterGrid
         self._layer = Layer
@@ -1067,7 +1101,7 @@ class GooLayerStream:
             self.grid = RasterGrid(c1 - c0, r1 - r0, x0 + c0 * dx, y0 + r0 * dy, dx, dy, c0, r0)
         self.layer_count = len(reader.layers)
         self.layer_height = float(header['layer_height'])
-        self.mirror_x, self.mirror_y = (bool(v) for v in pixel_mirror_flags(header))
+        self.mirror_x, self.mirror_y = (bool(v) for v in pixel_mirror_flags(header, header_mirror))
         self.cancel = cancel or CancellationToken()
         self.progress = progress
         self.consumed = False
@@ -1172,7 +1206,8 @@ def _settings_from_header(settings, header):
     printer['pixels'] = [width, height]
     printer['build_mm'] = [display[0], display[1], float(header['machine_z'])]
     printer['pixel_pitch_mm'] = [display[0] / width, display[1] / height]
-    printer['image_mirror_x'], printer['image_mirror_y'] = pixel_mirror_flags(header)
+    printer['image_mirror_x'], printer['image_mirror_y'] = pixel_mirror_flags(
+        header, printer.get('goo_reader_header_mirror', 'auto'))
     printer['goo_header_mirror_x'] = 'on' if header['mirror_x'] else 'off'
     printer['goo_header_mirror_y'] = 'on' if header['mirror_y'] else 'off'
     record = {'printer.pixels': [width, height],
@@ -1230,6 +1265,7 @@ def verify_goo(path, settings, *, cancel=None, budget=None, progress=no_progress
     """
     from .contracts import ResourceBudget
     from .validation import analyze_layers, soften_unattributed_voids
+    from .validation_profile import apply_validation_profile
 
     cancel = cancel or CancellationToken()
     budget = budget or ResourceBudget(**settings['resources'])
@@ -1239,10 +1275,12 @@ def verify_goo(path, settings, *, cancel=None, budget=None, progress=no_progress
         derived, derived_from_file, mismatches = _settings_from_header(settings, reader.header)
         crop = None if full_panel else occupied_crop(reader, cancel=cancel, progress=progress)
         stream = GooLayerStream(reader, cancel=cancel, budget=budget, progress=progress,
-                                crop=crop)
+                                crop=crop, header_mirror=derived['printer'].get(
+                                    'goo_reader_header_mirror', 'auto'))
         report = analyze_layers(stream, stream.grid, derived, cancel=cancel, budget=budget,
                                 progress=progress, track_voids=track_voids)
         soften_unattributed_voids(report, derived)
+        apply_validation_profile(report, derived)
         report.diagnostics.extend(stream.diagnostics())
         report.metrics['peel_risk'] = {
             'status': 'not_run', 'reason': 'GOO masks do not retain oriented STL surface regions',
@@ -1296,7 +1334,7 @@ def verify_goo(path, settings, *, cancel=None, budget=None, progress=no_progress
 
 def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
               progress=no_progress, scratch_dir=None, previews=None, print_time_s=0,
-              report_path=None):
+              report_path=None, clip_groups=None):
     """Slice one prepared STL to a GOO or unencrypted CTB v3 file.
 
     The input is deliberately an STL path, rather than a one-shot layer stream:
@@ -1318,11 +1356,17 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
     After a successful publish, ``resources.post_slice_hook`` runs when set.
     Hook failure is recorded on the report and never deletes the GOO.
     ``report_path`` is passed to the hook as ``VOXELMILL_REPORT``.
+
+    ``clip_groups`` (``{class name: triangles}``, in the file's frame) lets a
+    caller that still holds the model, support and raft apart get the clipped
+    pixels split by class; a merged STL cannot say, so the report then says
+    ``unseparated``.
     """
     from .contracts import Diagnostic, ResourceBudget
     from .mesh import open_stl
     from .raster import MeshLayerStream
     from .validation import analyze_drainage, analyze_layers, drainage_check, soften_unattributed_voids
+    from .validation_profile import apply_validation_profile
 
     cancel = cancel or CancellationToken()
     budget = ResourceBudget(**settings['resources'])
@@ -1404,7 +1448,8 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                 # withheld unless the caller also allows an unresolved result.
                 clip['clipped_triangles'] = _clipped_triangles(mesh.triangles, settings, cancel)
                 clip.update(_measure_clip(mesh.triangles, bounds, settings, layer_count,
-                                          budget=budget, cancel=cancel, progress=progress))
+                                          budget=budget, cancel=cancel, progress=progress,
+                                          groups=clip_groups))
                 clip['clipped_to'] = ('the physical LCD panel and machine height; the overflow '
                                       'above is measured against the smaller usable envelope, '
                                       'which additionally reserves printer.edge_clearance_mm')
@@ -1434,10 +1479,13 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                 validation.diagnostics.append(Diagnostic(
                     'drainage_not_run', str(error), severity='warning', details=error.details))
             soften_unattributed_voids(validation, settings)
+            apply_validation_profile(validation, settings)
         source_validation = validation.to_dict()
         if not validation.passed and not allow_unresolved:
             return {'schema_version': 1, 'source': asset, 'output': str(output),
                     'written': False, 'warned': False, 'validation': source_validation,
+                    'model_class': settings['assembly'].get('model_class', 'mechanical'),
+                    'model_class_overlay': model_class_overlay(settings),
                     'reason': 'validation did not pass; pass allow_unresolved=True to retain a warned export',
                     'seconds': time.monotonic() - started}
 
@@ -1572,6 +1620,8 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
         payload = {
             'schema_version': 1, 'source': asset, 'output': str(output),
             'format': 'ctb' if suffix == '.ctb' else 'goo', 'written': True,
+            'model_class': settings['assembly'].get('model_class', 'mechanical'),
+            'model_class_overlay': model_class_overlay(settings),
             'warned': not validation.passed, 'validation': source_validation,
             'layers': layer_count, 'shape_px': [settings['printer']['pixels'][1], settings['printer']['pixels'][0]],
             'layer_blob_sha256': encoded_blob_sha256, 'verification': {

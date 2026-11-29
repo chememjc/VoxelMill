@@ -272,6 +272,49 @@ def _reserve(settings):
     return radius
 
 
+def raft_top_mm(settings):
+    """Z of the top of the base the supports stand on, per ``support.base_type``.
+
+    ``plate`` is one slab of ``raft_thickness_mm``; the pad, skate and lattice
+    types use ``base_thickness_mm`` (0 meaning the raft thickness, as
+    ``bases._foot_pads`` does); ``none`` has no base solid.
+    """
+    support = settings['support']
+    kind = support.get('base_type', 'plate')
+    if kind == 'none':
+        return 0.0
+    if kind == 'plate':
+        return float(support['raft_thickness_mm'])
+    return float(support.get('base_thickness_mm') or 0.0) or float(support['raft_thickness_mm'])
+
+
+def effective_lift_mm(settings, lift_mm):
+    """Plate-relative lift for the placement, and what ``process.lift_above_raft_mm`` did.
+
+    With the key unset this returns ``lift_mm`` unchanged and no record. With it
+    set, the model's lowest point sits exactly that far above the raft top
+    whatever the raft type or thickness. The layer-grid view is reported beside
+    it: layers are sliced at their centers, so the raft's last printed layer
+    ends on the next whole layer at or above its top, and the printed gap is
+    measured from there.
+    """
+    gap = settings['process'].get('lift_above_raft_mm')
+    if gap is None:
+        return float(lift_mm), None
+    gap = float(gap)
+    height = float(settings['process']['layer_height_mm'])
+    top = raft_top_mm(settings)
+    layers = int(math.ceil(top / height - 1e-9)) if top > 0 else 0
+    grid_top = layers * height
+    lift = top + gap
+    return lift, {'lift_above_raft_mm': gap, 'raft_type': settings['support'].get('base_type', 'plate'),
+                  'raft_top_mm': top, 'raft_top_layers': layers, 'raft_top_on_grid_mm': grid_top,
+                  'model_lift_mm': lift, 'gap_on_layer_grid_mm': lift - grid_top,
+                  'gap_on_layer_grid_layers': (lift - grid_top) / height,
+                  'basis': 'gap_mm is measured from the raft top; the grid gap is measured from the '
+                           'top of the last printed raft layer'}
+
+
 def _placement(triangles, original_bounds, angles, center_offset, lift_mm, cancel,
                scale=(1.0, 1.0, 1.0), mirror=(False, False, False)):
     offset = np.asarray(center_offset, dtype=float)
