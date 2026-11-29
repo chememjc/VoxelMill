@@ -7,6 +7,7 @@ import pytest
 
 from voxelmill.config import resolve_settings
 from voxelmill.geometry import manifold_triangles
+from voxelmill.support_routing import plant_foot
 from voxelmill.supports import build_column_field, explain_unroutable, route_contacts
 
 
@@ -114,6 +115,35 @@ def test_a_plate_route_foot_keeps_its_pillar_inside_the_edge_clearance():
     radius = settings['support']['pillar_diameter_mm'] / 2
     foot, = [node.position_mm for node in plan.graph.nodes if node.kind == 'foot']
     assert foot[0] + radius <= limit
+
+
+def test_an_inclined_last_leg_gets_a_vertical_foot():
+    points = plant_foot([(0, 0, 10), (4, 0, 6), (10, 0, 0)], 0.5)
+    assert points[-1] == (9.5, 0.0, 0.0)
+    assert points[-2] == pytest.approx((9.5, 0.0, 0.5))
+    assert points[:2] == [(0.0, 0.0, 10.0), (4.0, 0.0, 6.0)]
+    # A leg whose upper end is already that low drops straight from it.
+    assert plant_foot([(0, 0, 3), (1, 0, 0.3), (1.3, 0, 0)], 0.5)[-1] == (1.0, 0.0, 0.0)
+    vertical = [(0, 0, 10), (2, 0, 8), (2, 0, 0)]
+    assert plant_foot(vertical, 0.5) == [tuple(map(float, p)) for p in vertical]
+
+
+def test_plate_routes_stand_on_vertical_feet_that_stay_above_the_plate():
+    # A tilted end disc on the plate dips below z=0, and the union then no
+    # longer fits the build volume (no_feasible_placement).
+    contacts = [(-6, 0, 30), (-6, 4, 30), (-6, -4, 30), (0, 0, 30), (4, 3, 30)]
+    plan, _ = _route(_dome(), contacts, 'last_resort')
+    assert plan.metrics['routing_levels']['multi_segment'] >= 4
+    positions = {node.id: node.position_mm for node in plan.graph.nodes}
+    for node in plan.graph.nodes:
+        if node.kind != 'foot':
+            continue
+        for edge in plan.graph.edges:
+            if node.id in (edge.start, edge.end):
+                other = positions[edge.end if edge.start == node.id else edge.start]
+                assert math.hypot(other[0] - node.position_mm[0],
+                                  other[1] - node.position_mm[1]) < 1e-9
+    assert min(np.asarray(solid.bounding_box()).reshape(2, 3)[0, 2] for solid in plan.solids) > -1e-6
 
 
 def test_a_closed_cup_anchors_only_as_a_last_resort_and_forbid_reports_it():

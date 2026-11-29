@@ -89,6 +89,29 @@ def lcd_bounds(settings):
             build[0] / 2 - margin, build[1] / 2 - margin), (build[0] / 2, build[1] / 2)
 
 
+def plant_foot(points, radius):
+    """End a route on the plate with a vertical foot.
+
+    A lattice path may reach the plate on a diagonal move. The cylinder of an
+    inclined last leg ends in a tilted disc that dips up to ``radius`` below
+    z=0, so the supported union no longer fits the build volume. The leg is
+    cut where it is ``radius`` above the plate (or at its upper end, if that
+    is lower) and a vertical foot drops from there.
+    """
+    points = [tuple(float(v) for v in p) for p in points]
+    if len(points) < 2:
+        return points
+    upper, foot = points[-2], points[-1]
+    if math.hypot(upper[0] - foot[0], upper[1] - foot[1]) <= 1e-9:
+        return points
+    height = float(radius)
+    if upper[2] <= height + 1e-9:
+        return points[:-1] + [(upper[0], upper[1], foot[2])]
+    t = height / (upper[2] - foot[2])
+    knee = tuple(foot[i] + t * (upper[i] - foot[i]) for i in range(3))
+    return points[:-1] + [knee, (knee[0], knee[1], foot[2])]
+
+
 def lattice_moves(tangent):
     """``(di, dj, dk)`` cell moves, each dropping ``dk >= 1`` at slope ``>= tangent``.
 

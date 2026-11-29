@@ -960,6 +960,14 @@ verification checks the contact's own pillar radius again. Raft autofit never
 trims a foot circle, so a foot whose centre is inside but whose pillar crosses
 the edge clearance would make the plate fit fail with `no_feasible_placement`.
 
+**Vertical feet.** A lattice path may reach the plate on a diagonal move. The
+cylinder of an inclined last leg ends in a tilted disc that dips up to the
+pillar radius below z = 0, so the union would leave the build volume
+(`no_feasible_placement`). `plant_foot` cuts that leg where it is one pillar
+radius above the plate and drops a vertical foot from there, before the
+full-resolution check, so the check sees the geometry that is built. The extra
+knee is not counted against `max_route_bends`.
+
 **Commit and re-search.** The searches run together on the lattice as built
 (`search_all`, a thread pool; results come back in job order). The routes are then
 committed one contact at a time, in contact order. Each candidate segment is

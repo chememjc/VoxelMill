@@ -69,6 +69,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-104 | Resin usage split into model, supports and total | Feature | 4 | 4 | 16 | done |
 | VM-110 | Display-model validation profile | Feature | 4 | 4 | 16 | done |
 | VM-128 | Plate-route feet whose pillar crosses the edge clearance fail the plate fit | Bug | 4 | 4 | 16 | done |
+| VM-129 | Plate routes landing on a diagonal push the union below the plate | Bug | 4 | 4 | 16 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -1302,6 +1303,16 @@ Ease 4 · Benefit 4 · Confidence: sure · Status: done
 **Fix.** The lattice goal is inset by the pillar radius, and `verify_route` refuses a foot whose own pillar crosses the limit (`out_of_lcd`), which triggers the re-search. Braces already checked their feet this way. Tested in `tests/test_plate_routing.py`.
 
 **Where.** `src/voxelmill/support_routing.py` (`RouteLattice`), `src/voxelmill/supports.py` (`verify_route`)
+
+### VM-129 — Plate routes landing on a diagonal push the union below the plate
+
+Ease 4 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** A multi-segment route could reach the plate on an inclined leg. Its cylinder's tilted end disc reached up to the pillar radius below z = 0, so the supported union left the build volume and `plate_fit` failed with `no_feasible_placement` even on a small part: the overhang bracket under `--model-class anatomical` reached z = -0.318 mm in the published v0.6.2 assets on Linux and macOS. Found after the v0.6.2 tag; fixed on `master`.
+
+**Fix.** `support_routing.plant_foot` ends every plate route on a vertical foot: the inclined leg stops one pillar radius above the plate. It is applied before verification. The bracket now exports. Tested in `tests/test_plate_routing.py`.
+
+**Where.** `src/voxelmill/support_routing.py` (`plant_foot`), `src/voxelmill/supports.py` (plate-route commit)
 
 ## Feature backlog
 

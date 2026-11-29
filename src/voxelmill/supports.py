@@ -2277,7 +2277,7 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                                 'levels': {}})
                 continue
         if stage is not None:
-            from .support_routing import RESEARCH_WEIGHT, retract_capsule
+            from .support_routing import RESEARCH_WEIGHT, plant_foot, retract_capsule
             for position in stage['tip_positions']:
                 retract_capsule(tip_index, position)
             clock = time.monotonic()
@@ -2290,9 +2290,10 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                 if result['status'] != 'found':
                     why_route = result['reason']
                     break
-                why_route, segment = verify_route(result['points'], spec, clearance_mm, exclude)
+                planted = plant_foot(result['points'], spec.pillar_r)
+                why_route, segment = verify_route(planted, spec, clearance_mm, exclude)
                 if why_route is None:
-                    points = result['points']
+                    points = planted
                     break
                 route_stats['conflicts'] += 1
                 failed = route_stats['verify_failures']
