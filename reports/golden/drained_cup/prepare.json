@@ -25,6 +25,27 @@
     "warned": false,
     "written": true
   },
+  "islands": {
+    "in_blocked": [],
+    "left_by_removal": [],
+    "passes": 1,
+    "policy_in_blocked": "support",
+    "residual": {
+      "actionable": 0,
+      "examples": [],
+      "non_actionable": 0
+    },
+    "skipped_in_blocked": [],
+    "stopped": "no_islands_found",
+    "thresholds": {
+      "island_min_area_mm2": 0.0,
+      "island_near_base_area_mm2": 0.0,
+      "island_near_base_mm": 0.0
+    },
+    "until_converged": false
+  },
+  "model_class": "mechanical",
+  "model_class_overlay": {},
   "passes": [
     {
       "exported_triangles": 96624,
@@ -66,6 +87,17 @@
           "pad_diameter_mm": 4.9,
           "pad_thickness_mm": 1.0,
           "perimeter_width_mm": 0.9,
+          "raft_autofit": {
+            "applied": false,
+            "enabled": true,
+            "fitted": true,
+            "shrink_mm": {
+              "x_max": 0.0,
+              "x_min": 0.0,
+              "y_max": 0.0,
+              "y_min": 0.0
+            }
+          },
           "removal": "connected grid, perimeter rim and foot tree; vertical openings",
           "rotation_deg": 0.0,
           "skeleton_edges": 72,
@@ -134,6 +166,12 @@
         "diagnostics_capped_at": 256,
         "downward_face_area_mm2": 693.1772175376148,
         "downward_samples": 123572,
+        "fine_tip_contacts": [],
+        "island_policy_in_blocked": "support",
+        "islands_in_blocked": [],
+        "islands_left_by_removal": [],
+        "islands_skipped_in_blocked": [],
+        "keepout_samples_blocked": 0,
         "manual_contacts": 0,
         "max_contact_gap_mm": 2.3223997956159073,
         "max_contact_load_mm2_actual": 16.592902999678444,
@@ -334,13 +372,437 @@
           "examples_capped_at": 256,
           "length_mm": 2.0,
           "penetration_mm": 0.15,
+          "reasons": {
+            "policy_allow": 26
+          },
           "rejections": {
             "connector_blocked": 13
           },
           "shape": "cone",
+          "short_gap_pillars": 0,
           "stub_basis": "island, manual or correction contacts with no other route, fused by one rod of contact diameter to material printed before them within a tip-and-anchor gap",
           "stubs": 0
         },
+        "model_anchor_policy": "allow",
+        "model_anchors": [
+          {
+            "anchor_mm": [
+              -7.4107,
+              -2.4884,
+              7.0
+            ],
+            "contact_mm": [
+              -7.4107,
+              -2.4884,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -7.4107,
+              2.3393,
+              7.0
+            ],
+            "contact_mm": [
+              -7.4107,
+              2.3393,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -6.3458,
+              -4.9333,
+              7.0
+            ],
+            "contact_mm": [
+              -6.3458,
+              -4.9333,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -6.3458,
+              0.0165,
+              7.0
+            ],
+            "contact_mm": [
+              -6.3458,
+              0.0165,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -5.408,
+              -2.3166,
+              7.0
+            ],
+            "contact_mm": [
+              -5.408,
+              -2.3166,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -3.2634,
+              -0.2968,
+              7.0
+            ],
+            "contact_mm": [
+              -3.2634,
+              -0.2968,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -2.5943,
+              -5.3095,
+              7.0
+            ],
+            "contact_mm": [
+              -2.5943,
+              -5.3095,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -2.5943,
+              4.9522,
+              7.0
+            ],
+            "contact_mm": [
+              -2.5943,
+              4.9522,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -2.1464,
+              -2.4338,
+              7.0
+            ],
+            "contact_mm": [
+              -2.1464,
+              -2.4338,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -1.8975,
+              2.6325,
+              7.0
+            ],
+            "contact_mm": [
+              -1.8975,
+              2.6325,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              1.883,
+              -2.6904,
+              7.0
+            ],
+            "contact_mm": [
+              1.883,
+              -2.6904,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              1.9199,
+              -7.6865,
+              7.0
+            ],
+            "contact_mm": [
+              1.9199,
+              -7.6865,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              2.1326,
+              2.5267,
+              7.0
+            ],
+            "contact_mm": [
+              2.1326,
+              2.5267,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              2.5579,
+              5.3004,
+              7.0
+            ],
+            "contact_mm": [
+              2.5579,
+              5.3004,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              2.8476,
+              -4.5517,
+              7.0
+            ],
+            "contact_mm": [
+              2.8476,
+              -4.5517,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              3.0826,
+              0.2321,
+              7.0
+            ],
+            "contact_mm": [
+              3.0826,
+              0.2321,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              5.0711,
+              2.5665,
+              7.0
+            ],
+            "contact_mm": [
+              5.0711,
+              2.5665,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              5.3457,
+              -3.3024,
+              7.0
+            ],
+            "contact_mm": [
+              5.3457,
+              -3.3024,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              6.0549,
+              -0.2801,
+              7.0
+            ],
+            "contact_mm": [
+              6.0549,
+              -0.2801,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              7.1748,
+              -2.6573,
+              7.0
+            ],
+            "contact_mm": [
+              7.1748,
+              -2.6573,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              7.4288,
+              2.5129,
+              7.0
+            ],
+            "contact_mm": [
+              7.4288,
+              2.5129,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              8.0194,
+              -0.358,
+              7.0
+            ],
+            "contact_mm": [
+              8.0194,
+              -0.358,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -4.5068,
+              2.558,
+              7.0
+            ],
+            "contact_mm": [
+              -4.5068,
+              2.558,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -1.5075,
+              -7.7387,
+              7.0
+            ],
+            "contact_mm": [
+              -1.5075,
+              -7.7387,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -0.0103,
+              5.3153,
+              7.0
+            ],
+            "contact_mm": [
+              -0.0103,
+              5.3153,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              0.0103,
+              -5.3153,
+              7.0
+            ],
+            "contact_mm": [
+              0.0103,
+              -5.3153,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          }
+        ],
+        "model_anchors_capped_at": 2000,
         "object_groups": 0,
         "object_override_contacts": 0,
         "overhang_angle_deg": 45.0,
@@ -355,10 +817,37 @@
         },
         "part_to_part_avoidance": 1.0,
         "pillar_angle_deg": 45.0,
+        "plate_routing": {
+          "commit_seconds": 0.0,
+          "conflicts": 0,
+          "deferred": 0,
+          "expansions": 0,
+          "failures": {},
+          "found": 0,
+          "join_trunks": false,
+          "lattice": null,
+          "max_contacts_per_trunk": 4,
+          "policy": "allow",
+          "re_searched": 0,
+          "search_seconds": 0.0,
+          "searched": 0,
+          "trunk_links": 0,
+          "verified": 0,
+          "verify_failures": {},
+          "workers": 1
+        },
         "raster_islands": 1,
         "routing": {
           "branched": 0,
           "model_anchor": 26,
+          "vertical": 73
+        },
+        "routing_levels": {
+          "branched": 0,
+          "model_anchor": 26,
+          "multi_segment": 0,
+          "trunk_join": 0,
+          "unroutable": 16,
           "vertical": 73
         },
         "small_model_pillars": 0,
@@ -1034,6 +1523,17 @@
               "pad_diameter_mm": 4.9,
               "pad_thickness_mm": 1.0,
               "perimeter_width_mm": 0.9,
+              "raft_autofit": {
+                "applied": false,
+                "enabled": true,
+                "fitted": true,
+                "shrink_mm": {
+                  "x_max": 0.0,
+                  "x_min": 0.0,
+                  "y_max": 0.0,
+                  "y_min": 0.0
+                }
+              },
               "removal": "connected grid, perimeter rim and foot tree; vertical openings",
               "rotation_deg": 0.0,
               "skeleton_edges": 72,
@@ -1102,6 +1602,12 @@
             "diagnostics_capped_at": 256,
             "downward_face_area_mm2": 693.1772175376148,
             "downward_samples": 123572,
+            "fine_tip_contacts": [],
+            "island_policy_in_blocked": "support",
+            "islands_in_blocked": [],
+            "islands_left_by_removal": [],
+            "islands_skipped_in_blocked": [],
+            "keepout_samples_blocked": 0,
             "manual_contacts": 0,
             "max_contact_gap_mm": 2.3223997956159073,
             "max_contact_load_mm2_actual": 16.592902999678444,
@@ -1302,13 +1808,437 @@
               "examples_capped_at": 256,
               "length_mm": 2.0,
               "penetration_mm": 0.15,
+              "reasons": {
+                "policy_allow": 26
+              },
               "rejections": {
                 "connector_blocked": 13
               },
               "shape": "cone",
+              "short_gap_pillars": 0,
               "stub_basis": "island, manual or correction contacts with no other route, fused by one rod of contact diameter to material printed before them within a tip-and-anchor gap",
               "stubs": 0
             },
+            "model_anchor_policy": "allow",
+            "model_anchors": [
+              {
+                "anchor_mm": [
+                  -7.4107,
+                  -2.4884,
+                  7.0
+                ],
+                "contact_mm": [
+                  -7.4107,
+                  -2.4884,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -7.4107,
+                  2.3393,
+                  7.0
+                ],
+                "contact_mm": [
+                  -7.4107,
+                  2.3393,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -6.3458,
+                  -4.9333,
+                  7.0
+                ],
+                "contact_mm": [
+                  -6.3458,
+                  -4.9333,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -6.3458,
+                  0.0165,
+                  7.0
+                ],
+                "contact_mm": [
+                  -6.3458,
+                  0.0165,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -5.408,
+                  -2.3166,
+                  7.0
+                ],
+                "contact_mm": [
+                  -5.408,
+                  -2.3166,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -3.2634,
+                  -0.2968,
+                  7.0
+                ],
+                "contact_mm": [
+                  -3.2634,
+                  -0.2968,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -2.5943,
+                  -5.3095,
+                  7.0
+                ],
+                "contact_mm": [
+                  -2.5943,
+                  -5.3095,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -2.5943,
+                  4.9522,
+                  7.0
+                ],
+                "contact_mm": [
+                  -2.5943,
+                  4.9522,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -2.1464,
+                  -2.4338,
+                  7.0
+                ],
+                "contact_mm": [
+                  -2.1464,
+                  -2.4338,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -1.8975,
+                  2.6325,
+                  7.0
+                ],
+                "contact_mm": [
+                  -1.8975,
+                  2.6325,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  1.883,
+                  -2.6904,
+                  7.0
+                ],
+                "contact_mm": [
+                  1.883,
+                  -2.6904,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  1.9199,
+                  -7.6865,
+                  7.0
+                ],
+                "contact_mm": [
+                  1.9199,
+                  -7.6865,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  2.1326,
+                  2.5267,
+                  7.0
+                ],
+                "contact_mm": [
+                  2.1326,
+                  2.5267,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  2.5579,
+                  5.3004,
+                  7.0
+                ],
+                "contact_mm": [
+                  2.5579,
+                  5.3004,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  2.8476,
+                  -4.5517,
+                  7.0
+                ],
+                "contact_mm": [
+                  2.8476,
+                  -4.5517,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  3.0826,
+                  0.2321,
+                  7.0
+                ],
+                "contact_mm": [
+                  3.0826,
+                  0.2321,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  5.0711,
+                  2.5665,
+                  7.0
+                ],
+                "contact_mm": [
+                  5.0711,
+                  2.5665,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  5.3457,
+                  -3.3024,
+                  7.0
+                ],
+                "contact_mm": [
+                  5.3457,
+                  -3.3024,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  6.0549,
+                  -0.2801,
+                  7.0
+                ],
+                "contact_mm": [
+                  6.0549,
+                  -0.2801,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  7.1748,
+                  -2.6573,
+                  7.0
+                ],
+                "contact_mm": [
+                  7.1748,
+                  -2.6573,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  7.4288,
+                  2.5129,
+                  7.0
+                ],
+                "contact_mm": [
+                  7.4288,
+                  2.5129,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  8.0194,
+                  -0.358,
+                  7.0
+                ],
+                "contact_mm": [
+                  8.0194,
+                  -0.358,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -4.5068,
+                  2.558,
+                  7.0
+                ],
+                "contact_mm": [
+                  -4.5068,
+                  2.558,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -1.5075,
+                  -7.7387,
+                  7.0
+                ],
+                "contact_mm": [
+                  -1.5075,
+                  -7.7387,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -0.0103,
+                  5.3153,
+                  7.0
+                ],
+                "contact_mm": [
+                  -0.0103,
+                  5.3153,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  0.0103,
+                  -5.3153,
+                  7.0
+                ],
+                "contact_mm": [
+                  0.0103,
+                  -5.3153,
+                  33.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              }
+            ],
+            "model_anchors_capped_at": 2000,
             "object_groups": 0,
             "object_override_contacts": 0,
             "overhang_angle_deg": 45.0,
@@ -1323,10 +2253,37 @@
             },
             "part_to_part_avoidance": 1.0,
             "pillar_angle_deg": 45.0,
+            "plate_routing": {
+              "commit_seconds": 0.0,
+              "conflicts": 0,
+              "deferred": 0,
+              "expansions": 0,
+              "failures": {},
+              "found": 0,
+              "join_trunks": false,
+              "lattice": null,
+              "max_contacts_per_trunk": 4,
+              "policy": "allow",
+              "re_searched": 0,
+              "search_seconds": 0.0,
+              "searched": 0,
+              "trunk_links": 0,
+              "verified": 0,
+              "verify_failures": {},
+              "workers": 1
+            },
             "raster_islands": 1,
             "routing": {
               "branched": 0,
               "model_anchor": 26,
+              "vertical": 73
+            },
+            "routing_levels": {
+              "branched": 0,
+              "model_anchor": 26,
+              "multi_segment": 0,
+              "trunk_join": 0,
+              "unroutable": 16,
               "vertical": 73
             },
             "small_model_pillars": 0,
@@ -1466,8 +2423,10 @@
     "assembly": {
       "clip_to_build_volume": false,
       "max_parity_examples": 16,
+      "model_class": "mechanical",
       "require_raster_parity": true,
-      "union": "auto"
+      "union": "auto",
+      "union_cleanup_max_faces": 3000000
     },
     "hollow": {
       "drain_diameter_mm": 2.0,
@@ -1493,6 +2452,9 @@
         165.0
       ],
       "edge_clearance_mm": 2.0,
+      "goo_header_mirror_x": "auto",
+      "goo_header_mirror_y": "auto",
+      "goo_reader_header_mirror": "auto",
       "id": "mars5-ultra",
       "image_mirror_verified": false,
       "image_mirror_x": false,
@@ -1546,6 +2508,7 @@
       "elephant_foot_compensation_mm": 0.0,
       "elephant_foot_layers": 0,
       "layer_height_mm": 0.05,
+      "lift_above_raft_mm": null,
       "normal_exposure_s": 3.5,
       "normal_rest_after_exposure_s": 1.0,
       "normal_settle_before_exposure_s": 0.5,
@@ -1605,25 +2568,40 @@
       "contact_diameter_mm": 0.35,
       "contour_supports": false,
       "drop_attached_unroutable": true,
+      "island_min_area_mm2": 0.0,
+      "island_near_base_area_mm2": 0.0,
+      "island_near_base_mm": 0.0,
+      "island_policy_in_blocked": "support",
+      "island_until_converged": false,
+      "join_trunks": false,
       "max_contact_gap_mm": 0.0,
       "max_contact_load_mm2": 0.0,
+      "max_contacts_per_trunk": 4,
       "max_island_passes": 5,
+      "max_route_bends": 3,
+      "max_route_length_factor": 3.0,
       "max_slenderness": 40.0,
       "max_span_mm": 3.0,
       "min_overlap_pixels": 1,
+      "min_route_angle_deg": 0.0,
       "min_tip_length_mm": 0.3,
       "model_anchor_diameter_mm": 0.4,
       "model_anchor_length_mm": 2.0,
       "model_anchor_penetration_mm": 0.15,
+      "model_anchor_policy": "allow",
       "model_anchor_shape": "cone",
       "overhang_angle_deg": 45.0,
       "part_to_part_avoidance": 1.0,
       "penetration_mm": 0.2,
       "pillar_angle_deg": 45.0,
       "pillar_diameter_mm": 0.9,
+      "raft_autofit": true,
       "raft_expansion_mm": 2.0,
       "raft_slope_deg": 30.0,
       "raft_thickness_mm": 1.0,
+      "route_grid_mm": 0.4,
+      "route_node_budget": 200000,
+      "short_gap_pillars": false,
       "small_pillar_diameter_mm": 0.0,
       "small_pillar_lower_depth_mm": 0.0,
       "small_pillar_max_length_mm": 0.0,
@@ -1638,6 +2616,13 @@
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
       "trunk_diameter_mm": 1.2
+    },
+    "validation": {
+      "drainage_min_opening_mm2": 0.0,
+      "max_unroutable": 25,
+      "min_support_coverage": 0.0,
+      "profile": "strict",
+      "void_max_total_mm3": 0.1
     }
   },
   "source": "drained_cup.stl",
@@ -1698,6 +2683,18 @@
       "genus": 0,
       "triangles": 764,
       "volume_mm3": 6919.226388468491
+    },
+    "raft_autofit": {
+      "applied": false,
+      "enabled": true,
+      "fitted": true,
+      "shrink_mm": {
+        "x_max": 0.0,
+        "x_min": 0.0,
+        "y_max": 0.0,
+        "y_min": 0.0
+      },
+      "union_fits": true
     },
     "repair": {
       "added_volume_mm3": 0.0,
@@ -1778,6 +2775,12 @@
         24.0,
         30.0
       ]
+    },
+    "union_cleanup": {
+      "reason": "no_degenerate_triangles",
+      "status": "unchanged",
+      "triangles": 96624,
+      "zero_area": 0
     }
   },
   "support_graph": {
@@ -9286,12 +10289,19 @@
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 2,
             "core_volume_mm3": 0.013302749787049376,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -7.8868197892008025,
+              3.0279276868123777,
+              7.616559377894711
+            ],
             "seed_zyx": [
               42,
               94,
               36
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.013302749787049376
           }
         ],
         "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
@@ -9300,6 +10310,29 @@
         "classification": "model_only_absence",
         "classified": true,
         "clearance_radius_mm": 0.5641895835477563,
+        "drainage_chambers": [
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 2,
+            "core_volume_mm3": 0.013302749787049376,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -7.8868197892008025,
+              3.0279276868123777,
+              7.616559377894711
+            ],
+            "seed_zyx": [
+              42,
+              94,
+              36
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.013302749787049376
+          }
+        ],
+        "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
+        "drainage_chambers_total": 1,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,
@@ -9565,6 +10598,17 @@
           "pad_diameter_mm": 4.9,
           "pad_thickness_mm": 1.0,
           "perimeter_width_mm": 0.9,
+          "raft_autofit": {
+            "applied": false,
+            "enabled": true,
+            "fitted": true,
+            "shrink_mm": {
+              "x_max": 0.0,
+              "x_min": 0.0,
+              "y_max": 0.0,
+              "y_min": 0.0
+            }
+          },
           "removal": "connected grid, perimeter rim and foot tree; vertical openings",
           "rotation_deg": 0.0,
           "skeleton_edges": 72,
@@ -9633,6 +10677,12 @@
         "diagnostics_capped_at": 256,
         "downward_face_area_mm2": 693.1772175376148,
         "downward_samples": 123572,
+        "fine_tip_contacts": [],
+        "island_policy_in_blocked": "support",
+        "islands_in_blocked": [],
+        "islands_left_by_removal": [],
+        "islands_skipped_in_blocked": [],
+        "keepout_samples_blocked": 0,
         "manual_contacts": 0,
         "max_contact_gap_mm": 2.3223997956159073,
         "max_contact_load_mm2_actual": 16.592902999678444,
@@ -9833,13 +10883,437 @@
           "examples_capped_at": 256,
           "length_mm": 2.0,
           "penetration_mm": 0.15,
+          "reasons": {
+            "policy_allow": 26
+          },
           "rejections": {
             "connector_blocked": 13
           },
           "shape": "cone",
+          "short_gap_pillars": 0,
           "stub_basis": "island, manual or correction contacts with no other route, fused by one rod of contact diameter to material printed before them within a tip-and-anchor gap",
           "stubs": 0
         },
+        "model_anchor_policy": "allow",
+        "model_anchors": [
+          {
+            "anchor_mm": [
+              -7.4107,
+              -2.4884,
+              7.0
+            ],
+            "contact_mm": [
+              -7.4107,
+              -2.4884,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -7.4107,
+              2.3393,
+              7.0
+            ],
+            "contact_mm": [
+              -7.4107,
+              2.3393,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -6.3458,
+              -4.9333,
+              7.0
+            ],
+            "contact_mm": [
+              -6.3458,
+              -4.9333,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -6.3458,
+              0.0165,
+              7.0
+            ],
+            "contact_mm": [
+              -6.3458,
+              0.0165,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -5.408,
+              -2.3166,
+              7.0
+            ],
+            "contact_mm": [
+              -5.408,
+              -2.3166,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -3.2634,
+              -0.2968,
+              7.0
+            ],
+            "contact_mm": [
+              -3.2634,
+              -0.2968,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -2.5943,
+              -5.3095,
+              7.0
+            ],
+            "contact_mm": [
+              -2.5943,
+              -5.3095,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -2.5943,
+              4.9522,
+              7.0
+            ],
+            "contact_mm": [
+              -2.5943,
+              4.9522,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -2.1464,
+              -2.4338,
+              7.0
+            ],
+            "contact_mm": [
+              -2.1464,
+              -2.4338,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -1.8975,
+              2.6325,
+              7.0
+            ],
+            "contact_mm": [
+              -1.8975,
+              2.6325,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              1.883,
+              -2.6904,
+              7.0
+            ],
+            "contact_mm": [
+              1.883,
+              -2.6904,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              1.9199,
+              -7.6865,
+              7.0
+            ],
+            "contact_mm": [
+              1.9199,
+              -7.6865,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              2.1326,
+              2.5267,
+              7.0
+            ],
+            "contact_mm": [
+              2.1326,
+              2.5267,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              2.5579,
+              5.3004,
+              7.0
+            ],
+            "contact_mm": [
+              2.5579,
+              5.3004,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              2.8476,
+              -4.5517,
+              7.0
+            ],
+            "contact_mm": [
+              2.8476,
+              -4.5517,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              3.0826,
+              0.2321,
+              7.0
+            ],
+            "contact_mm": [
+              3.0826,
+              0.2321,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              5.0711,
+              2.5665,
+              7.0
+            ],
+            "contact_mm": [
+              5.0711,
+              2.5665,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              5.3457,
+              -3.3024,
+              7.0
+            ],
+            "contact_mm": [
+              5.3457,
+              -3.3024,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              6.0549,
+              -0.2801,
+              7.0
+            ],
+            "contact_mm": [
+              6.0549,
+              -0.2801,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              7.1748,
+              -2.6573,
+              7.0
+            ],
+            "contact_mm": [
+              7.1748,
+              -2.6573,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              7.4288,
+              2.5129,
+              7.0
+            ],
+            "contact_mm": [
+              7.4288,
+              2.5129,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              8.0194,
+              -0.358,
+              7.0
+            ],
+            "contact_mm": [
+              8.0194,
+              -0.358,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -4.5068,
+              2.558,
+              7.0
+            ],
+            "contact_mm": [
+              -4.5068,
+              2.558,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -1.5075,
+              -7.7387,
+              7.0
+            ],
+            "contact_mm": [
+              -1.5075,
+              -7.7387,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -0.0103,
+              5.3153,
+              7.0
+            ],
+            "contact_mm": [
+              -0.0103,
+              5.3153,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              0.0103,
+              -5.3153,
+              7.0
+            ],
+            "contact_mm": [
+              0.0103,
+              -5.3153,
+              33.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          }
+        ],
+        "model_anchors_capped_at": 2000,
         "object_groups": 0,
         "object_override_contacts": 0,
         "overhang_angle_deg": 45.0,
@@ -9854,10 +11328,37 @@
         },
         "part_to_part_avoidance": 1.0,
         "pillar_angle_deg": 45.0,
+        "plate_routing": {
+          "commit_seconds": 0.0,
+          "conflicts": 0,
+          "deferred": 0,
+          "expansions": 0,
+          "failures": {},
+          "found": 0,
+          "join_trunks": false,
+          "lattice": null,
+          "max_contacts_per_trunk": 4,
+          "policy": "allow",
+          "re_searched": 0,
+          "search_seconds": 0.0,
+          "searched": 0,
+          "trunk_links": 0,
+          "verified": 0,
+          "verify_failures": {},
+          "workers": 1
+        },
         "raster_islands": 1,
         "routing": {
           "branched": 0,
           "model_anchor": 26,
+          "vertical": 73
+        },
+        "routing_levels": {
+          "branched": 0,
+          "model_anchor": 26,
+          "multi_segment": 0,
+          "trunk_join": 0,
+          "unroutable": 16,
           "vertical": 73
         },
         "small_model_pillars": 0,

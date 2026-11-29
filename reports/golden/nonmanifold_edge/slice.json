@@ -49,6 +49,8 @@
   "format": "goo",
   "layer_blob_sha256": "4457162ecc941121e22f6da0b86e55ae948349377034edb91a7a5c704ebfa514",
   "layers": 780,
+  "model_class": "mechanical",
+  "model_class_overlay": {},
   "output": "out.goo",
   "print_time_s": 5665,
   "resin_usage": {
@@ -134,6 +136,10 @@
           "clears_when": "printer.image_mirror_verified is set true after checking a printed part",
           "offline_check": "scripts/goo_orientation_check.py GOO STL --output REPORT.json; it reported inconclusive against both references because each slicer posed the model itself",
           "profile": {
+            "header_mirror": [
+              0,
+              0
+            ],
             "image_mirror_x": false,
             "image_mirror_y": false
           },
@@ -175,6 +181,9 @@
         "bottlenecked_components": 0,
         "bottlenecked_volume_mm3": 0,
         "clearance_radius_mm": 0.5641895835477563,
+        "drainage_chambers": [],
+        "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
+        "drainage_chambers_total": 0,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,

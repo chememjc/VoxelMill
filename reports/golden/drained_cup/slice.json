@@ -49,6 +49,8 @@
   "format": "goo",
   "layer_blob_sha256": "11ef46e8e2583356f028d6f16c1d338bc74bd5928323653dfcfbad1539d34ab8",
   "layers": 700,
+  "model_class": "mechanical",
+  "model_class_overlay": {},
   "output": "out.goo",
   "print_time_s": 5105,
   "resin_usage": {
@@ -137,6 +139,10 @@
           "clears_when": "printer.image_mirror_verified is set true after checking a printed part",
           "offline_check": "scripts/goo_orientation_check.py GOO STL --output REPORT.json; it reported inconclusive against both references because each slicer posed the model itself",
           "profile": {
+            "header_mirror": [
+              0,
+              0
+            ],
             "image_mirror_x": false,
             "image_mirror_y": false
           },
@@ -309,17 +315,46 @@
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 2,
             "core_volume_mm3": 0.013302749787049376,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -7.8868197892008025,
+              3.027927478196121,
+              7.616559377894711
+            ],
             "seed_zyx": [
               42,
               94,
               36
-            ]
+            ],
+            "volume_mm3": 0.013302749787049376
           }
         ],
         "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
         "bottlenecked_components": 1,
         "bottlenecked_volume_mm3": 0.013302749787049376,
         "clearance_radius_mm": 0.5641895835477563,
+        "drainage_chambers": [
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 2,
+            "core_volume_mm3": 0.013302749787049376,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -7.8868197892008025,
+              3.027927478196121,
+              7.616559377894711
+            ],
+            "seed_zyx": [
+              42,
+              94,
+              36
+            ],
+            "volume_mm3": 0.013302749787049376
+          }
+        ],
+        "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
+        "drainage_chambers_total": 1,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,

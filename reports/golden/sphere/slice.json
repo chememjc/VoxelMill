@@ -49,6 +49,8 @@
   "format": "goo",
   "layer_blob_sha256": "3b47e6f73c673e523eb842bbce0dc0df42e358029569fa2caa3d42d6837a7814",
   "layers": 500,
+  "model_class": "mechanical",
+  "model_class_overlay": {},
   "output": "out.goo",
   "print_time_s": 3705,
   "resin_usage": {
@@ -103,7 +105,7 @@
       ]
     ],
     "path": "prepared.stl",
-    "sha256": "8817987f8ca99a5e32ccb6b397aa8fc0eadad718858c5862d42418007977402f",
+    "sha256": "bfcb62b5c85a9c5f0e4413364ef5112865e20974ae43912c960b7b308bc66e1c",
     "triangles": 34726
   },
   "validation": {
@@ -137,6 +139,10 @@
           "clears_when": "printer.image_mirror_verified is set true after checking a printed part",
           "offline_check": "scripts/goo_orientation_check.py GOO STL --output REPORT.json; it reported inconclusive against both references because each slicer posed the model itself",
           "profile": {
+            "header_mirror": [
+              0,
+              0
+            ],
             "image_mirror_x": false,
             "image_mirror_y": false
           },
@@ -172,14 +178,14 @@
             "open, duplicate and nonmanifold surfaces require independent validation"
           ],
           "max_angle_deg": 10.0,
-          "maximum_projected_area_mm2": 275.91235723585515,
-          "maximum_score": 2.7591235723585514,
+          "maximum_projected_area_mm2": 275.9123572358557,
+          "maximum_score": 2.759123572358557,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
           "region_count": 890,
           "regions": [
             {
-              "area_mm2": 275.91235723585515,
+              "area_mm2": 275.9123572358557,
               "bottom_layer_intersection": true,
               "bounds": [
                 [
@@ -196,8 +202,8 @@
               "lift_speed": 0.05,
               "mean_z_mm": 0.0,
               "normal_layer_intersection": false,
-              "projected_area_mm2": 275.91235723585515,
-              "score": 2.7591235723585514,
+              "projected_area_mm2": 275.9123572358557,
+              "score": 2.759123572358557,
               "threshold": true,
               "triangle_count": 1818,
               "z_layer_span": [
@@ -255,72 +261,226 @@
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 2,
             "core_volume_mm3": 0.3591742442503332,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              2.506202435308598,
+              -2.947630205653046,
+              1.4104739588693906
+            ],
             "seed_zyx": [
               9,
               39,
               68
-            ]
+            ],
+            "volume_mm3": 0.3591742442503332
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 3,
             "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              2.8823288243404352,
+              -2.1953774275893707,
+              5.171737849187767
+            ],
             "seed_zyx": [
               29,
               43,
               70
-            ]
+            ],
+            "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 4,
             "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              2.8823288243404352,
+              2.130076046276761,
+              5.171737849187767
+            ],
             "seed_zyx": [
               29,
               66,
               70
-            ]
+            ],
+            "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 5,
             "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -2.7595670111371273,
+              -4.452135761780396,
+              5.923990627251442
+            ],
             "seed_zyx": [
               33,
               31,
               40
-            ]
+            ],
+            "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 6,
             "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.144704512423665,
+              -1.8192510385575336,
+              6.676243405315117
+            ],
             "seed_zyx": [
               37,
               45,
               22
-            ]
+            ],
+            "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 7,
             "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.520830901455502,
+              1.3778232682130866,
+              6.8643065998310355
+            ],
             "seed_zyx": [
               38,
               62,
               20
-            ]
+            ],
+            "volume_mm3": 0.006651374893524688
           }
         ],
         "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
         "bottlenecked_components": 6,
         "bottlenecked_volume_mm3": 0.3924311187179566,
         "clearance_radius_mm": 0.5641895835477563,
+        "drainage_chambers": [
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 2,
+            "core_volume_mm3": 0.3591742442503332,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              2.506202435308598,
+              -2.947630205653046,
+              1.4104739588693906
+            ],
+            "seed_zyx": [
+              9,
+              39,
+              68
+            ],
+            "volume_mm3": 0.3591742442503332
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 3,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              2.8823288243404352,
+              -2.1953774275893707,
+              5.171737849187767
+            ],
+            "seed_zyx": [
+              29,
+              43,
+              70
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 4,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              2.8823288243404352,
+              2.130076046276761,
+              5.171737849187767
+            ],
+            "seed_zyx": [
+              29,
+              66,
+              70
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 5,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -2.7595670111371273,
+              -4.452135761780396,
+              5.923990627251442
+            ],
+            "seed_zyx": [
+              33,
+              31,
+              40
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 6,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.144704512423665,
+              -1.8192510385575336,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              45,
+              22
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 7,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.520830901455502,
+              1.3778232682130866,
+              6.8643065998310355
+            ],
+            "seed_zyx": [
+              38,
+              62,
+              20
+            ],
+            "volume_mm3": 0.006651374893524688
+          }
+        ],
+        "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
+        "drainage_chambers_total": 6,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,
@@ -373,14 +533,14 @@
           "open, duplicate and nonmanifold surfaces require independent validation"
         ],
         "max_angle_deg": 10.0,
-        "maximum_projected_area_mm2": 275.91235723585515,
-        "maximum_score": 2.7591235723585514,
+        "maximum_projected_area_mm2": 275.9123572358557,
+        "maximum_score": 2.759123572358557,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
         "region_count": 890,
         "regions": [
           {
-            "area_mm2": 275.91235723585515,
+            "area_mm2": 275.9123572358557,
             "bottom_layer_intersection": true,
             "bounds": [
               [
@@ -397,8 +557,8 @@
             "lift_speed": 0.05,
             "mean_z_mm": 0.0,
             "normal_layer_intersection": false,
-            "projected_area_mm2": 275.91235723585515,
-            "score": 2.7591235723585514,
+            "projected_area_mm2": 275.9123572358557,
+            "score": 2.759123572358557,
             "threshold": true,
             "triangle_count": 1818,
             "z_layer_span": [

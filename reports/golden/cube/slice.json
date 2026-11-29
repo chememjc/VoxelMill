@@ -49,6 +49,8 @@
   "format": "goo",
   "layer_blob_sha256": "d6f945d8ada7ef2cc16d0deb3c10231ec6a86c31a01787925a5d5a704c36dab8",
   "layers": 500,
+  "model_class": "mechanical",
+  "model_class_overlay": {},
   "output": "out.goo",
   "print_time_s": 3705,
   "resin_usage": {
@@ -103,7 +105,7 @@
       ]
     ],
     "path": "prepared.stl",
-    "sha256": "7242c0ec03adb30fa0b9d67441e3443f06ceea67ce88d69ead1747dbfae56f5e",
+    "sha256": "2ef02dd0a606715043acb3f6c95122c18c12fce642a959bde7d43e45932eb3d2",
     "triangles": 55016
   },
   "validation": {
@@ -137,6 +139,10 @@
           "clears_when": "printer.image_mirror_verified is set true after checking a printed part",
           "offline_check": "scripts/goo_orientation_check.py GOO STL --output REPORT.json; it reported inconclusive against both references because each slicer posed the model itself",
           "profile": {
+            "header_mirror": [
+              0,
+              0
+            ],
             "image_mirror_x": false,
             "image_mirror_y": false
           },
@@ -268,6 +274,9 @@
         "bottlenecked_components": 0,
         "bottlenecked_volume_mm3": 0,
         "clearance_radius_mm": 0.5641895835477563,
+        "drainage_chambers": [],
+        "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
+        "drainage_chambers_total": 0,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,

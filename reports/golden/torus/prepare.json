@@ -21,13 +21,34 @@
   "diagnostics": [],
   "export": {
     "path": "prepared.stl",
-    "triangles": 77726,
+    "triangles": 77416,
     "warned": false,
     "written": true
   },
+  "islands": {
+    "in_blocked": [],
+    "left_by_removal": [],
+    "passes": 1,
+    "policy_in_blocked": "support",
+    "residual": {
+      "actionable": 0,
+      "examples": [],
+      "non_actionable": 0
+    },
+    "skipped_in_blocked": [],
+    "stopped": "no_islands_found",
+    "thresholds": {
+      "island_min_area_mm2": 0.0,
+      "island_near_base_area_mm2": 0.0,
+      "island_near_base_mm": 0.0
+    },
+    "until_converged": false
+  },
+  "model_class": "mechanical",
+  "model_class_overlay": {},
   "passes": [
     {
-      "exported_triangles": 77726,
+      "exported_triangles": 77416,
       "kind": "full_reslice",
       "pass": 1,
       "plate_fit": true,
@@ -66,6 +87,17 @@
           "pad_diameter_mm": 4.9,
           "pad_thickness_mm": 1.0,
           "perimeter_width_mm": 0.9,
+          "raft_autofit": {
+            "applied": false,
+            "enabled": true,
+            "fitted": true,
+            "shrink_mm": {
+              "x_max": 0.0,
+              "x_min": 0.0,
+              "y_max": 0.0,
+              "y_min": 0.0
+            }
+          },
           "removal": "connected grid, perimeter rim and foot tree; vertical openings",
           "rotation_deg": 0.0,
           "skeleton_edges": 89,
@@ -134,6 +166,12 @@
         "diagnostics_capped_at": 256,
         "downward_face_area_mm2": 471.81268972762894,
         "downward_samples": 18336,
+        "fine_tip_contacts": [],
+        "island_policy_in_blocked": "support",
+        "islands_in_blocked": [],
+        "islands_left_by_removal": [],
+        "islands_skipped_in_blocked": [],
+        "keepout_samples_blocked": 0,
         "manual_contacts": 0,
         "max_contact_gap_mm": 1.7896327706275466,
         "max_contact_load_mm2_actual": 7.899568921595882,
@@ -151,11 +189,16 @@
           "examples_capped_at": 256,
           "length_mm": 2.0,
           "penetration_mm": 0.15,
+          "reasons": {},
           "rejections": {},
           "shape": "cone",
+          "short_gap_pillars": 0,
           "stub_basis": "island, manual or correction contacts with no other route, fused by one rod of contact diameter to material printed before them within a tip-and-anchor gap",
           "stubs": 0
         },
+        "model_anchor_policy": "allow",
+        "model_anchors": [],
+        "model_anchors_capped_at": 2000,
         "object_groups": 0,
         "object_override_contacts": 0,
         "overhang_angle_deg": 45.0,
@@ -170,10 +213,37 @@
         },
         "part_to_part_avoidance": 1.0,
         "pillar_angle_deg": 45.0,
+        "plate_routing": {
+          "commit_seconds": 0.0,
+          "conflicts": 0,
+          "deferred": 0,
+          "expansions": 0,
+          "failures": {},
+          "found": 0,
+          "join_trunks": false,
+          "lattice": null,
+          "max_contacts_per_trunk": 4,
+          "policy": "allow",
+          "re_searched": 0,
+          "search_seconds": 0.0,
+          "searched": 0,
+          "trunk_links": 0,
+          "verified": 0,
+          "verify_failures": {},
+          "workers": 1
+        },
         "raster_islands": 1,
         "routing": {
           "branched": 0,
           "model_anchor": 0,
+          "vertical": 90
+        },
+        "routing_levels": {
+          "branched": 0,
+          "model_anchor": 0,
+          "multi_segment": 0,
+          "trunk_join": 0,
+          "unroutable": 0,
           "vertical": 90
         },
         "small_model_pillars": 0,
@@ -223,18 +293,18 @@
       },
       "union_bounds": [
         [
-          -16.97535391151905,
-          -16.97535391151905,
+          -16.975353240966797,
+          -16.975353240966797,
           0.0
         ],
         [
-          16.97535391151905,
-          16.97535391151905,
+          16.975353240966797,
+          16.975353240966797,
           13.0
         ]
       ],
-      "union_triangles": 77726,
-      "union_volume_mm3": 4786.275116682666,
+      "union_triangles": 77416,
+      "union_volume_mm3": 4786.2751014785335,
       "validation": {
         "checks": {
           "closed_surface": "pass",
@@ -449,7 +519,7 @@
               "bottom_layer_top_mm": 0.2,
               "bottom_lift_speed": 0.05,
               "build_z_mm": 165.0,
-              "candidate_triangle_count": 2963,
+              "candidate_triangle_count": 2955,
               "heuristic": "uncalibrated geometry score; not a force or failure prediction",
               "layer_height_mm": 0.05,
               "limitations": [
@@ -492,7 +562,7 @@
                   ]
                 },
                 {
-                  "area_mm2": 115.83320241027188,
+                  "area_mm2": 115.83320245607125,
                   "bottom_layer_intersection": false,
                   "bounds": [
                     [
@@ -507,12 +577,12 @@
                     ]
                   ],
                   "lift_speed": 0.05,
-                  "mean_z_mm": 5.038855134206984,
+                  "mean_z_mm": 5.0388551342251775,
                   "normal_layer_intersection": true,
-                  "projected_area_mm2": 115.273053245603,
-                  "score": 1.1879332122246555,
+                  "projected_area_mm2": 115.27305329159114,
+                  "score": 1.1879332126987083,
                   "threshold": true,
-                  "triangle_count": 583,
+                  "triangle_count": 575,
                   "z_layer_span": [
                     100,
                     101
@@ -521,7 +591,7 @@
               ],
               "regions_truncated": false,
               "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-              "source_triangle_count": 77726,
+              "source_triangle_count": 77416,
               "status": "complete",
               "threshold_area_mm2": 100.0,
               "threshold_region_count": 2,
@@ -720,7 +790,7 @@
             "bottom_layer_top_mm": 0.2,
             "bottom_lift_speed": 0.05,
             "build_z_mm": 165.0,
-            "candidate_triangle_count": 2963,
+            "candidate_triangle_count": 2955,
             "heuristic": "uncalibrated geometry score; not a force or failure prediction",
             "layer_height_mm": 0.05,
             "limitations": [
@@ -763,7 +833,7 @@
                 ]
               },
               {
-                "area_mm2": 115.83320241027188,
+                "area_mm2": 115.83320245607125,
                 "bottom_layer_intersection": false,
                 "bounds": [
                   [
@@ -778,12 +848,12 @@
                   ]
                 ],
                 "lift_speed": 0.05,
-                "mean_z_mm": 5.038855134206984,
+                "mean_z_mm": 5.0388551342251775,
                 "normal_layer_intersection": true,
-                "projected_area_mm2": 115.273053245603,
-                "score": 1.1879332122246555,
+                "projected_area_mm2": 115.27305329159114,
+                "score": 1.1879332126987083,
                 "threshold": true,
-                "triangle_count": 583,
+                "triangle_count": 575,
                 "z_layer_span": [
                   100,
                   101
@@ -792,7 +862,7 @@
             ],
             "regions_truncated": false,
             "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-            "source_triangle_count": 77726,
+            "source_triangle_count": 77416,
             "status": "complete",
             "threshold_area_mm2": 100.0,
             "threshold_region_count": 2,
@@ -836,8 +906,8 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "2acd4be1f9c0aa98efbfd779f747168cb99c85c9eb306cefcf73ec31139afbe3",
-            "triangles": 77726
+            "sha256": "8f749a0a7cccc71d465a29266c8d117a743f8b024fb8cc222f3c020f32366e33",
+            "triangles": 77416
           },
           "supports": {
             "allow_part_to_part": true,
@@ -872,6 +942,17 @@
               "pad_diameter_mm": 4.9,
               "pad_thickness_mm": 1.0,
               "perimeter_width_mm": 0.9,
+              "raft_autofit": {
+                "applied": false,
+                "enabled": true,
+                "fitted": true,
+                "shrink_mm": {
+                  "x_max": 0.0,
+                  "x_min": 0.0,
+                  "y_max": 0.0,
+                  "y_min": 0.0
+                }
+              },
               "removal": "connected grid, perimeter rim and foot tree; vertical openings",
               "rotation_deg": 0.0,
               "skeleton_edges": 89,
@@ -940,6 +1021,12 @@
             "diagnostics_capped_at": 256,
             "downward_face_area_mm2": 471.81268972762894,
             "downward_samples": 18336,
+            "fine_tip_contacts": [],
+            "island_policy_in_blocked": "support",
+            "islands_in_blocked": [],
+            "islands_left_by_removal": [],
+            "islands_skipped_in_blocked": [],
+            "keepout_samples_blocked": 0,
             "manual_contacts": 0,
             "max_contact_gap_mm": 1.7896327706275466,
             "max_contact_load_mm2_actual": 7.899568921595882,
@@ -957,11 +1044,16 @@
               "examples_capped_at": 256,
               "length_mm": 2.0,
               "penetration_mm": 0.15,
+              "reasons": {},
               "rejections": {},
               "shape": "cone",
+              "short_gap_pillars": 0,
               "stub_basis": "island, manual or correction contacts with no other route, fused by one rod of contact diameter to material printed before them within a tip-and-anchor gap",
               "stubs": 0
             },
+            "model_anchor_policy": "allow",
+            "model_anchors": [],
+            "model_anchors_capped_at": 2000,
             "object_groups": 0,
             "object_override_contacts": 0,
             "overhang_angle_deg": 45.0,
@@ -976,10 +1068,37 @@
             },
             "part_to_part_avoidance": 1.0,
             "pillar_angle_deg": 45.0,
+            "plate_routing": {
+              "commit_seconds": 0.0,
+              "conflicts": 0,
+              "deferred": 0,
+              "expansions": 0,
+              "failures": {},
+              "found": 0,
+              "join_trunks": false,
+              "lattice": null,
+              "max_contacts_per_trunk": 4,
+              "policy": "allow",
+              "re_searched": 0,
+              "search_seconds": 0.0,
+              "searched": 0,
+              "trunk_links": 0,
+              "verified": 0,
+              "verify_failures": {},
+              "workers": 1
+            },
             "raster_islands": 1,
             "routing": {
               "branched": 0,
               "model_anchor": 0,
+              "vertical": 90
+            },
+            "routing_levels": {
+              "branched": 0,
+              "model_anchor": 0,
+              "multi_segment": 0,
+              "trunk_join": 0,
+              "unroutable": 0,
               "vertical": 90
             },
             "small_model_pillars": 0,
@@ -1112,8 +1231,10 @@
     "assembly": {
       "clip_to_build_volume": false,
       "max_parity_examples": 16,
+      "model_class": "mechanical",
       "require_raster_parity": true,
-      "union": "auto"
+      "union": "auto",
+      "union_cleanup_max_faces": 3000000
     },
     "hollow": {
       "drain_diameter_mm": 2.0,
@@ -1139,6 +1260,9 @@
         165.0
       ],
       "edge_clearance_mm": 2.0,
+      "goo_header_mirror_x": "auto",
+      "goo_header_mirror_y": "auto",
+      "goo_reader_header_mirror": "auto",
       "id": "mars5-ultra",
       "image_mirror_verified": false,
       "image_mirror_x": false,
@@ -1192,6 +1316,7 @@
       "elephant_foot_compensation_mm": 0.0,
       "elephant_foot_layers": 0,
       "layer_height_mm": 0.05,
+      "lift_above_raft_mm": null,
       "normal_exposure_s": 3.5,
       "normal_rest_after_exposure_s": 1.0,
       "normal_settle_before_exposure_s": 0.5,
@@ -1251,25 +1376,40 @@
       "contact_diameter_mm": 0.35,
       "contour_supports": false,
       "drop_attached_unroutable": true,
+      "island_min_area_mm2": 0.0,
+      "island_near_base_area_mm2": 0.0,
+      "island_near_base_mm": 0.0,
+      "island_policy_in_blocked": "support",
+      "island_until_converged": false,
+      "join_trunks": false,
       "max_contact_gap_mm": 0.0,
       "max_contact_load_mm2": 0.0,
+      "max_contacts_per_trunk": 4,
       "max_island_passes": 5,
+      "max_route_bends": 3,
+      "max_route_length_factor": 3.0,
       "max_slenderness": 40.0,
       "max_span_mm": 3.0,
       "min_overlap_pixels": 1,
+      "min_route_angle_deg": 0.0,
       "min_tip_length_mm": 0.3,
       "model_anchor_diameter_mm": 0.4,
       "model_anchor_length_mm": 2.0,
       "model_anchor_penetration_mm": 0.15,
+      "model_anchor_policy": "allow",
       "model_anchor_shape": "cone",
       "overhang_angle_deg": 45.0,
       "part_to_part_avoidance": 1.0,
       "penetration_mm": 0.2,
       "pillar_angle_deg": 45.0,
       "pillar_diameter_mm": 0.9,
+      "raft_autofit": true,
       "raft_expansion_mm": 2.0,
       "raft_slope_deg": 30.0,
       "raft_thickness_mm": 1.0,
+      "route_grid_mm": 0.4,
+      "route_node_budget": 200000,
+      "short_gap_pillars": false,
       "small_pillar_diameter_mm": 0.0,
       "small_pillar_lower_depth_mm": 0.0,
       "small_pillar_max_length_mm": 0.0,
@@ -1284,6 +1424,13 @@
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
       "trunk_diameter_mm": 1.2
+    },
+    "validation": {
+      "drainage_min_opening_mm2": 0.0,
+      "max_unroutable": 25,
+      "min_support_coverage": 0.0,
+      "profile": "strict",
+      "void_max_total_mm3": 0.1
     }
   },
   "source": "torus.stl",
@@ -1344,6 +1491,18 @@
       "genus": 1,
       "triangles": 3072,
       "volume_mm3": 3754.8781065146813
+    },
+    "raft_autofit": {
+      "applied": false,
+      "enabled": true,
+      "fitted": true,
+      "shrink_mm": {
+        "x_max": 0.0,
+        "x_min": 0.0,
+        "y_max": 0.0,
+        "y_min": 0.0
+      },
+      "union_fits": true
     },
     "repair": {
       "added_volume_mm3": 0.0,
@@ -1424,6 +1583,18 @@
         32.0,
         8.0
       ]
+    },
+    "union_cleanup": {
+      "after": {
+        "triangles": 77416,
+        "zero_area": 0
+      },
+      "before": {
+        "triangles": 77726,
+        "zero_area": 3
+      },
+      "status": "cleaned",
+      "volume_change_mm3": -1.5204132068902254e-05
     }
   },
   "support_graph": {
@@ -5885,7 +6056,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 2963,
+          "candidate_triangle_count": 2955,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -5928,7 +6099,7 @@
               ]
             },
             {
-              "area_mm2": 115.83320241027188,
+              "area_mm2": 115.83320245607125,
               "bottom_layer_intersection": false,
               "bounds": [
                 [
@@ -5943,12 +6114,12 @@
                 ]
               ],
               "lift_speed": 0.05,
-              "mean_z_mm": 5.038855134206984,
+              "mean_z_mm": 5.0388551342251775,
               "normal_layer_intersection": true,
-              "projected_area_mm2": 115.273053245603,
-              "score": 1.1879332122246555,
+              "projected_area_mm2": 115.27305329159114,
+              "score": 1.1879332126987083,
               "threshold": true,
-              "triangle_count": 583,
+              "triangle_count": 575,
               "z_layer_span": [
                 100,
                 101
@@ -5957,7 +6128,7 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 77726,
+          "source_triangle_count": 77416,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 2,
@@ -6010,96 +6181,152 @@
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 5,
             "core_volume_mm3": 0.03325687446762344,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              11.516220728194895,
+              -7.666225112428819,
+              1.4104739588693906
+            ],
             "seed_zyx": [
               9,
               51,
               153
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.03325687446762344
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 6,
             "core_volume_mm3": 0.026605499574098752,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              11.516220728194895,
+              7.190767254328765,
+              1.4104739588693906
+            ],
             "seed_zyx": [
               9,
               130,
               153
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.026605499574098752
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 3,
             "core_volume_mm3": 0.019954124680574066,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              0.7966186407875249,
+              -13.872310531454138,
+              1.4104739588693906
+            ],
             "seed_zyx": [
               9,
               18,
               96
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.019954124680574066
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 4,
             "core_volume_mm3": 0.019954124680574066,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              3.617566558526306,
+              -13.496184142422301,
+              1.4104739588693906
+            ],
             "seed_zyx": [
               9,
               20,
               111
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.019954124680574066
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 7,
             "core_volume_mm3": 0.019954124680574066,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              3.617566558526306,
+              13.584915867870002,
+              1.4104739588693906
+            ],
             "seed_zyx": [
               9,
               164,
               111
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.019954124680574066
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 8,
             "core_volume_mm3": 0.013302749787049376,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -2.4004556659830936,
+              9.635588783035708,
+              4.795611460155929
+            ],
             "seed_zyx": [
               27,
               143,
               79
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.013302749787049376
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 9,
             "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.537845945333306,
+              -12.367804975326788,
+              4.983674654671848
+            ],
             "seed_zyx": [
               28,
               26,
               57
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 10,
             "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -12.367804975326788,
+              -6.537845945333306,
+              4.983674654671848
+            ],
             "seed_zyx": [
               28,
               57,
               26
             ],
-            "void_class": "support"
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
           }
         ],
         "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
@@ -6108,6 +6335,162 @@
         "classification": "model_only_absence",
         "classified": true,
         "clearance_radius_mm": 0.5641895835477563,
+        "drainage_chambers": [
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 5,
+            "core_volume_mm3": 0.03325687446762344,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              11.516220728194895,
+              -7.666225112428819,
+              1.4104739588693906
+            ],
+            "seed_zyx": [
+              9,
+              51,
+              153
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.03325687446762344
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 6,
+            "core_volume_mm3": 0.026605499574098752,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              11.516220728194895,
+              7.190767254328765,
+              1.4104739588693906
+            ],
+            "seed_zyx": [
+              9,
+              130,
+              153
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.026605499574098752
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 3,
+            "core_volume_mm3": 0.019954124680574066,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              0.7966186407875249,
+              -13.872310531454138,
+              1.4104739588693906
+            ],
+            "seed_zyx": [
+              9,
+              18,
+              96
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.019954124680574066
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 4,
+            "core_volume_mm3": 0.019954124680574066,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              3.617566558526306,
+              -13.496184142422301,
+              1.4104739588693906
+            ],
+            "seed_zyx": [
+              9,
+              20,
+              111
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.019954124680574066
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 7,
+            "core_volume_mm3": 0.019954124680574066,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              3.617566558526306,
+              13.584915867870002,
+              1.4104739588693906
+            ],
+            "seed_zyx": [
+              9,
+              164,
+              111
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.019954124680574066
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 8,
+            "core_volume_mm3": 0.013302749787049376,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -2.4004556659830936,
+              9.635588783035708,
+              4.795611460155929
+            ],
+            "seed_zyx": [
+              27,
+              143,
+              79
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.013302749787049376
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 9,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.537845945333306,
+              -12.367804975326788,
+              4.983674654671848
+            ],
+            "seed_zyx": [
+              28,
+              26,
+              57
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 10,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -12.367804975326788,
+              -6.537845945333306,
+              4.983674654671848
+            ],
+            "seed_zyx": [
+              28,
+              57,
+              26
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          }
+        ],
+        "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
+        "drainage_chambers_total": 8,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,
@@ -6366,7 +6749,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 2963,
+        "candidate_triangle_count": 2955,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -6409,7 +6792,7 @@
             ]
           },
           {
-            "area_mm2": 115.83320241027188,
+            "area_mm2": 115.83320245607125,
             "bottom_layer_intersection": false,
             "bounds": [
               [
@@ -6424,12 +6807,12 @@
               ]
             ],
             "lift_speed": 0.05,
-            "mean_z_mm": 5.038855134206984,
+            "mean_z_mm": 5.0388551342251775,
             "normal_layer_intersection": true,
-            "projected_area_mm2": 115.273053245603,
-            "score": 1.1879332122246555,
+            "projected_area_mm2": 115.27305329159114,
+            "score": 1.1879332126987083,
             "threshold": true,
-            "triangle_count": 583,
+            "triangle_count": 575,
             "z_layer_span": [
               100,
               101
@@ -6438,7 +6821,7 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 77726,
+        "source_triangle_count": 77416,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 2,
@@ -6482,8 +6865,8 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "2acd4be1f9c0aa98efbfd779f747168cb99c85c9eb306cefcf73ec31139afbe3",
-        "triangles": 77726
+        "sha256": "8f749a0a7cccc71d465a29266c8d117a743f8b024fb8cc222f3c020f32366e33",
+        "triangles": 77416
       },
       "support_collisions": {
         "allowance_mm": 2.6500000000000004,
@@ -6539,6 +6922,17 @@
           "pad_diameter_mm": 4.9,
           "pad_thickness_mm": 1.0,
           "perimeter_width_mm": 0.9,
+          "raft_autofit": {
+            "applied": false,
+            "enabled": true,
+            "fitted": true,
+            "shrink_mm": {
+              "x_max": 0.0,
+              "x_min": 0.0,
+              "y_max": 0.0,
+              "y_min": 0.0
+            }
+          },
           "removal": "connected grid, perimeter rim and foot tree; vertical openings",
           "rotation_deg": 0.0,
           "skeleton_edges": 89,
@@ -6607,6 +7001,12 @@
         "diagnostics_capped_at": 256,
         "downward_face_area_mm2": 471.81268972762894,
         "downward_samples": 18336,
+        "fine_tip_contacts": [],
+        "island_policy_in_blocked": "support",
+        "islands_in_blocked": [],
+        "islands_left_by_removal": [],
+        "islands_skipped_in_blocked": [],
+        "keepout_samples_blocked": 0,
         "manual_contacts": 0,
         "max_contact_gap_mm": 1.7896327706275466,
         "max_contact_load_mm2_actual": 7.899568921595882,
@@ -6624,11 +7024,16 @@
           "examples_capped_at": 256,
           "length_mm": 2.0,
           "penetration_mm": 0.15,
+          "reasons": {},
           "rejections": {},
           "shape": "cone",
+          "short_gap_pillars": 0,
           "stub_basis": "island, manual or correction contacts with no other route, fused by one rod of contact diameter to material printed before them within a tip-and-anchor gap",
           "stubs": 0
         },
+        "model_anchor_policy": "allow",
+        "model_anchors": [],
+        "model_anchors_capped_at": 2000,
         "object_groups": 0,
         "object_override_contacts": 0,
         "overhang_angle_deg": 45.0,
@@ -6643,10 +7048,37 @@
         },
         "part_to_part_avoidance": 1.0,
         "pillar_angle_deg": 45.0,
+        "plate_routing": {
+          "commit_seconds": 0.0,
+          "conflicts": 0,
+          "deferred": 0,
+          "expansions": 0,
+          "failures": {},
+          "found": 0,
+          "join_trunks": false,
+          "lattice": null,
+          "max_contacts_per_trunk": 4,
+          "policy": "allow",
+          "re_searched": 0,
+          "search_seconds": 0.0,
+          "searched": 0,
+          "trunk_links": 0,
+          "verified": 0,
+          "verify_failures": {},
+          "workers": 1
+        },
         "raster_islands": 1,
         "routing": {
           "branched": 0,
           "model_anchor": 0,
+          "vertical": 90
+        },
+        "routing_levels": {
+          "branched": 0,
+          "model_anchor": 0,
+          "multi_segment": 0,
+          "trunk_join": 0,
+          "unroutable": 0,
           "vertical": 90
         },
         "small_model_pillars": 0,
