@@ -1223,6 +1223,8 @@ Ease 2 · Benefit 3 · Confidence: sure · Status: open
 
 **Fix.** Let a plate route displace a neighbour's simple route in the contested region. A replacement post-pass (route like `allow`, then swap anchors for plate routes) was measured and rejected: on the same CT-derived job it gave 861 anchors against 791 and 37 trunk joins against 92, because every anchor was already in the way. `plate_reachable_but_anchored` now counts these anchors (82 on that job).
 
+The search resolution is not the limit. Routing the same 2295 cached contacts with `route_grid_mm` 0.2 gave 792 anchors (689 `blocked_by_model`) against 788 (678) at 0.4, at 3.8 GiB against 0.8 GiB peak RSS. A 1 mm tip gave 772 anchors (700) with 42 more unroutable contacts. Of the lattice routes, 357 to 493 per run fail the full-resolution model check, which a coarse reachability estimate does not make.
+
 **Where.** `src/voxelmill/supports.py` (`route_contacts`), `src/voxelmill/support_routing.py`
 
 ### VM-121 — Plate-route A* is GIL-bound
@@ -1322,6 +1324,8 @@ Ease 3 · Benefit 3 · Confidence: likely · Status: open
 **Problem.** Under `last_resort` a deferred contact reserves its tip at the full plate tip base (`tip_base_diameter_mm`) until its plate search runs. Most deferred contacts end as model anchors with the thinner anchor tip, but while reserved the wider column blocks neighbours' tips. On a 2295-contact CT-derived slab with mechanical-class settings, routing the same contacts gave 25 `tip_blocked` failures under `last_resort` against 0 under `allow` (unroutable 684 against 683 overall, anchors 583 against 673).
 
 **Fix.** Reserve the thinner anchor tip and check the plate tip only when a plate route is emitted, falling back to the anchor if it is blocked. Measure on the same slab.
+
+**Measured (2026-11-29).** On a full CT-derived slab job under `last_resort` (639 anchors left after the job's own post-processing), 15 anchors failed with a blocked tip. An independent reachability check called 108 of the 639 plate-reachable. VoxelMill's own reasons for those 108: 70 `blocked_by_model`, 21 `collides_supports`, 14 `too_many_bends` and 3 blocked tips. A fix here would recover a few anchors at most.
 
 **Where.** `src/voxelmill/supports.py` (`route_contacts`, deferral)
 
