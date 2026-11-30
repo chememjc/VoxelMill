@@ -350,6 +350,7 @@ class PrepareRun:
     full_plan: object = None
     keepouts: object = ()
     keepout_set: object = None
+    removed_contacts: object = ()
     # Produced by the stages
     asset: dict | None = None
     placement: object = None
@@ -581,6 +582,7 @@ def _build_model(run):
 
 def _route_supports(run, manual_contacts, removed_contacts):
     """Plan supports once (manual) or search for a contact set with no island (automatic)."""
+    run.removed_contacts = list(removed_contacts or ())
     settings, cancel, budget, progress = run.settings, run.cancel, run.budget, run.progress
     model, model_triangles = run.model, run.model_triangles
     model_bounds = geometry.triangle_bounds(model_triangles, cancel=cancel)
@@ -867,6 +869,8 @@ def _advisory_checks(run, overhang_check, drainage, track_voids):
         run.report['stages']['support_cavity_fill'] = fill
         validation.metrics['support_cavity_fill'] = fill
     apply_support_void_policy(validation, settings)
+    if (settings.get('validation') or {}).get('profile') == 'display_model':
+        _mark_island_exemptions(run, validation)
     apply_validation_profile(validation, settings)
     with run.timer.stage('collision_audit'):
         _collision_audit(run)
@@ -880,6 +884,26 @@ def _advisory_checks(run, overhang_check, drainage, track_voids):
             details=run.report['stages']['transform']))
     run.report['validation'] = validation.to_dict()
     run.report['support_graph'] = graph_dict(run.plan.graph)
+
+
+def _mark_island_exemptions(run, validation):
+    """Give the display_model island check the regions island correction exempts.
+
+    Blocked paint and contact keep-outs, tested as ``plan_supports`` tests an
+    island birth; the removed contacts and the removal radius it uses; the
+    routing record of every unroutable contact; and the lowest model point
+    for the near-base rule.
+    """
+    from .island_guard import _lowest_model_z
+    from .validation_profile import mark_island_exemptions
+    spacing = float(run.settings['support']['spacing_mm'])
+    groups = support_object_groups(run.settings, run.extra_models, run.part_meshes)
+    if groups:
+        spacing = min(float(group['settings']['support']['spacing_mm']) for group in groups)
+    mark_island_exemptions(validation, paint=run.paint, spacing_mm=spacing,
+                           keepouts=run.keepout_set, base_z_mm=_lowest_model_z(run.union),
+                           removed_contacts=run.removed_contacts,
+                           unroutable_records=run.plan.metrics.get('unroutable_records'))
 
 
 def _collision_audit(run):

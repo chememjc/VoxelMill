@@ -120,6 +120,61 @@ Because this model is a valid solid, `prepare` builds and writes the exact
 union, which costs several times the memory of the raster path. A 20 M face
 valid solid needs about 23 GiB; plan for that on a 32 GiB machine.
 
+### Capping the exact union
+
+`assembly.exact_union_max_faces` (default 0, no limit) sends an assembly with
+more triangles than the limit (model plus supports plus raft) to the raster
+union. Measured with the 20 M face generator above at smaller sizes: a relief
+ellipsoid, `--model-class anatomical`, `support.spacing_mm = 8`, whole
+`prepare` with an output STL, one run per cell, each under a 3.7 GiB watchdog.
+Peak RSS is `/usr/bin/time -v` maximum resident set size. The machine was
+shared with a production job, so the times are noisy (the 2 M raster run was
+slower than the 2 M exact run) and are not fitted.
+
+| input faces | exact: RSS | exact: time | raster: RSS | raster: time |
+| --- | --- | --- | --- | --- |
+| 0.5 M | 1.75 GiB | 105 s | 1.05 GiB | 88 s |
+| 1 M | 2.04 GiB | 164 s | 1.23 GiB | 188 s |
+| 2 M | 3.15 GiB | 307 s | 1.58 GiB | 396 s |
+| 3 M | not run (over 4 GiB) | | 1.93 GiB | 334 s |
+| 4 M | not run (over 4 GiB) | | 2.27 GiB | 673 s |
+
+Memory is linear above 1 M faces. Least-squares fits of the cells at 1 M and
+above (exact) and at 0.5 M and above (raster):
+
+- exact: RSS = 0.9 GiB + 1.11 GiB per M faces;
+- raster: RSS = 0.88 GiB + 0.345 GiB per M faces.
+
+Extrapolated to 19.9 M faces: exact 23 GiB, raster 7.7 GiB. The measured
+22.7 GiB of the 20 M run sits on the exact curve (2 % below it), so that figure
+is the cost of the union, not an outlier. The raster path needs about a third of
+the memory at 20 M. Its remaining memory is the model solid conversion in
+`prepare`, which both paths pay.
+
+Confirmation run (2026-11-30): the raster path on a 20.3 M face assembly (the
+same relief ellipsoid, 20 M faces before supports) peaked at 9.23 GiB and took
+374 s for `prepare` on a loaded machine (repair 144 s, island guard 67 s,
+reslice 50 s). That is 20 % above the 7.7 GiB the small runs predict, so plan
+on about 0.45 GiB per M faces for the raster path at this size.
+
+What the raster path gives up: `supported.stl` is a triangle soup of the model
+and the supports, which overlap, not a boolean-resolved solid; the report's
+`stages.assembly.exact_union_skipped` says so. `support_void_policy = fill` and
+the post-union cleanup do not run. `repair.seal_voids` still runs, because it
+acts on the model solid before the union. The export is re-read and checked
+against a fresh grouped raster (`union_raster_parity`), as for any raster
+union. The `--components` STLs (model, supports, trees, raft) are written from
+their own solids and are the same on both paths.
+
+Recommended value for a 32 GiB machine: `assembly.exact_union_max_faces =
+12000000`. On the fit that keeps the exact union at or below about 14 GiB, so
+the slice process, the GUI and other work still fit; above it `prepare` uses
+about 9 GiB (9.23 GiB measured at 20 M). A 16 GiB machine wants about 6 000 000. The anatomical model class
+does not set it.
+
+The 20 M face exact and raster runs were not repeated with this setting; the
+fit above is an extrapolation from 4 M faces and below.
+
 ### Support routing cost
 
 The anatomical `last_resort` routing hierarchy (vertical, elbow,

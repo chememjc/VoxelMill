@@ -74,8 +74,23 @@ _BUILTIN_SUPPORT = {
         'small_pillar_lower_depth_mm': 0.25,
         'small_pillar_max_length_mm': 0.0,  # missing reference threshold: disabled
         'model_anchor_penetration_mm': 0.20,  # Bottom / Contact Depth
-        'brace_spacing_mm': 15.0,        # vertical spacing from each support shoulder
+        # Cross bracing measured on CHITUBOX Light (reports/beta/chitubox-light.md,
+        # 2026-11-29): about 1.9 cross joints per pillar per 10 mm on 24 mm
+        # pillars, 45° crosses 0.8 mm thick, the lowest cross ending about
+        # 3 mm above the pillar base. 4 mm origin spacing gives 2.2 joints per
+        # pillar per 10 mm here; the old 15 mm gave 0.9.
+        'brace_spacing_mm': 4.0,         # vertical spacing from each support shoulder
+        'brace_diameter_mm': 0.80,       # General / cross diameter
+        # The origin is the upper end of a diagonal. 6 mm puts the lower end of
+        # a 45° brace to a 3 mm neighbour at Light's 3 mm initial crossing height.
+        'brace_min_height_mm': 6.0,
         'brace_max_length_mm': 30.0,     # complete downward diagonal length
+        # Branching measured on CHITUBOX Light (raised 20 mm cube, Mars 5
+        # Ultra): 45 of 76 contacts hang from a neighbouring plate pillar by a
+        # post under the tip and a 45° link joining about 6.2 mm below the
+        # contact. A 2 mm post under the 2 mm tip joins 7.8 mm below here.
+        'branch_to_neighbours': True,
+        'branch_post_length_mm': 2.0,
         'base_type': 'skate',            # Bottom / Platform Touch Shape = Skate
         'base_touch_diameter_mm': 10.0,  # Bottom / Touch Diameter
         'base_thickness_mm': 0.80,       # Bottom / Thickness

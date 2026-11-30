@@ -1296,6 +1296,33 @@ def _anchor_connector_why(field, column, surface_z, depth):
     return 'connector_blocked'
 
 
+def _anchor_tip_base(field, column, contact_index, point, spec, support):
+    """Tip base height of the model anchor a contact would get, or None.
+
+    The same geometry ``_model_anchor_candidate`` chooses (the material
+    directly below, a short-gap pillar, a small model pillar or a fitted
+    top tip), without its collision tests. None means no anchor shape fits
+    the material below, or there is none.
+    """
+    z = float(point[2])
+    below = field.top_below(column, contact_index)
+    if below is None:
+        return None
+    anchor_z = field.z_of(below)
+    gap = z - anchor_z
+    if gap <= 1e-9:
+        return None
+    if spec.small_mode == 'model' and spec.small_r > 0 and gap <= spec.small_limit:
+        return anchor_z
+    if support.get('short_gap_pillars', False) and spec.anchor_length and gap < 2 * spec.min_tip:
+        return anchor_z
+    if gap < ((2 * spec.min_tip) if spec.anchor_length else spec.min_tip):
+        return None
+    fitted = (_fit_anchor_tips(gap, spec.tip, spec.anchor_length, spec.min_tip, spec.pillar_r)
+              if spec.anchor_length else (min(spec.tip, gap), 0.0, True))
+    return None if fitted is None else z - fitted[0]
+
+
 def stub_reach_mm(spec, field):
     """How far a stub may reach: no farther than a tip-and-anchor pair could not.
 
@@ -1780,6 +1807,23 @@ def _contact_spec(support, field):
         clearance=max(1, int(math.ceil(float(support['support_clearance_mm']) / field.dz))))
 
 
+def _unroutable_record(position, reason, details, keepouts):
+    """One unroutable contact for the report, with the protected region that refused it.
+
+    ``protection`` is set only where the evidence shows a candidate that passed
+    every geometric test and was refused by a region alone: a model anchor that
+    fit (``anchor_rejected:keepout``) on blocked paint or a keep-out whose mode
+    forbids anchors. The anchor lands on the surface below the contact.
+    """
+    record = {'position_mm': [round(float(v), 4) for v in position], 'reason': reason}
+    surface = (details.get('anchor') or {}).get('surface_z_mm')
+    if reason == 'anchor_rejected:keepout' and keepouts is not None and surface is not None:
+        region = keepouts.blocking_region((float(position[0]), float(position[1]), float(surface)))
+        if region is not None:
+            record['protection'] = {'level': 'model_anchor', 'region': region}
+    return record
+
+
 def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8, max_diagnostics=256,
                    contact_parameters=(), density_exempt=(), keepouts=None):
     """Route given contacts to the plate or to already-printed model material.
@@ -1840,6 +1884,20 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
     # policies never trade a plate route for an anchor.
     plate_first = policy != 'allow'
     join_trunks = plate_first and bool(global_support.get('join_trunks', False))
+    # VM-120: a deferred contact fenced in by its neighbours' simple routes
+    # may move up to UNFENCE_MAX_MOVES of them. What each simple route
+    # emitted is kept so it can be taken out again.
+    unfence = plate_first and bool(global_support.get('unfence_plate_routes', False))
+    # A plate contact may hang from a neighbour's plate pillar by a short
+    # post and an angled link instead of standing on its own pillar.
+    branch = bool(global_support.get('branch_to_neighbours', False))
+    branch_post = float(global_support.get('branch_post_length_mm', 2.0))
+    branch_tangent = math.tan(math.radians(float(global_support.get('branch_angle_deg', 45.0))))
+    # 1.5 spacings across, so the link itself is longer by the slope.
+    branch_reach = 1.5 * spacing * math.hypot(1.0, branch_tangent)
+    simple_routes = {}
+    simple_owner = {}
+    tombstoned = []
     max_per_trunk = int(global_support.get('max_contacts_per_trunk', 4))
     route_tangent = math.tan(math.radians(
         float(global_support.get('min_route_angle_deg', 0) or 0)
@@ -1853,10 +1911,27 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                    'conflicts': 0, 'expansions': 0, 'trunk_links': 0, 'search_seconds': 0.0,
                    'commit_seconds': 0.0, 'failures': {}, 'verify_failures': {}, 'workers': 1,
                    'lattice': None}
+    if plate_first:
+        route_stats['plate_tip_blocked'] = 0
+    if policy == 'last_resort':
+        route_stats.update({'anchors_reserved': 0, 'anchors_released': 0, 'anchors_kept': 0})
+    if unfence:
+        route_stats['unfence'] = {'attempts': 0, 'kept': 0, 'kept_without_moves': 0,
+                                  'neighbours_moved': 0,
+                                  'neighbours_to_multi_segment': 0, 'anchors_recovered': 0,
+                                  'unroutable_recovered': 0, 'no_route': 0, 'too_many_moves': 0,
+                                  'verify_failed': 0, 'restored': 0, 'expansions': 0,
+                                  'seconds': 0.0}
     lattice_box = {}
     trunks = {}
     trunk_index = CapsuleIndex(spacing)
     trunk_owner = {}
+
+    # Every failure with its reason and, where a protected region refused a
+    # route that otherwise fit, which region: the display_model island check
+    # reads it. Kept only under that profile, so other reports are unchanged.
+    unroutable_records = ([] if (settings.get('validation') or {}).get('profile') == 'display_model'
+                          else None)
 
     def record_failure(position, evidence, support, *, policy_refused=False, fit_failed=False,
                        anchor_forbidden=False):
@@ -1868,6 +1943,8 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             anchor_forbidden=anchor_forbidden)
         failure_reasons[reason] = failure_reasons.get(reason, 0) + 1
         unroutable_positions.append(list(position))
+        if unroutable_records is not None:
+            unroutable_records.append(_unroutable_record(position, reason, details, keepouts))
         if len(diagnostics) < max_diagnostics:
             diagnostics.append(Diagnostic('support_unroutable', message, severity='warning',
                                           position_mm=list(position), details=details))
@@ -1932,10 +2009,13 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         from .support_routing import RouteLattice
         clock = time.monotonic()
         top = max(item['point'][2] for item in pending)
-        lattice = RouteLattice(field, settings, top, keepouts=keepouts, cancel=cancel)
+        lattice = RouteLattice(field, settings, top, keepouts=keepouts, cancel=cancel,
+                               release=set(simple_owner) if unfence else None)
         lattice_box['lattice'] = lattice
         lattice_box['marked'] = (len(field.occupied_capsules), len(tip_index))
         workers = ResourceBudget(**settings['resources']).workers
+        for item in pending:
+            item['zone_extra'] = own_anchor_nodes(lattice, item.get('anchor_record'))
         jobs = [route_job(item) for item in pending]
         results = lattice.search_all(jobs, workers=workers)
         route_stats['workers'] = int(workers)
@@ -1950,7 +2030,25 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         support, base_z = item['support'], item['base_z']
         return (item['point'], base_z, item['zone_radius'], int(support['max_route_bends']),
                 float(support['max_route_length_factor']) * base_z,
-                int(support['route_node_budget']))
+                int(support['route_node_budget']), item['zone_extra'])
+
+    def own_anchor_nodes(lattice, record):
+        """Lattice nodes only the contact's own provisional anchor blocks: its search may use them."""
+        if record is None:
+            return None
+        released = ([(*field.occupied_capsules.capsules[p], False) for p in record['shafts']]
+                    + [(*tip_index.capsules[p], True) for p in record['tips']])
+        if not released:
+            return None
+        own = {id(field.occupied_capsules.capsules[p]) for p in record['shafts']}
+        own |= {id(tip_index.capsules[p]) for p in record['tips']}
+        ends = np.array([end for item in released for end in item[:2]], dtype=float)
+        query = (max(lattice.mark_reach(item[2], item[3]) for item in released)
+                 + lattice.mark_reach(0.0, False) + lattice.mark_reach(0.0, True))
+        kept = [(*capsule, False) for capsule in field.occupied_capsules.near(ends, query)
+                if id(capsule) not in own]
+        kept += [(*capsule, True) for capsule in tip_index.near(ends, query) if id(capsule) not in own]
+        return frozenset(lattice.release_nodes(released, kept)) or None
 
     def sync_overlay(lattice):
         """Mark every shaft and tip committed since the lattice was built."""
@@ -2040,19 +2138,21 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         feet.append((float(points[-1][0]), float(points[-1][1])))
         foot_radii.append(run_r)
 
-    def find_trunk_link(point, base_z, spec, exclude, clearance_mm):
+    def find_trunk_link(point, base_z, spec, exclude, clearance_mm, *, reach=None, tangent=None):
         """The shortest printable link from a tip base down onto a loaded-below-limit trunk.
 
         Returns ``(link, None)`` or ``(None, why)``. The link meets the trunk's
         axis, below the tip base, at least the route angle from horizontal and
         within two spacings; it must miss the model, every other support and
         every tip. A trunk already carrying ``max_contacts_per_trunk`` contacts,
-        or thinner than the link, is not offered.
+        or thinner than the link, is not offered. ``base_z`` is the link's top;
+        ``reach`` and ``tangent`` replace the two spacings and the route angle.
         """
         x, y, _z = point
         here = np.array([x, y, base_z], dtype=float)
         link_r = spec.pillar_r
-        reach = 2 * spacing
+        reach = 2 * spacing if reach is None else float(reach)
+        route_slope = route_tangent if tangent is None else float(tangent)
         records, seen = [], set()
         for capsule in trunk_index.near(here[None, :], reach):
             record = trunk_owner[id(capsule)]
@@ -2079,7 +2179,7 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                     lateral = math.hypot(float(joint[0]) - x, float(joint[1]) - y)
                     length = math.hypot(rise, lateral)
                     if (rise <= 1e-6 or length > reach or length < link_r
-                            or rise < lateral * route_tangent - 1e-9):
+                            or rise < lateral * route_slope - 1e-9):
                         continue
                     candidates.append((length, rank, piece, float(t), joint, record))
         if not candidates:
@@ -2097,13 +2197,18 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             return {'record': record, 'piece': piece, 'junction': joint, 'length_mm': length}, None
         return None, 'link_blocked'
 
-    def emit_link(order, point, base_z, link, spec, support, local_parameters, exempt):
-        """Hang a contact from a plate-rooted trunk: split the trunk edge, add the link."""
+    def emit_link(order, point, base_z, link, spec, support, local_parameters, exempt, post_z=None):
+        """Hang a contact from a plate-rooted trunk: split the trunk edge, add the link.
+
+        With ``post_z`` (a neighbour branch) a vertical post runs from the tip
+        base down to ``post_z`` and the link starts there; the link is not
+        offered to later contacts as a trunk.
+        """
         from dataclasses import replace
         from .support_segments import elbow_sphere
         x, y, z = point
         record, piece, joint = link['record'], link['piece'], link['junction']
-        details = {'routing_level': 'trunk_join'}
+        details = {'routing_level': 'trunk_join' if post_z is None else 'neighbour_branch'}
         name, junction, head = f'trunk_joint{order}', f'joint{order}', f'contact{order}'
         if local_parameters:
             graph.overrides.append({'contact': head, 'reason': 'effective_parameters',
@@ -2117,10 +2222,24 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                             SupportNode(junction, [x, y, base_z], 'junction', details=dict(details)),
                             SupportNode(head, [x, y, z], 'contact', details=dict(details))])
         link_r = spec.pillar_r
-        edge = SupportEdge(name, junction, link_r, 'branched', details=dict(details))
-        graph.edges.append(edge)
         shaft_mark = len(shaft_records)
-        top = (x, y, base_z)
+        length = link['length_mm']
+        if post_z is None:
+            top = (x, y, base_z)
+            edge = SupportEdge(name, junction, link_r, 'branched', details=dict(details))
+            graph.edges.append(edge)
+        else:
+            top = (x, y, post_z)
+            post = f'post{order}'
+            graph.nodes.append(SupportNode(post, list(top), 'elbow', details=dict(details)))
+            edge = SupportEdge(name, post, link_r, 'branched', details=dict(details))
+            post_edge = SupportEdge(post, junction, link_r, 'branched', details=dict(details))
+            graph.edges.extend([edge, post_edge])
+            solids.append(cylinder_between(top, (x, y, base_z), link_r))
+            solids.append(elbow_sphere(top, link_r))
+            _mark_occupied(field, top, (x, y, base_z), link_r)
+            _record_shaft(shaft_records, top, (x, y, base_z), post_edge, field)
+            length += base_z - post_z
         solids.append(cylinder_between(joint, top, link_r))
         # Centred on the trunk's axis and no wider than it, so it fuses the
         # link into the trunk without changing the trunk's outline.
@@ -2129,9 +2248,9 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         _record_shaft(shaft_records, joint, top, edge, field)
         trunk = trunks[id(record)]
         trunk['load'] += 1
-        register_trunk(shaft_records[shaft_mark:], trunk)
-        emit_tip(order, point, base_z, spec, support, link_r, shaft_mark, exempt,
-                 link['length_mm'], details)
+        if post_z is None:
+            register_trunk(shaft_records[shaft_mark:], trunk)
+        emit_tip(order, point, base_z, spec, support, link_r, shaft_mark, exempt, length, details)
 
     foot_limit = (np.asarray(settings['printer']['build_mm'][:2], dtype=float) / 2
                   - float(settings['printer']['edge_clearance_mm']))
@@ -2156,6 +2275,387 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             if route_blocked(lower, upper):
                 return 'keepout', (lower, upper)
         return None, None
+
+    def shaft_tests(exclude, clearance_mm):
+        """A contact's own shaft tests, as the main loop builds them, for a later reroute."""
+        def usable(start, end, radius):
+            if end[2] - start[2] <= 1e-9 and math.hypot(end[0] - start[0], end[1] - start[1]) <= 1e-9:
+                return True
+            if not _shaft_clear(field, start, end, radius, clearance_mm, cancel, exclude):
+                return False
+            if (_hits_occupied(field, start, end, radius, clearance_mm)
+                    or _hits_tips(field, start, end, radius)):
+                return False
+            return keepouts is None or not route_blocked(start, end)
+
+        def model_clear(start, end, radius):
+            return (_shaft_clear(field, start, end, radius, 0.0, cancel, exclude)
+                    and (keepouts is None or not route_blocked(start, end)))
+        return usable, model_clear
+
+    counters = ('small_pillars', 'short_gaps', 'small_models', 'shortened')
+
+    def emission_marks():
+        return {'solids': len(solids), 'nodes': len(graph.nodes), 'edges': len(graph.edges),
+                'overrides': len(graph.overrides), 'diagnostics': len(diagnostics),
+                'shafts': len(field.occupied_capsules), 'tips': len(tip_index),
+                'shaft_records': len(shaft_records), 'stub_records': len(stub_records),
+                'pillars': len(pillars), 'feet': len(feet), 'heights': len(heights),
+                'tips_used': len(tips_used), 'automatic': len(routed_automatic),
+                'trunk': len(trunk_index), 'anchor_examples': len(anchor_examples),
+                'small_pillars': small_pillars, 'short_gaps': short_gaps,
+                'small_models': small_models, 'shortened': shortened}
+
+    def emission_record(order, marks, context):
+        """What one contact emitted since ``marks``, so it can be taken out again."""
+        now = emission_marks()
+        record = {'order': order, 'context': context,
+                  'ranges': {key: (marks[key], now[key]) for key in
+                             ('solids', 'pillars', 'feet', 'heights', 'tips_used', 'automatic')},
+                  'shafts': range(marks['shafts'], now['shafts']),
+                  'tips': range(marks['tips'], now['tips']),
+                  'trunk': range(marks['trunk'], now['trunk']),
+                  'deltas': {key: now[key] - marks[key] for key in counters}}
+        for key, values in (('nodes', graph.nodes), ('edges', graph.edges),
+                            ('overrides', graph.overrides), ('diagnostics', diagnostics),
+                            ('shaft_records', shaft_records), ('stub_records', stub_records),
+                            ('anchor_examples', anchor_examples)):
+            record[key] = values[marks[key]:]
+        return record
+
+    def remember_simple(order, marks, context):
+        """Keep what one vertical or single-elbow route emitted, so unfencing can take it out."""
+        record = simple_routes[order] = emission_record(order, marks, context)
+        for position in record['shafts']:
+            simple_owner[id(field.occupied_capsules.capsules[position])] = order
+
+    def remove_emission(record):
+        """Take a recorded route or anchor out of the plan. Its shafts are already retracted."""
+        nonlocal small_pillars, short_gaps, small_models, shortened
+        from .support_routing import retract_capsule
+        for key, (low, high) in record['ranges'].items():
+            values = {'solids': solids, 'pillars': pillars, 'feet': feet, 'heights': heights,
+                      'tips_used': tips_used, 'automatic': routed_automatic}[key]
+            for index in range(low, high):
+                values[index] = None
+                if key == 'feet':
+                    foot_radii[index] = None
+        for key, values in (('nodes', graph.nodes), ('edges', graph.edges),
+                            ('overrides', graph.overrides), ('diagnostics', diagnostics),
+                            ('shaft_records', shaft_records), ('stub_records', stub_records),
+                            ('anchor_examples', anchor_examples)):
+            drop = {id(item) for item in record[key]}
+            if drop:
+                values[:] = [item for item in values if id(item) not in drop]
+        for position in record['tips']:
+            retract_capsule(tip_index, position)
+        for position in record['trunk']:
+            retract_capsule(trunk_index, position)
+        routed[record['context']['kind']] -= 1
+        deltas = record['deltas']
+        small_pillars -= deltas['small_pillars']
+        short_gaps -= deltas['short_gaps']
+        small_models -= deltas['small_models']
+        shortened -= deltas['shortened']
+        simple_routes.pop(record['order'], None)
+        tombstoned.append(record['order'])
+
+    def emit_simple(order, point, base_z, kind, anchor, elbow, spec, support, local_parameters,
+                    exempt):
+        """Emit a vertical or single-elbow plate route as the main loop does (a rerouted neighbour).
+
+        A tree-supports vertical is emitted as a plain vertical.
+        """
+        nonlocal small_pillars
+        from .support_segments import elbow_sphere, shoulder_joint, tip_segment
+        x, y, z = point
+        routed[kind] += 1
+        contact_details[f'contact{order}'] = {'routing_level': kind}
+        run_length = (elbow[2] + math.dist(elbow, (x, y, base_z)) if elbow is not None
+                      else max(0., base_z - anchor[2]))
+        if spec.small_mode == 'middle' and spec.small_r > 0 and run_length <= spec.small_limit:
+            run_r = spec.small_r
+            small_pillars += 1
+        else:
+            run_r = spec.pillar_r
+        foot, junction, head = f'foot{order}', f'joint{order}', f'contact{order}'
+        if local_parameters:
+            graph.overrides.append({'contact': head, 'reason': 'effective_parameters',
+                                    'parameters': dict(local_parameters)})
+        graph.nodes.append(SupportNode(foot, [anchor[0], anchor[1], anchor[2]], 'foot'))
+        graph.nodes.append(SupportNode(junction, [x, y, base_z], 'junction'))
+        graph.nodes.append(SupportNode(head, [x, y, z], 'contact'))
+        if elbow is None:
+            shaft_edges = [SupportEdge(foot, junction, run_r, kind)]
+        else:
+            shaft_edges = [SupportEdge(foot, f'elbow{order}', run_r, kind),
+                           SupportEdge(f'elbow{order}', junction, run_r, kind)]
+        graph.edges.extend(shaft_edges)
+        shaft_mark = len(shaft_records)
+        tip_edge = SupportEdge(junction, head, spec.contact_r, 'tip')
+        graph.edges.append(tip_edge)
+        if elbow is not None:
+            graph.nodes.append(SupportNode(f'elbow{order}', list(elbow), 'elbow'))
+            if elbow[2] > 1e-9:
+                solids.append(cylinder_between(anchor, elbow, run_r))
+                pillars.append((anchor[0], anchor[1], elbow[2], run_r))
+                _mark_occupied(field, anchor, elbow, run_r)
+                _record_shaft(shaft_records, anchor, elbow, shaft_edges[0], field)
+            solids.append(cylinder_between(elbow, (x, y, base_z), run_r))
+            solids.append(elbow_sphere(elbow, run_r))
+            _mark_occupied(field, elbow, (x, y, base_z), run_r)
+            _record_shaft(shaft_records, elbow, (x, y, base_z), shaft_edges[1], field)
+        elif base_z - anchor[2] > 1e-9:
+            solids.append(cylinder_between((x, y, anchor[2]), (x, y, base_z), run_r))
+            _mark_occupied(field, (x, y, anchor[2]), (x, y, base_z), run_r)
+            _record_shaft(shaft_records, (x, y, anchor[2]), (x, y, base_z), shaft_edges[0], field)
+            pillars.append((x, y, base_z, run_r))
+        heights.append(run_length)
+        tip_span = float(z + spec.penetration - base_z)
+        ball = support['break_point_diameter_mm']
+        top_ball = ball if ball and ball <= tip_span else 0.0
+        solids.append(tip_segment((x, y, base_z), (x, y, z + spec.penetration), spec.tip_base_r,
+                                  spec.contact_r, support['tip_shape'], top_ball))
+        tip_group = []
+        for start, end, radius in _tip_capsules((x, y, base_z), (x, y, z), spec.tip_base_r,
+                                                spec.contact_r):
+            tip_index.add(start, end, radius)
+            tip_group.append(tip_index.capsules[-1])
+        stub_records.append({'segments': (((x, y, base_z), (x, y, z)),), 'edges': [tip_edge],
+                             'group': tip_group})
+        for record in shaft_records[shaft_mark:]:
+            record['group'].extend(tip_group)
+        if join_trunks:
+            register_trunk(shaft_records[shaft_mark:], {'load': 1, 'radius': run_r, 'capsules': []})
+        if elbow is not None:
+            solids.append(shoulder_joint((x, y, base_z), run_r, min(spec.tip_base_r, spec.contact_r),
+                                         tip_span))
+        tips_used.append(spec.tip)
+        if not exempt:
+            routed_automatic.append((x, y, z))
+        feet.append((anchor[0], anchor[1]))
+        foot_radii.append(spec.contact_r if kind == 'vertical' and base_z <= 1e-9 else run_r)
+        slenderness = run_length / (2 * run_r) if run_r > 0 else math.inf
+        if slenderness > float(support['max_slenderness']):
+            if len(diagnostics) < max_diagnostics:
+                diagnostics.append(Diagnostic('support_slenderness',
+                                              'Pillar exceeds the configured slenderness limit (heuristic)',
+                                              severity='warning', position_mm=[x, y, z],
+                                              details={'slenderness': slenderness,
+                                                       'limit': float(support['max_slenderness'])}))
+            graph.overrides.append({'contact': head, 'reason': 'slenderness', 'value': slenderness})
+
+    def released_nodes(lattice, records, skip_own):
+        """Lattice nodes only these simple routes' shafts block."""
+        occupied = field.occupied_capsules
+        released = [(*occupied.capsules[position], False) for record in records
+                    for position in record['shafts']]
+        if not released:
+            return set()
+        skip = ({id(occupied.capsules[position]) for record in records
+                 for position in record['shafts']} if skip_own else set())
+        ends = np.array([end for item in released for end in item[:2]], dtype=float)
+        query = (max(lattice.mark_reach(item[2], False) for item in released)
+                 + lattice.mark_reach(0.0, False) + lattice.mark_reach(0.0, True))
+        kept = [(*capsule, False) for capsule in occupied.near(ends, query) if id(capsule) not in skip]
+        kept += [(*capsule, True) for capsule in tip_index.near(ends, query)]
+        return lattice.release_nodes(released, kept)
+
+    def reroute_simple(record, lattice):
+        """A new plate route for a neighbour whose shafts were taken out, or None.
+
+        Tries the main loop's vertical and single elbow first, then a lattice
+        route. A route found is filed in the shaft index for the trial.
+        """
+        from .support_routing import RESEARCH_WEIGHT, plant_foot, restore_capsule, retract_capsule
+        context = record['context']
+        point, base_z, spec = context['point'], context['base_z'], context['spec']
+        support, clearance_mm = context['support'], context['clearance_mm']
+        x, y, z = point
+        for position in record['tips']:
+            retract_capsule(tip_index, position)
+        try:
+            if any(_tip_blocked(field, start, end, radius) for start, end, radius in
+                   _tip_capsules((x, y, base_z), (x, y, z), spec.tip_base_r, spec.contact_r)):
+                return None
+            usable, model_clear = shaft_tests(context['exclude'], clearance_mm)
+            kind, anchor, elbow, skipped = _plate_route(
+                field, context['column'], context['contact_index'], point, base_z, spec, spacing,
+                clearance_mm, branch_attempts, usable, context['exempt'], model_clear, {})
+            pieces = None
+            if kind is not None and not skipped:
+                run_length = (elbow[2] + math.dist(elbow, (x, y, base_z)) if elbow is not None
+                              else max(0., base_z - anchor[2]))
+                run_r = (spec.small_r if spec.small_mode == 'middle' and spec.small_r > 0
+                         and run_length <= spec.small_limit else spec.pillar_r)
+                pieces = ([(anchor, (x, y, base_z))] if elbow is None
+                          else [(anchor, elbow), (elbow, (x, y, base_z))])
+                plan = ('simple', kind, anchor, elbow)
+                # The main loop lets an island's vertical share a column with
+                # a shaft; a moved neighbour must not cross the new route.
+                if any(math.dist(lower, upper) > 1e-9 and (
+                        _hits_occupied(field, lower, upper, run_r, clearance_mm)
+                        or _hits_tips(field, lower, upper, run_r)) for lower, upper in pieces):
+                    pieces = None
+            if pieces is None:
+                sync_overlay(lattice)
+                result = lattice.search(
+                    point, base_z, zone_radius=context['zone_radius'],
+                    max_bends=int(support['max_route_bends']),
+                    max_length=float(support['max_route_length_factor']) * base_z,
+                    budget=int(support['route_node_budget']), use_overlay=True,
+                    weight=RESEARCH_WEIGHT, released=released_nodes(lattice, [record], False))
+                route_stats['unfence']['expansions'] += int(result.get('expansions', 0))
+                if result['status'] != 'found':
+                    return None
+                planted = plant_foot(result['points'], spec.pillar_r)
+                why, _segment = verify_route(planted, spec, clearance_mm, context['exclude'])
+                if why is not None:
+                    return None
+                run_r = spec.pillar_r
+                pieces = list(zip(planted[1:], planted[:-1]))
+                plan = ('route', planted)
+        finally:
+            for position in record['tips']:
+                restore_capsule(tip_index, position)
+        for lower, upper in pieces:
+            if math.dist(lower, upper) > 1e-9:
+                field.occupied_capsules.add(lower, upper, run_r)
+        return plan
+
+    def unfence_contact(order, point, base_z, spec, support, local_parameters, exempt, exclude,
+                        clearance_mm, stage, anchor_test, held=None):
+        """Route a fenced deferred contact by moving the simple routes in its way (VM-120).
+
+        The contact is searched again on the lattice with every vertical and
+        single-elbow shaft taken out, at a higher cost through them. When the
+        route found crosses at most UNFENCE_MAX_MOVES of those routes, they
+        are taken out, the route is checked at full resolution, and each one
+        is routed again (vertical, elbow, then a lattice route). The change is
+        kept only when every moved neighbour reaches the plate; otherwise
+        every index and the overlay are put back as they were. Returns True
+        when the contact got its plate route.
+        """
+        from .support_routing import (RESEARCH_WEIGHT, UNFENCE_MAX_MOVES, drop_capsules, plant_foot,
+                                      restore_capsule, retract_capsule)
+        stats = route_stats['unfence']
+        lattice = lattice_box['lattice']
+        occupied = field.occupied_capsules
+        x, y, z = point
+        clock = time.monotonic()
+        stats['attempts'] += 1
+        try:
+            sync_overlay(lattice)
+            result = lattice.search(
+                point, base_z, zone_radius=stage['zone_radius'],
+                max_bends=int(support['max_route_bends']),
+                max_length=float(support['max_route_length_factor']) * base_z,
+                budget=int(support['route_node_budget']), use_overlay=True,
+                weight=RESEARCH_WEIGHT, unfenced=True, zone_extra=stage.get('zone_extra'))
+            stats['expansions'] += int(result.get('expansions', 0))
+            if result['status'] != 'found':
+                stats['no_route'] += 1
+                return False
+            planted = plant_foot(result['points'], spec.pillar_r)
+            pieces = list(zip(planted[1:], planted[:-1]))
+            # The simple routes the route actually crosses at full resolution.
+            owners = set()
+            for lower, upper in pieces:
+                for capsule in occupied.near(np.array([lower, upper], dtype=float),
+                                             spec.pillar_r + clearance_mm):
+                    owner = simple_owner.get(id(capsule))
+                    if owner is not None and owner in simple_routes:
+                        owners.add(owner)
+            moved = []
+            for owner in sorted(owners):
+                record = simple_routes[owner]
+                local = CapsuleIndex(spacing)
+                for position in record['shafts']:
+                    local.add(*occupied.capsules[position])
+                if any(_hits_occupied(field, lower, upper, spec.pillar_r, clearance_mm, index=local)
+                       for lower, upper in pieces):
+                    moved.append(record)
+            # A trunk another contact hangs from cannot move.
+            fixed = any(trunks.get(id(item), {'load': 1})['load'] > 1
+                        for record in moved for item in record['shaft_records'])
+            if len(moved) > UNFENCE_MAX_MOVES or fixed:
+                stats['too_many_moves'] += 1
+                return False
+            moved.sort(key=lambda record: record['order'])
+            would_anchor = held is not None or anchor_test()
+            for record in moved:
+                for position in record['shafts']:
+                    retract_capsule(occupied, position)
+            why, _segment = verify_route(planted, spec, clearance_mm, exclude)
+            plans = []
+            if why is None:
+                # The trial: the new route and each rerouted neighbour are
+                # filed in the indexes and the overlay, then taken out again.
+                snapshot, marked = lattice.snapshot_overlay(), lattice_box['marked']
+                shafts_before, tips_before = len(occupied), len(tip_index)
+                for lower, upper in pieces:
+                    occupied.add(lower, upper, spec.pillar_r)
+                for start, end, radius in _tip_capsules((x, y, base_z), (x, y, z), spec.tip_base_r,
+                                                        spec.contact_r):
+                    tip_index.add(start, end, radius)
+                for record in moved:
+                    plan = reroute_simple(record, lattice)
+                    if plan is None:
+                        break
+                    plans.append(plan)
+                drop_capsules(occupied, len(occupied) - shafts_before)
+                drop_capsules(tip_index, len(tip_index) - tips_before)
+                lattice.restore_overlay(snapshot)
+                lattice_box['marked'] = marked
+            if why is not None or len(plans) < len(moved):
+                for record in moved:
+                    for position in record['shafts']:
+                        restore_capsule(occupied, position)
+                stats['verify_failed' if why is not None else 'restored'] += 1
+                return False
+            for record in moved:
+                remove_emission(record)
+            release_anchor(held)
+            emit_route(order, point, base_z, planted, spec, support, local_parameters, exempt)
+            routed['branched'] += 1
+            levels['multi_segment'] += 1
+            for record, plan in zip(moved, plans):
+                context = record['context']
+                if plan[0] == 'simple':
+                    emit_simple(record['order'], context['point'], context['base_z'], plan[1],
+                                plan[2], plan[3], context['spec'], context['support'],
+                                context['local_parameters'], context['exempt'])
+                else:
+                    emit_route(record['order'], context['point'], context['base_z'], plan[1],
+                               context['spec'], context['support'], context['local_parameters'],
+                               context['exempt'])
+                    routed['branched'] += 1
+                    levels['multi_segment'] += 1
+                    stats['neighbours_to_multi_segment'] += 1
+            stats['kept'] += 1
+            stats['kept_without_moves'] += int(not moved)
+            stats['neighbours_moved'] += len(moved)
+            stats['anchors_recovered' if would_anchor else 'unroutable_recovered'] += 1
+            return True
+        finally:
+            stats['seconds'] = round(stats['seconds'] + time.monotonic() - clock, 4)
+
+    def hold_anchor(order, point, anchor_point, provisional, evidence, support, zone_radius):
+        """Defer a contact whose provisional anchor was just emitted to the plate levels."""
+        record = emission_record(order, provisional['marks'], {'kind': 'model_anchor'})
+        route_stats['anchors_reserved'] += 1
+        # The plate route starts at the plate tip base, not the anchor's.
+        plate_base = max(0.0, float(point[2]) - float(support['tip_length_mm']))
+        pending.append({'order': order, 'point': point, 'base_z': plate_base, 'support': support,
+                        'evidence': evidence, 'tip_positions': [], 'zone_radius': zone_radius,
+                        'plate_tip': provisional['own_tip'], 'full_tip': False, 'levels': {},
+                        'anchor_record': record, 'anchor_point': tuple(anchor_point)})
+
+    def release_anchor(record):
+        """A plate level succeeded: take the contact's provisional anchor out."""
+        if record is not None:
+            remove_emission(record)
+            route_stats['anchors_released'] += 1
 
     def contact_queue():
         for order, point in enumerate(contacts):
@@ -2261,15 +2761,36 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             continue
         if plate_kind is not None:
             kind, anchor, elbow = plate_kind, plate_anchor, plate_elbow
+            if branch and stage is None and base_z - branch_post > 1e-9 and not any(
+                    _tip_blocked(field, start, end, radius) for start, end, radius in
+                    _tip_capsules((x, y, base_z), (x, y, z), tip_base_r, contact_r)):
+                post_z = base_z - branch_post
+                post_clear = (_shaft_clear(field, (x, y, post_z), (x, y, base_z), pillar_r,
+                                           clearance_mm, cancel, exclude)
+                              and not _hits_occupied(field, (x, y, post_z), (x, y, base_z), pillar_r,
+                                                     clearance_mm)
+                              and not _hits_tips(field, (x, y, post_z), (x, y, base_z), pillar_r)
+                              and not route_blocked((x, y, post_z), (x, y, base_z)))
+                link = (find_trunk_link((x, y, z), post_z, spec, exclude, clearance_mm,
+                                        reach=branch_reach, tangent=branch_tangent)[0]
+                        if post_clear else None)
+                if link is not None:
+                    emit_link(order, (x, y, z), base_z, link, spec, support, local_parameters,
+                              exempt, post_z=post_z)
+                    routed['branched'] += 1
+                    levels['neighbour_branch'] = levels.get('neighbour_branch', 0) + 1
+                    continue
+        provisional = None
         if plate_first and kind is None and stage is None:
-            # Defer to the plate levels, after every simple route. The tip
-            # column is fixed by the contact, so it is reserved now: later
-            # routes keep out of it as they would of an emitted tip.
+            # Defer to the plate levels, after every simple route.
             own_tip = _tip_capsules((x, y, base_z), (x, y, z), tip_base_r, contact_r)
             if any(_tip_blocked(field, start, end, radius) for start, end, radius in own_tip):
                 evidence['tip'] = {'blocked': True, 'tip_base_z_mm': round(base_z, 4),
                                    'route': 'deferred'}
-            else:
+            elif policy == 'forbid':
+                # No anchor to fall back on: the tip column is fixed by the
+                # contact, so the plate tip is reserved now and later routes
+                # keep out of it as they would of an emitted tip.
                 positions = []
                 for start, end, radius in own_tip:
                     positions.append(len(tip_index))
@@ -2277,16 +2798,41 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                 pending.append({'order': order, 'point': (x, y, z), 'base_z': base_z,
                                 'support': support, 'evidence': evidence,
                                 'tip_positions': positions, 'zone_radius': contact_pad,
-                                'levels': {}})
+                                'plate_tip': own_tip, 'full_tip': True, 'levels': {}})
                 continue
+            else:
+                # last_resort: the anchor is decided below exactly as allow
+                # decides it, in the same order, and emitted as a provisional
+                # anchor that holds its tip, shaft and connector. The plate
+                # levels run later and release it only for a plate route that
+                # verifies, so a contact allow anchors is never left
+                # unroutable. With no anchor that fits, nothing is reserved:
+                # a plate route or trunk link checks its full tip when it is
+                # emitted (VM-130).
+                provisional = {'marks': emission_marks(), 'own_tip': own_tip,
+                               'stats': (anchor_rejected, dict(anchor_rejections), policy_blocked)}
         if stage is not None:
-            from .support_routing import RESEARCH_WEIGHT, plant_foot, retract_capsule
+            from .support_routing import RESEARCH_WEIGHT, UNFENCE_REASONS, plant_foot, retract_capsule
             for position in stage['tip_positions']:
                 retract_capsule(tip_index, position)
+            held = stage.get('anchor_record')
+            if held is not None:
+                # The contact's own provisional anchor must not block its
+                # plate route; it is put back if no plate level succeeds.
+                for position in held['shafts']:
+                    retract_capsule(field.occupied_capsules, position)
+                for position in held['tips']:
+                    retract_capsule(tip_index, position)
             clock = time.monotonic()
             lattice = lattice_box['lattice']
             result = stage['search']
             points = None
+            # A reserved anchor tip can be shorter than the plate tip. A plate
+            # route or trunk link needs the full tip, which a support routed
+            # since the deferral may cross, so it is checked before either is
+            # emitted; the anchor is the fallback then.
+            plate_tip_free = stage['full_tip'] or not any(
+                _tip_blocked(field, start, end, radius) for start, end, radius in stage['plate_tip'])
             for attempt in range(2):
                 if result.get('points'):
                     stage['nearest_foot'] = result['points'][-1]
@@ -2312,10 +2858,15 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                     max_bends=int(support['max_route_bends']),
                     max_length=float(support['max_route_length_factor']) * base_z,
                     budget=int(support['route_node_budget']), use_overlay=True,
-                    blocked=lattice.nodes_along(*segment), weight=RESEARCH_WEIGHT)
+                    blocked=lattice.nodes_along(*segment), weight=RESEARCH_WEIGHT,
+                    zone_extra=stage.get('zone_extra'))
                 route_stats['expansions'] += int(result.get('expansions', 0))
+            tip_refused = points is not None and not plate_tip_free
+            if tip_refused:
+                points, why_route = None, 'collides_supports'
             if points is not None:
                 route_stats['verified'] += 1
+                release_anchor(held)
                 emit_route(order, (x, y, z), base_z, points, spec, support, local_parameters, exempt)
                 routed['branched'] += 1
                 levels['multi_segment'] += 1
@@ -2325,7 +2876,11 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             route_stats['failures'][why_route] = route_stats['failures'].get(why_route, 0) + 1
             if join_trunks:
                 link, why_link = find_trunk_link((x, y, z), base_z, spec, exclude, clearance_mm)
+                if link is not None and not plate_tip_free:
+                    tip_refused = True
+                    link, why_link = None, 'plate_tip_blocked'
                 if link is not None:
+                    release_anchor(held)
                     emit_link(order, (x, y, z), base_z, link, spec, support, local_parameters, exempt)
                     routed['branched'] += 1
                     levels['trunk_join'] += 1
@@ -2333,8 +2888,34 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                     route_stats['commit_seconds'] += time.monotonic() - clock
                     continue
                 stage['levels']['trunk_join'] = why_link
+            if tip_refused:
+                route_stats['plate_tip_blocked'] += 1
+                stage['levels']['tip'] = 'plate_tip_blocked'
+            if unfence and plate_tip_free and why_route in UNFENCE_REASONS:
+                def anchor_test():
+                    if policy != 'last_resort':
+                        return False
+                    found, _small, _rejected = _model_anchor_candidate(
+                        field, column, contact_index, (x, y, z), spec, support, clearance_mm,  # noqa: B023
+                        grid_pad, exclude, cancel, info={})  # noqa: B023
+                    return found is not None and not (keepouts is not None and anchor_blocked(found))
+                if unfence_contact(order, (x, y, z), base_z, spec, support, local_parameters,
+                                   exempt, exclude, clearance_mm, stage, anchor_test, held):
+                    route_stats['commit_seconds'] += time.monotonic() - clock
+                    continue
             evidence['routing'] = dict(stage['levels'])
             route_stats['commit_seconds'] += time.monotonic() - clock
+            if held is not None:
+                # No plate level: the provisional anchor stands, as allow placed it.
+                from .support_routing import restore_capsule
+                for position in held['shafts']:
+                    restore_capsule(field.occupied_capsules, position)
+                for position in held['tips']:
+                    restore_capsule(tip_index, position)
+                route_stats['anchors_kept'] += 1
+                note_anchor(order, (x, y, z), stage['anchor_point'], evidence,
+                            foot=stage.get('nearest_foot'))
+                continue
         # Evaluate a model anchor even when a plate branch exists. At zero
         # avoidance both candidates compete on total centerline length; at one
         # the historical plate-first order is preserved exactly. A plate
@@ -2403,6 +2984,18 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                 evidence['tip'] = {'blocked': True, 'tip_base_z_mm': round(base_z, 4),
                                    'route': kind}
                 kind = None
+        if provisional is not None and kind is None and not tip_conflict:
+            # No anchor fits, as under allow: defer to the plate levels with
+            # nothing reserved. The anchor is weighed again after them, so
+            # this evaluation's counts are taken back.
+            anchor_rejected, saved_rejections, policy_blocked = provisional['stats']
+            anchor_rejections.clear()
+            anchor_rejections.update(saved_rejections)
+            pending.append({'order': order, 'point': (x, y, z), 'base_z': base_z,
+                            'support': support, 'evidence': evidence, 'tip_positions': [],
+                            'zone_radius': contact_pad, 'plate_tip': provisional['own_tip'],
+                            'full_tip': False, 'levels': {}})
+            continue
         if kind is None and exempt and (model_anchor is None or tip_conflict):
             # An island (or a manual/correction contact) may never be dropped.
             # When nothing else fits it is fused to the material beside or
@@ -2417,7 +3010,7 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                            anchor_forbidden=policy == 'forbid' and not evidence.get('tip'))
             continue
         routed[kind] += 1
-        if kind == 'model_anchor':
+        if kind == 'model_anchor' and provisional is None:
             note_anchor(order, (x, y, z), anchor, evidence,
                         foot=(stage or {}).get('nearest_foot'), plate_existed=plate_kind is not None)
         elif plate_first:
@@ -2442,6 +3035,8 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                                         'bottom_z_mm': anchor[2] - penetration,
                                         'junction_z_mm': z, 'diameter_mm': 2 * pillar_r,
                                         'short_gap': True})
+            if provisional is not None:
+                hold_anchor(order, (x, y, z), anchor, provisional, evidence, support, contact_pad)
             continue
         if is_small_model:
             from .support_segments import small_model_pillar
@@ -2469,7 +3064,12 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                         severity='warning', position_mm=[x, y, z],
                         details={'slenderness': slenderness, 'limit': float(support['max_slenderness'])}))
                 graph.overrides.append({'contact': head, 'reason': 'slenderness', 'value': slenderness})
+            if provisional is not None:
+                hold_anchor(order, (x, y, z), anchor, provisional, evidence, support, contact_pad)
             continue
+        marks = (emission_marks() if unfence and stage is None and kind in ('vertical', 'branched')
+                 and not (kind == 'vertical' and support['tree_supports'] and base_z > 1e-9)
+                 else None)
         # A short run may use the thinner pillar class. The length is known
         # before any geometry or graph edge is emitted, so the choice is made
         # once and the whole pillar, elbow included, is built at that radius.
@@ -2589,7 +3189,7 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         # from that shaft may touch both.
         for record in shaft_records[shaft_mark:]:
             record['group'].extend(tip_group)
-        if join_trunks and kind != 'model_anchor':
+        if (join_trunks or branch) and kind != 'model_anchor':
             register_trunk(shaft_records[shaft_mark:], {'load': 1, 'radius': run_r, 'capsules': []})
         if elbow is not None:
             from .support_segments import shoulder_joint
@@ -2610,6 +3210,15 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                                               details={'slenderness': slenderness,
                                                        'limit': float(support['max_slenderness'])}))
             graph.overrides.append({'contact': head, 'reason': 'slenderness', 'value': slenderness})
+        if provisional is not None:
+            hold_anchor(order, (x, y, z), anchor, provisional, evidence, support, contact_pad)
+        if marks is not None:
+            remember_simple(order, marks, {
+                'point': (x, y, z), 'column': column, 'contact_index': contact_index,
+                'base_z': base_z, 'spec': spec, 'support': support,
+                'local_parameters': local_parameters, 'exempt': exempt,
+                'clearance_mm': clearance_mm, 'exclude': exclude, 'zone_radius': contact_pad,
+                'kind': kind})
 
     for _z, order, point, column, contact_index, spec, support, local_parameters, evidence in sorted(
             deferred_stubs, key=lambda item: item[:2]):
@@ -2672,6 +3281,10 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
                                     'diameter_mm': 2 * stub['radius_mm'], 'stub': True,
                                     'length_mm': round(stub['length_mm'], 4)})
 
+    if tombstoned:
+        # Unfencing took some simple routes out; drop what they had emitted.
+        for values in (solids, pillars, feet, foot_radii, heights, tips_used, routed_automatic):
+            values[:] = [item for item in values if item is not None]
     # Everything below describes the run as configured, not the last contact:
     # per-contact overrides applied only inside the loop.
     support = global_support
@@ -2708,8 +3321,10 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
             if edge.kind == 'tip' and edge.end in contact_details:
                 edge.details = dict(contact_details[edge.end])
     routing_levels = {'vertical': routed['vertical'],
-                      'branched': routed['branched'] - levels['multi_segment'] - levels['trunk_join'],
+                      'branched': (routed['branched'] - levels['multi_segment'] - levels['trunk_join']
+                                   - levels.get('neighbour_branch', 0)),
                       'multi_segment': levels['multi_segment'], 'trunk_join': levels['trunk_join'],
+                      **({'neighbour_branch': levels.get('neighbour_branch', 0)} if branch else {}),
                       'model_anchor': routed['model_anchor'], 'unroutable': failures}
     plate_routing = {'policy': policy, 'join_trunks': join_trunks,
                      'max_contacts_per_trunk': max_per_trunk,
@@ -2721,6 +3336,7 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         'contacts_failed': failures,
         'unroutable_positions': unroutable_positions,
         'unroutable_reasons': dict(sorted(failure_reasons.items())),
+        **({} if unroutable_records is None else {'unroutable_records': unroutable_records}),
         'contacts_duplicate': duplicates,
         'tips_joined_to_supports': tips_joined,
         'contacts_dropped_attached': 0,
@@ -2736,6 +3352,11 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
         # supports already placed, or the node budget, stood in the way.
         **({'plate_reachable_but_anchored': anchor_reasons.get('collides_supports', 0)
             + anchor_reasons.get('budget', 0)} if plate_first else {}),
+        # Contacts allow would have anchored (a provisional anchor was held)
+        # that ended neither on the plate nor on that anchor. 0 by design.
+        **({'anchorable_but_unroutable': route_stats['anchors_reserved']
+            - route_stats['anchors_released'] - route_stats['anchors_kept']}
+           if policy == 'last_resort' else {}),
         'allow_part_to_part': support['allow_part_to_part'],
         'part_to_part_avoidance': support['part_to_part_avoidance'],
         'contacts_blocked_by_policy': policy_blocked,
@@ -3381,10 +4002,14 @@ def _outside_exclude(x, y, z_lo, z_hi, exclude):
 def _cone_intersections(origin, start, end, tangent=1.0):
     """Points on a segment meeting a cone with rise/run equal to tangent."""
     offset, direction = start - origin, end - start
-    metric = np.array([tangent * tangent, tangent * tangent, -1.])
-    a = float((direction * metric) @ direction)
-    b = float(2 * (offset * metric) @ direction)
-    c = float((offset * metric) @ offset)
+    # Plain float sums, not `@`: a BLAS dot picks a CPU-specific kernel, and c
+    # cancels near the cone, so one ulp there moved a root and a brace end.
+    t2 = tangent * tangent
+    ox, oy, oz = (float(v) for v in offset)
+    dx, dy, dz = (float(v) for v in direction)
+    a = t2 * dx * dx + t2 * dy * dy - dz * dz
+    b = 2 * (t2 * ox * dx + t2 * oy * dy - oz * dz)
+    c = t2 * ox * ox + t2 * oy * oy - oz * oz
     if abs(a) < 1e-12:
         roots = [-c / b] if abs(b) > 1e-12 else ([0., 1.] if abs(c) < 1e-10 else [])
     else:
@@ -3417,6 +4042,17 @@ def _brace_base_clear(field, bounds, clearance, cancel):
             if field.blocked(row * grid.width + col, z0, z1):
                 return False
     return True
+
+
+def _origin_entry(level, point, owner, low, high, radius):
+    """Heap entry for a brace origin: highest level first, then X, Y and owner.
+
+    Pillars on one lattice tie in level and in X or Y, and ordering on the raw
+    floats let one ulp of rounding reorder them. The key rounds to 1e-6 mm.
+    """
+    level, x, y = float(level), float(point[0]), float(point[1])
+    key = (round(-level, 6), round(x, 6), round(y, 6), owner)
+    return key, -level, x, y, owner, tuple(low), tuple(high), float(radius)
 
 
 def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
@@ -3566,8 +4202,7 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
         if level <= start[2] + 1e-6:
             continue
         point = start + (end - start) * ((level - start[2]) / (end[2] - start[2]))
-        heapq.heappush(origins, (-float(level), float(point[0]), float(point[1]), owner,
-                                tuple(start), tuple(end), float(edge.radius_mm)))
+        heapq.heappush(origins, _origin_entry(level, point, owner, start, end, edge.radius_mm))
     added = 0
 
     def close_interval(owners, z):
@@ -3697,15 +4332,14 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
                 evidence['capped'] = True
                 return False
             evidence['origins_examined'] += 1
-            negative_z, x, y, owner, lo_tuple, hi_tuple, shaft_r = heapq.heappop(origins)
+            _, negative_z, x, y, owner, lo_tuple, hi_tuple, shaft_r = heapq.heappop(origins)
             z = -negative_z
             lo, hi = np.asarray(lo_tuple), np.asarray(hi_tuple)
             origin = lo + (hi - lo) * ((z - lo[2]) / (hi[2] - lo[2]))
             next_z = z - interval
             if not state['rescue'] and next_z > lo[2] + 1e-6:
                 next_point = lo + (hi - lo) * ((next_z - lo[2]) / (hi[2] - lo[2]))
-                heapq.heappush(origins, (-next_z, float(next_point[0]), float(next_point[1]),
-                                        owner, lo_tuple, hi_tuple, shaft_r))
+                heapq.heappush(origins, _origin_entry(next_z, next_point, owner, lo_tuple, hi_tuple, shaft_r))
             if z - owner_floor.get(owner, 0.) < minimum_height - 1e-8:
                 continue
             level = round((shoulders[owner] - z) / interval)
@@ -3737,7 +4371,9 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
                 # unrecorded junction and bypass shared-connection suppression.
                 rays = []
                 first_candidates = []
-                for candidate in sorted(candidates):
+                # Neighbours on a lattice tie in distance; rounding to 1e-7 mm
+                # keeps an ulp from reordering them, and the index breaks the tie.
+                for candidate in sorted(candidates, key=lambda item: (round(item[0], 7), item[1])):
                     delta = np.asarray(candidate[2]) - origin
                     direction = delta / candidate[0]
                     if any(np.linalg.norm(direction - ray) < 1e-7 for ray in rays):
@@ -3951,8 +4587,8 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
                         lo, hi = sorted((segment['start'], segment['end']), key=lambda point: point[2])
                         if lo[2] + 1e-6 < level < hi[2] - 1e-6:
                             point = lo + (hi - lo) * ((level - lo[2]) / (hi[2] - lo[2]))
-                            heapq.heappush(origins, (-float(level), float(point[0]), float(point[1]), owner,
-                                                    tuple(lo), tuple(hi), float(segment['edge'].radius_mm)))
+                            heapq.heappush(origins, _origin_entry(level, point, owner, lo, hi,
+                                                                  segment['edge'].radius_mm))
                             break
                 level -= interval
     drain()

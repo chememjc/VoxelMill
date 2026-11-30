@@ -2,7 +2,7 @@
 
 STL coordinates are millimeters unless explicitly converted by the caller. Physical printer dimensions belong exclusively to the printer profile. Profile version 1 is UTF-8 TOML; unknown fields, nonfinite values, incorrect types, and incompatible pixel pitch/build dimensions are errors. Python 3.10 uses `tomli`; Python 3.11+ uses `tomllib`.
 
-The editable examples are `profiles/mars5-ultra.ptr` and `profiles/sunlu-abs-like-gray.res`. Copies under `voxelmill/data` ship in the package. Defaults are also built into `voxelmill.config`, so installed commands do not depend on the working directory. Resolution is built-in defaults → supplied printer profile → supplied resin's matching printer process → explicit nested overrides. Each call returns independent mutable settings. Resin profiles may contain only resin identity and printer-specific process/support sections; they cannot redefine physical printer dimensions, including through an unmatched printer entry. An explicitly supplied resin without a matching printer ID is rejected.
+The editable examples are `profiles/mars5-ultra.ptr` and `profiles/sunlu-abs-like-gray.res`. Copies under `voxelmill/data` ship in the package. Defaults are also built into `voxelmill.config`, so installed commands do not depend on the working directory. Resolution is built-in defaults → supplied printer profile → supplied resin's matching printer process → the support preset (`--support-preset`, or else the one the resin process names) → explicit nested overrides. Each call returns independent mutable settings. Resin profiles may contain only resin identity and printer-specific process/support sections; they cannot redefine physical printer dimensions, including through an unmatched printer entry. An explicitly supplied resin without a matching printer ID is rejected.
 
 ```python
 from voxelmill.config import resolve_settings, layer_exposure
@@ -28,12 +28,12 @@ Resolved settings contain `schema_version`, `printer`, `resin`, `process`, `supp
 | `process` dimensional | `shrink_percent_xy=0.0`, `shrink_percent_z=0.0`, `tolerance_offset_mm=0.0`, `bottom_tolerance_offset_mm=0.0` (all disabled and uncalibrated) |
 | `process` antialiasing | `antialias_levels=1` (`1`, `2`, or `4`; 1 is binary occupancy, 2 or 4 supersample to coverage grayscale), `antialias_supports=false` (support tips stay binary unless this is set) |
 | `support` | `automatic=true`, `auto_bracing=true`, `allow_part_to_part=true`, `drop_attached_unroutable=true`, `tree_supports=false`, `tree_cluster_mm=0` (derives `2 * spacing_mm`), `trunk_diameter_mm=1.2` (raised to the branch diameter when smaller; projects saved before it existed load as `0`), `contour_supports=false`, `boundary_supports=false`, `part_to_part_avoidance=1`, `spacing_mm=3`, `contact_diameter_mm=0.35`, `penetration_mm=0.2`, `tip_shape="cone"`, `break_point_diameter_mm=0.8`, `pillar_diameter_mm=0.9`, `tip_length_mm=2`, `tip_base_diameter_mm=0` (derives `pillar_diameter_mm`), `model_anchor_shape="cone"`, `model_anchor_length_mm=2`, `model_anchor_diameter_mm=0.4`, `model_anchor_penetration_mm=0.15`, `pillar_angle_deg=45`, `small_pillar_diameter_mm=0`, `small_pillar_max_length_mm=0` (both zero disables the thin-pillar class), `brace_spacing_mm=5`, `brace_diameter_mm=0.6` (0 derives from the thinner connected pillar), `brace_max_distance_mm=0` (derives `1.5 * spacing_mm`), `brace_max_length_mm=30` (maximum complete diagonal length), `brace_destination="supports"`, `brace_pattern="alternating"`, `brace_branches_per_node=1` (integer 1–8), `brace_angle_deg=45` (strictly between 0 and 90), `brace_min_height_mm=3`, `brace_azimuth_deg=0`, `brace_model_pillars=false`, `base_type="grid"`, `raft_slope_deg=30` (plate outer putty-knife bevel; 0 is a near-vertical rim), `base_edge_slope_deg=0` (inward taper of any added base except `plate`/`none`; 0 is vertical), `base_touch_diameter_mm=0`, `base_thickness_mm=0`, `base_skate_length_mm=0`, `base_rotation_deg=0`, `base_strut_width_mm=0`, `base_cell_size_mm=6`, `min_tip_length_mm=0.3`, `raft_thickness_mm=1`, `raft_expansion_mm=2`, `max_slenderness=40`, `max_span_mm=3`, `min_overlap_pixels=1`, `overhang_angle_deg=45`, `support_clearance_mm=0.3`, `max_island_passes=5` (integer 1–10; caps `prepare`'s and the editor's island-correction loop, see [algorithms.md](algorithms.md#island-correction-passes)), `max_contact_gap_mm=0` (derives `spacing_mm`), `max_contact_load_mm2=0` (derives `4 * spacing_mm^2`) |
-| `support` routing | `model_anchor_policy="allow"` (`allow` / `last_resort` / `forbid`), `max_route_bends=3` (integer 1–8), `max_route_length_factor=3.0` (1–10, times the vertical drop), `min_route_angle_deg=0` (0 follows `pillar_angle_deg`, otherwise 30–90 from horizontal), `route_grid_mm=0.4` (0.1–2), `route_node_budget=200000` (integer, at least 1; the schema range is 1000–5000000), `join_trunks=false`, `max_contacts_per_trunk=4` (integer 1–64), `short_gap_pillars=false` |
+| `support` routing | `model_anchor_policy="allow"` (`allow` / `last_resort` / `forbid`), `max_route_bends=3` (integer 1–8), `max_route_length_factor=3.0` (1–10, times the vertical drop), `min_route_angle_deg=0` (0 follows `pillar_angle_deg`, otherwise 30–90 from horizontal), `route_grid_mm=0.4` (0.1–2), `route_node_budget=200000` (integer, at least 1; the schema range is 1000–5000000), `join_trunks=false`, `max_contacts_per_trunk=4` (integer 1–64), `unfence_plate_routes=false`, `branch_to_neighbours=false`, `branch_post_length_mm=2` (0.5–20), `branch_angle_deg=45` (20–80 from horizontal), `short_gap_pillars=false` |
 | `support` islands | `island_policy_in_blocked="support"` (`support` / `fine_tip` / `skip`), `island_min_area_mm2=0` (0 treats every island as actionable), `island_near_base_area_mm2=0`, `island_near_base_mm=0` (0 disables the near-base exception), `island_until_converged=false` |
 | `support` raft | `raft_autofit=true` |
-| `repair` | `seal_voids=true`, `min_orifice_area_mm2=1`, `aggressiveness="conservative"`, `max_deviation_mm=0.05`, `remove_tiny_features=false`, `auto_drain_holes=false`, `voxel_size_mm=0` (derived), `smooth_iterations=0`, `min_void_volume_mm3=0`, `support_void_policy="ignore"` (`fail` / `ignore` / `fill`) |
-| `assembly` | `union="auto"` (`auto` or `exact`), `require_raster_parity=true`, `max_parity_examples=16` (integer 0–256), `clip_to_build_volume=false`, `model_class="mechanical"` (`mechanical` / `anatomical`), `union_cleanup_max_faces=3000000` (integer 0–100000000; 0 never cleans) |
-| `validation` | `profile="strict"` (`strict` / `display_model`), `void_max_total_mm3=0.1`, `drainage_min_opening_mm2=0` (0 disables), `max_unroutable=25` (integer), `min_support_coverage=0` (fraction 0–1; 0 disables). The thresholds apply only under `display_model`. The section is not accepted in printer profiles and `profile save` does not write it. |
+| `repair` | `seal_voids=true`, `min_orifice_area_mm2=1`, `aggressiveness="conservative"`, `max_deviation_mm=0.05`, `remove_tiny_features=false`, `auto_drain_holes=false`, `voxel_size_mm=0` (derived), `smooth_iterations=0`, `min_void_volume_mm3=0`, `fill_voids_max_mm3=0` (off), `support_void_policy="ignore"` (`fail` / `ignore` / `fill`) |
+| `assembly` | `union="auto"` (`auto` or `exact`), `require_raster_parity=true`, `max_parity_examples=16` (integer 0–256), `clip_to_build_volume=false`, `model_class="mechanical"` (`mechanical` / `anatomical`), `union_cleanup_max_faces=3000000` (integer 0–100000000; 0 never cleans), `exact_union_max_faces=0` (integer 0–1000000000; 0 is no limit) |
+| `validation` | `profile="strict"` (`strict` / `display_model`), `void_max_total_mm3=0.1`, `drainage_min_opening_mm2=0` (0 disables), `max_unroutable=25` (integer; -1 = no count limit), `min_support_coverage=0` (fraction 0–1; 0 disables). The thresholds apply only under `display_model`. The section is not accepted in printer profiles and `profile save` does not write it. |
 | `resources` | `memory_gib=32`, `workers=0` (0 derives one per physical core, capped at 8 where the measured speedup plateaus), `worker_policy="performance"` (`performance` / `efficiency` / `all`), `scratch_dir=null` (omit the key in TOML to use its default); `acceleration="auto"` (`auto` / `cpu` / `cuda`), `cuda_device=0`, `post_slice_hook=null`; layer analysis caps worker concurrency against full-panel mask/label/EDT scratch estimates |
 | `hollow` | `enabled=false`, `wall_thickness_mm=2.0`, `voxel_size_mm=0` (derives from wall thickness), `mode="inner"` (`inner` or `bottom_open`), `min_wall_thickness_mm=1.0`, `drain_diameter_mm=2.0`, `vent_diameter_mm=2.0`, `infill="none"` (`none` / `grid` / `hex` / `gyroid`), `infill_pitch_mm=4.0` |
 
@@ -408,8 +408,10 @@ writes it into the resolved settings. `mechanical` is empty. `anatomical` sets
 `support.model_anchor_policy="last_resort"`, `support.join_trunks=true`,
 `support.short_gap_pillars=true`, `support.island_min_area_mm2=0.03`,
 `support.island_near_base_area_mm2=0.02`, `support.island_near_base_mm=0.6`,
-`support.max_island_passes=10`, `support.island_until_converged=true` and
-`validation.profile="display_model"`; see
+`support.max_island_passes=10`, `support.island_until_converged=true`,
+`validation.profile="display_model"`, `validation.void_max_total_mm3=5`,
+`validation.drainage_min_opening_mm2=0`, `validation.max_unroutable=-1` and
+`validation.min_support_coverage=0`; see
 [anatomical-models.md](anatomical-models.md) for why each one is there.
 
 Order: defaults, printer, resin, support preset, **the overlay**, then explicit
@@ -435,7 +437,21 @@ if both fail. `forbid` never anchors: the contact is `unroutable` with
 `route_grid_mm` and `route_node_budget` bound the multi-segment search (see
 [algorithms.md](algorithms.md#multi-segment-plate-routing)). `join_trunks`
 lets a contact link to a plate-rooted trunk, at most `max_contacts_per_trunk`
-to one. All of these act only when the policy is not `allow`.
+to one. `unfence_plate_routes` (advanced, off) lets a deferred contact whose
+plate route is blocked by its neighbours' verticals and single elbows move up
+to three of them: they are routed again, and the change is kept only if every
+one still reaches the plate (see
+[algorithms.md](algorithms.md#unfencing)). The anatomical class does not turn
+it on. All of these act only when the policy is not `allow`.
+
+`branch_to_neighbours` (advanced, off; on in the `chitubox-mars5` preset) works
+under every policy: a contact that would stand on its own plate pillar hangs
+from a neighbouring plate pillar instead when it can, by a vertical post of
+`branch_post_length_mm` under its tip and a link at `branch_angle_deg` from
+horizontal, at most 1.5 × `spacing_mm` across. A pillar carries at most
+`max_contacts_per_trunk` contacts. The report counts these contacts as routing
+level `neighbour_branch`. See
+[support-presets.md](support-presets.md#branching-to-neighbours).
 
 `short_gap_pillars` spans a model-to-model gap shorter than
 `2 * min_tip_length_mm` with one solid pillar fused into both surfaces. Without
@@ -465,10 +481,23 @@ the raft thickness when it is 0) for the other types, and zero for `none`; see
 ## Validation profile
 
 `validation.profile` is `strict` (default) or `display_model`. Under
-`display_model` the enclosed-voids, drainage-bottleneck, support-route and
-support-coverage checks that would fail are warnings while they stay inside
-`void_max_total_mm3`, `drainage_min_opening_mm2`, `max_unroutable` and
-`min_support_coverage`. Each downgrade is recorded in
+`display_model` these failing checks are warnings while they stay inside their
+rule:
+
+- `raster_connectivity` and `overlap` (one per-layer test, two names): no
+  island of at least `support.island_min_area_mm2`, or of at least
+  `support.island_near_base_area_mm2` within `support.island_near_base_mm` of
+  the model base, outside blocked paint and contact keep-outs, not left by a
+  removed contact, and not unroutable only because a protected region refused
+  its route. These are the island-correction thresholds, so with the
+  mechanical zeros every island that no exemption covers still fails.
+- `enclosed_voids`: total sealed volume up to `void_max_total_mm3`.
+- `drainage_bottlenecks`: only `drainage_min_opening_mm2` above 0 can fail it.
+- `support_routes`: the island check passes, and the unroutable count is at
+  most `max_unroutable` unless that is -1.
+- `support_coverage`: covered fraction at least `min_support_coverage`.
+
+Each downgrade is recorded in
 `validation.metrics.validation_profile` and as a
 `validation_profile_downgrade` warning. The profile applies in `prepare`,
 `validate`, `slice` (and the GOO `verify`) and in the CTB verify. See
@@ -488,6 +517,49 @@ itself on multi-million-face solids. A larger union is exported unchanged and
 `stages.union_cleanup` says `status: skipped` with `reason: too_large` (or
 `disabled`).
 
+`assembly.exact_union_max_faces` (advanced, default 0 = no limit) is the largest
+assembly, model plus supports plus raft in triangles, that gets the exact union.
+A larger one takes the raster union (`stages.assembly.union = "raster"`), which
+needs far less memory. `stages.assembly.exact_union_skipped` then records
+`reason: face_limit`, `faces`, `max_faces` and a `skipped` list, an
+`exact_union_face_limit` entry is added to `exact_union_blocked_by`, and the
+validation carries the usual `exact_union_unavailable` warning with the same
+numbers. What changes: `supported.stl` is a triangle soup of the model and the
+supports that overlap, not a boolean-resolved solid; the post-union cleanup and
+`support_void_policy = fill` do not run (the latter reports `not_run`);
+`repair.seal_voids` still runs, because it acts on the model solid before the
+union. `--components` still works, since the model, supports, trees and raft STLs
+are written from their own solids. With `assembly.union = "exact"` a larger
+assembly is refused with `exact_union_unavailable` instead of falling back.
+The value is not set by `--model-class anatomical`; see
+[performance.md](performance.md#capping-the-exact-union) for a value for a
+32 GiB machine.
+
+## Filling small voids
+
+`repair.fill_voids_max_mm3` (`--fill-voids-max-mm3`, simple tier, default 0 =
+off) fills each sealed void of at most that volume solid when `slice` or
+`reslice` writes a GOO or CTB. A sealed void is an empty component the layer
+analysis finds enclosed on every side over the whole build; larger voids stay
+and are still reported. It works on the raster, so the raster union path is
+covered too. The first layer analysis collects the pixel runs of the voids
+that qualify; the layers are then analysed again with those voids lit, and
+that second analysis is the report's validation and what the decoded-pixel
+check compares against. `validation.metrics.void_fill` records the count, the
+total volume, the pixels lit, up to 64 locations (largest first) and the count
+and volume left; a `voids_filled` warning says the print differs from the STL
+there. The second analysis costs one more raster and layer pass, and only when
+something is filled. Switching off void analysis (`--no-void-analysis`) leaves
+nothing to fill and the record says `not_run`. `prepare` writes an STL and
+does not fill.
+
+It is separate from `repair.seal_voids`, which runs earlier, on the exact
+model solid only, and fills every enclosed cavity of the model whatever its
+size; on the raster union path it reports `not_run`. `--no-seal-voids` turns
+that off and does not affect this setting. No model class sets it, because
+filling changes the shape; see
+[anatomical-models.md](anatomical-models.md#filling-small-voids).
+
 ## Reading a GOO under a profile
 
 `printer.goo_reader_header_mirror` (`auto` / `ignore` / `apply`, default
@@ -504,9 +576,25 @@ Portable support-only presets apply after printer/resin profiles and before
 explicit CLI flags and `--set`. They preserve every unrelated settings section.
 Use `--support-preset light|medium|heavy|PATH` or the GUI **Parts → Support
 presets** submenu. `preset save` captures the complete current support section.
-Named process presets and embedding presets inside printer/resin profiles remain
-future work. See [support-presets.md](support-presets.md) for the versioned JSON
-format.
+See [support-presets.md](support-presets.md) for the versioned JSON format.
+
+A resin process can name the support preset it applies on that printer:
+
+```toml
+[processes.mars5-ultra]
+support_preset = "chitubox-mars5"
+```
+
+The name is a built-in preset or one embedded in the same process under
+`[processes.<printer>.support_presets.<name>]`; a path is refused, because a
+profile must resolve the same way from any working directory. The preset is
+applied after the resin's own `[processes.<printer>.support]` table, so its
+values win where both set a key. `--support-preset` replaces it (the two are
+not stacked), and `--set` beats both. The GUI applies it the same way when a
+resin is chosen in the profile library, the configuration editor or the
+first-run wizard, because all three resolve through `resolve_settings`. The
+bundled `sunlu-abs-like-gray.res` names `chitubox-mars5` for the Mars 5 Ultra.
+Named process presets and presets inside printer profiles remain future work.
 
 
 ## Peel screening

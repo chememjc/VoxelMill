@@ -47,7 +47,8 @@ def settings_for(printer=None, support=None, process=None, **sections):
                              'bottom_exposure_s': 8.0, 'normal_exposure_s': 2.0, **(process or {})},
                  'support': dict(support or {}), 'resources': {'workers': 1}}
     overrides.update(sections)
-    return resolve_settings(PRINTER, RESIN, overrides)
+    # The default support table, not the Light-matched preset the resin names.
+    return resolve_settings(PRINTER, RESIN, overrides, support_preset='medium')
 
 
 # ---- lift above the raft ---------------------------------------------------

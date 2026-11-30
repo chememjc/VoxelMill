@@ -15,13 +15,13 @@ here. Keep this file under a screen.
 - Commit rule: messages describe only the diff since the last commit, with no tool or session references and no attribution trailers.
 - Verification habits: byte-identical output checks before/after every perf or refactor change; mark ISSUES.md status in both table and detail (`Status:` line), re-sort table by ease×benefit.
 
-## In flight (v0.6.3)
+## In flight (v0.6.4)
 
-- v0.6.3 is published as a pre-release (tag on `1b8a0ee`); see `reports/releases/v0.6.3.md`. Linux, the Intel iMac and Win11 passed the battery.
-- `master` has VM-132 (Windows project save) after the tag, so the published Windows zip cannot save projects. Release-notes text for it is already in `packaging/release-notes.md` under "New in 0.6.3"; it ships with the next tag.
-- Next:
-  1. Hardware: print the mirror glyph and the anti-aliasing wedge (VM-117, VM-118, VM-119).
-  2. The CT-derived pilot still exits 2 on voids, sealed drainage, unroutable contacts and 26 residual islands. Decide thresholds with the print-job pipeline (`validation.*`) or reduce residual islands.
+- Work happens in a separate worktree on branch `release-0.6.4` with its own venv; push with `git push origin release-0.6.4:master`. The 0.6.2 worktree stays frozen for the print-job pipeline's runs, and the main checkout is not touched until migration.
+- On `master`: VM-132 (Windows project save), VM-123, VM-124, VM-125.
+- In progress: VM-130 and VM-120 (routing), golden determinism across CI runners, VM-122 (`assembly.exact_union_max_faces`), GOO layer z (top of layer, `pause_position_z`), display_model thresholds for CT parts and `repair.fill_voids_max_mm3`, bracing matched to CHITUBOX Light with the resin selecting its preset.
+- Then: regenerate goldens, full suite, docs pass, release notes ("New in 0.6.4" holds the Windows save fix), tag v0.6.4 as a pre-release, three-platform battery, `reports/releases/v0.6.4.md`.
+- Hardware: print the mirror glyph and the anti-aliasing wedge (VM-117, VM-118, VM-119).
 
 ## Deferred past beta
 

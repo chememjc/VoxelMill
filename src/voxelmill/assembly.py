@@ -119,8 +119,11 @@ class Assembly:
     def diagnostics(self):
         if self.solid is not None:
             return []
+        skipped = self.report.get('exact_union_skipped')
+        why = (f" (the assembly has {skipped['faces']} triangles, above "
+               f"assembly.exact_union_max_faces = {skipped['max_faces']})") if skipped else ''
         return [Diagnostic('exact_union_unavailable',
-                           'Raster union used; exported STL is a triangle soup, not a certified solid',
+                           f'Raster union used{why}; exported STL is a triangle soup, not a certified solid',
                            severity='warning', details=self.report)]
 
 
@@ -146,7 +149,21 @@ def assemble(model, support_solids, raft, *, budget=None, cancel=None, exact=Tru
                                 np.concatenate([geometry.manifold_triangles(s) for s in generated]).astype(np.float32),
                                 'closed_positive'))
     solid, blocked = None, list(model.blocked_by)
-    if model.solid is not None and exact:
+    limit = int(model.settings['assembly'].get('exact_union_max_faces', 0))
+    faces = len(model.triangles) + sum(s.num_tri() for s in generated)
+    too_large = bool(limit) and faces > limit
+    face_limit = None
+    if too_large and model.solid is not None and exact:
+        face_limit = {'reason': 'face_limit', 'faces': faces, 'max_faces': limit,
+                      'setting': 'assembly.exact_union_max_faces'}
+        blocked.append({'code': 'exact_union_face_limit',
+                        'message': f'the assembly has {faces} triangles, above assembly.exact_union_max_faces = {limit}',
+                        'faces': faces, 'max_faces': limit})
+        if model.settings['assembly']['union'] == 'exact':
+            raise VoxelMillError('exact_union_unavailable',
+                                 f'Exact union required, but the assembly has {faces} triangles, above '
+                                 f'assembly.exact_union_max_faces = {limit}', {'findings': blocked})
+    if model.solid is not None and exact and face_limit is None:
         try:
             solid = m.Manifold.batch_boolean([model.solid, *generated], m.OpType.Add)
         except ValueError as error:
@@ -170,11 +187,17 @@ def assemble(model, support_solids, raft, *, budget=None, cancel=None, exact=Tru
                 'reason': 'support_void_policy=fill needs an exact union solid to decompose',
                 'consequence': 'enclosed voids remain reported by layer analysis; drainage necks are never filled by this policy',
             }
+    if face_limit is not None:
+        # What the exact solid would have given, so the report says what is missing.
+        face_limit['skipped'] = ['boolean-resolved supported.stl (it is a triangle soup)',
+                                 'post-union cleanup (assembly.union_cleanup_max_faces)',
+                                 *(['assembly.support_void_policy = fill'] if support_fill is not None else [])]
     report = {'union': 'exact' if solid is not None else 'raster',
               'exact_union_attempted': model.exact_union_attempted,
               'exact_union_blocked_by': blocked,
               'cavity_fill': model.cavity_fill,
               'support_cavity_fill': support_fill,
+              **({'exact_union_skipped': face_limit} if face_limit is not None else {}),
               'groups': [{'name': g.name, 'triangles': len(g.triangles), 'orientation': g.orientation} for g in groups],
               'max_displacement_mm': 0.0,
               'establishes': 'boolean-resolved solid' if solid is not None else 'independent occupancy OR on the printer lattice; exported carrier requires raster parity',

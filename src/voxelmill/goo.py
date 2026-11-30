@@ -227,6 +227,36 @@ def header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=
     return values
 
 
+#: Layer z is the top of the layer, as in CHITUBOX 2.3.1 output.  The slice
+#: plane stays at the middle of the layer.  The tolerance only absorbs float32
+#: rounding of a top that lands exactly on the machine height.
+Z_TRAVEL_TOLERANCE_MM = 1e-4
+
+
+def layer_top_z(index, layer_height_mm):
+    """``position_z`` of layer ``index``: the cumulative top of the layer.
+
+    CHITUBOX writes ``(index + 1) * layer_height`` here and the same value in
+    ``pause_position_z``.  VoxelMill 0.6.1 to 0.6.3 wrote the slice plane,
+    ``(index + 0.5) * layer_height``.
+    """
+    return (index + 1) * float(layer_height_mm)
+
+
+def z_convention(reader):
+    """``'top'`` or ``'mid'``: which z convention a GOO file's layers use.
+
+    Decided from layer 0: ``position_z`` closer to one layer height means the
+    top of the layer, closer to half a layer height means the slice plane
+    (VoxelMill 0.6.1 to 0.6.3).  Returns ``'unknown'`` for a file without layers.
+    """
+    if not reader.layers:
+        return 'unknown'
+    height = float(reader.header['layer_height'])
+    z0 = float(reader.layers[0].values['position_z'])
+    return 'top' if abs(z0 - height) <= abs(z0 - height / 2) else 'mid'
+
+
 def _layer_values(header, settings, index, z_mm, *, exposure_s=None):
     exposure = float(layer_exposure(settings, index) if exposure_s is None else exposure_s)
     if not math.isfinite(exposure) or exposure <= 0:
@@ -235,7 +265,7 @@ def _layer_values(header, settings, index, z_mm, *, exposure_s=None):
     bottom = index < settings['process']['bottom_layers']
     prefix = 'bottom_' if bottom else ''
     return {
-        'pause': 0, 'pause_position_z': header['machine_z'], 'position_z': z_mm,
+        'pause': 0, 'pause_position_z': z_mm, 'position_z': z_mm,
         'exposure_time': exposure, 'light_off_delay': 0.0,
         'wait_after_cure': header[f'{prefix}wait_after_cure'],
         'wait_after_lift': header[f'{prefix}wait_after_lift'],
@@ -628,7 +658,7 @@ class GooWriter:
                             {'expected_shape': list(self.shape), 'actual_shape': list(mask.shape),
                              'dtype': str(mask.dtype)})
         z_mm = float(z_mm)
-        if not math.isfinite(z_mm) or not 0 < z_mm <= self.header['machine_z']:
+        if not math.isfinite(z_mm) or not 0 < z_mm <= self.header['machine_z'] + Z_TRAVEL_TOLERANCE_MM:
             raise VoxelMillError('goo_layer_z', 'Layer Z must be finite, above the plate, and inside machine Z travel',
                             {'z_mm': z_mm, 'machine_z_mm': self.header['machine_z']})
         if self.written and z_mm <= self._last_z:
@@ -651,7 +681,7 @@ class GooWriter:
             raise VoxelMillError('goo_layer_shape', 'Layer crop must be a 2-D uint8 image',
                             {'dtype': str(pixels.dtype), 'ndim': int(pixels.ndim)})
         z_mm = float(z_mm)
-        if not math.isfinite(z_mm) or not 0 < z_mm <= self.header['machine_z']:
+        if not math.isfinite(z_mm) or not 0 < z_mm <= self.header['machine_z'] + Z_TRAVEL_TOLERANCE_MM:
             raise VoxelMillError('goo_layer_z', 'Layer Z must be finite, above the plate, and inside machine Z travel',
                             {'z_mm': z_mm, 'machine_z_mm': self.header['machine_z']})
         if self.written and z_mm <= self._last_z:
@@ -1011,7 +1041,7 @@ def _expected_record(settings, index, z_mm, machine_z):
     process_prefix = 'bottom_' if bottom else 'normal_'
     motion_prefix = 'bottom_' if bottom else ''
     return {
-        'pause': 0, 'pause_position_z': float(machine_z), 'position_z': float(z_mm),
+        'pause': 0, 'pause_position_z': float(z_mm), 'position_z': float(z_mm),
         'exposure_time': float(layer_exposure(settings, index)), 'light_off_delay': 0.0,
         'wait_after_cure': float(process[f'{process_prefix}rest_after_exposure_s']),
         'wait_after_lift': float(process[f'{process_prefix}wait_after_lift_s']),
@@ -1101,6 +1131,7 @@ class GooLayerStream:
             self.grid = RasterGrid(c1 - c0, r1 - r0, x0 + c0 * dx, y0 + r0 * dy, dx, dy, c0, r0)
         self.layer_count = len(reader.layers)
         self.layer_height = float(header['layer_height'])
+        self.z_convention = z_convention(reader)
         self.mirror_x, self.mirror_y = (bool(v) for v in pixel_mirror_flags(header, header_mirror))
         self.cancel = cancel or CancellationToken()
         self.progress = progress
@@ -1137,7 +1168,11 @@ class GooLayerStream:
             self.filled_pixels += filled
             self.blank_layers += int(filled == 0)
             self.progress('goo_decode', index + 1, self.layer_count)
-            yield self._layer(index, float(self.reader.layers[index].values['position_z']), frame)
+            # Analysis positions use the slice plane whichever convention the file has.
+            z = float(self.reader.layers[index].values['position_z'])
+            if self.z_convention == 'top':
+                z -= self.layer_height / 2
+            yield self._layer(index, z, frame)
 
 
     def diagnostics(self):
@@ -1302,6 +1337,7 @@ def verify_goo(path, settings, *, cancel=None, budget=None, progress=no_progress
                             'and every diagnostic position are unchanged'),
             'software': reader.header['software_name'],
             'machine': reader.header['machine_name'],
+            'z_convention': stream.z_convention,
         }
         header = dict(reader.header)
     if mismatches:
@@ -1330,6 +1366,64 @@ def verify_goo(path, settings, *, cancel=None, budget=None, progress=no_progress
                                'that the machine motion or exposure values are calibrated'],
         'report': report.to_dict(), 'seconds': time.monotonic() - started,
     }
+
+
+def _void_fill(settings, grid, track_voids):
+    """The ``repair.fill_voids_max_mm3`` collector for one slice, or None when off."""
+    limit = float(settings['repair'].get('fill_voids_max_mm3', 0.0) or 0.0)
+    if limit <= 0 or not track_voids:
+        return None
+    from .validation import VoidFill
+    return VoidFill(limit, grid)
+
+
+def _filled_mask(void_fill, layer, value):
+    """The layer mask with its filled voids lit; the same array when nothing is filled."""
+    return layer.mask if void_fill is None else void_fill.apply(layer.index, layer.mask, value)
+
+
+def _record_unfilled(validation, settings, track_voids):
+    """Say why ``repair.fill_voids_max_mm3`` filled nothing, when it was asked to fill."""
+    limit = float(settings['repair'].get('fill_voids_max_mm3', 0.0) or 0.0)
+    if limit > 0 and not track_voids:
+        validation.metrics['void_fill'] = {
+            'status': 'not_run', 'max_mm3': limit,
+            'reason': 'void analysis was switched off (--no-void-analysis), so no void is '
+                      'known to be sealed'}
+
+
+def _validate_filled(before, stream, void_fill, value, settings, *, cancel, budget, progress):
+    """Analyse the layers again with the small sealed voids lit.
+
+    The first analysis found the voids; this one is the validation of the
+    pixels that are written, so ``enclosed_voids`` shows only what was left.
+    """
+    import dataclasses
+    from .contracts import Diagnostic
+    from .validation import analyze_layers
+
+    def filled():
+        for layer in stream:
+            yield dataclasses.replace(layer, mask=void_fill.apply(layer.index, layer.mask, value))
+    record = dict(before.metrics['void_fill'])
+    previous = before.metrics.get('enclosed_voids') or {}
+    record['enclosed_voids_before'] = {
+        'count': previous.get('count'), 'volume_mm3': previous.get('volume_mm3'),
+        'negligible_count': previous.get('negligible_count')}
+    record['written_pixels'] = ('the source raster with the filled voids lit; the decoded '
+                                'pixel comparison and this validation use those pixels')
+    validation = analyze_layers(filled(), stream.grid, settings, cancel=cancel, budget=budget,
+                                progress=progress, track_voids=True)
+    validation.metrics['void_fill'] = record
+    validation.diagnostics.append(Diagnostic(
+        'voids_filled',
+        f"{record['filled_count']} sealed void(s) of at most {record['max_mm3']} mm3 "
+        f"({record['filled_volume_mm3']:.4g} mm3 in total) were filled solid; the printed part "
+        'differs from the STL there', severity='warning',
+        position_mm=record['filled'][0]['position_mm'] if record['filled'] else None,
+        details={key: record[key] for key in ('max_mm3', 'filled_count', 'filled_volume_mm3',
+                                               'filled_pixels', 'left_count', 'left_volume_mm3')}))
+    return validation
 
 
 def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
@@ -1414,6 +1508,8 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                      'triangles': mesh.asset.triangle_count, 'bounds': mesh.asset.bounds}
             stream = MeshLayerStream(mesh.triangles, bounds, settings, budget=budget,
                                      cancel=cancel, progress=progress)
+            void_fill = _void_fill(settings, stream.grid, track_voids)
+            fill_value = 1 if antialias_levels <= 1 else 255
             antialias_supports_unseparated = bool(
                 getattr(stream, 'antialias_supports_unseparated', False))
             if clip is not None:
@@ -1430,13 +1526,26 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                 heightmap = np.zeros((stream.grid.height, stream.grid.width), dtype=np.uint32)
                 validation = analyze_layers(_previewing(stream, heightmap), stream.grid, settings,
                                             cancel=cancel, budget=budget, progress=progress,
-                                            track_voids=track_voids)
+                                            track_voids=track_voids, void_fill=void_fill)
                 previews = _default_previews(heightmap)
                 del heightmap
             else:
                 validation = analyze_layers(stream, stream.grid, settings, cancel=cancel,
                                             budget=budget, progress=progress,
-                                            track_voids=track_voids)
+                                            track_voids=track_voids, void_fill=void_fill)
+            if void_fill is not None and void_fill.fill:
+                # Which voids are sealed is known only after the whole build,
+                # so the pixels to be written are analysed again with the
+                # small voids lit: the report describes the written file.
+                stream = MeshLayerStream(mesh.triangles, bounds, settings, budget=budget,
+                                         cancel=cancel, progress=progress)
+                if clip is not None:
+                    stream.layer_count = layer_count
+                validation = _validate_filled(validation, stream, void_fill, fill_value, settings,
+                                              cancel=cancel, budget=budget, progress=progress)
+            else:
+                _record_unfilled(validation, settings, track_voids)
+                void_fill = None
             validation.diagnostics.extend(stream.diagnostics())
             validation.checks['closed_surface'] = 'fail' if stream.open_rows else 'pass'
             validation.metrics['open_rows'] = stream.open_rows
@@ -1532,7 +1641,8 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                     stream.layer_count = layer_count
                 for layer in stream:
                     mask, dimensional, record, erased = export_mask(
-                        layer.mask, settings, layer.index, grid=stream.grid)
+                        _filled_mask(void_fill, layer, fill_value), settings, layer.index,
+                        grid=stream.grid)
                     if dimensional_z is None:
                         dimensional_z = dimensional.get('shrink_z')
                     if dimensional.get('applied'):
@@ -1561,7 +1671,7 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                             'Compensation removed an entire layer; reduce shrink or tolerance',
                             {'layer': layer.index})
                     writer.add_placed_layer(*_frame_placement(mask, stream.grid, settings['printer']),
-                                            layer.z_mm)
+                                            layer_top_z(layer.index, settings['process']['layer_height_mm']))
             encoded_blob_sha256 = writer.layer_digest.hexdigest()
 
         # Pass three is intentionally independent of the emitted buffers.
@@ -1582,7 +1692,8 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                 for layer in stream:
                     cancel.check()
                     expected_mask, _, _, _ = export_mask(
-                        layer.mask, settings, layer.index, grid=stream.grid)
+                        _filled_mask(void_fill, layer, fill_value), settings, layer.index,
+                        grid=stream.grid)
                     differences = _frame_mismatch(reopened, layer.index, expected_mask, stream.grid,
                                                   settings['printer'], pixel_atol)
                     if differences:
@@ -1593,8 +1704,10 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                                          'antialias_levels': antialias_levels, 'atol': pixel_atol,
                                          'expected_sha256': hashlib.sha256(expected).hexdigest(),
                                          'decoded_sha256': hashlib.sha256(decoded).hexdigest()})
-                    expected_values = _expected_record(settings, layer.index, layer.z_mm,
-                                                       settings['printer']['build_mm'][2])
+                    expected_values = _expected_record(
+                        settings, layer.index,
+                        layer_top_z(layer.index, settings['process']['layer_height_mm']),
+                        settings['printer']['build_mm'][2])
                     actual_values = reopened.layers[layer.index].values
                     mismatches = {key: {'expected': value, 'actual': actual_values.get(key)}
                                   for key, value in expected_values.items()

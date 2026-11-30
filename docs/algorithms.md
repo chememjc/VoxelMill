@@ -921,9 +921,34 @@ of passes and the reason the loop stopped.
 ## Multi-segment plate routing
 
 When the model anchor policy is `last_resort` or `forbid`, a contact that neither
-a vertical pillar nor a single elbow reaches is *deferred*: its tip is reserved,
-and it is searched only after every simple route is placed (`support_routing.py`,
-`supports.route_contacts`).
+a vertical pillar nor a single elbow reaches is *deferred*: it is searched only
+after every simple route is placed (`support_routing.py`,
+`supports.route_contacts`). What it holds until then depends on the policy.
+
+- Under `last_resort` the contact first gets the model anchor `allow` would give
+  it, decided at the same point in contact order against the same supports. It
+  is emitted at once as a *provisional* anchor, so its tip, shaft and bottom
+  connector are in place and later routes keep out of them. A plate route,
+  trunk link or unfenced route (below) replaces it only after that route passes
+  the full-resolution check; otherwise the anchor stays. So `last_resort` never
+  leaves a contact unroutable that `allow` would anchor (with the default
+  `part_to_part_avoidance` of 1). `anchorable_but_unroutable` counts any that
+  end otherwise and is 0 by construction; `plate_routing` reports
+  `anchors_reserved`, `anchors_released` and `anchors_kept`.
+- A deferred contact with no anchor that fits reserves nothing, since more
+  supports only take room away.
+- Under `forbid` there is no anchor to fall back on, so the plate tip is
+  reserved.
+
+A plate route or trunk link needs the full plate tip, from one `tip_length_mm`
+below the contact. The provisional anchor's top tip can be shorter: in a gap to
+the material below, the plate tip would reach into that material and block the
+neighbours there (VM-130). So the full tip is checked when the route is about to
+be emitted, and if a support routed since then crosses it, the contact keeps its
+anchor; the anchor's `level_failures` then read `tip: plate_tip_blocked`, and
+`plate_routing.plate_tip_blocked` counts them. On the lattice, the nodes that
+only the contact's own provisional anchor blocks count as part of its own tip
+zone, so the anchor does not block its own plate route.
 
 **The grid.** `RouteLattice` builds a coarse 3-D lattice of cell size
 `support.route_grid_mm` (default 0.4 mm) over the placed model, reaching 12 mm
@@ -1000,14 +1025,42 @@ thinner than the link, is not offered. The link is a short pillar of the
 contact's own radius; a sphere fuses it into the trunk. It is reported as
 routing level `trunk_join`.
 
+### Unfencing
+
+With `support.unfence_plate_routes` (off by default, and not set by the
+anatomical class), a deferred contact whose search and trunk link failed with
+`collides_supports`, `too_many_bends` or `too_long` is searched once more on a
+second free map built with the lattice: the same nodes with every vertical and
+single-elbow shaft taken out, at four times the cost through those shafts so the
+route crosses as few as it can. The cost-to-go table does not know that map, so
+the search uses a copy in which a node it cannot place is estimated by its
+height. When the route found crosses the shafts of at most three such routes
+(`UNFENCE_MAX_MOVES`), none of them carrying a joined contact, those shafts are
+taken out of the indexes, the route is checked at full resolution, and each
+neighbour is routed again in contact order: its own vertical or single elbow
+first, then a lattice route through its own old nodes. The swap is kept only
+when every moved neighbour reaches the plate; otherwise every shaft, tip and
+overlay node goes back as it was. All of this runs in the sequential commit, so
+the result does not depend on the worker count. `plate_routing.unfence` records
+the attempts, the swaps kept, the neighbours moved and the anchors and
+unroutable contacts recovered.
+
+It is local rip-up and reroute, unlike the replacement post-pass described
+below. On the 2295-contact temporal-bone slab it kept 4 swaps out of 129
+attempts (1 anchor and 3 unroutable contacts recovered, 6 neighbours moved, 4
+of them onto multi-segment routes) and added 45 s on a quiet machine. Most
+attempts fail the full-resolution check (68) or find no route even through the
+shafts (36): the fences are rarely the only obstacle.
+
 ### Why simple routes go first
 
 Simple routes are placed before deferred ones so that the default shape of
 every supported contact is unchanged. The consequence is that single-elbow
 pillars about 3 mm apart can fence an opening that a plate route would have used,
 and some contacts end as `collides_supports` anchors. This is a known limitation
-(VM-120). They are counted in `plate_reachable_but_anchored`, together with
-`budget` anchors: the two reasons for which a plate route past the model exists.
+(VM-120); unfencing (above) recovers a few. They are counted in
+`plate_reachable_but_anchored`, together with `budget` anchors: the two reasons
+for which a plate route past the model exists.
 
 A replacement post-pass was tried instead: route every contact as under `allow`
 first, then swap each anchor for a plate route with its own shafts taken out. It
@@ -1021,8 +1074,12 @@ class):
 | unroutable | 458 | 465 |
 
 With every anchor already placed, the trunk links and plate routes found far
-less free space. Deferred contacts are searched while their neighbours'
-anchors do not yet exist.
+less free space. The provisional anchors of 0.6.4 (above) also stand while the
+plate levels run, but each contact's own anchor is out of the way of its own
+search, and no anchor is weighed after the plate routes. On the 2295-contact
+slab cache that gave 787 anchors and 454 unroutable contacts, against 788 and
+453 with the anchors weighed last, and no contact that `allow` anchors is left
+unroutable (12 were before).
 
 ## Keep-out distance queries
 

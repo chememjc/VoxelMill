@@ -289,3 +289,226 @@ def test_the_forbidden_reason_names_the_failed_plate_level():
     assert reason == 'model_anchor_forbidden'
     assert 'max_route_length_factor' in message
     assert details['routing'] == {'multi_segment': 'too_long'}
+
+
+def _shelves():
+    """Two shelves 1 mm apart, too wide for any elbow to get past."""
+    return _box((-8, -8, 10), (8, 8, 12)) + _box((-8, -8, 8.5), (8, 8, 9))
+
+
+def test_a_deferred_contact_reserves_only_its_anchor_tip():
+    # The upper contact has no plate route and anchors on the lower shelf
+    # 1 mm below, with a 0.3 mm top tip. Its 2 mm plate tip would reach
+    # through the shelf into the tip of the contact under it (VM-130).
+    contacts = [(0, 0, 10), (0, 0.25, 8.5)]
+    allowed, _ = _route(_shelves(), contacts, 'allow')
+    plan, _ = _route(_shelves(), contacts, 'last_resort')
+    for routed in (allowed, plan):
+        levels = routed.metrics['routing_levels']
+        assert levels['vertical'] == 1 and levels['model_anchor'] == 1 and levels['unroutable'] == 0
+    # The plate route fails at full resolution on its own, so the tip is never checked.
+    assert plan.metrics['plate_routing']['plate_tip_blocked'] == 0
+    assert plan.metrics['model_anchor']['reasons'] == {'blocked_by_model': 1}
+    assert 'plate_tip_blocked' not in allowed.metrics['plate_routing']
+    # forbid has no anchor to fall back on and keeps the plate tip reserved.
+    forbidden, _ = _route(_shelves(), contacts, 'forbid')
+    assert forbidden.metrics['unroutable_reasons'] == {'model_anchor_forbidden': 1, 'tip_blocked': 1}
+
+
+def test_a_deferred_contact_with_no_anchor_reserves_no_tip():
+    # Every anchor is forbidden, so the upper contact can only be unroutable
+    # here; its tip must not cost the contact below its vertical.
+    contacts = [(0, 0, 10), (0, 0.25, 8.5)]
+    allowed, _ = _route(_shelves(), contacts, 'allow', keepouts=_NoAnchors())
+    plan, _ = _route(_shelves(), contacts, 'last_resort', keepouts=_NoAnchors())
+    for routed in (allowed, plan):
+        assert routed.metrics['routing_levels']['vertical'] == 1
+        assert routed.metrics['unroutable_reasons'] == {'anchor_rejected:keepout': 1}
+
+
+def test_a_short_anchor_reservation_leaves_room_for_the_tip_under_it():
+    # A pin 1 mm under the first contact: it reserves only its 0.3 mm anchor
+    # tip, not the 2 mm plate tip through the pin. The second contact, on the
+    # pin's underside, can then reserve its own tip and take the plate route
+    # out of the dome; the first, whose route would cross that tip, anchors
+    # on the pin. With the full reservation the second was unroutable.
+    pin = _box((-6.5, -0.5, 28.0), (-5.5, 0.5, 29.0))
+    plan, _ = _route(_dome() + pin, [(-6, 0, 30), (-6, 0.25, 28.0)], 'last_resort')
+    levels = plan.metrics['routing_levels']
+    assert levels['multi_segment'] == 1 and levels['model_anchor'] == 1 and levels['unroutable'] == 0
+    anchor, = plan.metrics['model_anchors']
+    assert anchor['contact_mm'] == [-6.0, 0.0, 30.0]
+    contact = next(node for node in plan.graph.nodes if node.id == 'contact1')
+    assert contact.details == {'routing_level': 'multi_segment'}
+
+
+def test_a_plate_route_whose_full_tip_is_blocked_falls_back_to_the_anchor(monkeypatch):
+    import voxelmill.supports as supports
+    pin = _box((-6.5, -0.5, 28.0), (-5.5, 0.5, 29.0))
+    alone, _ = _route(_dome() + pin, [(-6, 0, 30)], 'last_resort', join_trunks=True)
+    assert alone.metrics['routing_levels']['multi_segment'] == 1
+    tip_blocked = supports._tip_blocked
+    checks = []
+
+    def plate_tip_taken(field, start, end, radius):
+        # Free when the contact is deferred; by the time its route is
+        # emitted, something stands in the plate tip below the anchor tip.
+        if abs(start[2] - 28.0) < 1e-9 and end[2] == 30:
+            checks.append(start)
+            return len(checks) > 1
+        return tip_blocked(field, start, end, radius)
+
+    monkeypatch.setattr(supports, '_tip_blocked', plate_tip_taken)
+    plan, _ = _route(_dome() + pin, [(-6, 0, 30)], 'last_resort', join_trunks=True)
+    assert plan.metrics['routing_levels']['model_anchor'] == 1
+    assert plan.metrics['plate_routing']['plate_tip_blocked'] == 1
+    anchor, = plan.metrics['model_anchors']
+    assert anchor['reason'] == 'collides_supports'
+    assert anchor['anchor_mm'] == [-6.0, 0.0, 29.0]
+    assert anchor['level_failures']['tip'] == 'plate_tip_blocked'
+    assert plan.metrics['plate_reachable_but_anchored'] == 1
+
+
+#: Seven single elbows out of the dome's opening fence it off for a contact
+#: deeper inside, whose plate route has to leave the same way.
+_FENCE = [(8, y, 30) for y in (-4.5, -3, -1.5, 0, 1.5, 3, 4.5)] + [(-6, 0, 30)]
+
+
+def _integrity(plan):
+    from voxelmill.collisions import support_overlaps
+    ids = [node.id for node in plan.graph.nodes]
+    assert len(ids) == len(set(ids))
+    used = {edge.start for edge in plan.graph.edges} | {edge.end for edge in plan.graph.edges}
+    assert used == set(ids)
+    assert support_overlaps(plan.graph)['overlaps'] == 0
+    assert all(solid is not None for solid in plan.solids)
+    assert len(plan.feet) == sum(node.kind == 'foot' for node in plan.graph.nodes)
+
+
+def test_unfencing_moves_a_single_elbow_out_of_the_way_of_a_plate_route():
+    settings = resolve_settings()
+    assert settings['support']['unfence_plate_routes'] is False
+    fenced, _ = _route(_dome(), _FENCE, 'last_resort')
+    assert fenced.metrics['routing_levels']['branched'] == 7
+    assert fenced.metrics['model_anchor']['reasons'] == {'collides_supports': 1}
+    assert 'unfence' not in fenced.metrics['plate_routing']
+    off, _ = _route(_dome(), _FENCE, 'last_resort', unfence_plate_routes=False)
+    assert _summary(off) == _summary(fenced)
+
+    plan, _ = _route(_dome(), _FENCE, 'last_resort', unfence_plate_routes=True)
+    levels = plan.metrics['routing_levels']
+    assert levels['model_anchor'] == 0 and levels['unroutable'] == 0
+    assert levels['branched'] + levels['multi_segment'] == 8 and levels['multi_segment'] >= 1
+    stats = plan.metrics['plate_routing']['unfence']
+    assert stats['attempts'] == 1 and stats['kept'] == 1 and stats['anchors_recovered'] == 1
+    assert 1 <= stats['neighbours_moved'] <= 3
+    deep = next(node for node in plan.graph.nodes if node.id == 'contact7')
+    assert deep.details == {'routing_level': 'multi_segment'}
+    feet = [node for node in plan.graph.nodes if node.kind == 'foot']
+    assert len(feet) == 8 and all(node.position_mm[2] == 0.0 for node in feet)
+    _integrity(plan)
+    _integrity(fenced)
+
+
+def test_unfencing_restores_everything_when_a_neighbour_cannot_be_routed_again(monkeypatch):
+    import voxelmill.supports as supports
+    from voxelmill.support_routing import RouteLattice
+    fenced, _ = _route(_dome(), _FENCE, 'last_resort')
+    calls = {'n': 0}
+    plate_route = supports._plate_route
+
+    def first_pass_only(*args, **kwargs):
+        calls['n'] += 1
+        if calls['n'] > len(_FENCE):  # only a reroute calls it again
+            return None, None, None, False
+        return plate_route(*args, **kwargs)
+
+    search = RouteLattice.search
+
+    def no_released_route(self, *args, released=None, **kwargs):
+        if released is not None:
+            return {'status': 'failed', 'reason': 'collides_supports', 'expansions': 0}
+        return search(self, *args, **kwargs)
+
+    monkeypatch.setattr(supports, '_plate_route', first_pass_only)
+    monkeypatch.setattr(RouteLattice, 'search', no_released_route)
+    plan, _ = _route(_dome(), _FENCE, 'last_resort', unfence_plate_routes=True)
+    stats = plan.metrics['plate_routing']['unfence']
+    assert stats['attempts'] == 1 and stats['kept'] == 0 and stats['restored'] == 1
+    assert _summary(plan) == _summary(fenced)
+    assert len(plan.solids) == len(fenced.solids)
+    _integrity(plan)
+
+
+def test_unfencing_does_not_depend_on_the_worker_count():
+    contacts = _FENCE + [(-6, 3, 30), (-3, -3, 30)]
+    one, _ = _route(_dome(), contacts, 'last_resort', workers=1, unfence_plate_routes=True)
+    four, _ = _route(_dome(), contacts, 'last_resort', workers=4, unfence_plate_routes=True)
+    assert one.metrics['plate_routing']['unfence']['kept'] >= 1
+    assert _summary(one) == _summary(four)
+    for key in ('attempts', 'kept', 'neighbours_moved', 'anchors_recovered'):
+        assert (one.metrics['plate_routing']['unfence'][key]
+                == four.metrics['plate_routing']['unfence'][key])
+
+
+def test_the_anatomical_class_leaves_unfencing_off():
+    from voxelmill.config import apply_model_class_overlay
+    settings = resolve_settings()
+    settings['assembly']['model_class'] = 'anatomical'
+    apply_model_class_overlay(settings)
+    assert settings['support']['unfence_plate_routes'] is False
+
+
+def _unroutable(plan):
+    return {tuple(round(float(v), 4) for v in point) for point in plan.metrics['unroutable_positions']}
+
+
+@pytest.mark.parametrize('scene, contacts', [
+    (_shelves, [(0, 0, 10), (0, 0.0, 8.5)]),
+    (_shelves, [(0, 0, 10), (0, 0.1, 8.5)]),
+    (_dome, _FENCE + [(-6, 3, 30), (-3, -3, 30), (-6, -4, 30)]),
+    (_cup, [(-4, 0, 12), (-2, 3, 12), (4, 4, 20), (-6, -2, 12)]),
+])
+def test_last_resort_never_leaves_unroutable_a_contact_allow_anchors(scene, contacts):
+    allowed, _ = _route(scene(), contacts, 'allow')
+    plan, _ = _route(scene(), contacts, 'last_resort')
+    # Every contact allow anchors holds that anchor until a plate level
+    # replaces it, so last_resort fails only contacts allow fails too.
+    assert _unroutable(plan) <= _unroutable(allowed)
+    assert plan.metrics['anchorable_but_unroutable'] == 0
+    stats = plan.metrics['plate_routing']
+    assert stats['anchors_reserved'] == stats['anchors_released'] + stats['anchors_kept']
+    assert stats['anchors_kept'] == plan.metrics['routing_levels']['model_anchor']
+    assert 'anchorable_but_unroutable' not in allowed.metrics
+    _integrity(plan)
+
+
+def test_branch_to_neighbours_hangs_contacts_from_neighbouring_pillars():
+    slab = _box((-6, -6, 25), (6, 6, 29))
+    contacts = [(x, y, 25) for x in (-4.5, -1.5, 1.5, 4.5) for y in (-4.5, -1.5, 1.5, 4.5)]
+    own, _ = _route(slab, contacts, 'allow')
+    assert 'neighbour_branch' not in own.metrics['routing_levels']
+    plan, settings = _route(slab, contacts, 'allow', branch_to_neighbours=True,
+                            branch_post_length_mm=2.0)
+    levels = plan.metrics['routing_levels']
+    branches = levels['neighbour_branch']
+    assert branches >= 4 and levels['unroutable'] == 0
+    feet = [node for node in plan.graph.nodes if node.kind == 'foot']
+    assert len(feet) == len(contacts) - branches
+    nodes = {node.id: node for node in plan.graph.nodes}
+    loads = {}
+    for node in plan.graph.nodes:
+        if not node.id.startswith('post'):
+            continue
+        order = node.id[4:]
+        post, joint = np.asarray(node.position_mm), np.asarray(nodes[f'trunk_joint{order}'].position_mm)
+        tip_base = np.asarray(nodes[f'joint{order}'].position_mm)
+        assert tip_base[2] - post[2] == pytest.approx(2.0)
+        lateral = math.hypot(*(post - joint)[:2])
+        assert post[2] - joint[2] >= lateral * math.tan(math.radians(45.0)) - 1e-6
+        assert lateral <= 1.5 * settings['support']['spacing_mm'] + 1e-6
+        key = tuple(np.round(joint[:2], 6))
+        loads[key] = loads.get(key, 1) + 1
+    assert max(loads.values()) <= settings['support']['max_contacts_per_trunk']
+    assert all(node.position_mm[2] == 0.0 for node in feet)
+    _integrity(plan)

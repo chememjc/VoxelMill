@@ -202,6 +202,13 @@ DEFAULTS = {
         'route_node_budget': 200000,
         # Merge nearby contacts onto one trunk, at most this many per trunk.
         'join_trunks': False, 'max_contacts_per_trunk': 4,
+        # Let a blocked plate route displace up to three neighbouring simple
+        # routes and reroute them (VM-120). Only outside model_anchor_policy allow.
+        'unfence_plate_routes': False,
+        # Hang a plate contact from a neighbour's plate pillar by a vertical
+        # post and an angled link, as CHITUBOX Light does. Off keeps one
+        # pillar per contact.
+        'branch_to_neighbours': False, 'branch_post_length_mm': 2.0, 'branch_angle_deg': 45.0,
         # One solid pillar across a model-to-model gap too short for two tips.
         # Off for mechanical parts: it welds the two surfaces together.
         'short_gap_pillars': False,
@@ -226,6 +233,9 @@ DEFAULTS = {
         'aggressiveness': 'conservative', 'max_deviation_mm': 0.05,
         'remove_tiny_features': False, 'auto_drain_holes': False,
         'voxel_size_mm': 0.0, 'smooth_iterations': 0, 'min_void_volume_mm3': 0.0,
+        # Fill sealed voids up to this volume solid in the sliced file. 0 = off.
+        # Never part of a model-class overlay: filling changes the anatomy.
+        'fill_voids_max_mm3': 0.0,
         'step_linear_deflection_mm': 0.1,
         # 0 = exact-coordinate weld; positive (capped at 0.05 mm) is an explicit
         # STEP/CAD import repair for near-duplicate tessellation vertices.
@@ -246,7 +256,10 @@ DEFAULTS = {
                  # The post-union cleanup (VM-096) costs two to four times the
                  # union above a few million faces, and more than linearly, so
                  # larger unions skip it and say so. 0 never cleans.
-                 'union_cleanup_max_faces': 3_000_000},
+                 'union_cleanup_max_faces': 3_000_000,
+                 # Above this many triangles in model plus supports plus raft
+                 # the exact union is skipped for the raster union. 0 = no limit.
+                 'exact_union_max_faces': 0},
     # How strictly a prepared part is judged. strict is the historical rule;
     # display_model turns the findings a display piece can live with into
     # warnings, up to the thresholds below.
@@ -303,6 +316,7 @@ def fill_legacy_settings(settings):
     # Older releases never cleaned the union.
     if isinstance(settings.get('assembly'), dict):
         settings['assembly'].setdefault('union_cleanup_max_faces', 0)
+        settings['assembly'].setdefault('exact_union_max_faces', 0)
     support = settings.get('support')
     if isinstance(support, dict):
         for key, value in DEFAULTS['support'].items():
@@ -316,6 +330,8 @@ def fill_legacy_settings(settings):
     repair = settings.get('repair')
     if isinstance(repair, dict):
         repair.setdefault('weld_tolerance_mm', deepcopy(DEFAULTS['repair']['weld_tolerance_mm']))
+        # Older releases never filled voids.
+        repair.setdefault('fill_voids_max_mm3', 0.0)
     process = settings.get('process')
     if isinstance(process, dict):
         for key in ('antialias_levels', 'antialias_supports'):
@@ -502,6 +518,24 @@ def _validate_embedded_support_presets(presets, base_settings, context):
         validate_settings(probe)
 
 
+def _validate_resin_support_preset(name, entry, context):
+    """A resin process may name its support preset: a built-in or one it embeds.
+
+    Paths are refused: a profile is portable and a relative path would depend
+    on the working directory of whoever resolves it.
+    """
+    if not isinstance(name, str) or not name.strip():
+        _error(f'{context} must be a nonempty preset name')
+    from .presets import list_presets
+    embedded = entry.get('support_presets')
+    known = {preset.lower() for preset in list_presets()}
+    if isinstance(embedded, dict):
+        known |= {preset.lower() for preset in embedded if isinstance(preset, str)}
+    if name.strip().lower() not in known:
+        _error(f'{context} {name!r} names neither a built-in support preset nor one '
+               f'in this process\'s support_presets')
+
+
 def _support_overlay_from_preset(source, embedded):
     """Prefer a resin-embedded named preset; otherwise load builtin/JSON."""
     if isinstance(source, str):
@@ -527,6 +561,13 @@ MODEL_CLASS_OVERLAYS = {
         'support.max_island_passes': 10,
         'support.island_until_converged': True,
         'validation.profile': 'display_model',
+        # Agreed for CT-derived parts: sealed cells up to a few mm3 in total
+        # are anatomy, drainage pockets and coverage are not gates, and
+        # unroutable contacts count only through the islands they leave.
+        'validation.void_max_total_mm3': 5.0,
+        'validation.drainage_min_opening_mm2': 0.0,
+        'validation.max_unroutable': -1,
+        'validation.min_support_coverage': 0.0,
     },
 }
 
@@ -560,9 +601,14 @@ def model_class_overlay(settings):
 
 def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
                      support_preset=None):
-    """Resolve defaults → printer → resin process → named support preset → overrides."""
+    """Resolve defaults → printer → resin process → named support preset → overrides.
+
+    The named preset is ``support_preset`` when given, otherwise the
+    ``support_preset`` the matched resin process names, if any.
+    """
     settings = deepcopy(DEFAULTS)
     embedded_presets = {}
+    resin_preset = None
     if printer_path is not None:
         data = _read(printer_path)
         _keys(data, ('schema_version', 'printer', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow'), 'printer profile')
@@ -581,9 +627,13 @@ def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
             _error('Resin processes must be a table')
         # Validate every process, including unmatched entries: physical overrides never pass.
         for printer_id, entry in data['processes'].items():
-            _keys(entry, ('process', 'support', 'support_presets'),
+            _keys(entry, ('process', 'support', 'support_presets', 'support_preset'),
                   f'resin processes.{printer_id}')
             for section, values in entry.items():
+                if section == 'support_preset':
+                    _validate_resin_support_preset(
+                        values, entry, f'resin processes.{printer_id}.support_preset')
+                    continue
                 if section == 'support_presets':
                     _validate_embedded_support_presets(
                         values, settings, f'resin processes.{printer_id}.support_presets')
@@ -597,11 +647,16 @@ def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
         matched = data['processes'][printer_id]
         if isinstance(matched.get('support_presets'), dict):
             embedded_presets = deepcopy(matched['support_presets'])
-        clean = {key: value for key, value in matched.items() if key != 'support_presets'}
+        if matched.get('support_preset') is not None:
+            resin_preset = matched['support_preset'].strip()
+        clean = {key: value for key, value in matched.items()
+                 if key not in ('support_presets', 'support_preset')}
         _merge(settings, clean, 'settings')
-    if support_preset is not None:
+    # An explicit preset replaces the one the resin names; it is not stacked on it.
+    chosen_preset = support_preset if support_preset is not None else resin_preset
+    if chosen_preset is not None:
         _merge(settings['support'],
-               _support_overlay_from_preset(support_preset, embedded_presets),
+               _support_overlay_from_preset(chosen_preset, embedded_presets),
                'support')
     # The class may come from the profile or from an explicit override; either
     # way its overlay goes under the overrides so a stated value still wins.

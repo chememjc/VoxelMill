@@ -27,6 +27,10 @@ defined in one place, `config.MODEL_CLASS_OVERLAYS`:
 | `support.max_island_passes` | `10` | Organic parts take more correction passes than the default 5. |
 | `support.island_until_converged` | `true` | Stop early once nothing actionable is left or the count stops falling, so 10 is a ceiling, not a cost. |
 | `validation.profile` | `display_model` | Single-pixel voids, tiny air cells and a few unroutable contacts are part of the shape of a CT model; see [the validation profile](#the-validation-profile). |
+| `validation.void_max_total_mm3` | `5` | Sealed cells of the anatomy, from single pixels to a few mm3 in total, are warnings. |
+| `validation.drainage_min_opening_mm2` | `0` | Drainage pockets are reported for flushing, never a failure. |
+| `validation.max_unroutable` | `-1` | No count limit: the island check decides whether unroutable contacts matter. |
+| `validation.min_support_coverage` | `0` | Coverage is not a gate for these models. |
 
 Order of application: the printer and resin profiles, then a support preset,
 then the model-class overlay, then your explicit `--flags` and `--set` values.
@@ -77,6 +81,9 @@ the routing stage):
   `model_anchors_capped_at` says where the list was cut.
 - `plate_routing` records the policy and search statistics: contacts deferred,
   searched, found, verified, re-searched and the time spent.
+- `anchorable_but_unroutable` is present under `last_resort`: contacts `allow`
+  would have anchored that ended unroutable. Each such contact holds its anchor
+  while the plate levels run, so it is 0.
 - `plate_reachable_but_anchored` is present when the policy is not `allow`: the
   number of anchors with reason `collides_supports` or `budget`, where a plate
   route past the model exists but supports already placed, or the node budget,
@@ -89,6 +96,9 @@ The editor can colour the anchors by reason; see
 the simple routes placed earlier fenced it in, because simple routes are placed
 before the deferred ones and a plate route cannot reopen the fence. It is a
 known limitation, tracked in [ISSUES.md](../ISSUES.md) (VM-120).
+`support.unfence_plate_routes` moves up to three of the fencing routes when that
+lets the contact reach the plate; on the slab below it recovered 4 contacts in
+129 attempts and added about 45 s, so it is off by default.
 
 What to expect: on a CT-derived temporal-bone slab (about 2200 contacts),
 `--model-class anatomical` gave 739 vertical, 100 elbow, 30 multi-segment and
@@ -168,24 +178,145 @@ See
 ## The validation profile
 
 `validation.profile = display_model` (set by the anatomical class, or by
-`--validation-profile display_model` on any class) downgrades four failing checks
-to warnings, each only while it stays inside its threshold:
+`--validation-profile display_model` on any class) turns a failing check into a
+warning while it stays inside its rule. The rules below were agreed with the
+print-job pipeline that prints CT-derived parts; the values are the anatomical
+overlay's, and each one can be overridden with `--set`.
 
-| Check | Threshold | Default |
+| Check | Accepted as a warning when | Anatomical value |
 | --- | --- | --- |
-| `enclosed_voids` | `validation.void_max_total_mm3`: total enclosed volume up to this | 0.1 mm3 |
-| `drainage_bottlenecks` | `validation.drainage_min_opening_mm2`: smallest chamber opening; sealed volume must also stay within `void_max_total_mm3`. `0` disables the opening check | 0 |
-| `support_routes` | `validation.max_unroutable`: contacts failed plus contacts in sealed cavities | 25 |
-| `support_coverage` | `validation.min_support_coverage`: covered fraction of the downward area. `0` disables | 0 |
+| `raster_connectivity` (islands) | every island of at least `support.island_min_area_mm2`, or of at least `support.island_near_base_area_mm2` within `support.island_near_base_mm` of the model base, is exempt: in blocked paint or a contact keep-out, left by a removed contact, or unroutable only because a protected region refused its route | 0.03 mm2; 0.02 mm2 within 0.6 mm |
+| `overlap` | `raster_connectivity` is accepted | |
+| `enclosed_voids` | total sealed volume is at most `validation.void_max_total_mm3` | 5 mm3 |
+| `drainage_bottlenecks` | always, unless `validation.drainage_min_opening_mm2` is above 0 and an opening is below it | 0 (never fails) |
+| `support_routes` | the island check is accepted, and the unroutable count is at most `validation.max_unroutable` unless that is -1 | -1 (no count limit) |
+| `support_coverage` | the covered fraction is at least `validation.min_support_coverage` | 0 (never fails) |
 
-Beyond its threshold a check still fails. Nothing is hidden: the report records
-the measured value and the threshold for every check it looked at under
-`validation.metrics.validation_profile`, and each downgrade adds a
-`validation_profile_downgrade` warning. Because a downgraded check is a warning
-and not a failure, `prepare`, `slice` and `validate` exit `0` when only
-downgraded checks were outside the strict rule. The anatomical overlay sets
-only the profile, so the thresholds above stay at their defaults unless you set
-them.
+Notes on each rule:
+
+- **Islands.** The thresholds are the ones island correction uses. Each
+  island gets one tag, tried in this order:
+  - `in_blocked`: within half a support spacing of a blocked paint mark, or
+    inside a keep-out that forbids contacts. The same test island correction
+    applies to an island birth.
+  - `removed_contact`: within the removal radius (half a support spacing) of a
+    contact given in `--removed-contacts` or removed in the editor. Island
+    correction does not re-add a contact there, so the island is your
+    decision. The listing names the removed contact.
+  - `route_blocked_by_protection`: island correction placed a contact on the
+    island, and the routing record of that contact shows a route that fit and
+    was refused only by a protected region. Today that is a model anchor that
+    fit but lands in blocked paint or in a keep-out whose mode forbids anchors
+    (`anchor_rejected:keepout`). The listing names the region: `blocked paint`
+    with the nearest mark, or the keep-out's index, path and mode.
+  - `below_threshold`: smaller than the thresholds above.
+  - `actionable`: none of these. It fails.
+
+  Each exempt island becomes a warning with `details.display_model` set to
+  its tag. The record lists every island the analysis named, with position,
+  layer, area and tag, actionable ones first, and counts them per tag under
+  `by_tag`. The list is cut only at 4000, the number of islands the layer
+  analysis names under this profile, and `omitted_by_tag` then says how many
+  of each tag were left out; an island the analysis could not name counts as
+  `unnamed`, cannot be sized and still fails.
+
+  **Which regions block routes.** Blocked paint keeps contacts off its marks
+  and also keeps model anchors and support shafts away from them, within half a
+  support spacing. A keep-out mesh blocks routes and anchors only in mode
+  `anchors` or `both`. In mode `contacts` or `fine_tip` it keeps contact tips
+  out (or thin) and lets pillars and anchors stand beside it, so it never
+  refuses a route and never gives `route_blocked_by_protection`. A face that
+  must carry no contact but may have pillars next to it, such as a half-skull
+  midline mating face, is therefore a `contacts` keep-out, not paint. No new
+  per-region flag was needed for that.
+
+  **Evidence.** The exemption is read from `metrics.supports.unroutable_records`:
+  every unroutable contact, its reason, and `protection` (the level and the
+  region) where a protected region refused a route that fit. It is recorded
+  only under `display_model`. A report without it says
+  `routing_evidence: not_recorded`, and no island gets this tag from it. A
+  multi-segment plate route refused by a keep-out is not yet attributed to a
+  region, so it does not exempt an island on its own.
+
+  The base is the lowest model point in `prepare` and `reslice`. A plain STL or
+  GOO (`validate`, `slice`, `verify`) carries no paint, keep-outs, removals,
+  routing record or model record, so only the sizes apply there and the base is
+  the lowest lit layer, which for a supported file is the raft.
+- **`overlap`** is not a part, tree or component overlap. It is set by the same
+  per-layer test as `raster_connectivity`: a lit component with fewer than
+  `support.min_overlap_pixels` pixels on the layer below. It was failing on
+  every job with an island and adds nothing of its own, so under
+  `display_model` it takes the island result. `--components` exports do not
+  affect it. Under `strict` both still fail together.
+- **Drainage.** Each pocket is still reported: the record lists up to 50 with
+  `position_mm`, `opening_mm2` and `volume_mm3`, and all of them (up to 500)
+  stay under `metrics.drainage.drainage_chambers`. The sealed volume the
+  drainage grid measures (0.19 mm cells on the ear slab, 22.9 mm3 there) is no
+  longer a gate; sealed volume is judged by `enclosed_voids` at printer pitch
+  (0.03 mm3 on the same slab).
+- **Unroutable contacts** matter only through the islands they leave. If the
+  final raster has an actionable island, `support_routes` fails with it.
+
+Nothing is hidden: the report records the measured value and the rule for
+every check it looked at under `validation.metrics.validation_profile`, and
+each downgrade adds a `validation_profile_downgrade` warning. Because a
+downgraded check is a warning and not a failure, `prepare`, `slice` and
+`validate` exit `0` when only downgraded checks were outside the strict rule.
+Checks outside the profile, such as `plate_fit`, `growth_span` or
+`closed_surface`, still fail as before. The strict profile and the mechanical
+class are unchanged.
+
+Measured on the pipeline's saved reports (they ran `--model-class mechanical`;
+the rules were applied to the saved validation afterwards): the seven 0.6.2
+lab plates go from exit 2 to 0. The 0.6.2 ear slab stays at 2 on six islands
+of 0.030 to 0.227 mm2, 1.6 to 17 mm from the nearest blocked paint mark and
+5 mm or more from every removed contact. Each has an unroutable island
+contact on it, but that 0.6.2 report holds only reason counts (25
+`anchor_rejected:keepout`, which on that job come from the paint), not the
+reason per contact, so it cannot show which were refused by the paint; only a
+fresh run can. A ray cast down the saved model from each island (an
+indication, not routing evidence) lands in blocked paint for five of the six.
+The sixth (0.030 mm2) lands 24 mm from any mark, so a fresh run would most
+likely still exit 2 on it.
+
+## Filling small voids
+
+`--fill-voids-max-mm3 V` (`repair.fill_voids_max_mm3`, default 0 = off) fills
+each sealed void of at most V mm3 solid in the file `slice` or `reslice`
+writes. Larger voids are left and still reported. It is not part of the
+anatomical overlay, because filling changes the anatomy: use it only when the
+small cells do not matter to the use of the print.
+
+- A void counts as sealed only when the layer analysis finds it enclosed on
+  every side over the whole build, so the first analysis collects the pixel
+  runs of qualifying voids and the layers are analysed again with them lit.
+  The report's validation describes the written pixels, and
+  `voxelmill verify out.goo` on the file shows the voids gone.
+- It runs on the raster, so it works on the raster union path that big CT
+  parts take. `prepare` writes an STL and does not fill; fill in the `slice`
+  or `reslice` that writes the GOO.
+- `validation.metrics.void_fill` records `filled_count`, `filled_volume_mm3`,
+  `filled_pixels`, up to 64 locations (`filled`, largest first), and
+  `left_count` / `left_volume_mm3` for the voids above the limit. A
+  `voids_filled` warning says the print differs from the STL there.
+- `repair.seal_voids` is a different step: on the exact model solid only, before
+  supports, it fills every enclosed cavity of the model whatever its size, and
+  on the raster union path it reports `not_run`. `--no-seal-voids` turns that
+  off and leaves this setting alone, so `--no-seal-voids --fill-voids-max-mm3
+  0.05` keeps the large cavities and fills only the small cells.
+- Cost: one more raster and layer-analysis pass of the part, only when
+  something is filled. The runs are kept as `(row, start, end)` lists, and a
+  void's runs are dropped as soon as it reaches the outside or grows past the
+  limit, so memory follows the small voids, not the panel.
+
+Recipe, after a `prepare --project job.voxmil` with `--model-class anatomical`:
+
+    voxelmill reslice job.voxmil --layer-height-mm 0.05 \
+      --no-seal-voids --fill-voids-max-mm3 0.05 -o out.goo --report out.json
+
+Then check `validation.metrics.void_fill` in `out.json`: the filled count and
+volume, and what was left. `slice supported.stl --model-class anatomical
+--fill-voids-max-mm3 0.05 -o out.goo` does the same from an STL.
 
 ## Drainage chambers
 
@@ -274,3 +405,11 @@ a valid solid builds the exact union. `last_resort` routing costs more than
 with 1752 contacts). The exact-union cleanup is skipped above
 `assembly.union_cleanup_max_faces` (3 M by default). Details, tables and
 caveats are in [performance.md](performance.md#large-anatomical-meshes-062).
+
+`--model-class anatomical` does not limit the exact union. On a 32 GiB machine
+set `assembly.exact_union_max_faces = 12000000` for meshes above about 12 M
+faces: the exact union then costs about 14 GiB at most, and a larger assembly
+takes the raster union at about 9 GiB for 20 M faces (9.23 GiB measured), instead of 23 GiB. The
+price is that `supported.stl` is a triangle soup, not a boolean-resolved solid;
+the report says so under `stages.assembly.exact_union_skipped`. See
+[performance.md](performance.md#capping-the-exact-union).

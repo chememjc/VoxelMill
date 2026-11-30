@@ -339,3 +339,41 @@ def test_cli_reports_raster_banner_and_ptr_accepts_assembly(tmp_path, capsys):
     report = json.loads(captured.out)
     assert report['stages']['assembly']['union'] == 'raster'
     assert report['validation']['checks']['union_raster_parity'] == 'pass'
+
+
+def _face_limit_report(tmp_path, limit, union='auto'):
+    source = tmp_path / 'sphere.stl'
+    write_stl(source, triangles(m.Manifold.sphere(6, 48)))
+    s = settings(assembly={'exact_union_max_faces': limit, 'union': union})
+    return prepare(source, s, output=tmp_path / 'out.stl', components=True)
+
+
+def test_exact_union_face_limit_below_the_face_count_takes_the_raster_path(tmp_path):
+    report = _face_limit_report(tmp_path, 1000)
+    stage = report['stages']['assembly']
+    assert stage['union'] == 'raster'
+    skipped = stage['exact_union_skipped']
+    assert skipped['reason'] == 'face_limit' and skipped['max_faces'] == 1000
+    assert skipped['faces'] > 1000
+    assert skipped['setting'] == 'assembly.exact_union_max_faces'
+    assert any(item['code'] == 'exact_union_face_limit' for item in stage['exact_union_blocked_by'])
+    assert any(d['code'] == 'exact_union_unavailable' and 'exact_union_max_faces' in d['message']
+               for d in report['validation']['diagnostics'])
+    assert report['validation']['checks']['union_raster_parity'] == 'pass'
+    assert report['export']['written']
+    # The component STLs come from the model, supports and raft, not from the union.
+    from pathlib import Path
+    assert Path(report['export']['components']['model']).exists()
+
+
+def test_exact_union_face_limit_refuses_when_the_union_must_be_exact(tmp_path):
+    with pytest.raises(VoxelMillError, match='exact_union_max_faces'):
+        _face_limit_report(tmp_path, 1000, union='exact')
+
+
+def test_exact_union_face_limit_default_and_generous_limit_keep_the_exact_path(tmp_path):
+    for limit in (0, 10_000_000):
+        report = _face_limit_report(tmp_path, limit)
+        stage = report['stages']['assembly']
+        assert stage['union'] == 'exact'
+        assert 'exact_union_skipped' not in stage

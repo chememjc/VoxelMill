@@ -71,7 +71,15 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-128 | Plate routes whose pillars cross the edge clearance fail the plate fit | Bug | 4 | 4 | 16 | done |
 | VM-129 | Plate routes landing on a diagonal push the union below the plate | Bug | 4 | 4 | 16 | done |
 | VM-132 | Saving a project fails on Windows | Bug | 5 | 4 | 20 | done |
+| VM-133 | GOO layer z is half a layer low | Bug | 5 | 4 | 20 | done |
+| VM-134 | display_model thresholds agreed for CT parts | Feature | 4 | 4 | 16 | done |
+| VM-135 | Fill small enclosed voids | Feature | 3 | 4 | 12 | done |
 | VM-131 | Clear paint from the command line and across the whole plate | Feature | 4 | 4 | 16 | done |
+| VM-136 | Bracing sparser than CHITUBOX Light; resin selects its support preset | Feature | 4 | 4 | 16 | done |
+| VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | partial |
+| VM-138 | `last_resort` leaves contacts unroutable that `allow` anchors | Bug | 3 | 5 | 15 | done |
+| VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | partial |
+| VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | open |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -104,7 +112,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-092 | CHITUBOX-style cross bracing | Feature | 2 | 5 | 10 | done |
 | VM-105 | Plate-first support routing and model-anchor policy | Feature | 2 | 5 | 10 | done |
 | VM-114 | Process flag aliases | Feature | 5 | 2 | 10 | done |
-| VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | open |
+| VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | done |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | A5 | Profile compatibility conditions | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | B2 | CTB v4/v5 reader | Feature | 3 | 3 | 9 | deferred (decision) |
@@ -151,7 +159,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-045 | Strategy registry for bases, tips and anchors | Arch | 2 | 3 | 6 | done |
 | VM-082 | macOS signing and notarization | Release | 2 | 3 | 6 | deferred (post-beta) |
 | VM-120 | Simple routes fence openings, leaving `collides_supports` anchors | Bug | 2 | 3 | 6 | open |
-| VM-122 | The exact union of a 20 M face part needs 23 GiB | Perf | 2 | 3 | 6 | open |
+| VM-122 | The exact union of a 20 M face part needs 23 GiB | Perf | 2 | 3 | 6 | done |
 | VM-127 | `plate_reachable_but_anchored` is always 0 | Bug | 3 | 2 | 6 | done |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
@@ -1127,6 +1135,8 @@ Ease 4 · Benefit 4 · Confidence: sure · Status: done
 
 **Where.** `src/voxelmill/validation_profile.py`, `src/voxelmill/goo.py`, `src/voxelmill/ctb.py`, `src/voxelmill/pipeline.py`
 
+**Revised (0.6.4).** The rules were replaced by the ones agreed for CT parts, and the island and overlap checks were added to the profile; see VM-134.
+
 ### VM-111 — GOO reader mirror key
 
 Ease 4 · Benefit 3 · Confidence: sure · Status: done
@@ -1227,6 +1237,8 @@ Ease 2 · Benefit 3 · Confidence: sure · Status: open
 
 The search resolution is not the limit. Routing the same 2295 cached contacts with `route_grid_mm` 0.2 gave 792 anchors (689 `blocked_by_model`) against 788 (678) at 0.4, at 3.8 GiB against 0.8 GiB peak RSS. A 1 mm tip gave 772 anchors (700) with 42 more unroutable contacts. Of the lattice routes, 357 to 493 per run fail the full-resolution model check, which a coarse reachability estimate does not make.
 
+**Measured (0.6.4).** `support.unfence_plate_routes` (advanced, off by default, not in the anatomical overlay) adds local rip-up and reroute: a fenced deferred contact is searched again with every vertical and single-elbow shaft taken out of the lattice (at four times their cost); if the route crosses at most three such routes, they are taken out, the route is checked at full resolution, and each neighbour is routed again (vertical, elbow, then a lattice route). The swap is kept only if every neighbour still reaches the plate; otherwise everything is restored. It is sequential and does not depend on the worker count. On the 2295-contact slab cache, on top of VM-138, it made 129 attempts and kept 4 (1 anchor and 3 unroutable contacts recovered, 6 neighbours moved, 4 of them onto multi-segment routes): anchors 787 → 788 and unroutable 454 → 451, since a moved neighbour changes what later contacts find; 45 s more routing on a quiet machine, 175 to 250 s on a loaded one. 68 attempts failed the full-resolution check and 36 found no route even through the shafts, so the fences are rarely the only obstacle. The support-overlap audit finds 21 overlaps with it and 23 without; a moved island contact's vertical is checked against the new route, which the main loop does not do for islands. The setting stays: it is off by default and changes nothing then. The issue stays open. Tests in `tests/test_plate_routing.py`.
+
 **Where.** `src/voxelmill/supports.py` (`route_contacts`), `src/voxelmill/support_routing.py`
 
 ### VM-121 — Plate-route A* is GIL-bound
@@ -1241,13 +1253,15 @@ Ease 2 · Benefit 2 · Confidence: sure · Status: open
 
 ### VM-122 — The exact union of a 20 M face part needs 23 GiB
 
-Ease 2 · Benefit 3 · Confidence: sure · Status: open
+Ease 2 · Benefit 3 · Confidence: sure · Status: done
 
 **Problem.** A 19.9 M face valid solid builds the exact union and peaks at 22.7 GiB (547 s `prepare`), while the real half-skulls, which use far less memory, probably take the raster union path (not checked).
 
 **Fix.** Measure where the union's memory goes, or fall back to the raster union above a face count. A 32 GiB machine is the practical limit today.
 
 **Where.** `src/voxelmill/assembly.py`, `tests/test_samples.py`, `docs/performance.md`
+
+**Done (0.6.4).** New setting `assembly.exact_union_max_faces` (advanced, default 0 = no limit, so default output is unchanged). An assembly (model plus supports plus raft) above it takes the raster union; `stages.assembly.exact_union_skipped` records the reason, face count, limit and what was skipped, and the validation carries the `exact_union_unavailable` warning. With `assembly.union = exact` it is refused instead. `seal_voids` still runs (on the model solid); `support_void_policy = fill` and the post-union cleanup do not; `supported.stl` is a triangle soup; `--components` STLs are unaffected. Measured whole `prepare`, exact against raster, peak RSS: 0.5 M faces 1.75 / 1.05 GiB, 1 M 2.04 / 1.23, 2 M 3.15 / 1.58, raster only 3 M 1.93 and 4 M 2.27 GiB. Fits: exact 0.9 GiB + 1.11 GiB per M faces (20 M: 23 GiB, so the 22.7 GiB figure is on the curve), raster 0.88 GiB + 0.345 GiB per M (20 M: 7.7 GiB). Recommended for a 32 GiB machine: 12 000 000 (documented, not set by the anatomical class). The CT half skulls already take the raster union (`stages.assembly.union = raster` on the 23.9 M triangle pre-op half skull). Confirmation run: the raster path at 20.3 M faces peaked at 9.23 GiB (374 s), 20 % above the extrapolated 7.7 GiB. Tests: `tests/test_assembly.py`, `tests/test_settings_schema.py`.
 
 ### VM-123 — A GUI re-save drops the supports store
 
@@ -1335,6 +1349,109 @@ Ease 4 · Benefit 4 · Confidence: sure · Status: done
 
 **Where.** `src/voxelmill/paint.py` (`without_paint`), `src/voxelmill/cli.py` (`prepare`), `src/voxelmill/gui/window.py`
 
+### VM-134 — display_model thresholds agreed for CT parts
+
+Ease 4 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** `--model-class anatomical` runs exited 2 on findings the print-job pipeline accepts for CT-derived parts. The profile did not cover the island check at all, nor `overlap`, which failed on every job with an island. Drainage failed whenever the sealed volume at the coarse drainage pitch (22.9 mm3 on the ear slab) passed `void_max_total_mm3`, although the printer-pitch enclosed volume was 0.03 mm3. A fixed count of 25 unroutable contacts failed parts whose final raster had no actionable island.
+
+**Fix.** Under `display_model`: `raster_connectivity` fails only on an island of at least `support.island_min_area_mm2`, or of at least `island_near_base_area_mm2` within `island_near_base_mm` of the model base, outside blocked paint and contact keep-outs, the thresholds and exemptions island correction uses. Two more exemptions were agreed afterwards: an island within the removal radius of a removed contact (`removed_contact`), and an island whose correction contact was unroutable only because blocked paint or a keep-out refused a route that fit (`route_blocked_by_protection`). The second reads `metrics.supports.unroutable_records`, a new per-contact list (reason, and the refusing region where there is one) that `route_contacts` keeps only under `display_model`; today a model anchor that fit but lands in a protected region (`anchor_rejected:keepout`) is the recorded case. Only blocked paint and keep-outs in mode `anchors` or `both` refuse routes, so a `contacts` or `fine_tip` keep-out (pillars beside it allowed) never triggers it; no new region flag was needed. Smaller and exempt islands become warnings. Every named island is listed with position, layer, area and tag, with counts per tag and of any omitted. An island the analysis did not name still fails, and the layer analysis keeps 4000 island diagnostics instead of 128 under this profile. `prepare` and `reslice` flag islands in paint or keep-outs and give the lowest model point as the base (`metrics.island_exemptions`); a plain file uses the lowest lit layer. `overlap` is the same per-layer test as `raster_connectivity` (a component with fewer than `min_overlap_pixels` on the layer below), not a part or component overlap, so it takes the island result. Drainage fails only if `drainage_min_opening_mm2` is above 0; pockets are listed with position, opening and volume. `support_routes` passes while the island check passes; `max_unroutable` adds a count limit, and the new value -1 means none. The anatomical overlay adds `void_max_total_mm3 = 5`, `drainage_min_opening_mm2 = 0`, `max_unroutable = -1` and `min_support_coverage = 0`. Strict and the mechanical class are unchanged.
+
+**Done (0.6.4).** Re-applied to the saved `prepare` reports of the pipeline's `_005` jobs (run with `--model-class mechanical`, so island correction ran with the mechanical thresholds): the seven 0.6.2 lab plates go from exit 2 to 0. The 0.6.2 ear slab stays at 2 on 6 islands of 0.030 to 0.227 mm2, 1.6 to 17 mm from the nearest blocked paint mark and at least 5 mm from every removed contact; 55 of its 63 islands are in paint and 2 are below the thresholds. Each of the 6 has an unroutable island contact on it, but the 0.6.2 report keeps only reason counts, so whether paint refused their anchors needs a fresh run. A ray cast down the saved model lands in blocked paint for 5 of them; the sixth (0.030 mm2) lands 24 mm from any mark. On a synthetic shelf over a block whose top is painted blocked, a fresh `prepare` records 23 contacts refused by the paint and passes with the shelf island tagged `route_blocked_by_protection`; strict still fails it. Of the 0.6.1 jobs, `labplate_1x_1`, `3x_2` and `5x_2` go to 0; the rest stay at 2 on `plate_fit` (0.6.1 raft overshoot), on 1 to 4 actionable islands, or, on the four half skulls, on 450 to 1607 islands the 0.6.1 report never named. Tests in `tests/test_display_model_rules.py`.
+
+**Where.** `src/voxelmill/validation_profile.py` (`mark_island_exemptions`, evaluators), `src/voxelmill/validation.py` (`analyze_layers`), `src/voxelmill/pipeline.py` (`_mark_island_exemptions`), `src/voxelmill/reslice.py`, `src/voxelmill/config.py`, `docs/anatomical-models.md`
+
+### VM-138 — `last_resort` leaves contacts unroutable that `allow` anchors
+
+Ease 3 · Benefit 5 · Confidence: sure · Status: done
+
+**Problem.** A 23.9 M-triangle half skull on 0.6.2 (mechanical class, `last_resort`, `chitubox-mars5`, 10 island passes) ended with 1059 failed contacts against 100 under 0.6.1 `allow`, and 2877 anchors against about 2429. Deferred contacts were weighed for an anchor only after every simple route, plate route and reserved tip, which then blocked their connector, tip or gap.
+
+**Fix.** Under `last_resort` a contact with no simple route gets the anchor `allow` would give it, decided at the same point in contact order, and it is emitted at once as a provisional anchor (tip, shaft and connector in place). The plate levels run later with that anchor taken out of the indexes; a plate route, trunk link or unfenced route that verifies replaces it, and otherwise it is put back. The lattice treats the nodes only the contact's own anchor blocks as part of its tip zone. With the default `part_to_part_avoidance` of 1 the simple routes are the same as under `allow`, so no contact `allow` anchors can end unroutable. `anchorable_but_unroutable` counts any that would (0), and `plate_routing` reports `anchors_reserved`, `anchors_released` and `anchors_kept`.
+
+**Done (0.6.4).** Slab cache (2295 contacts, anatomical settings, 8 workers), compared contact by contact with `allow` (885 anchors, 470 unroutable): HEAD `last_resort` left 12 contacts unroutable that `allow` anchors (788 anchors, 453 unroutable); now 0 (787 anchors, 454 unroutable; 540 anchors held, 37 replaced by plate levels, 503 kept). One contact is unroutable that `allow` routes: deferred stubs try a shaft join before a stub outside `allow`. Routing took 259 s against 221 s for HEAD on the same load. `allow` output is unchanged. Tests in `tests/test_plate_routing.py` (`test_last_resort_never_leaves_unroutable_a_contact_allow_anchors`). The half skull itself was not rerun.
+
+**Where.** `src/voxelmill/supports.py` (`route_contacts`), `src/voxelmill/support_routing.py` (`search`, `release_nodes`)
+
+### VM-139 — Few lattice routes pass the full-resolution check
+
+Ease 2 · Benefit 3 · Confidence: sure · Status: open
+
+**Problem.** On the half skull's last pass 1575 of 4727 deferred contacts got a lattice route and only 86 verified (1821 `blocked_by_model` and 541 `collides_supports` verification failures). On the slab cache it is 299 found and 33 verified.
+
+**Measured (0.6.4).** A model margin on the lattice (`support_routing.MODEL_MARGIN_CELLS`, extra clearance in cells before a node counts as free) makes it more conservative but finds fewer routes that verify. Slab cache, found / verified / anchors: margin 0: 299 / 33 / 787; 0.5: 244 / 25 / 791; 1: 144 / 19 / 794; 2: 59 / 11 / 799. The margin stays 0. Where the check fails: on the slab all 438 `blocked_by_model` verification failures are on the first segment, the one leaving the tip base, and 351 of them pass with zero clearance. The lattice lets a route start inside the contact's tip zone, where it does not test the model, so the first segment can run closer than `support_clearance_mm` to the surface it supports. Next: test the model along the first segment on the lattice too (outside the tip column itself), or repair that segment locally, for example with a short vertical drop before it, instead of re-searching.
+
+**Where.** `src/voxelmill/support_routing.py` (`RouteLattice`), `src/voxelmill/supports.py` (`verify_route`)
+
+### VM-140 — Island passes route the whole plate again
+
+Ease 2 · Benefit 4 · Confidence: sure · Status: partial
+
+**Problem.** The half skull's `island_guard` stage took 18,004 s, of which the 9 scans took about 780 s: every pass routes all 7000 to 8500 contacts again, even a pass that adds one contact or none (passes 7 to 9 added 1, 0 and 0).
+
+**Fix.** A pass that added no contact now reuses the previous plan and assembly instead of routing the same contacts again; routing is deterministic in its contacts, so the result is byte-identical. On the half skull that skips 2 of 9 routings (passes 8 and 9). Routing only the added contacts and their neighbours is not done: `route_contacts` keeps its state in the closure of one call, contact selection can re-thin the automatic contacts around new ones, and under `last_resort` the deferred phase runs after every simple route, so a pass is not a prefix of the next. It needs a resumable router, behind a setting, measured against a full re-route. Test in `tests/test_island_guard.py`.
+
+**Where.** `src/voxelmill/island_guard.py` (`route_without_islands`)
+
+### VM-137 — Golden reports differ across CI runners
+
+Ease 4 · Benefit 4 · Confidence: sure · Status: partial
+
+**Problem.** The `golden reports` CI job failed on every run the same way, so it stayed advisory. On ci run 46315108967 (0.6.3, Python 3.10.22, numpy 2.2.6, scipy 1.15.3, manifold3d 3.3.2, no TBB) `brace_candidates_examined` was 155 against 156 in `reports/golden` for both cups (`pattern_rejected` 70 against 71), and the prepared STL sha256 differed for the bracket and torus. The goldens matched on the Linux development machine.
+
+**Cause.** Small dot products in bracing go through BLAS. A 3-element `u @ v`, `np.dot` or a 1-D `np.linalg.norm` is an OpenBLAS `ddot`, and OpenBLAS picks its kernel from the CPU when it loads. On the development machine (i9-13900HX) the OpenBLAS in numpy 1.26.4 picks Prescott, because the CPU is too new for it, and the one in numpy 2.2.6 picks Haswell; a runner picks its own. The kernels round differently by an ulp. Two places in `supports.py` turn that ulp into a different result:
+
+- `_cone_intersections` computes `c = t²(ox² + oy²) - oz²` with `@`. It cancels near the cone, so the ulp moves a root and a brace end. This changes the bracket and torus STLs.
+- `_brace` orders origins on raw `(-level, x, y)` floats and candidates on the raw distance. Pillars on one lattice tie exactly in level, in X or Y and in distance, so an ulp anywhere upstream reorders them. With the alternating pattern, the order decides whether a candidate is pattern-rejected before the other one is accepted. This changes the counters on the cups.
+
+Reproduced locally: a throwaway venv with the CI versions and no TBB gave the CI bracket and torus hashes exactly. `OPENBLAS_CORETYPE=Prescott` brought back the golden hashes, and Haswell gave the CI ones. Nudging every distinct node coordinate by 0 to 2 ulps before `_brace` gave 151 to 157 candidates on `drained_cup` over 10 seeds; two seeds gave exactly the CI 155/70. Worker count (`--workers 4` and 2, `taskset` to 4 CPUs), TBB, scipy 1.12 against 1.15, and numpy's AVX2/FMA3 dispatch had no effect.
+
+**Fix.** Prepared as `brace-determinism.patch`, not yet applied, because `_brace` was being changed for VM-136 at the same time. `_cone_intersections` computes `a`, `b` and `c` as plain float sums. A new `_origin_entry` orders the origin heap on `(level, x, y)` rounded to 1e-6 mm, then owner. The candidate sort uses the distance rounded to 1e-7 mm, then the segment index. `tests/test_brace_determinism.py` braces a 4 × 4 lattice with every coordinate nudged by one ulp and checks the braces and counters are unchanged. It fails 6 of 6 seeds before the fix and passes after. The golden job now blocks. It prints the runner CPU and the OpenBLAS kernel, and runs the comparison a second time with `OPENBLAS_CORETYPE=Prescott`.
+
+**Measured (0.6.4).** With the patch on the 0.6.4 start tree, all 18 scenarios gave byte-identical normalized reports on the Prescott kernel, the Haswell kernel, and with a different summation order in `np.linalg.norm`. Four scenarios also matched on a TBB build with numpy 1.26.4, scipy 1.12.0 and `--workers 2`. On `drained_cup`, 10 seeds of 1 to 2 ulps and 6 seeds of up to 64 ulps all gave 153 candidates. Without the patch, the 64-ulp seeds gave 152 and 157. The patch changes the goldens for cone, drained_cup, hollow_cup, overhang_bracket, self_intersecting and torus. The cone and cup braces and STLs change, because their exact ties now resolve by index and not by rounding noise. The bracket and torus STLs become the hashes CI produced. Re-record after the patch lands, and keep the job blocking only once a CI run shows both comparisons matching.
+
+**Where.** `src/voxelmill/supports.py` (`_cone_intersections`, `_brace`), `.github/workflows/ci.yml` (`golden`), `CONTRIBUTING.md`, `gotchas.md`
+
+### VM-136 — Bracing sparser than CHITUBOX Light; resin selects its support preset
+
+Ease 4 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** Cross bracing from the `chitubox-mars5` preset was much sparser than CHITUBOX Light on tall pillars ("too few braces"). The preset had `brace_spacing_mm = 15`. Choosing the Sunlu ABS-like resin also gave no Light-like supports unless `--support-preset chitubox-mars5` was passed every time.
+
+**Measured (2026-11-29).** CHITUBOX Basic 2.3, Mars 5 Ultra, Light, exported and split into shells, against VoxelMill's `--graph-out` graph with the Sunlu resin and `chitubox-mars5`. On a 20 mm cube lifted 25 mm Light has 31 pillars to the plate under 76 contacts, 77 crosses at 45°, 4.55 cross joints per pillar, 1.89 per 10 mm, the lowest cross 3.1 mm above the base it stands on, braced neighbours 3.3 mm apart (median). VoxelMill had 67 pillars, 66 braces, 1.97 joints per pillar, 0.86 per 10 mm, with 15 mm between joints. On `overhang_bracket.stl` (4 mm lift) Light has 1.16 joints per tall pillar per 10 mm (1.58 on the braced ones; it leaves 21 leaning edge pillars unbraced) and VoxelMill had 0.57, its lowest brace at 13.6 mm. Light also hangs 45 of the 76 cube contacts from a neighbour: a vertical post about 4 mm long under the tip, then a 45° link about 3.3 mm long, 1 to 4 branches per receiving pillar. Full tables: `docs/support-presets.md` and `reports/beta/chitubox-light.md`.
+
+**Fix.** Preset values only; `_brace` is unchanged. `chitubox-mars5` now has `brace_spacing_mm = 4`, `brace_min_height_mm = 6` (the origin is the upper end, so the lower end of a 45° brace to a 3 mm neighbour starts at Light's 3 mm) and `brace_diameter_mm = 0.8` (Light's cross diameter). A resin process can name its support preset with `support_preset = "NAME"` in `[processes.<printer>]`: a built-in or one of its own `support_presets`, never a path. It takes the preset slot (after the resin's support table, before the model-class overlay); `--support-preset` replaces it and `--set` beats both. Both copies of `sunlu-abs-like-gray.res` name `chitubox-mars5` for `mars5-ultra`. The GUI profile library, configuration editor and wizard resolve through `resolve_settings`, so they apply it with no GUI change. `resin bind` now writes the scalar key into the `[processes.<printer>]` table instead of failing on it.
+
+**Done (0.6.4).** Raised cube: 166 braces, 4.96 joints per pillar, 2.15 per 10 mm (Light 1.89), lowest brace end 3.9 mm above the plate on a 0.8 mm skate, joint gap median 4.0 mm. Bracket: 225 braces, 2.13 joints per tall pillar per 10 mm, none unbraced, lowest brace end 4.7 mm. Support volume 1.46 → 1.65 ml (cube) and 2.53 → 2.73 ml (bracket). Not reproduced: Light's mix of X pairs and zigzags (VoxelMill draws zigzags), and its branching. Branching needs a routing change in `route_contacts`: try a short vertical drop then a 45° link into a neighbouring plate pillar (at most `max_contacts_per_trunk`, within about 1.5 × `spacing_mm`) as a first choice for plate contacts, not only for deferred contacts under a plate-first policy as `join_trunks` does now. Tests in `tests/test_resin_support_preset.py`. Output changes for anyone using the Sunlu resin on the Mars 5 Ultra or `chitubox-mars5`; the `mars5` cases of `tests/data/mechanical_baseline.json` were re-pinned and the default cases are unchanged. Routing counts are the same in every re-pinned case; brace edges go 89 → 189 (bracket), 30 → 67 (pedestal), 28 → 60 (pedestal part-to-part), and the cone, stepped pyramid and sphere-on-stilts scenes (5 mm lift, pillars under 6 mm) lose their 12, 11 and 6 braces, as Light adds no cross to pillars that short.
+
+**Branching (0.6.4).** `support.branch_to_neighbours` (off by default, on in `chitubox-mars5`) lets a contact that would stand on its own plate pillar hang from a neighbouring plate pillar: a `branch_post_length_mm` (2 mm) post under the tip, then a link at `branch_angle_deg` (45°) within 1.5 × `spacing_mm` across, at most `max_contacts_per_trunk` contacts per pillar, with the usual model, support, tip and keep-out checks; otherwise the own pillar as before. Routing level `neighbour_branch`. Raised cube: 33 pillars to the plate under 67 contacts (Light 31 under 76), 34 contacts branched (Light 45), 1 to 2 branches per receiving pillar (Light 1 to 4, at most 6), link 4.8 mm median (Light 3.3), joint 7.8 mm below the contact (Light 6.2). Bracket: 140 pillars against 165, 25 branch links (Light 27), joint 7.9 mm below the contact (Light 6.4 below the shelf). With half the pillars the cube gets fewer crosses: 1.00 joints per pillar per 10 mm against 2.15 without branching (Light 1.89). The `mars5` cases `overhang_bracket`, `pedestal`, `pedestal:part_to_part` and `sphere_on_stilts` of `tests/data/mechanical_baseline.json` were re-pinned for it: contacts move from their own pillar to a branch (vertical 122 → 107, 72 → 39, 73 → 42, 13 → 8; feet 151 → 127, 88 → 55, 79 → 48, 13 → 8); anchors and unroutable are unchanged, and the cone, stepped-pyramid and slabs cases are too low for a post. `tests/test_resin_support_preset.py::test_tall_pillars_get_at_least_the_light_cross_density` expects at least 15 feet on its raised slab and now finds 13. Test in `tests/test_plate_routing.py`.
+
+**Where.** `src/voxelmill/presets.py`, `src/voxelmill/config.py` (`_validate_resin_support_preset`, `resolve_settings`), `src/voxelmill/profiles.py` (`dumps_resin_profile`), `profiles/sunlu-abs-like-gray.res`, `src/voxelmill/data/sunlu-abs-like-gray.res`, `docs/support-presets.md`, `docs/configuration.md`, `src/voxelmill/supports.py` (`route_contacts`, `find_trunk_link`, `emit_link`)
+
+### VM-135 — Fill small enclosed voids
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** CT parts carry hundreds of sealed cells of a few voxels. `repair.seal_voids` fills cavities only on the exact model solid, and big CT parts take the raster union path, where it reports `not_run`. There was no way to fill only the small ones.
+
+**Fix.** `repair.fill_voids_max_mm3` (`--fill-voids-max-mm3`, simple tier, default 0 = off, in no model-class overlay). In `slice` and `reslice`, the first layer analysis collects, per layer, the pixel runs of empty components enclosed on their own layer while their union-find root is still sealed and within the limit (`validation.VoidFill`); a root that reaches the exterior or grows past the limit is dropped. After the build, the runs of the roots that ended sealed are kept. The layers are analysed again with those runs lit, and that analysis is the report's validation; the write and the decoded-pixel check use the same lit masks. `metrics.void_fill` gives the count, total volume, pixels, up to 64 locations and what was left; a `voids_filled` warning marks it. `--no-seal-voids` does not affect it.
+
+**Done (0.6.4).** On a 6 mm cube with a 0.027 mm3 and a 1 mm3 cell and a 0.1 mm3 limit, the small cell is filled (27 pixels lit), the large one stays, and `verify` of the written GOO finds one void of 1 mm3. With 0, or a limit below both cells, the GOO is byte-identical to the default. Tests in `tests/test_fill_voids.py`. On the 0.6.2 `labplate_3x_1` supported STL (`slice --model-class anatomical --fill-voids-max-mm3 0.05`, Mars 5 Ultra, 0.05 mm layers) all 226 sealed voids (0.042 mm3, 2584 pixels over 438 layers) were filled and the report shows none left; at most 5455 runs were stored, and peak RSS was 1.58 GiB against 1.53 GiB without the fill. Wall times on the loaded machine (load 26 to 41) were 177 s with the fill and 332 s without, so they do not measure the cost of the second pass.
+
+**Where.** `src/voxelmill/validation.py` (`VoidFill`, `analyze_layers`), `src/voxelmill/goo.py` (`slice_stl`, `_validate_filled`), `src/voxelmill/config.py`, `src/voxelmill/settings_schema.py`, `src/voxelmill/cli.py`, `docs/anatomical-models.md`
+
+### VM-133 — GOO layer z is half a layer low
+
+Ease 5 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** The GOO writer stored the slice plane, `(index + 0.5) * layer_height`, in each layer's `position_z` (0.015, 0.045, ... mm at 0.03 mm), and the machine height (165 mm) in `pause_position_z`. A CHITUBOX 2.3.1 file for the Mars 5 Ultra (`SLAshrinkageTester.stl_0.05_2.75_2025_08_04_20_51_00.goo`) has layers 0, 1, 2 at 0.05, 0.10, 0.15 mm in both fields: the top of the layer, with the pause position equal to it. Every VoxelMill layer was half a layer low. The print-job pipeline reported this after a failed 0.03 mm print.
+
+**Fix.** The raster is still sampled at the middle of the layer. The record now gets `position_z = (index + 1) * layer_height` and `pause_position_z = position_z` (`layer_top_z`). `_expected_record` and the post-write check use the same values. `z_convention(reader)` reads the convention from layer 0 (closer to one layer height is `top`, closer to half is `mid`), and `verify_goo` reports it as `z_convention`. Files from 0.6.1 to 0.6.3 still read and verify, and analysis positions use the slice plane for both. The CTB writer is unchanged: it stores the z it is given, so a CTB made through a GOO now carries top-of-layer z and a `total_height` equal to the model height. No CTB reference file was available to confirm that convention. Tested in `tests/test_goo_layer_z.py`.
+
+**Done (0.6.4).** At 0.05 mm layers 0..2 read back as 0.05, 0.10, 0.15 mm with `pause_position_z` equal; at 0.03 mm layer 0 is 0.03 mm. The CHITUBOX reference file is detected as `top`. Pixels and layer blob digests are unchanged. The `position_z` and `pause_position_z` bytes of every exported GOO change.
+
+**Where.** `src/voxelmill/goo.py` (`layer_top_z`, `z_convention`, `_layer_values`, `_expected_record`, `GooLayerStream`), `docs/goo-format.md`
+
 ### VM-132 — Saving a project fails on Windows
 
 Ease 5 · Benefit 4 · Confidence: sure · Status: done
@@ -1347,13 +1464,15 @@ Ease 5 · Benefit 4 · Confidence: sure · Status: done
 
 ### VM-130 — Deferred contacts reserve full plate tips
 
-Ease 3 · Benefit 3 · Confidence: likely · Status: open
+Ease 3 · Benefit 3 · Confidence: likely · Status: done
 
 **Problem.** Under `last_resort` a deferred contact reserves its tip at the full plate tip base (`tip_base_diameter_mm`) until its plate search runs. Most deferred contacts end as model anchors with the thinner anchor tip, but while reserved the wider column blocks neighbours' tips. On a 2295-contact CT-derived slab with mechanical-class settings, routing the same contacts gave 25 `tip_blocked` failures under `last_resort` against 0 under `allow` (unroutable 684 against 683 overall, anchors 583 against 673).
 
 **Fix.** Reserve the thinner anchor tip and check the plate tip only when a plate route is emitted, falling back to the anchor if it is blocked. Measure on the same slab.
 
 **Measured (2026-11-29).** On a full CT-derived slab job under `last_resort` (639 anchors left after the job's own post-processing), 15 anchors failed with a blocked tip. An independent reachability check called 108 of the 639 plate-reachable. VoxelMill's own reasons for those 108: 70 `blocked_by_model`, 21 `collides_supports`, 14 `too_many_bends` and 3 blocked tips. A fix here would recover a few anchors at most.
+
+**Done (0.6.4).** The reserved capsule was always the contact radius (`_tip_capsules` ignores the base radius), so the width never mattered; its length did. Under `last_resort` a deferred contact now holds its provisional anchor (VM-138), whose top tip can be shorter than the plate tip, and a contact with no anchor that fits reserves nothing. The full plate tip is checked when a plate route or trunk link is about to be emitted; if a support placed since crosses it, the contact keeps its anchor (`level_failures.tip = plate_tip_blocked`, counted in `plate_routing.plate_tip_blocked`). `forbid` still reserves the plate tip. On the 2295-contact slab cache (anatomical settings, `last_resort`), the anchor-tip reservation alone gave 789 anchors and 453 unroutable (HEAD 788 and 453), `tip_blocked` 24 against 28 and `collides_supports` anchors 61 against 85. In a diagnostic run, 5 of the 7 `tip_blocked` contacts in the diagnostics were blocked by the reservation of a deferred contact whose anchor tip is as long as its plate tip, so a shorter reservation could not help them. `allow` output is unchanged (`tests/test_mechanical_regression.py`). Tests in `tests/test_plate_routing.py`.
 
 **Where.** `src/voxelmill/supports.py` (`route_contacts`, deferral)
 

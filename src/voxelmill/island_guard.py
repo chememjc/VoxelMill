@@ -217,12 +217,17 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     passes, previous, added = [], {}, []
     sizes = {}
     plan = raft = union = record = None
+    planned_for = None
     for attempt in range(1, max_passes + 1):
         cancel.check()
-        plan, raft = replan(extra)
-        # Scans read only the raster groups; the exact union is built once,
-        # below, for the plan that is actually returned.
-        union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel, exact=False)
+        # Routing is deterministic in its contacts, so a pass that added no
+        # contact would route and assemble exactly the plate it already has.
+        if planned_for != extra:
+            plan, raft = replan(extra)
+            # Scans read only the raster groups; the exact union is built
+            # once, below, for the plan that is actually returned.
+            union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel, exact=False)
+            planned_for = list(extra)
         bounds = np.asarray(union.bounds, dtype=float).reshape(2, 3)
         layer_count = max(0, math.ceil(bounds[1][2] / layer_height))
         window = (None, None)

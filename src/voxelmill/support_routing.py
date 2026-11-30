@@ -65,11 +65,22 @@ PAD = 4
 #: route with 0.3 mm clearance passes at full resolution.
 TIP_PAD_CELLS = 0.75
 SHAFT_PAD_CELLS = 0.0
+#: Extra clearance from the model, in lattice cells, a node needs to be free.
+#: The lattice only proposes routes; a margin trades routes found for routes
+#: that pass the full-resolution check.
+MODEL_MARGIN_CELLS = 0.0
 #: Steps per lattice cell when a straight segment is tested against the grid.
 LOS_STEPS_PER_CELL = 2
 
 REASONS = ('blocked_by_model', 'out_of_lcd', 'too_long', 'too_many_bends',
            'collides_supports', 'budget')
+#: Cost factor on lattice nodes that only a released support blocks, so a
+#: search that may pass through neighbours' shafts crosses as few as it can.
+RELEASED_COST = 4.0
+#: Unfencing (``support.unfence_plate_routes``, VM-120): the most neighbours
+#: one contact may move, and which failed searches are worth trying.
+UNFENCE_MAX_MOVES = 3
+UNFENCE_REASONS = ('collides_supports', 'too_many_bends', 'too_long')
 
 
 def route_angle_deg(support):
@@ -166,10 +177,41 @@ def retract_capsule(index, position):
             bucket.remove(position)
 
 
+def restore_capsule(index, position):
+    """Put a capsule taken out by :func:`retract_capsule` back in its buckets."""
+    start, end, radius = index.capsules[position]
+    low = np.minimum(start[:2], end[:2]) - radius
+    high = np.maximum(start[:2], end[:2]) + radius
+    for cell in index._cells(low, high):
+        bucket = index._buckets.setdefault(cell, [])
+        if position not in bucket:
+            bucket.append(position)
+
+
+def drop_capsules(index, count):
+    """Remove the last ``count`` capsules of a CapsuleIndex entirely (a trial undone)."""
+    for _ in range(int(count)):
+        retract_capsule(index, len(index.capsules) - 1)
+        index.capsules.pop()
+
+
+def _segment_distance(points, start, end):
+    """Distance from each point to the segment ``start``-``end``."""
+    start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
+    axis = end - start
+    length2 = float(axis @ axis)
+    t = (np.zeros(len(points)) if length2 <= 1e-20
+         else np.clip(((points - start) @ axis) / length2, 0.0, 1.0))
+    return np.linalg.norm(points - (start + t[:, None] * axis), axis=1)
+
+
 class RouteLattice:
     """The coarse clearance grid, its cost-to-go table, and the route search."""
 
-    def __init__(self, field, settings, top_z, *, keepouts=None, cancel=None):
+    def __init__(self, field, settings, top_z, *, keepouts=None, cancel=None, release=None):
+        """``release``, a set of shaft capsule ids (by ``id``), prepares the
+        unfencing searches: a second free map with those shafts taken out,
+        and what :meth:`release_nodes` needs. It changes no other result."""
         started = time.monotonic()
         support = settings['support']
         self.cell = c = float(support['route_grid_mm'])
@@ -211,12 +253,23 @@ class RouteLattice:
             clear = np.full(occupied.shape, np.float32(1e3))
         del occupied
         need = self.pillar_r + self.clearance_mm
-        model_free = clear >= need
+        model_free = clear >= need + MODEL_MARGIN_CELLS * c
         supports = np.zeros(model_free.shape, dtype=bool)
+        # Releasable shafts go in a raster of their own; ``supports`` is the
+        # union of both, the same nodes as one raster of everything.
+        releasable = np.zeros(model_free.shape, dtype=bool) if release is not None else None
         for capsules, extra in ((field.occupied_capsules, need), (field.tip_capsules, self.pillar_r)):
             pad = (TIP_PAD_CELLS if capsules is field.tip_capsules else SHAFT_PAD_CELLS) * c
-            for start, end, radius in capsules:
-                self._rasterize(supports, start, end, float(radius) + extra + pad)
+            for capsule in capsules:
+                start, end, radius = capsule
+                target = (releasable if releasable is not None and capsules is field.occupied_capsules
+                          and id(capsule) in release else supports)
+                self._rasterize(target, start, end, float(radius) + extra + pad)
+        unfenced = None
+        if releasable is not None:
+            unfenced = ~supports
+            supports |= releasable
+            del releasable
         keepout_nodes = 0
         if keepouts is not None and getattr(keepouts, 'blocks_route', None) is not None:
             candidates = np.flatnonzero(model_free.ravel())
@@ -233,6 +286,8 @@ class RouteLattice:
             flat[candidates[blocked]] = False
             keepout_nodes = int(blocked.sum())
         free = model_free & ~supports
+        if unfenced is not None:
+            unfenced &= model_free
         xs = x0 + np.arange(nx) * c
         ys = y0 + np.arange(ny) * c
         # The foot's own pillar must stay inside the usable area too: raft
@@ -250,6 +305,20 @@ class RouteLattice:
         cost_to_go = self._cost_to_go(free_pad, factor_pad, goal, cancel)
         reach_model = self._reach(model_pad, cancel)
         self.free = free_pad.astype(np.uint8).tobytes()
+        self.model_free = model_pad.astype(np.uint8).tobytes()
+        self._relaxed = None
+        if unfenced is not None:
+            self.free = bytearray(self.free)
+            unfenced_pad = self._pad(unfenced, False)
+            self.free_unfenced = unfenced_pad.astype(np.uint8).tobytes()
+            # Released nodes cost more, so an unfencing route crosses as few
+            # neighbours as it can.
+            self.F_unfenced = array('f')
+            self.F_unfenced.frombytes(np.where(unfenced_pad & ~free_pad, factor_pad * np.float32(RELEASED_COST),
+                                               factor_pad).astype(np.float32).tobytes())
+            del unfenced, unfenced_pad
+            self._goal_box = (lx0 + inset - 1e-9, lx1 - inset + 1e-9,
+                              ly0 + inset - 1e-9, ly1 - inset + 1e-9)
         self.reach_model = reach_model.astype(np.uint8).tobytes()
         self.H = array('f')
         self.H.frombytes(cost_to_go.astype(np.float32).tobytes())
@@ -388,6 +457,61 @@ class RouteLattice:
         if len(kk):
             self.overlay[(kk * self.NY + jj + PAD) * self.NX + ii + PAD] = 1
 
+    def mark_reach(self, radius, tip):
+        """How far from a support's axis :meth:`mark` blocks nodes."""
+        extra = self.pillar_r + (0.0 if tip else self.clearance_mm)
+        pad = (TIP_PAD_CELLS if tip else SHAFT_PAD_CELLS) * self.cell
+        return float(radius) + extra + pad
+
+    def snapshot_overlay(self):
+        return bytes(self._overlay)
+
+    def restore_overlay(self, snapshot):
+        self._overlay[:] = snapshot
+
+    def release_nodes(self, released, kept):
+        """Nodes that only the supports in ``released`` block.
+
+        Both are lists of ``(start, end, radius, tip)``: ``released`` the
+        supports a search may treat as gone, ``kept`` every other support
+        near them. A node counts when it is clear of the model, of the
+        overlay and of every kept support, at the reach the lattice was
+        built with. Needs a lattice built with ``release``.
+        """
+        flat = []
+        for start, end, radius, tip in released:
+            kk, jj, ii = self._nodes_near(start, end, self.mark_reach(radius, tip))
+            flat.append((kk * self.NY + jj + PAD) * self.NX + ii + PAD)
+        if not flat:
+            return set()
+        flat = np.unique(np.concatenate(flat))
+        model_free = np.frombuffer(self.model_free, dtype=np.uint8)
+        keep = (model_free[flat] != 0) & (self.overlay[flat] == 0)
+        flat = flat[keep]
+        if not len(flat):
+            return set()
+        k, rest = np.divmod(flat, self.plane)
+        j, i = np.divmod(rest, self.NX)
+        c = self.cell
+        points = np.stack((self.x0 + (i - PAD) * c, self.y0 + (j - PAD) * c, k * c), axis=1)
+        keep = np.ones(len(flat), dtype=bool)
+        for start, end, radius, tip in kept:
+            keep &= _segment_distance(points, start, end) >= self.mark_reach(radius, tip)
+        return set(flat[keep].tolist())
+
+    def _relaxed_cost(self):
+        """The cost-to-go table with every unreachable node above the plate
+        given its height as an estimate, for searches through released nodes."""
+        if self._relaxed is None:
+            H = np.frombuffer(self.H, dtype=np.float32).reshape(-1, self.plane).copy()
+            height = (np.arange(H.shape[0], dtype=np.float32) * np.float32(self.cell))[:, None]
+            unknown = np.isinf(H)
+            unknown[0] = False
+            H = np.where(unknown, np.broadcast_to(height, H.shape), H)
+            self._relaxed = array('f')
+            self._relaxed.frombytes(H.astype(np.float32).tobytes())
+        return self._relaxed
+
     def nodes_along(self, start, end):
         """Flat ids of the nodes on a segment's axis, to keep a re-search off it."""
         kk, jj, ii = self._nodes_near(start, end, self.cell * 1.25)
@@ -451,7 +575,8 @@ class RouteLattice:
         return zone
 
     def search(self, point, base_z, *, zone_radius, max_bends, max_length, budget,
-               use_overlay=False, blocked=(), weight=1.0):
+               use_overlay=False, blocked=(), weight=1.0, released=None, unfenced=False,
+               zone_extra=None):
         """Best plate route for one contact, or why there is none.
 
         Returns a dict: ``status`` ``'found'`` with ``points`` (tip base first,
@@ -461,7 +586,57 @@ class RouteLattice:
         avoid (a segment that failed its full-resolution check). ``weight`` > 1
         trades optimality for speed when the cost-to-go table no longer
         describes the grid (a re-search against the overlay).
+
+        ``released`` (from :meth:`release_nodes`) are nodes to treat as free
+        for this search only, at :data:`RELEASED_COST` times their cost. The
+        cost-to-go table did not see them, so the search runs on a relaxed
+        copy of it that estimates any node it cannot place by its height.
+        ``unfenced`` searches the free map with every releasable shaft taken
+        out (a lattice built with ``release``), on the same relaxed table.
+        ``zone_extra`` are more nodes to treat like the contact's own tip zone:
+        the ones only its own provisional anchor blocks.
         """
+        if unfenced:
+            saved = self.free, self.F
+            self.free, self.F = self.free_unfenced, self.F_unfenced
+            try:
+                return self._search(point, base_z, zone_radius=zone_radius, max_bends=max_bends,
+                                    max_length=max_length, budget=budget, use_overlay=use_overlay,
+                                    blocked=blocked, weight=weight, cost=self._relaxed_cost(),
+                                    zone_extra=zone_extra)
+            finally:
+                self.free, self.F = saved
+        if released:
+            return self._search_released(point, base_z, released, zone_radius=zone_radius,
+                                         max_bends=max_bends, max_length=max_length,
+                                         budget=budget, use_overlay=use_overlay,
+                                         blocked=blocked, weight=weight, zone_extra=zone_extra)
+        return self._search(point, base_z, zone_radius=zone_radius, max_bends=max_bends,
+                            max_length=max_length, budget=budget, use_overlay=use_overlay,
+                            blocked=blocked, weight=weight, zone_extra=zone_extra)
+
+    def _search_released(self, point, base_z, released, **options):
+        free, F = self.free, self.F
+        relaxed = self._relaxed_cost()
+        nodes = sorted(released)
+        saved = [(n, free[n], F[n], relaxed[n]) for n in nodes]
+        gx0, gx1, gy0, gy1 = self._goal_box
+        for n in nodes:
+            x, y, z = self._coords(n)
+            free[n] = 1
+            F[n] = F[n] * RELEASED_COST
+            if z <= 1e-9:
+                relaxed[n] = 0.0 if gx0 <= x <= gx1 and gy0 <= y <= gy1 else OUTSIDE_LCD
+            else:
+                relaxed[n] = z
+        try:
+            return self._search(point, base_z, cost=relaxed, **options)
+        finally:
+            for n, was_free, factor, cost in saved:
+                free[n], F[n], relaxed[n] = was_free, factor, cost
+
+    def _search(self, point, base_z, *, zone_radius, max_bends, max_length, budget,
+                use_overlay=False, blocked=(), weight=1.0, cost=None, zone_extra=None):
         x, y, z = (float(v) for v in point)
         base_z = float(base_z)
         c = self.cell
@@ -475,6 +650,8 @@ class RouteLattice:
         if k0 < 0:
             return {'status': 'failed', 'reason': 'blocked_by_model', 'expansions': 0}
         zone = self._zone(x, y, z, base_z, zone_radius)
+        if zone_extra:
+            zone |= zone_extra
         start = self._flat(i0, j0, k0)
         stats = {'expansions': 0, 'length_pruned': False, 'overlay_pruned': False,
                  'best_static': math.inf, 'reach_model': False}
@@ -484,7 +661,7 @@ class RouteLattice:
         last = None
         for penalty, inflation in attempts:
             nodes = self._astar(start, k0, zone, penalty, max_length, budget - stats['expansions'],
-                                use_overlay, blocked, stats, inflation)
+                                use_overlay, blocked, stats, inflation, cost)
             if nodes is None:
                 break
             points = self.simplify([(x, y, base_z)] + [self._coords(n) for n in nodes],
@@ -513,14 +690,14 @@ class RouteLattice:
         return {'status': 'failed', 'reason': reason, 'expansions': stats['expansions']}
 
     def _astar(self, start, k0, zone, penalty, max_length, budget, use_overlay, blocked, stats,
-               weight=1.0):
+               weight=1.0, cost=None):
         """Lattice A*; returns the node path or None. ``weight`` inflates the heuristic.
 
         The inner loop is written out by hand: it runs tens of millions of
         times on a large part, and a generator or closure per neighbour more
         than doubled the search time.
         """
-        free, H, F, reach = self.free, self.H, self.F, self.reach_model
+        free, H, F, reach = self.free, self.H if cost is None else cost, self.F, self.reach_model
         overlay = self._overlay if use_overlay else None
         c = self.cell
         steps = self.steps
@@ -696,15 +873,15 @@ class RouteLattice:
         return merged
 
     def search_all(self, jobs, *, workers=1):
-        """Search every job ``(point, base_z, zone_radius, max_bends, max_length, budget)``.
+        """Search every job ``(point, base_z, zone_radius, max_bends, max_length, budget, zone_extra)``.
 
         Threads share the read-only lattice; results come back in job order,
         so the outcome does not depend on ``workers``.
         """
         def run(job):
-            point, base_z, zone_radius, max_bends, max_length, budget = job
+            point, base_z, zone_radius, max_bends, max_length, budget, zone_extra = job
             return self.search(point, base_z, zone_radius=zone_radius, max_bends=max_bends,
-                               max_length=max_length, budget=budget)
+                               max_length=max_length, budget=budget, zone_extra=zone_extra)
         workers = max(1, int(workers))
         if workers == 1 or len(jobs) < 2:
             return [run(job) for job in jobs]

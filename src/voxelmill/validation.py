@@ -401,6 +401,193 @@ class VoidForest:
         }
 
 
+#: Island diagnostics kept under ``validation.profile = display_model``. The
+#: profile judges every island by its own size, and an island the cap did not
+#: name cannot be sized, so the cap is the island guard's, not the default 128.
+DISPLAY_MODEL_ISLAND_EXAMPLES = 4000
+
+#: Filled void locations listed in a ``void_fill`` record.
+VOID_FILL_LOCATIONS = 64
+
+
+def _forest_roots(forest, nodes):
+    """Vectorized union-find roots of ``nodes``, compressing their paths.
+
+    Path compression only shortens the walk to the same root; which node is a
+    root, and so every volume and the order of unions, is unchanged.
+    """
+    nodes = np.asarray(nodes, dtype=np.int64)
+    if not len(nodes):
+        return nodes
+    parent = forest.parent
+    roots = nodes
+    while True:
+        step = parent[roots]
+        if np.array_equal(step, roots):
+            break
+        roots = step
+    parent[nodes] = roots
+    return roots
+
+
+def _dense_runs(selected, labels):
+    """Half-open row runs of a 2-D boolean mask, with the label at each run start."""
+    rows_any = np.flatnonzero(selected.any(axis=1))
+    if not len(rows_any):
+        empty = np.empty(0, dtype=np.int32)
+        return empty, empty, empty, np.empty(0, dtype=np.int64)
+    band = selected[rows_any].astype(np.int8)
+    padded = np.zeros((band.shape[0], band.shape[1] + 2), dtype=np.int8)
+    padded[:, 1:-1] = band
+    edges = np.diff(padded, axis=1)
+    start_rows, starts = np.nonzero(edges == 1)
+    _, ends = np.nonzero(edges == -1)
+    rows = rows_any[start_rows]
+    return (rows.astype(np.int32), starts.astype(np.int32), ends.astype(np.int32),
+            np.asarray(labels[rows, starts], dtype=np.int64))
+
+
+class VoidFill:
+    """Pixel runs of the sealed voids small enough to fill (``repair.fill_voids_max_mm3``).
+
+    A void is only known to be sealed once it closes in a later layer, so the
+    runs of every empty component that is enclosed on its own layer are kept
+    while its forest root could still qualify. A root that reaches the exterior
+    or grows past the limit can never qualify again (volumes only grow and the
+    exterior flag is never cleared), so its runs are dropped once that is seen.
+    What is stored is a run list per layer (row, start, end, node), never a
+    mask, so memory scales with the small voids still open, not with the panel.
+
+    :meth:`finish` runs after :meth:`VoidForest.finish` and keeps the runs of
+    the roots that ended sealed and at most ``max_mm3``. :meth:`apply` lights
+    them in a layer mask.
+    """
+
+    PRUNE_EVERY = 32
+
+    def __init__(self, max_mm3, grid):
+        self.max_mm3 = float(max_mm3)
+        self.grid = grid
+        self.layers = {}
+        self.z_mm = {}
+        self.stored_runs = 0
+        self.peak_runs = 0
+        self.fill = {}
+        self.record = None
+        self._added = 0
+
+    def _alive(self, forest, roots):
+        return ~forest.exterior[roots] & (forest.volume[roots] <= self.max_mm3 * (1 + 1e-9))
+
+    def add(self, forest, index, z_mm, voids, labels, ids):
+        """Keep the runs of this layer's enclosed empty components that may still qualify."""
+        if index == 0 or voids is None:
+            return  # the plate-side layer is open air
+        outside = voids.outside if isinstance(voids, _RunLayer) else voids[3]
+        outside = np.asarray(outside, dtype=bool)
+        candidates = np.flatnonzero(~outside)
+        candidates = candidates[candidates > 0]
+        if not len(candidates):
+            return
+        roots = _forest_roots(forest, ids[candidates])
+        candidates = candidates[self._alive(forest, roots)]
+        if not len(candidates):
+            return
+        keep = np.zeros(len(outside), dtype=bool)
+        keep[candidates] = True
+        if isinstance(labels, _RunLayer):
+            run_labels = np.asarray(labels.labels, dtype=np.int64)
+            chosen = keep[run_labels]
+            rows = np.repeat(np.arange(labels.height, dtype=np.int32),
+                             np.diff(np.asarray(labels.row_offsets)))[chosen]
+            starts = np.asarray(labels.starts, dtype=np.int32)[chosen]
+            ends = np.asarray(labels.ends, dtype=np.int32)[chosen]
+            nodes = ids[run_labels[chosen]]
+        else:
+            rows, starts, ends, found = _dense_runs(keep[labels], labels)
+            nodes = ids[found]
+        if not len(rows):
+            return
+        self.layers[index] = (rows, starts, ends, np.asarray(nodes, dtype=np.int64))
+        self.z_mm[index] = float(z_mm)
+        self.stored_runs += len(rows)
+        self.peak_runs = max(self.peak_runs, self.stored_runs)
+        self._added += 1
+        if self._added % self.PRUNE_EVERY == 0:
+            self._prune(forest)
+
+    def _prune(self, forest):
+        for index in list(self.layers):
+            rows, starts, ends, nodes = self.layers[index]
+            alive = self._alive(forest, _forest_roots(forest, nodes))
+            if alive.all():
+                continue
+            self.stored_runs -= int((~alive).sum())
+            if alive.any():
+                self.layers[index] = (rows[alive], starts[alive], ends[alive], nodes[alive])
+            else:
+                del self.layers[index]
+                del self.z_mm[index]
+
+    def finish(self, forest):
+        """Keep the sealed voids at most ``max_mm3``; return the report record."""
+        per_root = {}
+        filled_pixels = 0
+        for index in sorted(self.layers):
+            rows, starts, ends, nodes = self.layers[index]
+            roots = _forest_roots(forest, nodes)
+            alive = self._alive(forest, roots)
+            if not alive.any():
+                continue
+            rows, starts, ends, roots = rows[alive], starts[alive], ends[alive], roots[alive]
+            self.fill[index] = (rows, starts, ends)
+            filled_pixels += int((ends - starts).sum())
+            unique, first = np.unique(roots, return_index=True)
+            for root, position in zip(unique.tolist(), first.tolist()):
+                if root in per_root:
+                    continue
+                column = (int(starts[position]) + int(ends[position]) - 1) // 2
+                per_root[root] = {
+                    'position_mm': [*self.grid.xy(int(rows[position]), column), self.z_mm[index]],
+                    'first_layer': int(index), 'volume_mm3': float(forest.volume[root])}
+        self.layers.clear()
+        count = forest.count
+        live = np.arange(count, dtype=np.int64)
+        all_roots = _forest_roots(forest, live)
+        sealed = (all_roots == live) & ~forest.exterior[:count]
+        large = sealed & (forest.volume[:count] > self.max_mm3 * (1 + 1e-9))
+        located = sorted(per_root.values(), key=lambda item: -item['volume_mm3'])
+        self.record = {
+            'status': 'applied' if per_root else 'nothing_to_fill',
+            'max_mm3': self.max_mm3,
+            'filled_count': len(per_root),
+            'filled_volume_mm3': float(sum(item['volume_mm3'] for item in located)),
+            'filled_pixels': filled_pixels,
+            'filled_layers': len(self.fill),
+            'filled': located[:VOID_FILL_LOCATIONS],
+            'filled_listed_capped_at': VOID_FILL_LOCATIONS,
+            'left_count': int(large.sum()),
+            'left_volume_mm3': float(forest.volume[:count][large].sum()),
+            'peak_stored_runs': int(self.peak_runs),
+            'position_basis': 'centre of the first pixel run of the void on its lowest layer',
+        }
+        return self.record
+
+    def apply(self, index, mask, value=1):
+        """``mask`` with this layer's filled runs lit to ``value``; the same array when none."""
+        entry = self.fill.get(index)
+        if entry is None:
+            return mask
+        rows, starts, ends = entry
+        lengths = (ends - starts).astype(np.int64)
+        offsets = np.cumsum(lengths) - lengths
+        columns = (np.arange(int(lengths.sum()), dtype=np.int64)
+                   - np.repeat(offsets, lengths) + np.repeat(starts.astype(np.int64), lengths))
+        out = np.array(mask, copy=True)
+        out[np.repeat(rows.astype(np.int64), lengths), columns] = value
+        return out
+
+
 def _label_occupancy(occupied):
     """Connected components on one binary layer; safe to run off the main thread.
 
@@ -712,7 +899,8 @@ def _analyze_layer(previous, mask, grid, settings, decimate, min_overlap, track_
 
 
 def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress=no_progress,
-                   growth_decimation=8, max_examples=128, track_voids=True, check_growth=True):
+                   growth_decimation=8, max_examples=128, track_voids=True, check_growth=True,
+                   void_fill=None):
     """Exact per-layer connectivity plus empty-space tracking over the build.
 
     Layer i depends only on layer i-1, never on the whole prefix, so almost all
@@ -732,10 +920,21 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
     ``metrics['growth_violation_pixels']`` is left out rather than published
     as a misleading 0. Every other caller keeps the default, so their reports
     are unaffected.
+
+    ``void_fill`` (a :class:`VoidFill`) collects the pixel runs of sealed
+    voids small enough to fill; it needs ``track_voids``. Under
+    ``validation.profile = display_model`` at least
+    :data:`DISPLAY_MODEL_ISLAND_EXAMPLES` diagnostics are kept, so the profile
+    can size every island, and the z of the lowest lit layer is recorded as
+    ``lowest_material_z_mm`` for its near-base rule.
     """
     cancel = cancel or CancellationToken()
     budget = budget or ResourceBudget(**settings.get('resources', {}))
     started = time.monotonic()
+    display_model = (settings.get('validation') or {}).get('profile') == 'display_model'
+    if display_model:
+        max_examples = max(int(max_examples), DISPLAY_MODEL_ISLAND_EXAMPLES)
+    lowest_z = None
     report = ValidationReport(checks={'raster_connectivity': 'pass', 'overlap': 'pass',
                                       'growth_span': 'pass', 'enclosed_voids': 'pass',
                                       'transient_traps': 'pass'})
@@ -748,11 +947,13 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
 
     def _consume(layer, prepared):
         """Fold one layer's evidence into the report, strictly in layer order."""
-        nonlocal total_pixels, layer_count, births, growth_count, nonempty, edge_births
+        nonlocal total_pixels, layer_count, births, growth_count, nonempty, edge_births, lowest_z
         cancel.check()
         labels, count, pixels, overlap, bad, on_edge, growth, voids = prepared
         total_pixels += pixels
         nonempty += int(count > 0)
+        if count and lowest_z is None:
+            lowest_z = float(layer.z_mm)
         if bad is not None:
             births += len(bad)
             if len(bad):
@@ -778,7 +979,9 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
                     details={'pixels': growth, 'limit_mm': settings['support']['max_span_mm'],
                              'decimation': decimate}))
         if track_voids:
-            forest.merge(voids, layer.index, cancel)
+            merged_labels, merged_ids = forest.merge(voids, layer.index, cancel)
+            if void_fill is not None:
+                void_fill.add(forest, layer.index, layer.z_mm, voids, merged_labels, merged_ids)
         layer_count += 1
         progress('validate', layer_count, layer_count)
 
@@ -825,6 +1028,8 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
         # left out entirely rather than published as a misleading zero.
         report.checks['growth_span'] = 'not_run'
     growth_metrics = {'growth_violation_pixels': growth_count} if check_growth else {}
+    if display_model:
+        report.metrics['lowest_material_z_mm'] = lowest_z
     if not track_voids:
         report.checks['enclosed_voids'] = 'not_run'
         report.checks['transient_traps'] = 'not_run'
@@ -840,6 +1045,8 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
             report.fail('empty_raster', 'No material was encoded at the configured pixel centers and layer heights')
         return report
     voids = forest.finish(float(settings['repair'].get('min_void_volume_mm3', 0.0)))
+    if void_fill is not None:
+        report.metrics['void_fill'] = void_fill.finish(forest)
     report.metrics['enclosed_voids'] = voids
     if voids['count']:
         report.fail('enclosed_voids', 'Enclosed empty-space components remain in rasterized output', details=voids)

@@ -251,7 +251,9 @@ def test_the_chitubox_preset_resolves_to_the_recorded_table():
     assert resolved['tip_length_mm'] == 2.00           # Top / Connection Length
     assert resolved['pillar_diameter_mm'] == 0.80      # Middle / Diameter
     assert resolved['pillar_angle_deg'] == 20.0        # 70 from vertical = 20 from horizontal
-    assert resolved['brace_spacing_mm'] == 15.0        # Downward branch vertical interval
+    assert resolved['brace_spacing_mm'] == 4.0         # Light density measured 2026-11-29
+    assert resolved['brace_min_height_mm'] == 6.0      # lowest cross end at Light's 3 mm
+    assert resolved['brace_diameter_mm'] == 0.80       # General / cross diameter
     assert resolved['brace_max_length_mm'] == 30.0     # Actual diagonal branch length
     assert resolved['base_touch_diameter_mm'] == 10.0  # Bottom / Touch Diameter
     assert resolved['base_thickness_mm'] == 0.80       # Bottom / Thickness

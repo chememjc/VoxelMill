@@ -89,13 +89,14 @@ jobs:
         run: mypy src/voxelmill
 
   golden:
-    # Report equality is exact. Build-dependent rounding in support sampling
-    # was removed (NumPy 1.26 and 2.2 now agree 18/18), but a runner CPU with
-    # other SIMD paths (AVX-512 SVML transcendentals) can still move a result
-    # by an ulp at a threshold, so this job stays advisory (see gotchas.md).
+    # Report equality is exact, and this job blocks. Bracing used to depend on
+    # which OpenBLAS kernel numpy loaded for the CPU (VM-137). The comparison
+    # runs twice: once on the kernel OpenBLAS picks for this runner, and once
+    # on the baseline Prescott kernel, which any x86-64 CPU runs. A result that
+    # still depends on the kernel then fails here even when the runner CPU is
+    # the same as the machine that recorded the goldens.
     name: golden reports
     runs-on: ubuntu-22.04
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -108,5 +109,19 @@ jobs:
           .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install cmake pybind11==3.0.4 scikit-build-core==0.11.6
           .venv/bin/python -m pip install --no-build-isolation .
+      # Record what a differing run ran on: the CPU model and flags, and the
+      # numpy, scipy and OpenBLAS kernel it resolved.
+      - name: Runner CPU and BLAS
+        run: |
+          lscpu | grep -E '^(Model name|CPU\(s\)):'
+          grep -m1 -o -w -E 'avx512f|avx2|fma' /proc/cpuinfo | sort -u | tr '\n' ' '; echo
+          .venv/bin/python -m pip freeze | grep -iE 'numpy|scipy|manifold'
+          .venv/bin/python -c "import numpy; numpy.show_runtime()"
       - name: Compare against reports/golden
+        run: .venv/bin/python scripts/equivalence.py --jobs 4
+      # Runs after a failed first compare too, so one log shows both kernels.
+      - name: Compare again on the baseline OpenBLAS kernel
+        if: success() || failure()
+        env:
+          OPENBLAS_CORETYPE: Prescott
         run: .venv/bin/python scripts/equivalence.py --jobs 4

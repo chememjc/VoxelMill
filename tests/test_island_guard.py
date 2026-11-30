@@ -130,13 +130,15 @@ def test_max_passes_defaults_to_the_configured_limit():
 def test_an_unfixable_plate_stops_at_max_passes_and_reports_what_is_left():
     s = settings()
     model = scattered_islands_model(s)
-    # Each call routes one more contact than the last, so every pass makes
-    # progress and the budget still runs out before the plate is clean.
+    # The second call routes one contact of the several the first pass
+    # asked for, so it makes progress and the budget still runs out before
+    # the plate is clean. (A later pass that adds no contact reuses the plan,
+    # so a longer budget would stop on no progress instead.)
     result = route_without_islands(model, s, replan=pillar_replan(limit=lambda n: n - 1),
-                                   max_passes=4)
+                                   max_passes=2)
     assert not result['resolved']
     assert result['islands_remaining'] >= 1
-    assert len(result['passes']) == 4
+    assert len(result['passes']) == 2
     assert result['passes'][-1]['scan'] == 'full'
     assert result['passes'][-1]['stopped'] == 'max_passes'
     assert len(result['island_positions']) == result['islands_remaining']
@@ -184,3 +186,25 @@ def test_the_local_window_pads_the_new_pillars_and_stops_above_them():
     # it, to two layers above the highest new contact.
     assert layers == (0, int(4.0 / s['process']['layer_height_mm']) + 2)
     assert local_window([], s, layer_count=100) == (None, None)
+
+
+def test_a_pass_that_added_no_contact_reuses_the_plan(monkeypatch):
+    from types import SimpleNamespace
+    from voxelmill import island_guard
+    requested = []
+
+    def replan(extra):
+        requested.append(list(extra))
+        return SimpleNamespace(solids=[], metrics={}), None
+
+    def same_island(union, settings, **kwargs):
+        return {'scan': 'full', 'islands': 1, 'positions': [(1.0, 2.0, 3.0)]}
+
+    monkeypatch.setattr(island_guard, 'scan_assembly_islands', same_island)
+    monkeypatch.setattr(island_guard, 'assemble',
+                        lambda *args, **kwargs: SimpleNamespace(bounds=[[0, 0, 0], [1, 1, 60]]))
+    settings = resolve_settings(overrides={'support': {'island_until_converged': True}})
+    result = route_without_islands(SimpleNamespace(), settings, replan=replan, max_passes=5)
+    # Pass 2 adds nothing, so pass 3 would route the same contacts again.
+    assert len(result['passes']) == 3 and result['passes'][-1]['stopped'] == 'no_progress'
+    assert requested == [[], [(1.0, 2.0, 3.0)]]

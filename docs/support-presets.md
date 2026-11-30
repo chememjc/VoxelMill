@@ -11,7 +11,7 @@ The built-in names are:
 | `light` | `spacing_mm = 4.0`, `pillar_diameter_mm = 0.7`, `contact_diameter_mm = 0.3` |
 | `medium` | The default support values from `voxelmill.config` |
 | `heavy` | `spacing_mm = 2.5`, `pillar_diameter_mm = 1.3`, `contact_diameter_mm = 0.5`, `trunk_diameter_mm = 1.8` |
-| `chitubox-mars5` | The [reference CHITUBOX configuration](#the-reference-chitubox-configuration) below |
+| `chitubox-mars5` | The [reference CHITUBOX configuration](#the-reference-chitubox-configuration) below, with cross bracing [matched to CHITUBOX Light](#measured-against-chitubox-light-2026-11-29) |
 
 The defaults (`medium`) take their look from CHITUBOX Light: a 0.35 mm contact
 on a 2 mm cone, 0.9 mm pillars, and 0.6 mm cross braces zigzagging between
@@ -19,6 +19,20 @@ neighbouring pillars from 3 mm up. The values are VoxelMill's own and a little
 heavier than Light's 0.3 / 0.8 / 0.8 mm; the measured reference is in
 [reports/beta/chitubox-light.md](../reports/beta/chitubox-light.md), and the
 exact Light transcription is the `chitubox-mars5` preset.
+
+## The preset a resin selects
+
+A resin profile can name the preset it applies on one printer, with
+`support_preset = "NAME"` in its `[processes.<printer>]` table. The bundled
+`sunlu-abs-like-gray.res` names `chitubox-mars5` for the Mars 5 Ultra, so
+choosing that resin gives the Light-matched supports with no
+`--support-preset` flag. The name must be a built-in preset or one the same
+process embeds under `support_presets`; paths are refused. The resin's preset
+takes the preset slot in the order below: it is applied after the resin's own
+support table, an explicit `--support-preset` replaces it (the two are not
+stacked), and `--set` beats both. The GUI resolves a chosen resin through the
+same function, so the profile library, the configuration editor and the
+first-run wizard apply it too. See [configuration.md](configuration.md#support-presets).
 
 ## Presets and the model class
 
@@ -72,6 +86,7 @@ The remaining reference rows are accounted for as follows:
 | Bottom: no contact shape, diameter 0.40 mm | No added bead. The diameter is still unmapped: the new bottom connector needs a transition length the reference does not supply. Its default remains a direct attachment with derived diameter. |
 | Bottom: one contact point | One lower model contact per routed support; no multi-point bottom is inferred. |
 | Raft: None | No spanning slab. Grayed raft Thickness/Slope feed the per-foot skate (`0.80` mm already from Bottom; Slope 30° → `base_edge_slope_deg`). |
+| Cross: diameter 0.80 mm, initial crossing height 3.00 mm, min Z spacing 2.00 mm, not bidirectional | `brace_diameter_mm=0.80`; `brace_spacing_mm=4` and `brace_min_height_mm=6` with the default `alternating` pattern reproduce the measured Light density and first-cross height (see [the comparison](#measured-against-chitubox-light-2026-11-29)). The 2 mm minimum spacing is not used directly: Light places far fewer crosses than one per 2 mm. |
 | Missing spacing, skate elongation, small-pillar max length | Default spacing, circular skate (`base_skate_length_mm=0`), and disabled small-pillar selection are stated, not measured equivalents. |
 
 The `min_tip_length_mm=0.60` guardrail is derived as twice the recorded top
@@ -172,6 +187,90 @@ The CLI offers `preset list`, `preset show NAME_OR_PATH`, and
 commands. The GUI **Parts → Support presets** submenu applies built-ins, loads
 JSON or saves the current support section, with undo for application. All
 options are also available through **Tasks → Run operation**.
+
+## Measured against CHITUBOX Light (2026-11-29)
+
+CHITUBOX Basic 2.3, Mars 5 Ultra machine profile (resin shown as ABS-like;
+CHITUBOX has no separate support settings per resin), preset Light, auto
+support `+All` at Middle accuracy. The supported models were exported as STL,
+split into shells and measured; VoxelMill was run with the Sunlu resin and
+`chitubox-mars5`, and its `--graph-out` graph measured the same way. The two
+parts: a 20 mm cube lifted 25 mm, and `overhang_bracket.stl` lifted 4 mm
+(CHITUBOX's default lift). "Joints" counts both ends of every cross on a
+pillar; "tall" pillars are over 20 mm. The full method and the raw numbers
+are in [reports/beta/chitubox-light.md](../reports/beta/chitubox-light.md).
+
+| Raised cube | Light | VoxelMill before (15 mm) | VoxelMill now |
+| --- | --- | --- | --- |
+| Contacts / pillars to the plate | 76 / 31 | 67 / 67 | 67 / 67 |
+| Pillar height | 24.3 mm | 23.0 mm | 23.0 mm |
+| Cross braces | 77 | 66 | 166 |
+| Cross joints per pillar | 4.55 | 1.97 | 4.96 |
+| Cross joints per pillar per 10 mm | 1.89 | 0.86 | 2.15 |
+| Angle, pattern | 45°, zigzag with some X | 45°, zigzag | 45°, zigzag |
+| Lowest cross end above the plate | 5.1 mm (on a 1 mm raft and 1 mm boss) | 4.8 mm | 3.9 mm (on a 0.8 mm skate) |
+| Vertical gap between joints (10th / median / 90th) | 0.5 / 2.4 / 6.9 mm | 12.2 / 15.0 / 18.0 mm | 1.2 / 4.0 / 6.9 mm |
+| Braced neighbour distance (median / max) | 3.3 / 7.3 mm | 2.8 / 3.2 mm | 2.8 / 3.2 mm |
+| Contacts merged into a neighbour's pillar | 45 of 76 | 0 | 0 |
+| Support volume | 1.80 ml (with raft) | 1.46 ml | 1.65 ml |
+
+| Overhang bracket | Light | VoxelMill before (15 mm) | VoxelMill now |
+| --- | --- | --- | --- |
+| Tall pillars | 79 (21 unbraced) | 66 (0 unbraced) | 66 (0 unbraced) |
+| Cross braces | 154 | 62 | 225 |
+| Cross joints per tall pillar per 10 mm | 1.16 (1.58 on braced ones) | 0.57 | 2.13 |
+| Lowest cross end above the plate | 4.1 mm (on a 1 mm raft) | 13.6 mm | 4.7 mm |
+| Branch links into a neighbour's pillar | 27 | 0 | 0 |
+| Support volume | 3.51 ml (with raft) | 2.53 ml | 2.73 ml |
+
+The 15 mm brace spacing was the cause of the sparse bracing: it gave less
+than half of Light's crosses on tall pillars. With 4 mm spacing and a 6 mm
+minimum origin height VoxelMill now has slightly more crosses than Light on
+the cube (+14 % per 10 mm) and more on the bracket, where Light leaves its
+leaning edge pillars unbraced. The values alone do this; `_brace` is
+unchanged. Two differences remain:
+
+- Light mixes X pairs (14) with zigzags (21) on the cube; VoxelMill draws
+  zigzags only. `brace_pattern = "x"` would give X pairs everywhere.
+- Light hangs most contacts from a neighbour: a short vertical post drops
+  about 4 mm below the tip, then a 45° link about 3.3 mm long joins the
+  neighbouring pillar (1 to 4 branches per receiving pillar, up to 6). That is
+  why it has 31 pillars to the plate under 76 contacts. VoxelMill routes every
+  contact to its own foot unless `join_trunks` is on under a plate-first
+  anchor policy, and then only for contacts no simple route reaches. Making
+  that the first choice is a routing change; see VM-136 in ISSUES.md.
+
+### Branching to neighbours
+
+`chitubox-mars5` now sets `support.branch_to_neighbours = true` and
+`branch_post_length_mm = 2`. A contact that would stand on its own plate
+pillar first tries to hang from a neighbour's: a 2 mm vertical post under its
+2 mm tip, then a link at `branch_angle_deg` (45°) into a plate pillar within
+1.5 × `spacing_mm` across, which then carries at most
+`max_contacts_per_trunk` contacts (4). The link must clear the model, every
+other support and every tip, with `support_clearance_mm`. When no link fits
+the contact gets its own pillar as before. The post is 2 mm rather than 4 mm
+because Light's links join about 6.2 mm below the contact, tip included.
+Measured on the same two parts (the bracing values above were measured with
+branching off):
+
+| | Light | VoxelMill, branching off | VoxelMill, branching on |
+| --- | --- | --- | --- |
+| Cube: contacts / pillars to the plate | 76 / 31 | 67 / 67 | 67 / 33 |
+| Cube: contacts hanging from a neighbour | 45 | 0 | 34 |
+| Cube: branches per receiving pillar | 1 to 4, at most 6 | — | 1 (28 pillars), 2 (3) |
+| Cube: link length (median) | 3.3 mm | — | 4.8 mm |
+| Cube: link joint below the contact (median) | 6.2 mm | — | 7.8 mm |
+| Cube: cross joints per pillar per 10 mm | 1.89 | 2.15 | 1.00 |
+| Bracket: pillars to the plate | — | 165 | 140 |
+| Bracket: branch links into a neighbour's pillar | 27 | 0 | 25 |
+| Bracket: link joint below the contact (median) | 6.4 mm | — | 7.9 mm |
+
+The pillar count now matches Light on the cube. VoxelMill's links are longer
+because its contacts are 3 mm apart on a hexagonal lattice, where Light's are
+closer; fewer contacts also means fewer branches per pillar. With half the
+pillars there are fewer crosses: cross density on the cube falls below
+Light's, so the brace values may want another look with branching on.
 
 ## The reference CHITUBOX configuration
 

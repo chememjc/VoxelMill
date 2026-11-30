@@ -323,7 +323,7 @@ the anchor point, the `reason` and what each routing level failed on.
 | --- | --- | --- |
 | `policy_allow` | `model_anchor_policy = allow` anchors by choice, where the model is the shorter route. | `--model-anchor-policy last_resort`, or `--model-class anatomical` |
 | `blocked_by_model` | No plate route past the model exists, or the contact's own tip was blocked before any plate route was tried. | Rotate the part, or lift it with `--lift-above-raft-mm` to leave the router room under it |
-| `collides_supports` | A route exists but crosses supports already placed. Simple routes are placed first and can fence an opening; this is a known limitation (VM-120). | `join_trunks`, `spacing_mm`, or accept it |
+| `collides_supports` | A route exists but crosses supports already placed. Simple routes are placed first and can fence an opening; this is a known limitation (VM-120). | `join_trunks`, `unfence_plate_routes`, `spacing_mm`, or accept it |
 | `too_long` | The route is longer than `max_route_length_factor` times the vertical drop. | `max_route_length_factor` |
 | `too_many_bends` | More than `max_route_bends` bends after simplification. | `max_route_bends` |
 | `out_of_lcd` | The route would leave the printable area. | Move the part with `--center-offset`, or shrink the base |
@@ -337,8 +337,9 @@ route past the model exists; the rest had none.
 neither a vertical, an elbow, a multi-segment route nor a trunk join reaches is
 `unroutable`, with this reason, and the message names why the last plate level
 failed. It blocks export through `incomplete_support_routes`, unless
-`validation.profile = display_model` and the count is within
-`validation.max_unroutable`. Switch to `last_resort` to accept an anchor, or
+`validation.profile = display_model`, the island check passes and the count is
+within `validation.max_unroutable` (-1, the anatomical value, sets no count
+limit). Switch to `last_resort` to accept an anchor, or
 change the settings its `suggest` list names (`max_route_bends`,
 `max_route_length_factor`, `min_route_angle_deg`, `join_trunks`).
 
@@ -393,8 +394,39 @@ stayed within its threshold, and so was downgraded to `warn`. Its details give
 the check and the measured value and limit; `validation.metrics.validation_profile`
 lists every check looked at. If the check is still `fail`, the measure is beyond
 the threshold: read the limit under `thresholds` and raise it, or fix the part.
-The profile does not apply to checks it does not name (overlap, layer
-connectivity and the like).
+The profile does not apply to checks it does not name (`plate_fit`,
+`growth_span`, `closed_surface` and the like).
+
+## Exit 2 under `display_model`
+
+A `--model-class anatomical` (or `--validation-profile display_model`) run that
+exits 2 has at least one check still `fail`. Find which in
+`validation.checks`, then read its entry under
+`validation.metrics.validation_profile.checks`:
+
+- `raster_connectivity` and `overlap`: an actionable island is left.
+  `islands_listed` gives every island with position, layer, area and tag;
+  the ones tagged `actionable` fail, and `unnamed` counts islands the analysis
+  could not name, which also fail. An island is actionable at or above
+  `support.island_min_area_mm2` (0.03 mm2), or
+  `support.island_near_base_area_mm2` (0.02 mm2) within
+  `support.island_near_base_mm` (0.6 mm) of the model base, unless it is in
+  blocked paint or a contact keep-out (`in_blocked`), next to a removed
+  contact (`removed_contact`), or unroutable only because a protected region
+  refused its route (`route_blocked_by_protection`). Add a contact there, paint the region blocked if
+  the island does not matter, or raise the thresholds with `--set`. `slice`,
+  `validate` and `verify` of a plain file know no paint, so an island that
+  `prepare` exempted as painted fails there; use `reslice` on the project.
+- `support_routes`: it fails with the island check. Once no actionable island
+  is left it is a warning, unless `validation.max_unroutable` was set to a
+  count limit.
+- `enclosed_voids`: the sealed volume is above `validation.void_max_total_mm3`
+  (5 mm3). A cavity that large is usually a real one: add a drain, or fill the
+  small cells only with `--fill-voids-max-mm3`.
+- `drainage_bottlenecks`: only fails when `validation.drainage_min_opening_mm2`
+  was set above 0.
+- A check the profile does not cover, such as `plate_fit`
+  (`no_feasible_placement`) or `growth_span`, fails as under `strict`.
 
 ## The GUI fails to start with PySide6 6.12
 
@@ -541,3 +573,11 @@ scripts/rebuild.sh -j2
 Installing the newer headers alone does not update the compiled extension.
 The rebuild script installs atomically; a running editor retains the old library
 until restarted. Fresh-process and real VTK regressions cover the corrected path.
+
+## GOO layers look half a layer low in a viewer or on the printer
+
+Files from VoxelMill 0.6.1 to 0.6.3 stored the middle of each layer in the
+layer's `PositionZ` (0.015 mm for layer 0 at 0.03 mm) and the machine height in
+`PausePositionZ`. CHITUBOX 2.3.1 writes the top of the layer
+(0.03 mm) in both. Slice the file again with 0.6.4 or later. `voxelmill verify`
+on a GOO shows `z_convention`: `top` is correct, `mid` is an older file.

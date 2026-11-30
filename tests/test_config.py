@@ -5,6 +5,7 @@ import pytest
 
 from voxelmill.config import DEFAULTS, layer_exposure, resolve_settings, validate_settings
 from voxelmill.contracts import VoxelMillError
+from voxelmill.presets import load_preset
 
 PROFILES = Path(__file__).resolve().parents[1] / 'profiles'
 
@@ -21,6 +22,9 @@ def test_profiles_match_defaults_and_do_not_mutate():
     # 'auto'/unverified so other profiles keep the old coupling.
     expected['printer'].update(goo_header_mirror_x='on', goo_header_mirror_y='off',
                                goo_reader_header_mirror='ignore', image_mirror_verified=True)
+    # The resin names chitubox-mars5 for this printer (VM-136); its own support
+    # table repeats the defaults, so the support section is the preset over them.
+    expected['support'].update(load_preset('chitubox-mars5')['support'])
     assert settings == expected
     settings['printer']['build_mm'][0] = 1
     assert resolve_settings()['printer']['build_mm'][0] == 153.36

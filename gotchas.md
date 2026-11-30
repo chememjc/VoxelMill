@@ -1699,6 +1699,18 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   2.2 to 18/18 locally and the runner to 16/18. The rest is transcendental math
   on a different CPU path; do not promise bit-identical reports across
   machines, and avoid `mean`/`@` where the result is rounded to a lattice.
+- **A 3-element `@` is a BLAS call, and the kernel follows the CPU.** `u @ v`,
+  `np.dot` and a 1-D `np.linalg.norm` go to OpenBLAS `ddot`, which picks a
+  kernel at load time: Prescott for the OpenBLAS in NumPy 1.26 on a 13th-gen
+  Core (too new for it), Haswell for NumPy 2.2 on the same CPU, something else
+  on a runner. The rounding differs by an ulp. `_cone_intersections` cancels in
+  `c`, so the ulp moved a brace end and the bracket and torus STLs; bracing
+  also sorted tied candidates and origins on raw floats, so an ulp reordered
+  them and changed `brace_candidates_examined` on the cups (VM-137). Use plain
+  float sums for geometry that feeds a decision, round sort keys before ties,
+  and test a kernel change with `OPENBLAS_CORETYPE=Prescott`, which any x86-64
+  CPU runs. Worker count and TBB had no effect, and the numpy version
+  mattered only through the OpenBLAS build it bundles.
 
 - **An exclusion sphere must remove its chord, not its column.** The tip
   region is excluded from shaft clearance so a contact is not its own

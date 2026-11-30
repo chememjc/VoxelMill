@@ -181,8 +181,8 @@ Offsets are relative to the start of the `LayerDef`.
 | Offset | Size | Type | Field | Meaning | Observed (layer 0 / layer 1831) |
 |---:|---:|---|---|---|---|
 | 0 | 2 | uint16 BE | `Pause` | 0 = reserved/none; 1 = pause printing at this layer | `0` / `0` |
-| 2 | 4 | float32 BE | `PausePositionZ` | Z to lift to when `Pause`=1, mm | `165` / `165` |
-| 6 | 4 | float32 BE | `PositionZ` | Absolute Z of this layer, mm | `0.05` / `91.6` |
+| 2 | 4 | float32 BE | `PausePositionZ` | Z to lift to when `Pause`=1, mm. CHITUBOX 2.3.1 writes the layer's own `PositionZ` here | `165` / `165` |
+| 6 | 4 | float32 BE | `PositionZ` | Absolute Z of the top of this layer, mm: `(index + 1) * LayerHeight` | `0.05` / `91.6` |
 | 10 | 4 | float32 BE | `ExposureTime` | Exposure for this layer, s | `35` / `3.25` |
 | 14 | 4 | float32 BE | `LightOffDelay` | Light-off time (used when `DelayMode`=0), s | `0` / `0` |
 | 18 | 4 | float32 BE | `WaitTimeAfterCure` | Wait after cure / before lift, s | `0.5` / `0.5` |
@@ -201,6 +201,24 @@ Offsets are relative to the start of the `LayerDef`.
 | 66 | 4 | uint32 BE | `DataLength` | Size of the RLE blob that follows, **including** the `0x55` magic byte and the trailing checksum byte | `376392` / `23` |
 | 70 | `DataLength` | bytes | RLE blob | See below | — |
 | 70+`DataLength` | 2 | byte[2] | trailing delimiter | Fixed `0D 0A` | `0d 0a` |
+
+### Layer z convention
+
+`PositionZ` is the cumulative top of the layer: `(index + 1) * LayerHeight`,
+so layers 0, 1, 2 at 0.05 mm carry 0.05, 0.10, 0.15 mm. `PausePositionZ` is
+the same value on every layer. A CHITUBOX 2.3.1 file for the Mars 5 Ultra
+(`SLAshrinkageTester.stl_0.05_2.75_2025_08_04_20_51_00.goo`) shows exactly
+this for layers 0 to 2. The slice plane is still the middle of the layer,
+`(index + 0.5) * LayerHeight`; only the number written to the record changes.
+
+VoxelMill 0.6.1 to 0.6.3 wrote the slice plane (0.025, 0.075, ... at 0.05 mm)
+in `PositionZ` and the machine height (165 mm) in `PausePositionZ`. That put
+every layer half a layer low. VoxelMill 0.6.4 and later write the CHITUBOX
+convention. Readers detect the convention from layer 0: a `PositionZ` closer
+to one layer height is top-of-layer, one closer to half a layer height is the
+older slice-plane form. `verify_goo` reports it as `z_convention` (`top` or
+`mid`) and both kinds still read and verify. Analysis positions use the slice
+plane for both.
 
 All 1832 layers of the reference file were checked: 3664/3664 delimiters
 correct, and the chain lands exactly 11 bytes before EOF.

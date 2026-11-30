@@ -436,8 +436,13 @@ def dumps_resin_profile(document) -> str:
              '# applies only to that printer id.', '']
     _toml_table('resin', document['resin'], lines)
     for printer_id, entry in document['processes'].items():
+        # A scalar such as support_preset belongs to the process table itself.
+        scalars = {key: value for key, value in entry.items() if not isinstance(value, dict)}
+        if scalars:
+            _toml_table(f'processes.{_toml_key(printer_id)}', scalars, lines)
         for section, values in entry.items():
-            _toml_table(f'processes.{_toml_key(printer_id)}.{_toml_key(section)}', values, lines)
+            if isinstance(values, dict):
+                _toml_table(f'processes.{_toml_key(printer_id)}.{_toml_key(section)}', values, lines)
     return '\n'.join(lines).rstrip('\n') + '\n'
 
 

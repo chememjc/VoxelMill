@@ -232,6 +232,29 @@ class KeepOuts:
         """True where a support shaft may not pass: the anchor-covering modes."""
         return self._any(points, ANCHOR_MODES)
 
+    def blocking_region(self, point, modes=ANCHOR_MODES):
+        """Which region blocks ``point`` under ``modes``, as report data, or None.
+
+        Painted marks (a region without a path, see :meth:`from_marks`) are
+        ``{'kind': 'blocked paint', 'nearest_mark_mm'}``; a mesh is
+        ``{'kind': 'keep-out', 'index', 'path', 'mode'}``, where ``index``
+        counts mesh keep-outs only, in the order they were given.
+        """
+        points = _as_points(point)[:1]
+        mesh_index = 0
+        for region in self.regions:
+            painted = region.path is None
+            if region.mode in modes and bool(region.near(points)[0]):
+                if painted:
+                    _, nearest = region.tree.query(points[0])
+                    mark = region.tree.data[int(nearest)]
+                    return {'kind': 'blocked paint',
+                            'nearest_mark_mm': [round(float(v), 4) for v in mark]}
+                return {'kind': 'keep-out', 'index': mesh_index, 'path': region.path,
+                        'mode': region.mode}
+            mesh_index += 0 if painted else 1
+        return None
+
     def fine_tip_only(self, points):
         """True where a contact is allowed but only with the smallest tip."""
         return self._any(points, frozenset({'fine_tip'}))

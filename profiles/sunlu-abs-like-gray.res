@@ -7,6 +7,13 @@ name = "Sunlu ABS-like gray"
 # to turn cured mL into grams in reports and GOO/CTB headers.
 density_g_cm3 = 1.10
 
+[processes.mars5-ultra]
+# Supports for this resin on this printer start from the CHITUBOX Light
+# match (docs/support-presets.md). The preset is applied after the support
+# table below, so its values win where both set a key. --support-preset
+# replaces it and --set beats both.
+support_preset = "chitubox-mars5"
+
 [processes.mars5-ultra.process]
 layer_height_mm = 0.05
 bottom_exposure_s = 35.0

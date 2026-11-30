@@ -108,9 +108,13 @@ when a line of FILE containing `test-count` quotes a different number, for
 example `<!-- test-count --> 1,449 pass`; a file with no such line also fails.
 
 `.github/workflows/ci.yml` runs the suite on every push and pull request, and
-runs the golden comparison as an advisory job. When a change alters reports on
-purpose, re-record with `scripts/equivalence.py --update-golden` and review the
-JSON diff in the same commit.
+runs the golden comparison as a blocking job. That job compares twice, the
+second time with `OPENBLAS_CORETYPE=Prescott`, so a report that depends on the
+BLAS kernel fails even on a runner like the machine that recorded the goldens.
+To check this locally, run the comparison a second time with
+`OPENBLAS_CORETYPE=Prescott` set. When a change alters reports on purpose,
+re-record with `scripts/equivalence.py --update-golden` and review the JSON diff
+in the same commit.
 
 `tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen` before any test module
 imports PySide6 and provides the session `application` fixture; a new GUI

@@ -1264,6 +1264,10 @@ def build_parser():
                              'on the raster union path rather than pretending to have run')
     common.add_argument('--no-seal-voids', dest='seal_voids', action='store_false',
                         help='leave enclosed cavities alone; the layer analysis still reports them')
+    common.add_argument('--fill-voids-max-mm3', type=float, metavar='MM3',
+                        help='in slice and reslice, fill each sealed void of at most this volume '
+                             'solid in the written file and report what was filled; larger voids '
+                             'stay. 0 (default) fills nothing')
     common.add_argument('--report', help='write the JSON report here instead of stdout')
     common.add_argument('--progress', action='store_true', help='print progress to stderr')
     common.add_argument('--timing', action='store_true',

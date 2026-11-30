@@ -178,6 +178,9 @@ def _stored_plan_evidence(state, graph, delta):
     metrics = deepcopy(((state.get('validation') or {}).get('metrics') or {}).get('supports') or {})
     if metrics.get('unroutable_positions'):
         metrics['unroutable_positions'] = _shift_rows(metrics['unroutable_positions'], delta)
+    for record in metrics.get('unroutable_records') or ():
+        x, y, z = record['position_mm']
+        record['position_mm'] = [x, y, z + delta]
     return diagnostics, metrics
 
 
@@ -390,6 +393,10 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
         if edits.get('keepouts'):
             from .keepout import KeepOuts
             keepout_set = KeepOuts.load(tuple(edits['keepouts']), matrix, budget=budget, cancel=cancel)
+        # The display_model island check exempts the same blocked regions
+        # and the islands these removals leave.
+        run.keepout_set = keepout_set
+        run.removed_contacts = removed
         with timer.stage('supports'):
             field = build_column_field(combined, geometry.triangle_bounds(combined, cancel=cancel),
                                        settings, budget=budget, cancel=cancel, progress=progress)
