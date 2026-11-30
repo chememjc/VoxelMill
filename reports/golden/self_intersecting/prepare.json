@@ -112,7 +112,7 @@
         "brace_angle_deg": 45.0,
         "brace_azimuth_deg": 0.0,
         "brace_branches_per_node": 1,
-        "brace_candidates_examined": 160,
+        "brace_candidates_examined": 159,
         "brace_destination": "supports",
         "brace_diameter_mm": 0.6,
         "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -129,7 +129,7 @@
           "foot_rejected": 0,
           "length_rejected": 0,
           "no_destination_rejected": 30,
-          "pattern_rejected": 63,
+          "pattern_rejected": 62,
           "spacing_rejected": 59,
           "support_collision_rejected": 0,
           "ungrounded_rejected": 3
@@ -902,7 +902,7 @@
             "brace_angle_deg": 45.0,
             "brace_azimuth_deg": 0.0,
             "brace_branches_per_node": 1,
-            "brace_candidates_examined": 160,
+            "brace_candidates_examined": 159,
             "brace_destination": "supports",
             "brace_diameter_mm": 0.6,
             "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -919,7 +919,7 @@
               "foot_rejected": 0,
               "length_rejected": 0,
               "no_destination_rejected": 30,
-              "pattern_rejected": 63,
+              "pattern_rejected": 62,
               "spacing_rejected": 59,
               "support_collision_rejected": 0,
               "ungrounded_rejected": 3
@@ -1252,6 +1252,7 @@
   "settings": {
     "assembly": {
       "clip_to_build_volume": false,
+      "exact_union_max_faces": 0,
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -1351,6 +1352,7 @@
     "repair": {
       "aggressiveness": "conservative",
       "auto_drain_holes": false,
+      "fill_voids_max_mm3": 0.0,
       "max_deviation_mm": 0.05,
       "min_orifice_area_mm2": 1.0,
       "min_void_volume_mm3": 0.0,
@@ -1394,6 +1396,9 @@
       "brace_model_pillars": false,
       "brace_pattern": "alternating",
       "brace_spacing_mm": 5.0,
+      "branch_angle_deg": 45.0,
+      "branch_post_length_mm": 2.0,
+      "branch_to_neighbours": false,
       "break_point_diameter_mm": 0.8,
       "contact_diameter_mm": 0.35,
       "contour_supports": false,
@@ -1445,7 +1450,8 @@
       "tip_shape": "cone",
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
-      "trunk_diameter_mm": 1.2
+      "trunk_diameter_mm": 1.2,
+      "unfence_plate_routes": false
     },
     "validation": {
       "drainage_min_opening_mm2": 0.0,
@@ -5219,7 +5225,7 @@
         "position_mm": [
           -11.075000000000001,
           -6.575000000000001,
-          1.1126655701757586
+          1.1126655701757588
         ]
       },
       {
@@ -5273,7 +5279,7 @@
         "position_mm": [
           -4.625000000000002,
           1.2249999999999979,
-          1.2046501037402244
+          1.204650103740224
         ]
       },
       {
@@ -7846,7 +7852,7 @@
         "brace_angle_deg": 45.0,
         "brace_azimuth_deg": 0.0,
         "brace_branches_per_node": 1,
-        "brace_candidates_examined": 160,
+        "brace_candidates_examined": 159,
         "brace_destination": "supports",
         "brace_diameter_mm": 0.6,
         "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -7863,7 +7869,7 @@
           "foot_rejected": 0,
           "length_rejected": 0,
           "no_destination_rejected": 30,
-          "pattern_rejected": 63,
+          "pattern_rejected": 62,
           "spacing_rejected": 59,
           "support_collision_rejected": 0,
           "ungrounded_rejected": 3

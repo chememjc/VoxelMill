@@ -906,7 +906,7 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "8f749a0a7cccc71d465a29266c8d117a743f8b024fb8cc222f3c020f32366e33",
+            "sha256": "a86c0ff3c35f309901f98056a7aec17da6bbf0e29c11d11e8286936fc95f2430",
             "triangles": 77416
           },
           "supports": {
@@ -1230,6 +1230,7 @@
   "settings": {
     "assembly": {
       "clip_to_build_volume": false,
+      "exact_union_max_faces": 0,
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -1329,6 +1330,7 @@
     "repair": {
       "aggressiveness": "conservative",
       "auto_drain_holes": false,
+      "fill_voids_max_mm3": 0.0,
       "max_deviation_mm": 0.05,
       "min_orifice_area_mm2": 1.0,
       "min_void_volume_mm3": 0.0,
@@ -1372,6 +1374,9 @@
       "brace_model_pillars": false,
       "brace_pattern": "alternating",
       "brace_spacing_mm": 5.0,
+      "branch_angle_deg": 45.0,
+      "branch_post_length_mm": 2.0,
+      "branch_to_neighbours": false,
       "break_point_diameter_mm": 0.8,
       "contact_diameter_mm": 0.35,
       "contour_supports": false,
@@ -1423,7 +1428,8 @@
       "tip_shape": "cone",
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
-      "trunk_diameter_mm": 1.2
+      "trunk_diameter_mm": 1.2,
+      "unfence_plate_routes": false
     },
     "validation": {
       "drainage_min_opening_mm2": 0.0,
@@ -5634,7 +5640,7 @@
         "position_mm": [
           -4.737323045730591,
           -8.205284357070923,
-          1.1207263039227902
+          1.1207263039227906
         ]
       },
       {
@@ -5643,7 +5649,7 @@
         "position_mm": [
           0.0,
           10.330956649780275,
-          1.930250446479679
+          1.9302504464796792
         ]
       },
       {
@@ -5661,7 +5667,7 @@
         "position_mm": [
           7.394446754455567,
           7.808657741546631,
-          2.324352494221785
+          2.324352494221784
         ]
       },
       {
@@ -5670,7 +5676,7 @@
         "position_mm": [
           10.45971908569336,
           -2.499449896812439,
-          2.3243530226938
+          2.3243530226938014
         ]
       },
       {
@@ -5751,7 +5757,7 @@
         "position_mm": [
           -12.023672898610432,
           -5.298973242441813,
-          2.1176070481850884
+          2.117607048185089
         ]
       },
       {
@@ -5841,7 +5847,7 @@
         "position_mm": [
           1.4391148885091145,
           -13.061222712198893,
-          1.8698658289252055
+          1.8698658289252048
         ]
       },
       {
@@ -5949,7 +5955,7 @@
         "position_mm": [
           -3.0466836929321293,
           -10.314417266845703,
-          0.4135070164391095
+          0.41350701643911
         ]
       },
       {
@@ -5967,7 +5973,7 @@
         "position_mm": [
           13.731417655944824,
           -4.640255331993103,
-          1.434489544019173
+          1.4344895440191732
         ]
       },
       {
@@ -6012,7 +6018,7 @@
         "position_mm": [
           14.525353908538818,
           0.0,
-          0.5932752782593524
+          0.593275278259352
         ]
       }
     ],
@@ -6865,7 +6871,7 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "8f749a0a7cccc71d465a29266c8d117a743f8b024fb8cc222f3c020f32366e33",
+        "sha256": "a86c0ff3c35f309901f98056a7aec17da6bbf0e29c11d11e8286936fc95f2430",
         "triangles": 77416
       },
       "support_collisions": {

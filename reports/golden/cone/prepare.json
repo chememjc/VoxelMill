@@ -21,7 +21,7 @@
   "diagnostics": [],
   "export": {
     "path": "prepared.stl",
-    "triangles": 46002,
+    "triangles": 45998,
     "warned": false,
     "written": true
   },
@@ -48,12 +48,12 @@
   "model_class_overlay": {},
   "passes": [
     {
-      "exported_triangles": 46002,
+      "exported_triangles": 45998,
       "kind": "full_reslice",
       "pass": 1,
       "plate_fit": true,
       "raft": true,
-      "raster_volume_mm3": 2689.7113692,
+      "raster_volume_mm3": 2689.7492123999996,
       "supports": {
         "allow_part_to_part": true,
         "analysis": {
@@ -112,7 +112,7 @@
         "brace_angle_deg": 45.0,
         "brace_azimuth_deg": 0.0,
         "brace_branches_per_node": 1,
-        "brace_candidates_examined": 124,
+        "brace_candidates_examined": 129,
         "brace_destination": "supports",
         "brace_diameter_mm": 0.6,
         "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -123,14 +123,14 @@
         "brace_origins_examined": 55,
         "brace_pattern": "alternating",
         "brace_rejections": {
-          "bounds_rejected": 44,
+          "bounds_rejected": 49,
           "collision_rejected": 0,
           "duplicate_rejected": 0,
           "foot_rejected": 0,
           "length_rejected": 0,
           "no_destination_rejected": 31,
-          "pattern_rejected": 56,
-          "spacing_rejected": 24,
+          "pattern_rejected": 57,
+          "spacing_rejected": 23,
           "support_collision_rejected": 0,
           "ungrounded_rejected": 0
         },
@@ -303,8 +303,8 @@
           25.0
         ]
       ],
-      "union_triangles": 46002,
-      "union_volume_mm3": 2689.673966820199,
+      "union_triangles": 45998,
+      "union_volume_mm3": 2689.710529899551,
       "validation": {
         "checks": {
           "closed_surface": "pass",
@@ -326,7 +326,7 @@
             "details": {
               "definition": "empty space enclosed by already-printed material except toward the growth direction",
               "peak_layer": 30,
-              "peak_volume_mm3": 4.8599999999999975e-05
+              "peak_volume_mm3": 6.479999999999998e-05
             },
             "layer": 30,
             "message": "Empty space is enclosed by already-printed material during part of the build",
@@ -412,7 +412,7 @@
               ],
               "regions_truncated": false,
               "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-              "source_triangle_count": 46002,
+              "source_triangle_count": 45998,
               "status": "complete",
               "threshold_area_mm2": 100.0,
               "threshold_region_count": 2,
@@ -432,12 +432,12 @@
             "min_void_volume_mm3": 0.0,
             "negligible_count": 0,
             "negligible_volume_mm3": 0.0,
-            "nodes": 522,
+            "nodes": 526,
             "peak_present_trapped_layer": 30,
-            "peak_present_trapped_volume_mm3": 4.8599999999999975e-05,
+            "peak_present_trapped_volume_mm3": 6.479999999999998e-05,
             "volume_mm3": 0.0
           },
-          "exposed_pixels": 166031566,
+          "exposed_pixels": 166033902,
           "growth_decimation": 8,
           "growth_violation_pixels": 0,
           "island_components": 0,
@@ -522,7 +522,7 @@
             ],
             "regions_truncated": false,
             "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-            "source_triangle_count": 46002,
+            "source_triangle_count": 45998,
             "status": "complete",
             "threshold_area_mm2": 100.0,
             "threshold_region_count": 2,
@@ -535,12 +535,12 @@
           "raster_volume_by_group": {
             "model_mm3": 2091.0319452,
             "model_pixels": 129076046,
-            "supports_mm3": 598.6794239999999,
-            "supports_pixels": 36955520,
-            "total_mm3": 2689.7113692,
-            "total_pixels": 166031566
+            "supports_mm3": 598.7172671999999,
+            "supports_pixels": 36957856,
+            "total_mm3": 2689.7492123999996,
+            "total_pixels": 166033902
           },
-          "raster_volume_mm3": 2689.7113692,
+          "raster_volume_mm3": 2689.7492123999996,
           "reopened": {
             "bounds": [
               [
@@ -566,8 +566,8 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "a0acad87b03ddf69ae14feaec80020eec41ad605bf741cd69d73e51cd68e3612",
-            "triangles": 46002
+            "sha256": "2f453f1b1504828153c1574bf4f94b0c5ae2679c7fa2c205a9e681c805ece2c7",
+            "triangles": 45998
           },
           "supports": {
             "allow_part_to_part": true,
@@ -627,7 +627,7 @@
             "brace_angle_deg": 45.0,
             "brace_azimuth_deg": 0.0,
             "brace_branches_per_node": 1,
-            "brace_candidates_examined": 124,
+            "brace_candidates_examined": 129,
             "brace_destination": "supports",
             "brace_diameter_mm": 0.6,
             "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -638,14 +638,14 @@
             "brace_origins_examined": 55,
             "brace_pattern": "alternating",
             "brace_rejections": {
-              "bounds_rejected": 44,
+              "bounds_rejected": 49,
               "collision_rejected": 0,
               "duplicate_rejected": 0,
               "foot_rejected": 0,
               "length_rejected": 0,
               "no_destination_rejected": 31,
-              "pattern_rejected": 56,
-              "spacing_rejected": 24,
+              "pattern_rejected": 57,
+              "spacing_rejected": 23,
               "support_collision_rejected": 0,
               "ungrounded_rejected": 0
             },
@@ -809,7 +809,7 @@
           "transient_traps": {
             "definition": "empty space enclosed by already-printed material except toward the growth direction",
             "peak_layer": 30,
-            "peak_volume_mm3": 4.8599999999999975e-05
+            "peak_volume_mm3": 6.479999999999998e-05
           }
         },
         "passed": true,
@@ -890,6 +890,7 @@
   "settings": {
     "assembly": {
       "clip_to_build_volume": false,
+      "exact_union_max_faces": 0,
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -989,6 +990,7 @@
     "repair": {
       "aggressiveness": "conservative",
       "auto_drain_holes": false,
+      "fill_voids_max_mm3": 0.0,
       "max_deviation_mm": 0.05,
       "min_orifice_area_mm2": 1.0,
       "min_void_volume_mm3": 0.0,
@@ -1032,6 +1034,9 @@
       "brace_model_pillars": false,
       "brace_pattern": "alternating",
       "brace_spacing_mm": 5.0,
+      "branch_angle_deg": 45.0,
+      "branch_post_length_mm": 2.0,
+      "branch_to_neighbours": false,
       "break_point_diameter_mm": 0.8,
       "contact_diameter_mm": 0.35,
       "contour_supports": false,
@@ -1083,7 +1088,8 @@
       "tip_shape": "cone",
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
-      "trunk_diameter_mm": 1.2
+      "trunk_diameter_mm": 1.2,
+      "unfence_plate_routes": false
     },
     "validation": {
       "drainage_min_opening_mm2": 0.0,
@@ -1200,14 +1206,14 @@
         "supports": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 0.598679424,
-          "volume_mm3": 598.6794239999999
+          "volume_ml": 0.5987172672,
+          "volume_mm3": 598.7172671999999
         },
         "total": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 2.6897113692,
-          "volume_mm3": 2689.7113692
+          "volume_ml": 2.6897492123999998,
+          "volume_mm3": 2689.7492123999996
         },
         "unavailable_reason": null
       },
@@ -1218,8 +1224,8 @@
       "mass_g": null,
       "note": "set resin density_g_cm3 to compute grams",
       "source": "raster_volume_mm3",
-      "volume_ml": 2.6897113692,
-      "volume_mm3": 2689.7113692
+      "volume_ml": 2.6897492123999998,
+      "volume_mm3": 2689.7492123999996
     },
     "transform": {
       "mirror": [
@@ -1247,7 +1253,7 @@
     "union_cleanup": {
       "reason": "no_degenerate_triangles",
       "status": "unchanged",
-      "triangles": 46002,
+      "triangles": 45998,
       "zero_area": 0
     }
   },
@@ -1465,6 +1471,12 @@
         "start": "joint19"
       },
       {
+        "end": "joint20",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot20"
+      },
+      {
         "end": "contact20",
         "kind": "tip",
         "radius_mm": 0.175,
@@ -1669,6 +1681,12 @@
         "start": "joint37"
       },
       {
+        "end": "joint38",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot38"
+      },
+      {
         "end": "contact38",
         "kind": "tip",
         "radius_mm": 0.175,
@@ -1819,22 +1837,10 @@
         "start": "joint52"
       },
       {
-        "end": "joint53",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot53"
-      },
-      {
         "end": "contact53",
         "kind": "tip",
         "radius_mm": 0.175,
         "start": "joint53"
-      },
-      {
-        "end": "joint54",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot54"
       },
       {
         "end": "contact54",
@@ -1846,10 +1852,10 @@
         "end": "brace_joint165",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot20"
+        "start": "foot7"
       },
       {
-        "end": "joint20",
+        "end": "joint7",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint165"
@@ -1858,46 +1864,10 @@
         "end": "brace_joint165",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint53"
-      },
-      {
-        "end": "brace_joint166",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot38"
-      },
-      {
-        "end": "joint38",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint166"
-      },
-      {
-        "end": "brace_joint166",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint54"
-      },
-      {
-        "end": "brace_joint167",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot7"
-      },
-      {
-        "end": "joint7",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint167"
-      },
-      {
-        "end": "brace_joint167",
-        "kind": "brace",
-        "radius_mm": 0.3,
         "start": "joint1"
       },
       {
-        "end": "brace_joint168",
+        "end": "brace_joint166",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot6"
@@ -1906,16 +1876,16 @@
         "end": "joint6",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint168"
+        "start": "brace_joint166"
       },
       {
-        "end": "brace_joint168",
+        "end": "brace_joint166",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint2"
       },
       {
-        "end": "brace_joint169",
+        "end": "brace_joint167",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot12"
@@ -1924,16 +1894,16 @@
         "end": "joint12",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint169"
+        "start": "brace_joint167"
       },
       {
-        "end": "brace_joint169",
+        "end": "brace_joint167",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint8"
       },
       {
-        "end": "brace_joint170",
+        "end": "brace_joint168",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot11"
@@ -1942,16 +1912,16 @@
         "end": "joint11",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint170"
+        "start": "brace_joint168"
       },
       {
-        "end": "brace_joint170",
+        "end": "brace_joint168",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint9"
       },
       {
-        "end": "brace_joint171",
+        "end": "brace_joint169",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot19"
@@ -1960,16 +1930,34 @@
         "end": "joint19",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint171"
+        "start": "brace_joint169"
       },
       {
-        "end": "brace_joint171",
+        "end": "brace_joint169",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint13"
       },
       {
-        "end": "brace_joint172",
+        "end": "brace_joint170",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot53"
+      },
+      {
+        "end": "joint53",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint170"
+      },
+      {
+        "end": "brace_joint170",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint14"
+      },
+      {
+        "end": "brace_joint171",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot33"
@@ -1978,34 +1966,34 @@
         "end": "joint33",
         "kind": "vertical",
         "radius_mm": 0.45,
+        "start": "brace_joint171"
+      },
+      {
+        "end": "brace_joint171",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint29"
+      },
+      {
+        "end": "brace_joint172",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot54"
+      },
+      {
+        "end": "joint54",
+        "kind": "vertical",
+        "radius_mm": 0.45,
         "start": "brace_joint172"
       },
       {
         "end": "brace_joint172",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint29"
+        "start": "joint32"
       },
       {
         "end": "brace_joint173",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot43"
-      },
-      {
-        "end": "joint43",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint173"
-      },
-      {
-        "end": "brace_joint173",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint39"
-      },
-      {
-        "end": "brace_joint174",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot44"
@@ -2014,13 +2002,31 @@
         "end": "joint44",
         "kind": "vertical",
         "radius_mm": 0.45,
+        "start": "brace_joint173"
+      },
+      {
+        "end": "brace_joint173",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint38"
+      },
+      {
+        "end": "brace_joint174",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot43"
+      },
+      {
+        "end": "joint43",
+        "kind": "vertical",
+        "radius_mm": 0.45,
         "start": "brace_joint174"
       },
       {
         "end": "brace_joint174",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint40"
+        "start": "joint39"
       },
       {
         "end": "brace_joint175",
@@ -3549,31 +3555,13 @@
         "id": "brace_joint165",
         "kind": "brace_junction",
         "position_mm": [
-          -1.4835137945634347,
-          -7.665661776507342,
-          0.6659162805441138
-        ]
-      },
-      {
-        "id": "brace_joint166",
-        "kind": "brace_junction",
-        "position_mm": [
-          4.501055431365967,
-          7.811257247924805,
-          0.5307732783704564
-        ]
-      },
-      {
-        "id": "brace_joint167",
-        "kind": "brace_junction",
-        "position_mm": [
           -7.547038714090983,
           -2.6175436178843174,
           0.8290456705748752
         ]
       },
       {
-        "id": "brace_joint168",
+        "id": "brace_joint166",
         "kind": "brace_junction",
         "position_mm": [
           -7.565345287322998,
@@ -3582,7 +3570,7 @@
         ]
       },
       {
-        "id": "brace_joint169",
+        "id": "brace_joint167",
         "kind": "brace_junction",
         "position_mm": [
           -5.923543071746827,
@@ -3591,7 +3579,7 @@
         ]
       },
       {
-        "id": "brace_joint170",
+        "id": "brace_joint168",
         "kind": "brace_junction",
         "position_mm": [
           -5.958982889042344,
@@ -3600,7 +3588,7 @@
         ]
       },
       {
-        "id": "brace_joint171",
+        "id": "brace_joint169",
         "kind": "brace_junction",
         "position_mm": [
           -2.793007162901071,
@@ -3609,7 +3597,16 @@
         ]
       },
       {
-        "id": "brace_joint172",
+        "id": "brace_joint170",
+        "kind": "brace_junction",
+        "position_mm": [
+          -2.7950796091331624,
+          -9.59639788573643,
+          0.530773278370456
+        ]
+      },
+      {
+        "id": "brace_joint171",
         "kind": "brace_junction",
         "position_mm": [
           2.793007162901071,
@@ -3618,21 +3615,30 @@
         ]
       },
       {
+        "id": "brace_joint172",
+        "kind": "brace_junction",
+        "position_mm": [
+          2.7950796091331624,
+          9.59639788573643,
+          0.665916280544113
+        ]
+      },
+      {
         "id": "brace_joint173",
         "kind": "brace_junction",
         "position_mm": [
-          6.943819153308867,
-          -7.186399221420287,
-          0.48627726211062594
+          6.949878613154094,
+          7.180907249450684,
+          0.47134895720282355
         ]
       },
       {
         "id": "brace_joint174",
         "kind": "brace_junction",
         "position_mm": [
-          6.949878613154094,
-          7.180907249450684,
-          0.6667864746903766
+          6.943819153308867,
+          -7.186399221420287,
+          0.48627726211062594
         ]
       },
       {
@@ -3680,7 +3686,7 @@
         "details": {
           "definition": "empty space enclosed by already-printed material except toward the growth direction",
           "peak_layer": 30,
-          "peak_volume_mm3": 4.8599999999999975e-05
+          "peak_volume_mm3": 6.479999999999998e-05
         },
         "layer": 30,
         "message": "Empty space is enclosed by already-printed material during part of the build",
@@ -3766,7 +3772,7 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 46002,
+          "source_triangle_count": 45998,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 2,
@@ -3832,14 +3838,14 @@
         "model_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 522,
+        "nodes": 526,
         "peak_present_trapped_layer": 30,
-        "peak_present_trapped_volume_mm3": 4.8599999999999975e-05,
+        "peak_present_trapped_volume_mm3": 6.479999999999998e-05,
         "support_count": 0,
         "support_volume_mm3": 0.0,
         "volume_mm3": 0.0
       },
-      "exposed_pixels": 166031566,
+      "exposed_pixels": 166033902,
       "growth_decimation": 8,
       "growth_violation_pixels": 0,
       "ignored_support_bottlenecks": {
@@ -3935,7 +3941,7 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 46002,
+        "source_triangle_count": 45998,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 2,
@@ -3948,12 +3954,12 @@
       "raster_volume_by_group": {
         "model_mm3": 2091.0319452,
         "model_pixels": 129076046,
-        "supports_mm3": 598.6794239999999,
-        "supports_pixels": 36955520,
-        "total_mm3": 2689.7113692,
-        "total_pixels": 166031566
+        "supports_mm3": 598.7172671999999,
+        "supports_pixels": 36957856,
+        "total_mm3": 2689.7492123999996,
+        "total_pixels": 166033902
       },
-      "raster_volume_mm3": 2689.7113692,
+      "raster_volume_mm3": 2689.7492123999996,
       "reopened": {
         "bounds": [
           [
@@ -3979,8 +3985,8 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "a0acad87b03ddf69ae14feaec80020eec41ad605bf741cd69d73e51cd68e3612",
-        "triangles": 46002
+        "sha256": "2f453f1b1504828153c1574bf4f94b0c5ae2679c7fa2c205a9e681c805ece2c7",
+        "triangles": 45998
       },
       "support_collisions": {
         "allowance_mm": 2.6500000000000004,
@@ -4061,7 +4067,7 @@
         "brace_angle_deg": 45.0,
         "brace_azimuth_deg": 0.0,
         "brace_branches_per_node": 1,
-        "brace_candidates_examined": 124,
+        "brace_candidates_examined": 129,
         "brace_destination": "supports",
         "brace_diameter_mm": 0.6,
         "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -4072,14 +4078,14 @@
         "brace_origins_examined": 55,
         "brace_pattern": "alternating",
         "brace_rejections": {
-          "bounds_rejected": 44,
+          "bounds_rejected": 49,
           "collision_rejected": 0,
           "duplicate_rejected": 0,
           "foot_rejected": 0,
           "length_rejected": 0,
           "no_destination_rejected": 31,
-          "pattern_rejected": 56,
-          "spacing_rejected": 24,
+          "pattern_rejected": 57,
+          "spacing_rejected": 23,
           "support_collision_rejected": 0,
           "ungrounded_rejected": 0
         },
@@ -4243,7 +4249,7 @@
       "transient_traps": {
         "definition": "empty space enclosed by already-printed material except toward the growth direction",
         "peak_layer": 30,
-        "peak_volume_mm3": 4.8599999999999975e-05
+        "peak_volume_mm3": 6.479999999999998e-05
       },
       "unsupported_overhangs": {
         "basis": "downward-face samples at the configured overhang angle, matched to routed contacts by distance; plate-height samples are excluded",
