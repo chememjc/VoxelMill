@@ -31,7 +31,10 @@ EXTRA_SOURCE_RE = re.compile(r'source/models/([0-9]+)\.stl')
 KEEPOUT_RE = re.compile(r'source/keepouts/([0-9]+)\.stl')
 SUPPORTS_NAME = 'supports/solids.npz'
 MAX_SUPPORT_BYTES = 4 * 1024**3
-MAX_MANIFEST_BYTES = 16 * 1024 * 1024
+# A CT-derived plate with 8000+ contacts carries a support graph and
+# validation evidence well past 16 MiB; the cap only bounds what a reader
+# will load.
+MAX_MANIFEST_BYTES = 256 * 1024 * 1024
 MAX_ARCHIVE_BYTES = 32 * 1024**3
 MAX_SOURCE_BYTES = 16 * 1024**3
 CHUNK_BYTES = 1024 * 1024
@@ -51,11 +54,12 @@ def _json_default(value):
 
 def _encode(manifest):
     try:
-        data = json.dumps(manifest, allow_nan=False, default=_json_default, ensure_ascii=False, sort_keys=True, indent=2).encode('utf-8')
+        data = json.dumps(manifest, allow_nan=False, default=_json_default, ensure_ascii=False, sort_keys=True,
+                          separators=(',', ':')).encode('utf-8')
     except (ValueError, TypeError, RecursionError) as exc:
         raise VoxelMillError('invalid_project', f'Project state must be finite JSON: {exc}') from exc
     if len(data) > MAX_MANIFEST_BYTES:
-        _fail('Project manifest exceeds 16 MiB limit')
+        _fail(f'Project manifest exceeds the {MAX_MANIFEST_BYTES // 1024**2} MiB limit')
     return data
 
 

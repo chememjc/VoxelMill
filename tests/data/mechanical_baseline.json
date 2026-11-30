@@ -94,20 +94,20 @@
   "contacts": 194,
   "edges_by_kind": {
    "bottom": 18,
-   "brace": 102,
-   "branched": 236,
+   "brace": 364,
+   "branched": 339,
    "model_anchor": 18,
    "tip": 171,
-   "vertical": 178
+   "vertical": 246
   },
-  "graph_sha256": "9f980ffb636ad740d8c652ebdfb4a71db0e3ed8f32688599819cfd3f5b497c70",
+  "graph_sha256": "8f9da74e3a411f42b4aef560691bb1f3a1db296052d5ada28bfdd49a6be6651b",
   "nodes_by_kind": {
    "anchor_junction": 18,
-   "brace_junction": 189,
+   "brace_junction": 453,
    "contact": 171,
-   "elbow": 46,
-   "foot": 127,
-   "junction": 197,
+   "elbow": 45,
+   "foot": 128,
+   "junction": 196,
    "model_anchor": 18
   },
   "raft_bbox": [
@@ -119,10 +119,10 @@
    0.8
   ],
   "routing": {
-   "branched": 46,
+   "branched": 45,
    "model_anchor": 18,
    "unroutable": 3,
-   "vertical": 107
+   "vertical": 108
   }
  },
  "pedestal:default": {
@@ -198,16 +198,16 @@
  "pedestal:mars5": {
   "contacts": 90,
   "edges_by_kind": {
-   "brace": 22,
-   "branched": 136,
+   "brace": 24,
+   "branched": 133,
    "tip": 88,
-   "vertical": 66
+   "vertical": 60
   },
-  "graph_sha256": "591384d91ca2c0cde9f95df7adbb946dda4807c7a14b8c9c7c8b95462e202bf6",
+  "graph_sha256": "c7cc451fce2957db518574e8a902b817ca6beee69c4037215056afcb8998bed1",
   "nodes_by_kind": {
-   "brace_junction": 32,
+   "brace_junction": 30,
    "contact": 88,
-   "elbow": 49,
+   "elbow": 48,
    "foot": 55,
    "junction": 121
   },
@@ -220,26 +220,26 @@
    0.8
   ],
   "routing": {
-   "branched": 49,
+   "branched": 48,
    "model_anchor": 0,
    "unroutable": 0,
-   "vertical": 39
+   "vertical": 40
   }
  },
  "pedestal:mars5:part_to_part": {
   "contacts": 90,
   "edges_by_kind": {
    "bottom": 11,
-   "brace": 13,
-   "branched": 93,
+   "brace": 8,
+   "branched": 91,
    "model_anchor": 11,
    "tip": 90,
-   "vertical": 71
+   "vertical": 64
   },
-  "graph_sha256": "e61161b9cf8f1b56366fe8a9c3c62d45a30a758bba8ed4f9dd6001ef2ee26923",
+  "graph_sha256": "8b3fbb0a92434a92c23032cad1200dcfd53b1057bf739757b8425486ed527e5b",
   "nodes_by_kind": {
    "anchor_junction": 11,
-   "brace_junction": 17,
+   "brace_junction": 10,
    "contact": 90,
    "elbow": 37,
    "foot": 48,
@@ -355,19 +355,19 @@
  "sphere_on_stilts:mars5": {
   "contacts": 13,
   "edges_by_kind": {
-   "branched": 10,
+   "branched": 12,
    "tip": 13,
    "vertical": 13
   },
-  "graph_sha256": "e71ad1300a5302e41889c6b4dd5d1e69b1e41b8c037156f7261050b77e7484b0",
+  "graph_sha256": "1f4cfc93f80a633953e92c744f561431367da55ae91547ba6bf8771b81e2e9d0",
   "nodes_by_kind": {
    "contact": 13,
-   "elbow": 5,
-   "foot": 8,
-   "junction": 18
+   "elbow": 6,
+   "foot": 7,
+   "junction": 19
   },
   "raft_bbox": [
-   -7.997,
+   -6.476,
    -7.677,
    0.0,
    7.997,
@@ -375,10 +375,10 @@
    0.8
   ],
   "routing": {
-   "branched": 5,
+   "branched": 6,
    "model_anchor": 0,
    "unroutable": 0,
-   "vertical": 8
+   "vertical": 7
   }
  },
  "stepped_pyramid:default": {

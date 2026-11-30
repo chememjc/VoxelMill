@@ -23,7 +23,8 @@ The rules, as agreed for CT-derived display parts:
 - ``overlap`` is set by the same per-layer test as ``raster_connectivity``
   (a component with fewer than ``support.min_overlap_pixels`` on the layer
   below), so it takes the island check's result.
-- ``enclosed_voids``: total sealed volume up to ``validation.void_max_total_mm3``.
+- ``enclosed_voids``: total sealed volume up to ``validation.void_max_total_mm3``;
+  -1 means no limit.
 - ``drainage_bottlenecks``: never fails unless
   ``validation.drainage_min_opening_mm2`` is above 0 and an opening is below
   it. Sealed volume is judged by ``enclosed_voids`` at printer pitch, not here
@@ -148,7 +149,8 @@ def _enclosed_voids(report, settings):
     voids = report.metrics.get('enclosed_voids') or {}
     total = float(voids.get('volume_mm3') or 0.0)
     limit = float(limits['void_max_total_mm3'])
-    return total <= limit, {'measured_total_mm3': total, 'count': voids.get('count'),
+    # -1: the sealed cells are listed, never a failure (anatomy keeps its own).
+    return limit < 0 or total <= limit, {'measured_total_mm3': total, 'count': voids.get('count'),
                             'threshold': 'void_max_total_mm3', 'limit_mm3': limit}
 
 

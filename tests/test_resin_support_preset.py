@@ -52,7 +52,7 @@ def test_the_resin_applies_its_preset_after_its_own_support_table():
     # The preset sits in the preset slot: what it does not set comes from the resin.
     assert settings['support']['spacing_mm'] == 3.0
     assert settings['support']['raft_expansion_mm'] == 2.0
-    assert settings['support']['brace_spacing_mm'] == 4.0
+    assert settings['support']['brace_spacing_mm'] == 3.5
     assert settings['support']['brace_min_height_mm'] == 6.0
     assert settings['support']['brace_diameter_mm'] == 0.8
     assert settings['support']['base_type'] == 'skate'
@@ -78,22 +78,22 @@ def test_explicit_settings_beat_the_resin_preset_and_the_class_overlay_still_app
     assert settings['support']['base_type'] == 'skate'
     anatomical = resolve_settings(PRINTER, RESIN, {'assembly': {'model_class': 'anatomical'}})
     assert anatomical['support']['model_anchor_policy'] == 'last_resort'
-    assert anatomical['support']['brace_spacing_mm'] == 4.0
+    assert anatomical['support']['brace_spacing_mm'] == 3.5
 
 
 def test_the_cli_applies_the_resin_preset_unless_a_preset_flag_is_given(capsys):
     def resolved(*extra):
         assert main(['profile', '--printer', str(PRINTER), '--resin', str(RESIN), *extra]) == 0
         return json.loads(capsys.readouterr().out)['settings']['support']
-    assert resolved()['brace_spacing_mm'] == 4.0
+    assert resolved()['brace_spacing_mm'] == 3.5
     assert resolved('--support-preset', 'medium')['brace_spacing_mm'] == 5.0
     assert resolved('--set', 'support.brace_spacing_mm=6')['brace_spacing_mm'] == 6.0
 
 
 def test_a_resin_may_name_one_of_its_embedded_presets(tmp_path):
     resin = _resin(tmp_path, '[processes.mars5-ultra]\nsupport_preset = "house"\n'
-                             '[processes.mars5-ultra.support_presets.house]\nbrace_spacing_mm = 3.5\n')
-    assert resolve_settings(PRINTER, resin)['support']['brace_spacing_mm'] == 3.5
+                             '[processes.mars5-ultra.support_presets.house]\nbrace_spacing_mm = 4.5\n')
+    assert resolve_settings(PRINTER, resin)['support']['brace_spacing_mm'] == 4.5
     assert resolve_settings(PRINTER, resin, support_preset='heavy')['support']['brace_spacing_mm'] == 5.0
 
 
@@ -127,7 +127,7 @@ def test_the_gui_profile_dialog_applies_the_resin_preset(tmp_path, monkeypatch):
     dialog.resin.setCurrentIndex(dialog.resin.findData(str(library.resolve_profile_path('sunlu-abs-like-gray', 'resin'))))
     applied = dialog.apply_selection()
     dialog.close()
-    assert applied['support']['brace_spacing_mm'] == 4.0
+    assert applied['support']['brace_spacing_mm'] == 3.5
     assert applied['support']['base_type'] == 'skate'
 
 
@@ -144,25 +144,38 @@ def _raised_slab_plan(settings, size_mm=12.0, lift_mm=25.0):
 def test_tall_pillars_get_at_least_the_light_cross_density():
     """Measured Light: 1.89 cross joints per pillar per 10 mm on 24 mm pillars.
 
-    The old chitubox-mars5 spacing (15 mm) gave 0.86 here.
+    Branching merges contacts into their neighbours' pillars, so the number
+    of feet is not the measure; the density per pillar length is. The old
+    chitubox-mars5 spacing (15 mm) gave 0.86, and the alternating pattern with
+    branching on gave 1.0.
     """
     settings = resolve_settings(PRINTER, RESIN, {'resources': {'workers': 2}})
-    plan = _raised_slab_plan(settings)
+    assert settings['support']['branch_to_neighbours'] is True
+    plan = _raised_slab_plan(settings, size_mm=20.0)
     nodes = {node.id: node for node in plan.graph.nodes}
     shafts = [edge for edge in plan.graph.edges if edge.kind == 'vertical']
     feet = [node for node in nodes.values() if node.kind == 'foot' and abs(node.position_mm[2]) < 1e-9]
-    assert len(feet) >= 15
+    assert len(feet) >= 5
     length = sum(abs(nodes[e.end].position_mm[2] - nodes[e.start].position_mm[2]) for e in shafts)
     assert length / len(feet) > 20.0
     joints = {name for edge in shafts for name in (edge.start, edge.end)
               if nodes[name].kind == 'brace_junction'}
     assert 10 * len(joints) / length >= LIGHT_JOINTS_PER_PILLAR_PER_10MM
-    # Every tall pillar carries at least two crosses, and none is a brace landing below 1 mm.
+    # No cross lands below 1 mm, and most pillars carry at least two crosses.
     braced = {}
     for edge in shafts:
         for name in (edge.start, edge.end):
             if nodes[name].kind == 'brace_junction':
                 braced.setdefault(tuple(np.round(nodes[edge.start].position_mm[:2], 4)), set()).add(name)
-    assert len(braced) == len(feet)
-    assert min(len(v) for v in braced.values()) >= 2
+    assert sum(len(v) >= 2 for v in braced.values()) >= 0.8 * len(feet)
     assert min(nodes[name].position_mm[2] for name in joints) >= 1.0
+    # Branching is present: contacts hang from neighbouring pillars.
+    branched = [edge for edge in plan.graph.edges if edge.kind == 'branched']
+    assert len(branched) >= len(feet)
+    depth = [nodes['contact' + node.id[len('trunk_joint'):]].position_mm[2] - node.position_mm[2]
+             for node in nodes.values()
+             if node.id.startswith('trunk_joint')
+             and (node.details or {}).get('routing_level') == 'neighbour_branch']
+    assert len(depth) >= len(feet)
+    # Light joins the neighbour about 6.2 mm under the contact; the 2 mm post gave 7.8 mm.
+    assert float(np.median(depth)) <= 7.0

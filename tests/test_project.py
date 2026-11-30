@@ -175,3 +175,38 @@ def test_every_fsync_goes_through_a_writable_handle(tmp_path, monkeypatch):
     assert saved['source']['size_bytes'] == source.stat().st_size
     state = load_project(tmp_path / 'p.voxmil', tmp_path / 'x')
     assert Path(state['source']['extracted_path']).read_bytes() == source.read_bytes()
+
+
+def test_a_manifest_past_16_mib_saves_and_reopens(tmp_path):
+    from voxelmill import project
+    stl = tmp_path / 'part.stl'
+    stl.write_bytes(b'solid x\nendsolid x\n')
+    # About 18 MiB of compact support evidence, as a CT-derived plate carries.
+    manifest = {'schema_version': project.SCHEMA_VERSION, 'settings': {},
+                'support_graph': {'nodes': [[float(i), 0.5, 1.25] for i in range(900_000)]}}
+    target = tmp_path / 'big.voxmil'
+    project.save_project(target, manifest, stl)
+    assert len(project._encode(manifest)) > 16 * 1024 * 1024
+    state = project.load_project(target, tmp_path / 'out')
+    assert len(state['support_graph']['nodes']) == 900_000
+
+
+def test_prepare_keeps_its_report_when_the_project_cannot_be_saved(tmp_path, monkeypatch):
+    import json
+    from voxelmill import pipeline
+    from voxelmill.cli import main
+    from voxelmill.contracts import VoxelMillError
+    from pathlib import Path
+
+    def refuse(*args, **kwargs):
+        raise VoxelMillError('invalid_project', 'Project manifest exceeds the 256 MiB limit')
+
+    monkeypatch.setattr(pipeline, '_save_project', refuse)
+    stl = Path(__file__).resolve().parents[1] / 'fixtures' / 'shapes' / 'cube.stl'
+    report = tmp_path / 'report.json'
+    code = main(['prepare', str(stl), '--output', str(tmp_path / 'out.stl'),
+                 '--project', str(tmp_path / 'p.voxmil'), '--report', str(report)])
+    assert code == 3
+    data = json.loads(report.read_text())
+    assert data['project_error']['code'] == 'invalid_project'
+    assert (tmp_path / 'out.stl').exists()

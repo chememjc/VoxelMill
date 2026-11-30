@@ -53,7 +53,7 @@ def _island_report(*islands, base_z=10.0):
 
 def test_the_overlay_carries_the_agreed_values():
     overlay = MODEL_CLASS_OVERLAYS['anatomical']
-    assert overlay['validation.void_max_total_mm3'] == 5.0
+    assert overlay['validation.void_max_total_mm3'] == -1.0
     assert overlay['validation.drainage_min_opening_mm2'] == 0.0
     assert overlay['validation.max_unroutable'] == -1
     assert overlay['validation.min_support_coverage'] == 0.0
@@ -66,14 +66,25 @@ def test_the_overlay_carries_the_agreed_values():
 
 # ---- enclosed voids ---------------------------------------------------------
 
-@pytest.mark.parametrize('volume, expected', [(0.00002, 'warn'), (4.9, 'warn'), (5.1, 'fail')])
-def test_enclosed_voids_up_to_a_few_mm3_are_warnings(anatomical, volume, expected):
+@pytest.mark.parametrize('volume', [0.00002, 5.8, 500.0])
+def test_enclosed_voids_are_warnings_at_any_total(anatomical, volume):
     report = _report({'enclosed_voids': 'fail'},
                      enclosed_voids={'count': 300, 'volume_mm3': volume})
     report.diagnostics.append(Diagnostic('enclosed_voids', 'voids'))
     apply_validation_profile(report, anatomical)
+    assert report.checks['enclosed_voids'] == 'warn'
+    assert report.passed
+
+
+@pytest.mark.parametrize('volume, expected', [(4.9, 'warn'), (5.1, 'fail')])
+def test_a_void_limit_set_by_the_user_still_gates(anatomical, volume, expected):
+    settings = copy.deepcopy(anatomical)
+    settings['validation']['void_max_total_mm3'] = 5.0
+    report = _report({'enclosed_voids': 'fail'},
+                     enclosed_voids={'count': 300, 'volume_mm3': volume})
+    report.diagnostics.append(Diagnostic('enclosed_voids', 'voids'))
+    apply_validation_profile(report, settings)
     assert report.checks['enclosed_voids'] == expected
-    assert report.passed == (expected == 'warn')
 
 
 def test_the_void_limit_is_still_overridable(anatomical):

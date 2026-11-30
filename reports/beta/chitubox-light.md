@@ -113,3 +113,55 @@ gave 2.5, more than Light. The bundled Sunlu resin now names this preset for the
 
 Light's X pairs and its branching are not reproduced. Both comparisons ran against the 0.6.4
 worktree while other routing work was in progress, so pillar counts can move slightly with it.
+
+## Bracing re-tuned with branching on (2026-11-30)
+
+`chitubox-mars5` now sets `branch_to_neighbours = true`. That halves the pillars (33 under 67 contacts on
+the cube) and the 4 mm alternating bracing fell to 1.00 cross joints per pillar per 10 mm (Light 1.89).
+Same parts, lifts and tools as above (`vmgraph` on `--graph-out`, 0.6.4 worktree). Sweep on the cube,
+joints per pillar per 10 mm, with the 2 mm post unless stated:
+
+| Change from 4 mm zigzag, 6 mm minimum height | Cube joints / 10 mm | Lowest cross | Note |
+| --- | --- | --- | --- |
+| none | 1.00 | 3.7 mm | |
+| `brace_spacing_mm` 3 | 1.40 | 3.5 mm | |
+| `brace_spacing_mm` 3, `brace_min_height_mm` 4 | 2.45 | 1.9 mm | crosses near the plate |
+| `brace_max_distance_mm` 6 or 8 | 1.13 or 1.16 | 0.5 mm | |
+| `brace_max_distance_mm` 6, `brace_branches_per_node` 2 | 1.96 | 0.5 mm | |
+| `brace_branches_per_node` 2 | 1.53 | 3.7 mm | |
+| `brace_pattern` x, 4 mm | 1.69 | 4.5 mm | |
+| `brace_pattern` x, 3.5 mm | 2.27 | 3.6 mm | chosen |
+| `brace_pattern` x, 3 mm | 2.27 | 5.1 mm | |
+| `brace_pattern` x, 4.25 mm | 1.58 | 6.8 mm | |
+| zigzag, 3 mm, `brace_branches_per_node` 2 | 2.45 | 3.3 mm | bracket 4.2 |
+
+Branch settings (cube): `branch_post_length_mm` 2 / 1.5 / 1 / 0.5 gave joints 7.8 / 6.6 / 6.6 / 5.4 mm
+below the contact (median); 1 mm kept 33 pillars, 0.5 mm gave 34. `branch_angle_deg` 35 to 60 either
+lengthened the links (60: 6.7 mm) or changed nothing. `max_contacts_per_trunk` 6 and 8 gave the same
+plan as 4. `spacing_mm` 2.5 / 2.7 / 2.9 / 3.3 gave 93 / 77 / 67 / 63 contacts, links 3.6 to 4.8 mm,
+and 2 branches on 9 to 11 receiving pillars only at 3.3 mm.
+
+Chosen: `brace_pattern = x`, `brace_spacing_mm = 3.5`, `branch_post_length_mm = 1`; the rest unchanged.
+
+| | Light | Before (2 mm post, zigzag 4 mm) | After |
+| --- | --- | --- | --- |
+| Cube: pillars to the plate (of contacts) | 31 (76) | 33 (67) | 33 (67) |
+| Cube: cross joints per pillar per 10 mm | 1.89 | 1.00 | 2.27 |
+| Cube: lowest cross end above the plate | 5.1 mm | 3.7 mm | 4.8 mm |
+| Cube: X pairs / zigzag turns | 14 / 21 | zigzag only | 43 / 26 |
+| Cube: branch link length (median) | 3.3 mm | 4.8 mm | 4.5 mm |
+| Cube: joint below the contact (median) | 6.2 mm | 7.8 mm | 6.6 mm |
+| Cube: branches per receiving pillar | 1 to 4 (max 6) | 1 (28), 2 (3) | 1 (32), 2 (1) |
+| Cube: unbraced pillars | 0 | 1 | 3 |
+| Cube: support volume | 1.80 ml (with raft) | 1.17 ml | 1.20 ml |
+| Bracket: branch links | 27 | 25 | 26 |
+| Bracket: joint below the contact (median) | 6.4 mm | 7.9 mm | 6.8 mm |
+| Bracket: joints per tall pillar per 10 mm | 1.16 (1.58 braced) | 2.03 | 3.87 (42 tall pillars; Light 79) |
+| Bracket: lowest cross end | 4.1 mm | 4.0 mm | 2.9 mm |
+| Bracket: support volume | 3.51 ml (with raft) | 2.29 ml | 2.34 ml |
+
+Not reached with preset values: cross density on the bracket in Light's 1.2 to 1.6 range (every
+setting that gives the cube 1.89 or more gives the bracket 2.5 or more; Light's cube-to-bracket ratio is
+1.6, VoxelMill's about 0.65), a median link of 3.3 mm (the pillars are at least `spacing_mm` apart), and
+3 to 4 branches on a receiving pillar. The last needs a change in `find_trunk_link` or in the order
+contacts are tried: prefer a pillar that already carries a branch, up to `max_contacts_per_trunk`.

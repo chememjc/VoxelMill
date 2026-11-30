@@ -421,8 +421,17 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
         _advisory_checks(run, overhang_check, drainage, track_voids)
         _publish(run, output, allow_unresolved, components)
         if project:
-            _save_project(run, project, rotate, center_offset, lift_mm, candidates, candidate_rank,
-                          manual_contacts, removed_contacts, contact_parameters)
+            try:
+                _save_project(run, project, rotate, center_offset, lift_mm, candidates,
+                              candidate_rank, manual_contacts, removed_contacts,
+                              contact_parameters)
+            except VoxelMillError as error:
+                # The outputs are already written; losing hours of evidence
+                # because the archive could not be written helps no one. The
+                # report says so and the CLI exits 3.
+                run.report['project'] = str(project)
+                run.report['project_error'] = {'code': error.code, 'message': str(error),
+                                               'details': error.details}
         return _finish_report(run)
     finally:
         _cleanup_scratch(run.scratch)

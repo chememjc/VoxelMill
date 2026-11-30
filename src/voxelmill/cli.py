@@ -386,6 +386,10 @@ def cmd_prepare(args):
         from .stage_timing import print_timing_table
         print_timing_table(report.get('timing') or {}, report.get('seconds'))
     _emit(report, args.report)
+    if report.get('project_error'):
+        print(f"ERROR: the project was not saved: {report['project_error']['message']}",
+              file=sys.stderr)
+        return 3
     return 0 if report.get('validation', {}).get('passed') else 2
 
 

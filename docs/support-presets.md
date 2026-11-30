@@ -86,7 +86,7 @@ The remaining reference rows are accounted for as follows:
 | Bottom: no contact shape, diameter 0.40 mm | No added bead. The diameter is still unmapped: the new bottom connector needs a transition length the reference does not supply. Its default remains a direct attachment with derived diameter. |
 | Bottom: one contact point | One lower model contact per routed support; no multi-point bottom is inferred. |
 | Raft: None | No spanning slab. Grayed raft Thickness/Slope feed the per-foot skate (`0.80` mm already from Bottom; Slope 30° → `base_edge_slope_deg`). |
-| Cross: diameter 0.80 mm, initial crossing height 3.00 mm, min Z spacing 2.00 mm, not bidirectional | `brace_diameter_mm=0.80`; `brace_spacing_mm=4` and `brace_min_height_mm=6` with the default `alternating` pattern reproduce the measured Light density and first-cross height (see [the comparison](#measured-against-chitubox-light-2026-11-29)). The 2 mm minimum spacing is not used directly: Light places far fewer crosses than one per 2 mm. |
+| Cross: diameter 0.80 mm, initial crossing height 3.00 mm, min Z spacing 2.00 mm, not bidirectional | `brace_diameter_mm=0.80`; `brace_spacing_mm=3.5`, `brace_min_height_mm=6` and `brace_pattern=x` reproduce the measured Light density and first-cross height with branching on (see [the comparison](#measured-against-chitubox-light-2026-11-29)). The 2 mm minimum spacing is not used directly: Light places far fewer crosses than one per 2 mm. |
 | Missing spacing, skate elongation, small-pillar max length | Default spacing, circular skate (`base_skate_length_mm=0`), and disabled small-pillar selection are stated, not measured equivalents. |
 
 The `min_tip_length_mm=0.60` guardrail is derived as twice the recorded top
@@ -230,8 +230,9 @@ the cube (+14 % per 10 mm) and more on the bracket, where Light leaves its
 leaning edge pillars unbraced. The values alone do this; `_brace` is
 unchanged. Two differences remain:
 
-- Light mixes X pairs (14) with zigzags (21) on the cube; VoxelMill draws
-  zigzags only. `brace_pattern = "x"` would give X pairs everywhere.
+- Light mixes X pairs (14) with zigzags (21) on the cube; the preset now
+  uses `brace_pattern = "x"`, which draws X pairs everywhere (see the
+  branching section for the final values).
 - Light hangs most contacts from a neighbour: a short vertical post drops
   about 4 mm below the tip, then a 45° link about 3.3 mm long joins the
   neighbouring pillar (1 to 4 branches per receiving pillar, up to 6). That is
@@ -239,38 +240,71 @@ unchanged. Two differences remain:
   contact to its own foot unless `join_trunks` is on under a plate-first
   anchor policy, and then only for contacts no simple route reaches. Making
   that the first choice is a routing change; see VM-136 in ISSUES.md.
+  The two tables above were measured with branching off; the preset now
+  turns it on, with the values in the next section.
 
 ### Branching to neighbours
 
-`chitubox-mars5` now sets `support.branch_to_neighbours = true` and
-`branch_post_length_mm = 2`. A contact that would stand on its own plate
-pillar first tries to hang from a neighbour's: a 2 mm vertical post under its
+`chitubox-mars5` sets `support.branch_to_neighbours = true` and
+`branch_post_length_mm = 1`. A contact that would stand on its own plate
+pillar first tries to hang from a neighbour's: a 1 mm vertical post under its
 2 mm tip, then a link at `branch_angle_deg` (45°) into a plate pillar within
 1.5 × `spacing_mm` across, which then carries at most
 `max_contacts_per_trunk` contacts (4). The link must clear the model, every
 other support and every tip, with `support_clearance_mm`. When no link fits
-the contact gets its own pillar as before. The post is 2 mm rather than 4 mm
-because Light's links join about 6.2 mm below the contact, tip included.
-Measured on the same two parts (the bracing values above were measured with
-branching off):
+the contact gets its own pillar as before. Light's links join about 6.2 mm
+below the contact, tip included; a 2 mm post joined 7.8 mm below, a 1 mm post
+6.6 mm.
 
-| | Light | VoxelMill, branching off | VoxelMill, branching on |
-| --- | --- | --- | --- |
-| Cube: contacts / pillars to the plate | 76 / 31 | 67 / 67 | 67 / 33 |
-| Cube: contacts hanging from a neighbour | 45 | 0 | 34 |
-| Cube: branches per receiving pillar | 1 to 4, at most 6 | — | 1 (28 pillars), 2 (3) |
-| Cube: link length (median) | 3.3 mm | — | 4.8 mm |
-| Cube: link joint below the contact (median) | 6.2 mm | — | 7.8 mm |
-| Cube: cross joints per pillar per 10 mm | 1.89 | 2.15 | 1.00 |
-| Bracket: pillars to the plate | — | 165 | 140 |
-| Bracket: branch links into a neighbour's pillar | 27 | 0 | 25 |
-| Bracket: link joint below the contact (median) | 6.4 mm | — | 7.9 mm |
+With branching on there are half as many pillars, and the cross values from
+the first comparison no longer held (the alternating pattern at 4 mm gave 1.00
+joints per pillar per 10 mm). The preset now draws X pairs at 3.5 mm
+(`brace_pattern = "x"`, `brace_spacing_mm = 3.5`; `brace_min_height_mm` stays
+6 mm). Measured on the same two parts (2026-11-30):
 
-The pillar count now matches Light on the cube. VoxelMill's links are longer
-because its contacts are 3 mm apart on a hexagonal lattice, where Light's are
-closer; fewer contacts also means fewer branches per pillar. With half the
-pillars there are fewer crosses: cross density on the cube falls below
-Light's, so the brace values may want another look with branching on.
+| | Light | Branching off (4 mm, zigzag) | Branching on, first values (2 mm post, 4 mm, zigzag) | Final preset (1 mm post, 3.5 mm, X) |
+| --- | --- | --- | --- | --- |
+| Cube: contacts / pillars to the plate | 76 / 31 | 67 / 67 | 67 / 33 | 67 / 33 |
+| Cube: contacts hanging from a neighbour | 45 | 0 | 34 | 34 |
+| Cube: branches per receiving pillar | 1 to 4, at most 6 | — | 1 (28 pillars), 2 (3) | 1 (32 pillars), 2 (1) |
+| Cube: link length (median) | 3.3 mm | — | 4.8 mm | 4.5 mm |
+| Cube: link joint below the contact (median) | 6.2 mm | — | 7.8 mm | 6.6 mm |
+| Cube: cross joints per pillar per 10 mm | 1.89 | 2.15 | 1.00 | 2.27 |
+| Cube: lowest cross end above the plate | 5.1 mm (on a raft) | 3.9 mm | 3.7 mm | 4.8 mm |
+| Cube: unbraced pillars | 0 | 0 | 1 | 3 |
+| Cube: support volume | 1.80 ml (with raft) | 1.65 ml | 1.17 ml | 1.20 ml |
+| Bracket: pillars to the plate | — | 165 | 140 | 141 |
+| Bracket: branch links into a neighbour's pillar | 27 | 0 | 25 | 26 |
+| Bracket: link joint below the contact (median) | 6.4 mm | — | 7.9 mm | 6.8 mm |
+| Bracket: tall pillars (over 20 mm) | 79 | 66 | 41 | 42 |
+| Bracket: cross joints per tall pillar per 10 mm | 1.16 (1.58 braced) | 2.13 | 2.03 | 3.87 |
+| Bracket: lowest cross end above the plate | 4.1 mm | 4.7 mm | 4.0 mm | 2.9 mm |
+| Bracket: support volume | 3.51 ml (with raft) | 2.73 ml | 2.29 ml | 2.34 ml |
+
+What the settings can and cannot do:
+
+- Cross density on the cube is met. The X pattern at 3.5 mm gives 2.27; at
+  4 mm or more it falls to 1.7 or less, and the alternating pattern reaches
+  1.9 only with `brace_max_distance_mm` of 5 mm or more, which puts crosses
+  as low as 0.5 to 1.7 mm above the plate.
+- The bracket is above Light's range. Light leaves its leaning edge pillars
+  unbraced, and the tall pillars of the bracket are a different set after
+  branching (42, Light 79). No preset value brings the bracket to 1.2 to
+  1.6 and keeps the cube at 1.89 or more: the cube-to-bracket ratio is about
+  0.65 here and 1.6 in Light.
+- Link length and joint depth are limited by the contact lattice. A link's
+  sideways run is the distance between two pillars, at least `spacing_mm`
+  (3 mm), so the link is 4.4 to 4.8 mm long at 45°, where Light's is 3.3 mm.
+  A smaller `spacing_mm` shortens links but adds contacts (2.5 mm gives 93
+  against Light's 76). A post under 1 mm and a steeper or shallower
+  `branch_angle_deg` did not bring the median closer.
+- Branches per receiving pillar stay at 1 or 2. `branch_post_length_mm`,
+  `max_contacts_per_trunk` (4 to 8 gave the same plan) and the angle do not
+  change it; a larger `spacing_mm` (3.3 mm) gives 2 for a third of the
+  pillars but only 63 contacts. Light picks its trunks first and hangs the
+  rest from the busiest; `find_trunk_link` takes the nearest pillar for each
+  contact in turn, so a change there (prefer a trunk that already carries a
+  branch, within `max_contacts_per_trunk`) is what would give 3 or 4.
 
 ## The reference CHITUBOX configuration
 

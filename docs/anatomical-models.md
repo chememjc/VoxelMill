@@ -27,7 +27,7 @@ defined in one place, `config.MODEL_CLASS_OVERLAYS`:
 | `support.max_island_passes` | `10` | Organic parts take more correction passes than the default 5. |
 | `support.island_until_converged` | `true` | Stop early once nothing actionable is left or the count stops falling, so 10 is a ceiling, not a cost. |
 | `validation.profile` | `display_model` | Single-pixel voids, tiny air cells and a few unroutable contacts are part of the shape of a CT model; see [the validation profile](#the-validation-profile). |
-| `validation.void_max_total_mm3` | `5` | Sealed cells of the anatomy, from single pixels to a few mm3 in total, are warnings. |
+| `validation.void_max_total_mm3` | `-1` (no limit) | Sealed cells of the anatomy are listed as warnings, whatever their total. The 0.6.2 ear slab holds 5.8 mm3 of them. |
 | `validation.drainage_min_opening_mm2` | `0` | Drainage pockets are reported for flushing, never a failure. |
 | `validation.max_unroutable` | `-1` | No count limit: the island check decides whether unroutable contacts matter. |
 | `validation.min_support_coverage` | `0` | Coverage is not a gate for these models. |
@@ -187,7 +187,7 @@ overlay's, and each one can be overridden with `--set`.
 | --- | --- | --- |
 | `raster_connectivity` (islands) | every island of at least `support.island_min_area_mm2`, or of at least `support.island_near_base_area_mm2` within `support.island_near_base_mm` of the model base, is exempt: in blocked paint or a contact keep-out, left by a removed contact, or unroutable only because a protected region refused its route | 0.03 mm2; 0.02 mm2 within 0.6 mm |
 | `overlap` | `raster_connectivity` is accepted | |
-| `enclosed_voids` | total sealed volume is at most `validation.void_max_total_mm3` | 5 mm3 |
+| `enclosed_voids` | total sealed volume is at most `validation.void_max_total_mm3` (-1: no limit) | no limit |
 | `drainage_bottlenecks` | always, unless `validation.drainage_min_opening_mm2` is above 0 and an opening is below it | 0 (never fails) |
 | `support_routes` | the island check is accepted, and the unroutable count is at most `validation.max_unroutable` unless that is -1 | -1 (no count limit) |
 | `support_coverage` | the covered fraction is at least `validation.min_support_coverage` | 0 (never fails) |

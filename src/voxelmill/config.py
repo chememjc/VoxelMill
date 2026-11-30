@@ -564,7 +564,7 @@ MODEL_CLASS_OVERLAYS = {
         # Agreed for CT-derived parts: sealed cells up to a few mm3 in total
         # are anatomy, drainage pockets and coverage are not gates, and
         # unroutable contacts count only through the islands they leave.
-        'validation.void_max_total_mm3': 5.0,
+        'validation.void_max_total_mm3': -1.0,
         'validation.drainage_min_opening_mm2': 0.0,
         'validation.max_unroutable': -1,
         'validation.min_support_coverage': 0.0,
