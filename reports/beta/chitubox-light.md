@@ -165,3 +165,54 @@ setting that gives the cube 1.89 or more gives the bracket 2.5 or more; Light's 
 1.6, VoxelMill's about 0.65), a median link of 3.3 mm (the pillars are at least `spacing_mm` apart), and
 3 to 4 branches on a receiving pillar. The last needs a change in `find_trunk_link` or in the order
 contacts are tried: prefer a pillar that already carries a branch, up to `max_contacts_per_trunk`.
+
+## Branched pillars at a low lift (2026-11-30)
+
+The user's jobs lift parts about 10.8 mm; the Light reference above lifted them 25 mm. With the resin
+preset (`chitubox-mars5`, branching on) the cube lifted 10 mm got 0 braces, 15 mm got 8 and 25 mm got 86
+(66 at 10 mm with `branch_to_neighbours = false`). Light braces any pillar taller than 3 mm. Light itself
+was not re-run at 10 mm; the target is the 25 mm density of 1.89 cross joints per pillar per 10 mm and no
+unbraced pillar.
+
+Cause, at 10 mm (26 pillars, 8 mm tall, branch joints at about 4 mm):
+
+- A neighbour's branch joint splits its receiving trunk into two graph edges. `_brace` gave each edge its
+  own owner and measured `brace_min_height_mm` from the lowest point of that edge, so the upper half
+  (4 to 8 mm) was never 6 mm tall and the lower half had no origin. Every pillar was disqualified.
+- Once that is fixed, a brace from a trunk ran beside the trunk's own branch links and posts, and
+  `near_other` counted them as other supports: 50 of 94 rejections (support_collision_rejected), and
+  no destination for 16 origins.
+- With branching the pillars are about 5 mm apart. The default reach (1.5 x `spacing_mm`, 3.1 mm) only
+  found the branch links of neighbours, and X pairs need a full parallel span on both pillars, so 12 of 26
+  pillars stayed unbraced (pattern_rejected 108).
+
+Fix (`src/voxelmill/supports.py`, `_brace`): vertical edges that share a node are one owner; a pillar's
+branch links and receiving trunk are relatives and are skipped in its collision test. Preset: `brace_spacing_mm`
+7 (was 3.5), `brace_max_distance_mm` 6 (new). Options weighed: bracing the lower trunk alone (no origin
+at 8 mm), exclusion of own branches alone (2 braces at 10 mm, 86 at 25 mm), merge alone (0 at 10 mm), and both
+at 3.5 mm spacing (14 braces at 10 mm but 150, 3.95 joints, at 25 mm). Reach 5 mm left 6 pillars unbraced
+at 10 mm; 6 to 6.5 mm left 2. Spacings of 7 and 8 mm gave the same 25 mm count; 7 mm keeps the lowest cross at 3.4 mm.
+
+Cross joints per pillar per 10 mm (`vmgraph` on `--graph-out`):
+
+| | Light | Before | After |
+| --- | --- | --- | --- |
+| Cube lifted 10 mm: braces / joints | not run | 0 / 0 | 24 / 2.31 |
+| Cube lifted 10 mm: unbraced pillars | not run | 26 of 26 | 2 of 26 |
+| Cube lifted 10 mm: lowest cross end | | | 2.7 mm |
+| Cube lifted 15 mm: braces / joints | not run | 8 / not computed | 56 / 2.97 |
+| Cube lifted 25 mm: braces / joints | 1.89 | 86 / 2.27 | 94 / 2.48 |
+| Cube lifted 25 mm: unbraced pillars | 0 | 3 of 33 | 1 of 33 |
+| Cube lifted 25 mm: lowest cross end | 5.1 mm | 4.8 mm | 3.4 mm |
+| Bracket lifted 4 mm: joints per tall pillar | 1.16 (1.58 braced) | 3.87 | 1.85 |
+| Bracket lifted 4 mm: unbraced tall pillars | | 2 | 3 |
+| Bracket lifted 4 mm: lowest cross end | 4.1 mm | 2.9 mm | 6.3 mm |
+| Bracket lifted 10 mm: joints per tall pillar | | 3.81 | 2.12 |
+| Bracket lifted 10 mm: unbraced tall pillars | | 3 | 0 |
+
+The cube at 25 mm is still above Light (2.48 against 1.89) and the 10 mm cube leaves 2 of 26 pillars
+unbraced. The bracket at 4 mm has few crosses near the plate (lowest 6.3 mm). Mechanical-class output
+with default settings is unchanged: 18 of 18 equivalence scenarios match and the default cases in
+`tests/test_mechanical_regression.py` pass. The three `chitubox-mars5` cases there
+(`pedestal:mars5`, `pedestal:mars5:part_to_part`, `overhang_bracket:mars5`) change and are not re-pinned.
+

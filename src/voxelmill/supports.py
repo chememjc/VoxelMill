@@ -21,7 +21,7 @@ the raster island and connectivity findings are exact for the documented masks.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 import time
 
@@ -4164,12 +4164,25 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
     # through that elbow.
     owners = list(range(len(admitted)))
     for index, edge in enumerate(admitted):
-        if edge.kind not in ('branched', 'model_anchor'):
+        if edge.kind not in ('branched', 'model_anchor', 'vertical'):
             continue
         for previous, other in enumerate(admitted[:index]):
             if other.kind == edge.kind and {edge.start, edge.end} & {other.start, other.end}:
                 owners[index] = owners[previous]
                 break
+    # A neighbour branch hangs from its receiving trunk: its link and post are
+    # part of that trunk's structure, so a brace touching them adds no new
+    # connection and is not a collision. Collision tests skip such relatives.
+    relatives = {}
+    node_owners = {}
+    for owner, edge in zip(owners, admitted):
+        for name in (edge.start, edge.end):
+            node_owners.setdefault(name, {}).setdefault(edge.kind == 'branched', set()).add(owner)
+    for by_kind in node_owners.values():
+        for branch_owner in by_kind.get(True, ()):
+            for trunk_owner in by_kind.get(False, ()):
+                relatives.setdefault(branch_owner, set()).add(trunk_owner)
+                relatives.setdefault(trunk_owner, set()).add(branch_owner)
     shoulders = {}
     for owner, edge in zip(owners, admitted):
         shoulders[owner] = max(shoulders.get(owner, 0.), nodes[edge.start].position_mm[2],
@@ -4225,6 +4238,7 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
         # Contact tips are not brace segments; a brace must still miss them.
         if field is not None and _hits_tips(field, start, end, r):
             return True
+        skip = skip.union(*(relatives.get(owner, ()) for owner in skip))
         others = [segment for segment in segments if not segment['owners'] & skip]
         if not others:
             return False
@@ -4258,8 +4272,9 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
         nodes[name] = node
         graph.nodes.append(node)
         graph.edges.remove(edge)
-        first = SupportEdge(edge.start, name, edge.radius_mm, edge.kind)
-        second = SupportEdge(name, edge.end, edge.radius_mm, edge.kind)
+        # Both halves keep the edge's tree id and routing details.
+        first = replace(edge, end=name)
+        second = replace(edge, start=name)
         graph.edges.extend((first, second))
         segments.pop(next(index for index, item in enumerate(segments) if item is segment))
         for replacement in (first, second):

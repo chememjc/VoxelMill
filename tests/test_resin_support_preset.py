@@ -52,7 +52,7 @@ def test_the_resin_applies_its_preset_after_its_own_support_table():
     # The preset sits in the preset slot: what it does not set comes from the resin.
     assert settings['support']['spacing_mm'] == 3.0
     assert settings['support']['raft_expansion_mm'] == 2.0
-    assert settings['support']['brace_spacing_mm'] == 3.5
+    assert settings['support']['brace_spacing_mm'] == 7.0
     assert settings['support']['brace_min_height_mm'] == 6.0
     assert settings['support']['brace_diameter_mm'] == 0.8
     assert settings['support']['base_type'] == 'skate'
@@ -78,14 +78,14 @@ def test_explicit_settings_beat_the_resin_preset_and_the_class_overlay_still_app
     assert settings['support']['base_type'] == 'skate'
     anatomical = resolve_settings(PRINTER, RESIN, {'assembly': {'model_class': 'anatomical'}})
     assert anatomical['support']['model_anchor_policy'] == 'last_resort'
-    assert anatomical['support']['brace_spacing_mm'] == 3.5
+    assert anatomical['support']['brace_spacing_mm'] == 7.0
 
 
 def test_the_cli_applies_the_resin_preset_unless_a_preset_flag_is_given(capsys):
     def resolved(*extra):
         assert main(['profile', '--printer', str(PRINTER), '--resin', str(RESIN), *extra]) == 0
         return json.loads(capsys.readouterr().out)['settings']['support']
-    assert resolved()['brace_spacing_mm'] == 3.5
+    assert resolved()['brace_spacing_mm'] == 7.0
     assert resolved('--support-preset', 'medium')['brace_spacing_mm'] == 5.0
     assert resolved('--set', 'support.brace_spacing_mm=6')['brace_spacing_mm'] == 6.0
 
@@ -127,7 +127,7 @@ def test_the_gui_profile_dialog_applies_the_resin_preset(tmp_path, monkeypatch):
     dialog.resin.setCurrentIndex(dialog.resin.findData(str(library.resolve_profile_path('sunlu-abs-like-gray', 'resin'))))
     applied = dialog.apply_selection()
     dialog.close()
-    assert applied['support']['brace_spacing_mm'] == 3.5
+    assert applied['support']['brace_spacing_mm'] == 7.0
     assert applied['support']['base_type'] == 'skate'
 
 
@@ -179,3 +179,37 @@ def test_tall_pillars_get_at_least_the_light_cross_density():
     assert len(depth) >= len(feet)
     # Light joins the neighbour about 6.2 mm under the contact; the 2 mm post gave 7.8 mm.
     assert float(np.median(depth)) <= 7.0
+
+
+@pytest.mark.parametrize('lift_mm, minimum_share', [(10.0, 0.7), (25.0, 0.9)])
+def test_branched_pillars_are_braced_at_a_low_lift(lift_mm, minimum_share):
+    """With branching on, a pillar split at a branch joint is still one pillar.
+
+    At a 10 mm lift the pillars are 8 mm tall and every one is split by the
+    joint of a neighbour's branch. Measured from the lower half alone, no
+    pillar was tall enough for a brace, and a brace beside the pillar's own
+    branch link counted as a collision: 0 braces on the cube (66 without
+    branching). Light braces pillars taller than 3 mm.
+    """
+    settings = resolve_settings(PRINTER, RESIN, {'resources': {'workers': 2}})
+    plan = _raised_slab_plan(settings, size_mm=20.0, lift_mm=lift_mm)
+    graph = plan.graph
+    parent = {node.id: node.id for node in graph.nodes}
+
+    def find(name):
+        while parent[name] != name:
+            parent[name] = parent[parent[name]]
+            name = parent[name]
+        return name
+
+    for edge in graph.edges:
+        if edge.kind not in ('brace', 'brace_foot', 'tip'):
+            parent[find(edge.start)] = find(edge.end)
+    pillars = {find(node.id) for node in graph.nodes
+               if node.kind == 'foot' and abs(node.position_mm[2]) < 1e-9}
+    braced = {find(name) for edge in graph.edges if edge.kind == 'brace'
+              for name in (edge.start, edge.end)} & pillars
+    assert len(pillars) >= 5
+    assert len(braced) >= minimum_share * len(pillars)
+    braces = sum(edge.kind == 'brace' for edge in graph.edges)
+    assert braces >= len(pillars) // 2

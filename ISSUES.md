@@ -862,6 +862,17 @@ clearance check kept, taking the bracket's worst plate pillar from 25.9 mm (slen
 10.0 mm (11.1). `tests/test_bracing_model_pillars.py` holds plate slenderness at or under 15 on every
 default fixture.
 
+**Done (0.6.4, branched pillars).** With `chitubox-mars5` (branching on), a cube lifted 10 mm got 0
+braces (66 with branching off), 8 at 15 mm and 86 at 25 mm. A branch joint splits its receiving trunk
+into two graph edges, each its own brace owner, so the minimum brace height was measured from the joint
+(about 4 mm above the plate) and a pillar 8 mm tall never reached 6 mm. A brace beside the pillar's own
+branch link also failed the support-collision test (50 of 94 rejections at 10 mm). `_brace` now treats
+vertical edges that share a node as one pillar and skips a pillar's branch links and their receiving trunk
+in the collision test. The preset sets `brace_spacing_mm` 7 and `brace_max_distance_mm` 6 (trunks with
+branching are about 5 mm apart, beyond the 1.5 x `spacing_mm` default reach). Cross joints per pillar per
+10 mm: cube 10 mm 0 to 2.31 (24 of 26 pillars braced), cube 25 mm 2.27 to 2.48 (Light 1.89), bracket 4 mm
+3.87 to 1.85 per tall pillar (Light 1.16), bracket 10 mm 3.81 to 2.12. See `reports/beta/chitubox-light.md`.
+
 ### VM-093 — `release.yml` platform selector
 
 Ease 5 · Benefit 3 · Confidence: sure · Status: done

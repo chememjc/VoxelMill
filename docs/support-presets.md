@@ -86,7 +86,7 @@ The remaining reference rows are accounted for as follows:
 | Bottom: no contact shape, diameter 0.40 mm | No added bead. The diameter is still unmapped: the new bottom connector needs a transition length the reference does not supply. Its default remains a direct attachment with derived diameter. |
 | Bottom: one contact point | One lower model contact per routed support; no multi-point bottom is inferred. |
 | Raft: None | No spanning slab. Grayed raft Thickness/Slope feed the per-foot skate (`0.80` mm already from Bottom; Slope 30° → `base_edge_slope_deg`). |
-| Cross: diameter 0.80 mm, initial crossing height 3.00 mm, min Z spacing 2.00 mm, not bidirectional | `brace_diameter_mm=0.80`; `brace_spacing_mm=3.5`, `brace_min_height_mm=6` and `brace_pattern=x` reproduce the measured Light density and first-cross height with branching on (see [the comparison](#measured-against-chitubox-light-2026-11-29)). The 2 mm minimum spacing is not used directly: Light places far fewer crosses than one per 2 mm. |
+| Cross: diameter 0.80 mm, initial crossing height 3.00 mm, min Z spacing 2.00 mm, not bidirectional | `brace_diameter_mm=0.80`; `brace_spacing_mm=7`, `brace_max_distance_mm=6`, `brace_min_height_mm=6` and `brace_pattern=x` give 2.3 to 2.5 cross joints per pillar per 10 mm with branching on, at lifts from 10 to 25 mm, against Light's 1.89, with the first cross near Light's height (see [the comparison](#measured-against-chitubox-light-2026-11-29)). The 2 mm minimum spacing is not used directly: Light places far fewer crosses than one per 2 mm. |
 | Missing spacing, skate elongation, small-pillar max length | Default spacing, circular skate (`base_skate_length_mm=0`), and disabled small-pillar selection are stated, not measured equivalents. |
 
 The `min_tip_length_mm=0.60` guardrail is derived as twice the recorded top
@@ -385,3 +385,16 @@ CLI: `preset list --kind process`, `preset show fine --kind process`, and
 `preset save --kind process --name NAME --output FILE`. `--process-preset`
 applies after `--support-preset` and before `--set` on every settings-resolving
 command.
+
+### Bracing branched pillars at a low lift (2026-11-30)
+
+The 3.5 mm values above were tuned on parts lifted 25 mm. At a 10 mm lift
+the pillars are 8 mm tall and every one is split by a neighbour's branch
+joint, and the cube got no braces. `_brace` now measures a pillar from its
+foot to its top across the branch joint, and a brace may touch the pillar's
+own branch links. With branching on, pillars are about 5 mm apart, so the
+preset sets `brace_max_distance_mm = 6` and `brace_spacing_mm = 7`. Cross
+joints per pillar per 10 mm: cube lifted 10 mm 2.31 (was 0), lifted 25 mm
+2.48 (was 2.27, Light 1.89); bracket lifted 4 mm 1.85 per tall pillar (was
+3.87, Light 1.16), lifted 10 mm 2.12 (was 3.81). Details are in
+`reports/beta/chitubox-light.md`.

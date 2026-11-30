@@ -78,10 +78,12 @@ _BUILTIN_SUPPORT = {
         # 2026-11-29 and 2026-11-30): about 1.9 cross joints per pillar per
         # 10 mm on 24 mm pillars, 45 degree crosses 0.8 mm thick, the lowest
         # cross ending about 3 mm above the pillar base, and X pairs. With
-        # branching on there are half as many pillars, farther apart, and the
-        # alternating pattern gives only 1.0 joints per pillar per 10 mm; the
-        # X pattern at 3.5 mm gives 2.3 on the raised cube.
-        'brace_spacing_mm': 3.5,         # vertical spacing from each support shoulder
+        # branching on there are half as many pillars, about 5 mm apart. The X
+        # pattern at 7 mm spacing with a 6 mm reach gives 2.5 joints per
+        # pillar per 10 mm on the cube raised 25 mm and 2.3 raised 10 mm (see
+        # the 2026-11-30 section of the report).
+        'brace_spacing_mm': 7.0,         # vertical spacing from each support shoulder
+        'brace_max_distance_mm': 6.0,    # neighbours are about 5 mm apart, not 3
         'brace_pattern': 'x',            # Light draws X pairs as well as zigzags
         'brace_diameter_mm': 0.80,       # General / cross diameter
         # The origin is the upper end of a diagonal. 6 mm puts the lower end of

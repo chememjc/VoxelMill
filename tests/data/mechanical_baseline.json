@@ -94,16 +94,16 @@
   "contacts": 194,
   "edges_by_kind": {
    "bottom": 18,
-   "brace": 364,
-   "branched": 339,
+   "brace": 204,
+   "branched": 217,
    "model_anchor": 18,
    "tip": 171,
-   "vertical": 246
+   "vertical": 198
   },
-  "graph_sha256": "8f9da74e3a411f42b4aef560691bb1f3a1db296052d5ada28bfdd49a6be6651b",
+  "graph_sha256": "41410bf5e6f7722981992f47e647bcadcf672e26e3ed72a89287fe9d7c1565e2",
   "nodes_by_kind": {
    "anchor_junction": 18,
-   "brace_junction": 453,
+   "brace_junction": 243,
    "contact": 171,
    "elbow": 45,
    "foot": 128,
@@ -198,14 +198,14 @@
  "pedestal:mars5": {
   "contacts": 90,
   "edges_by_kind": {
-   "brace": 24,
-   "branched": 133,
+   "brace": 28,
+   "branched": 109,
    "tip": 88,
-   "vertical": 60
+   "vertical": 74
   },
-  "graph_sha256": "c7cc451fce2957db518574e8a902b817ca6beee69c4037215056afcb8998bed1",
+  "graph_sha256": "ccb28ce80397c3d87e6d0153b16a076a125df986f7e3e179538b995c004bee01",
   "nodes_by_kind": {
-   "brace_junction": 30,
+   "brace_junction": 21,
    "contact": 88,
    "elbow": 48,
    "foot": 55,
@@ -230,16 +230,16 @@
   "contacts": 90,
   "edges_by_kind": {
    "bottom": 11,
-   "brace": 8,
-   "branched": 91,
+   "brace": 28,
+   "branched": 83,
    "model_anchor": 11,
    "tip": 90,
-   "vertical": 64
+   "vertical": 78
   },
-  "graph_sha256": "8b3fbb0a92434a92c23032cad1200dcfd53b1057bf739757b8425486ed527e5b",
+  "graph_sha256": "931af0a1e898f037d8ae3aca7d380e8de4de47eeedc87cb5d43feef482e99f22",
   "nodes_by_kind": {
    "anchor_junction": 11,
-   "brace_junction": 10,
+   "brace_junction": 21,
    "contact": 90,
    "elbow": 37,
    "foot": 48,
