@@ -76,7 +76,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-135 | Fill small enclosed voids | Feature | 3 | 4 | 12 | done |
 | VM-131 | Clear paint from the command line and across the whole plate | Feature | 4 | 4 | 16 | done |
 | VM-136 | Bracing sparser than CHITUBOX Light; resin selects its support preset | Feature | 4 | 4 | 16 | done |
-| VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | partial |
+| VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | done |
 | VM-138 | `last_resort` leaves contacts unroutable that `allow` anchors | Bug | 3 | 5 | 15 | done |
 | VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | partial |
 | VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | open |
@@ -1410,7 +1410,7 @@ Ease 2 · Benefit 4 · Confidence: sure · Status: partial
 
 ### VM-137 — Golden reports differ across CI runners
 
-Ease 4 · Benefit 4 · Confidence: sure · Status: partial
+Ease 4 · Benefit 4 · Confidence: sure · Status: done
 
 **Problem.** The `golden reports` CI job failed on every run the same way, so it stayed advisory. On ci run 46315108967 (0.6.3, Python 3.10.22, numpy 2.2.6, scipy 1.15.3, manifold3d 3.3.2, no TBB) `brace_candidates_examined` was 155 against 156 in `reports/golden` for both cups (`pattern_rejected` 70 against 71), and the prepared STL sha256 differed for the bracket and torus. The goldens matched on the Linux development machine.
 
@@ -1424,6 +1424,8 @@ Reproduced locally: a throwaway venv with the CI versions and no TBB gave the CI
 **Fix.** Prepared as `brace-determinism.patch`, not yet applied, because `_brace` was being changed for VM-136 at the same time. `_cone_intersections` computes `a`, `b` and `c` as plain float sums. A new `_origin_entry` orders the origin heap on `(level, x, y)` rounded to 1e-6 mm, then owner. The candidate sort uses the distance rounded to 1e-7 mm, then the segment index. `tests/test_brace_determinism.py` braces a 4 × 4 lattice with every coordinate nudged by one ulp and checks the braces and counters are unchanged. It fails 6 of 6 seeds before the fix and passes after. The golden job now blocks. It prints the runner CPU and the OpenBLAS kernel, and runs the comparison a second time with `OPENBLAS_CORETYPE=Prescott`.
 
 **Measured (0.6.4).** With the patch on the 0.6.4 start tree, all 18 scenarios gave byte-identical normalized reports on the Prescott kernel, the Haswell kernel, and with a different summation order in `np.linalg.norm`. Four scenarios also matched on a TBB build with numpy 1.26.4, scipy 1.12.0 and `--workers 2`. On `drained_cup`, 10 seeds of 1 to 2 ulps and 6 seeds of up to 64 ulps all gave 153 candidates. Without the patch, the 64-ulp seeds gave 152 and 157. The patch changes the goldens for cone, drained_cup, hollow_cup, overhang_bracket, self_intersecting and torus. The cone and cup braces and STLs change, because their exact ties now resolve by index and not by rounding noise. The bracket and torus STLs become the hashes CI produced. Re-record after the patch lands, and keep the job blocking only once a CI run shows both comparisons matching.
+
+**Done (0.6.4).** The patch is applied (`_cone_intersections` uses plain float sums; the brace origin heap and candidate sort use rounded keys with an index tie-break), the goldens were regenerated, and CI run 46456502751 on `66601c9` passed the now-blocking golden job, including its re-run with `OPENBLAS_CORETYPE=Prescott`. The bracket and torus golden hashes are now the ones CI produced before the fix.
 
 **Where.** `src/voxelmill/supports.py` (`_cone_intersections`, `_brace`), `.github/workflows/ci.yml` (`golden`), `CONTRIBUTING.md`, `gotchas.md`
 

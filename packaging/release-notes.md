@@ -1,11 +1,39 @@
-Beta {version}: portable Linux / macOS / Windows builds. Unsigned. A bug-fix update to 0.6.2. The 0.6.2 changes are listed below it.
+Beta {version}: portable Linux / macOS / Windows builds. Unsigned. The 0.6.3 and 0.6.2 changes are listed below the 0.6.4 ones.
 
-## New in 0.6.3
+## New in 0.6.4
+
+### Fixes
+
+- **Saving projects on Windows.** Saving a project failed on Windows with `Bad file descriptor`. This affected `prepare --project`, `reslice --save-project` and saving from the editor. It now works.
+- **GOO layer heights.** Each layer now records the top of the layer, (n+1) × layer height, as CHITUBOX does, and the pause height equals it. Earlier versions wrote the middle of the layer, half a layer low. Pixels are unchanged, and older files still read and verify.
+- **Large projects.** A project manifest larger than 16 MiB (a CT part with thousands of contacts) failed to save and lost the whole `prepare` report. Manifests are now compact and may be up to 256 MiB, and a project that cannot be saved still leaves its report (exit 3).
+- **Editor re-save keeps stored supports.** Saving a project from the editor dropped its stored supports, so `reslice` routed the plate again. They are now kept until an edit changes the supports.
+- **`reslice` checks.** `reslice` runs the same advisory checks as `prepare` (overhangs, drainage, support routes and voids) and takes `--no-drainage`, `--no-void-analysis` and `--no-overhang-check`.
+- **Same results on every machine.** Brace ordering and one cone-intersection formula depended on which BLAS kernel numpy loaded, so CI runners and desktops could differ by a brace. They no longer do, and the golden-report check in CI now blocks.
+
+### Supports
+
+- **`last_resort` never loses an anchor `allow` would place.** Each contact waiting for a plate route keeps the model anchor `allow` would give it until a plate route passes the full-resolution check. On a 23.9 M-triangle half skull, 0.6.2 left 1059 contacts unroutable against 100 for `allow`.
+- **Faster island passes.** A correction pass that adds no contact reuses the previous plan instead of routing the plate again.
+- **Branching to neighbours.** `support.branch_to_neighbours` hangs a contact from a neighbouring pillar through a short post and a 45° link, as CHITUBOX Light does. Off by default.
+- **Bracing matched to CHITUBOX Light.** The `chitubox-mars5` preset branches to neighbours and braces in an X pattern every 3.5 mm, giving about 2.3 cross joints per pillar per 10 mm on a raised cube (Light: 1.9). It used to brace only every 15 mm.
+- **The resin picks its support preset.** A resin profile can name a support preset per printer. The Sunlu ABS-like resin selects `chitubox-mars5` on the Mars 5 Ultra. `--support-preset` and `--set` still override it.
+- **Unfencing (opt-in).** `support.unfence_plate_routes` reroutes up to three neighbouring pillars that block a plate route. It rarely helps on CT parts; off by default.
+- **Anchor tooltip.** With the anchor overlay on, hovering a model anchor shows why it anchors and which routing levels failed.
+
+### Anatomical models
+
+- **Exit 0 when nothing needs action.** Under `--model-class anatomical`, enclosed voids, drainage openings, the unroutable count and support coverage are listed as warnings. Islands fail only at 0.03 mm² or more (0.02 mm² within 0.6 mm of the base) outside blocked paint, keep-outs and removed contacts, or where routing was refused only by a protected region. Every island is listed with its reason.
+- **Filling small voids.** `--fill-voids-max-mm3` fills sealed voids up to that volume while slicing. Off by default and never set by a model class, because it changes the part.
+- **Large parts.** `assembly.exact_union_max_faces` sends assemblies above that face count to the raster union, which needs about 9 GiB at 20 M faces instead of 23 GiB.
+
+Mechanical (default) exports with no resin preset route as in 0.6.3, except where an exact tie between braces now resolves the same way on every machine.
+
+## Changes in 0.6.3
 
 - **Plate routes stay inside the usable plate.** A route that went around the part could stand its pillar in the edge-clearance band, which then failed the plate fit with `no_feasible_placement` on anatomical exports. Routes now keep the whole pillar inside the band.
 - **Plate routes land vertically.** A route whose last leg reached the plate at an angle left part of its cylinder below the plate, which also failed the plate fit. Each plate route now ends in a short vertical foot.
 - **Clearing paint.** `prepare --clear-paint all` (or `blocked`, `enforced`) drops the paint stored in an input project or given by `--paint`; with `--project` the cleared project is saved. The editor has a **Clear all paint on the plate** button beside the per-part buttons, and each clear is one undo step.
-- **Saving projects on Windows.** Saving a project failed on Windows with `Bad file descriptor`. This affected `prepare --project`, `reslice --save-project` and saving from the editor. It now works.
 - **Paint applies in every model class.** Blocked paint keeps contacts and model anchors off the painted faces for `mechanical` and `anatomical` parts alike, as in 0.6.2.
 
 Mechanical (default) exports route exactly as in 0.6.2.
@@ -59,7 +87,8 @@ Mechanical (default) exports route exactly as in 0.6.2.
 ## Known limitations
 
 - Projects saved by 0.6.2 or later hold extra members (stored supports, keep-out meshes), and 0.6.1 refuses to open them.
-- On enclosed anatomy most model anchors have no plate route past the part; plate-first routing removes only some of them. The report's `plate_reachable_but_anchored` counts the anchors that neighbouring supports fenced in.
+- On enclosed anatomy most model anchors have no plate route past the part; plate-first routing removes only some of them. Few routes found by the coarse plate search pass the full-resolution check (VM-139).
+- Island correction still routes the whole plate again on each pass that adds contacts, so a 20 M-face half skull takes about 2 hours.
 - The header mirror flags and gray-level output still need a calibration print to confirm them on hardware.
 
 This is a beta. The GUI editor, CLI (`prepare`, `slice`, …), and CPU-only native kernels are bundled. CUDA is not. Qt is used via PySide6 under LGPL v3; see `licenses/THIRD-PARTY.md`. Physical print strength has not been validated.
