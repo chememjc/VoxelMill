@@ -15,12 +15,11 @@ here. Keep this file under a screen.
 - Commit rule: messages describe only the diff since the last commit, with no tool or session references and no attribution trailers.
 - Verification habits: byte-identical output checks before/after every perf or refactor change; mark ISSUES.md status in both table and detail (`Status:` line), re-sort table by ease×benefit.
 
-## In flight (v0.6.4)
+## In flight
 
-- Work happens in a separate worktree on branch `release-0.6.4` with its own venv; push with `git push origin release-0.6.4:master`. The 0.6.2 worktree stays frozen for the print-job pipeline's runs, and the main checkout is not touched until migration.
-- On `master`: VM-132 (Windows project save), VM-123, VM-124, VM-125.
-- In progress: VM-130 and VM-120 (routing), golden determinism across CI runners, VM-122 (`assembly.exact_union_max_faces`), GOO layer z (top of layer, `pause_position_z`), display_model thresholds for CT parts and `repair.fill_voids_max_mm3`, bracing matched to CHITUBOX Light with the resin selecting its preset.
-- Then: regenerate goldens, full suite, docs pass, release notes ("New in 0.6.4" holds the Windows save fix), tag v0.6.4 as a pre-release, three-platform battery, `reports/releases/v0.6.4.md`.
+- Nothing. v0.6.4 is tagged and published as a pre-release; see `reports/releases/v0.6.4.md`.
+- Work now happens in the main checkout on `master`. Two worktrees, the 0.6.1 one at `70da56e` and the 0.6.2 one at `b22b08e`, stay frozen for the print-job pipeline's re-slices; never modify them.
+- Next candidates: VM-139 (lattice routes failing the full-resolution check) and VM-140 (resumable island passes), both in `ISSUES.md`.
 - Hardware: print the mirror glyph and the anti-aliasing wedge (VM-117, VM-118, VM-119).
 
 ## Deferred past beta
