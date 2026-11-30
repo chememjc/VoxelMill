@@ -81,9 +81,16 @@ A 17.4 M face model, run through `prepare` then `slice`:
 | `slice` (1481 layers at 0.05 mm) | 118 to 271 s | about 3.7 GiB |
 
 The half-skull models are 20 to 24 M faces, larger than anything in
-`fixtures/manifest.json`. Their memory is far below the synthetic
-valid-solid figure below; the likely reason is that they take the raster union
-path rather than an exact solid, but that was not checked.
+`fixtures/manifest.json`. They take the raster union path. A 23.9 M-triangle
+half skull with about 8500 contacts and 10 island passes (`last_resort`,
+`chitubox-mars5`, `--components`, `--project`):
+
+| version | `prepare` | of which `island_guard` | peak RSS |
+| --- | --- | --- | --- |
+| 0.6.2 | 5 h 21 min | 18,004 s | 21.5 GiB |
+| 0.6.4 | 2 h 20 min | 7594 s | 24.6 GiB |
+
+Plan for 32 GiB of RAM for jobs of this size. The project file was 1.2 GB.
 
 ### Post-union cleanup (`union_cleanup.clean_union`)
 

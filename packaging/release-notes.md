@@ -88,7 +88,7 @@ Mechanical (default) exports route exactly as in 0.6.2.
 
 - Projects saved by 0.6.2 or later hold extra members (stored supports, keep-out meshes), and 0.6.1 refuses to open them.
 - On enclosed anatomy most model anchors have no plate route past the part; plate-first routing removes only some of them. Few routes found by the coarse plate search pass the full-resolution check (VM-139).
-- Island correction still routes the whole plate again on each pass that adds contacts, so a 20 M-face half skull takes about 2 hours.
+- Island correction still routes the whole plate again on each pass that adds contacts. A 23.9 M-triangle half skull with 10 passes took 2 h 20 min (5 h 21 min on 0.6.2) and peaked at 24.6 GiB RSS, so it needs a 32 GiB machine.
 - The header mirror flags and gray-level output still need a calibration print to confirm them on hardware.
 
 This is a beta. The GUI editor, CLI (`prepare`, `slice`, …), and CPU-only native kernels are bundled. CUDA is not. Qt is used via PySide6 under LGPL v3; see `licenses/THIRD-PARTY.md`. Physical print strength has not been validated.
