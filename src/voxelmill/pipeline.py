@@ -377,7 +377,7 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
             overhang_check=True, project=None, manual_contacts=(), removed_contacts=(),
             scale=(1.0, 1.0, 1.0), mirror=(False, False, False),
             candidates=None, candidate_rank=None, contact_parameters=(),
-            paint=None, extra_models=(), graph_out=None, exclude_trees=(), keepouts=()):
+            paint=None, extra_models=(), graph_out=None, exclude_trees=(), keepouts=(), on_run=None):
     """Prepare one part and return a JSON-serializable evidence report.
 
     The stages run in order: place the primary part, build the model (added
@@ -385,6 +385,9 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
     automatic), write and reslice the accepted assembly, record the passes,
     run the advisory checks, publish, and optionally save a project. Only the
     reslice of the written file is evidence; everything before it is search.
+
+    ``on_run`` is called with the :class:`PrepareRun` before the stages start,
+    so a caller (``reslice``) can reach the plan and assembly afterwards.
     """
     source = Path(source)
     if output and source.resolve() == Path(output).resolve():
@@ -394,6 +397,8 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
         budget=budget or ResourceBudget(**settings['resources']),
         cancel=cancel or CancellationToken(), progress=progress, timer=StageTimer(),
         report={}, scratch=None, started=time.monotonic())
+    if on_run is not None:
+        on_run(run)
     _resolve_options(run, max_passes, rotate, candidates, candidate_rank, contact_parameters,
                      extra_models, paint)
     run.graph_out = graph_out

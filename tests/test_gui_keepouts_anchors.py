@@ -20,7 +20,8 @@ from voxelmill.contracts import SupportEdge, SupportGraph, SupportNode  # noqa: 
 from voxelmill.geometry import manifold_triangles  # noqa: E402
 from voxelmill.gui import services  # noqa: E402
 from voxelmill.gui.document import Document  # noqa: E402
-from voxelmill.gui.viewport import (ANCHOR_REASON_COLORS, Scene, anchor_reason_points)  # noqa: E402
+from voxelmill.gui.viewport import (ANCHOR_REASON_COLORS, Scene, anchor_reason_points,
+                                    anchor_records, anchor_tooltip_text)  # noqa: E402
 from voxelmill.gui.window import MainWindow  # noqa: E402
 from test_gui import drain, small_settings, write_stl  # noqa: E402
 
@@ -214,3 +215,65 @@ def test_island_badge_says_before_supports_until_attachments_exist(application, 
     assert 'before supports' not in window.island_badge.text()
     assert window.island_badge.text() == 'islands: 3 islands'
     window.close()
+
+
+def _anchor_graph():
+    return SupportGraph(
+        nodes=[SupportNode('contact7', [1.0, 2.0, 3.0], 'contact',
+                           details={'routing_level': 'model_anchor', 'anchor_reason': 'collides_supports'}),
+               SupportNode('contact8', [20.0, 2.0, 3.0], 'contact',
+                           details={'anchor_reason': 'blocked_by_model'})],
+        edges=[])
+
+
+_ANCHOR_ENTRIES = [{'contact_mm': [1.0, 2.0, 3.0], 'reason': 'collides_supports',
+                    'level_failures': {'multi_segment': 'collides_supports', 'trunk_join': 'no_trunk'}}]
+
+
+def test_anchor_tooltip_text_names_reason_contact_and_failed_levels():
+    records = anchor_records(_anchor_graph(), _ANCHOR_ENTRIES)
+    assert [r['id'] for r in records] == ['contact7', 'contact8']
+    assert anchor_tooltip_text(records[0]) == (
+        'collides supports: a route exists but crosses other supports\n'
+        'Contact contact7 at X 1.00  Y 2.00  Z 3.00 mm\n'
+        'Routing level multi-segment route failed: collides supports\n'
+        'Routing level trunk join failed: no trunk')
+    assert 'No routing-level failure recorded' in anchor_tooltip_text(records[1])
+    assert anchor_tooltip_text({'id': 'c', 'position_mm': [0, 0, 0], 'reason': 'odd_thing',
+                                'level_failures': {}}).startswith('odd thing\n')
+
+
+def test_viewport_hover_shows_and_hides_anchor_tooltip(application):
+    """Drive Viewport.hover_anchor on a stand-in; a real Viewport needs a native render window."""
+    import types
+    import vtkmodules.all as vtk
+    from voxelmill.gui.viewport import Viewport
+    from PySide6 import QtCore
+    scene = Scene()
+    window = vtk.vtkRenderWindow()
+    window.SetOffScreenRendering(1)
+    window.SetSize(400, 300)
+    window.AddRenderer(scene.renderer)
+    graph = _anchor_graph()
+    points, reasons = anchor_reason_points(graph)
+    scene.set_anchor_reasons(points, reasons, records=anchor_records(graph, _ANCHOR_ENTRIES))
+    scene.renderer.ResetCamera()
+    scene.renderer.SetWorldPoint(1.0, 2.0, 3.0, 1.0)
+    scene.renderer.WorldToDisplay()
+    sx, sy, _ = scene.renderer.GetDisplayPoint()
+    viewport = types.SimpleNamespace(scene=scene, _hover_clock=0.0, _hover_record=None,
+                                     interactor=None, hover_interval=0.03)
+    viewport._hide_anchor_tip = types.MethodType(Viewport._hide_anchor_tip, viewport)
+    pos = QtCore.QPoint(5, 5)
+    text = Viewport.hover_anchor(viewport, sx + 2, sy, global_pos=pos, force=True)
+    assert text is not None and text.startswith('collides supports') and 'contact7' in text
+    assert viewport._hover_record is not None
+    # Throttled: an immediate second call without force does nothing.
+    assert Viewport.hover_anchor(viewport, sx + 150, sy + 100, global_pos=pos) is None
+    assert viewport._hover_record is not None
+    assert Viewport.hover_anchor(viewport, sx + 150, sy + 100, global_pos=pos, force=True) is None
+    assert viewport._hover_record is None
+    Viewport.hover_anchor(viewport, sx, sy, global_pos=pos, force=True)
+    scene.clear('anchor_reasons')
+    assert Viewport.hover_anchor(viewport, sx, sy, global_pos=pos, force=True) is None
+    assert viewport._hover_record is None

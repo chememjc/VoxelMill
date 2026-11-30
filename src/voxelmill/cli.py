@@ -608,7 +608,9 @@ def cmd_reslice(args):
                          exclude_trees=_tree_ids(args.exclude_trees),
                          save_project=args.save_project, allow_unresolved=args.allow_unresolved,
                          print_time_s=args.print_time_s, report_path=args.report,
-                         cancel=CancellationToken(), progress=_progress(args.progress))
+                         cancel=CancellationToken(), progress=_progress(args.progress),
+                         overhang_check=not args.no_overhang_check, drainage=not args.no_drainage,
+                         track_voids=not args.no_void_analysis)
     if not settings['printer']['image_mirror_verified']:
         print('WARNING: the LCD image orientation for this printer is unverified and the two '
               'reference files disagree. A mirrored threaded or keyed part is scrap. See the '
@@ -1390,6 +1392,12 @@ def build_parser():
                                'preserved and the file is marked warned')
     resliced.add_argument('--print-time-s', type=int, default=0,
                           help='override PrintTime in seconds; 0 uses the uncalibrated estimate')
+    resliced.add_argument('--no-drainage', action='store_true',
+                          help='skip the trapped-resin analysis; the check then reports not_run')
+    resliced.add_argument('--no-void-analysis', action='store_true',
+                          help='skip enclosed-void and transient-trap tracking; both report not_run')
+    resliced.add_argument('--no-overhang-check', action='store_true',
+                          help='skip the unsupported-overhang coverage check; it then reports not_run')
     resliced.add_argument('--no-memory-limit', action='store_true',
                           help='do not set an address-space ceiling for this run')
     resliced.set_defaults(func=cmd_reslice)

@@ -422,9 +422,19 @@ the raft, runs island correction on the new grid (adding pillars only; the
 stored supports are fixed obstacles) and slices. It refuses a
 `--lift-above-raft-mm` that differs from the stored gap, and a thinner raft that
 would push stored pillars below the plate. A project with no stored supports (an
-older one, or one re-saved by the editor) is prepared again at the new height,
-with `report['reslice']['mode'] = "rerouted"` and a warning on stderr. Reslice
-does not run the advisory checks that `prepare` runs.
+older one, or one whose supports were edited in the editor before saving) is prepared again at the new height,
+with `report['reslice']['mode'] = "rerouted"` and a warning on stderr.
+
+Reslice runs the same checks on the resliced plate that `prepare` runs: support
+routes, slenderness, coverage and anchor load, unsupported overhangs, drainage
+and void attribution under `repair.support_void_policy`, support collisions, and
+the peel advisory. They land in `report['validation']` (checks, diagnostics and
+metrics) next to the layer checks, and `report['support_graph']` and
+`report['stages']` are filled as in a `prepare` report. For a project with stored
+supports the routing figures (coverage, anchor load, unroutable contacts) are the
+ones `prepare` stored; pillars added by island correction are not re-measured.
+`--no-drainage`, `--no-void-analysis` and `--no-overhang-check` skip a check as
+they do for `prepare`, and the check reports `not_run`.
 
 Exit codes: `0` when the file was written and not warned, `2` when it was
 withheld or warned (or the post-slice hook failed), `3` for errors.

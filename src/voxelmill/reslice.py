@@ -151,8 +151,34 @@ def _merge_plan(stored, added, first_free_tree):
                          [*stored.graph.diagnostics, *added.graph.diagnostics])
     feet = np.concatenate([np.asarray(stored.feet, dtype=float).reshape(-1, 2),
                            np.asarray(added.feet, dtype=float).reshape(-1, 2)])
+    # The correction plan routes only its own contacts, so its metrics (coverage,
+    # anchor load, unroutable contacts) describe those and nothing else. The
+    # stored plan's are what describe the plate; keep them when the project has them.
     return SupportPlan(graph, feet, [*stored.solids, *added.solids],
-                       list(added.diagnostics), added.metrics)
+                       [*stored.diagnostics, *added.diagnostics], stored.metrics or added.metrics)
+
+
+def _stored_plan_evidence(state, graph, delta):
+    """``(diagnostics, metrics)`` the project recorded for its stored supports.
+
+    The diagnostics ride on the stored graph and the routing metrics on the
+    ``prepare`` validation. Heights move with the model, so positions are shifted.
+    """
+    from .contracts import Diagnostic
+    diagnostics = []
+    for item in graph.diagnostics or ():
+        try:
+            record = Diagnostic(**item)
+        except TypeError:
+            continue
+        if record.position_mm:
+            x, y, z = record.position_mm
+            record.position_mm = [x, y, z + delta]
+        diagnostics.append(record)
+    metrics = deepcopy(((state.get('validation') or {}).get('metrics') or {}).get('supports') or {})
+    if metrics.get('unroutable_positions'):
+        metrics['unroutable_positions'] = _shift_rows(metrics['unroutable_positions'], delta)
+    return diagnostics, metrics
 
 
 def _raft_settings(settings, top_mm):
@@ -182,12 +208,20 @@ def _shift_rows(rows, delta):
 
 def reslice(project, settings, *, output, exclude_trees=(), save_project=None,
             allow_unresolved=False, print_time_s=0, report_path=None, budget=None,
-            cancel=None, progress=no_progress):
+            cancel=None, progress=no_progress, overhang_check=True, drainage=True,
+            track_voids=True):
     """Slice a stored project at ``settings['process']['layer_height_mm']``.
 
     Returns the slice report with a ``reslice`` section added. Raises
     :class:`VoxelMillError` for an unreadable project; a project without
     stored supports is prepared again instead (``reslice.mode`` says which).
+
+    The advisory checks ``prepare`` runs (overhang coverage, drainage with
+    support attribution, support-void attribution, support routes, collisions
+    and the load and transform diagnostics) run on the resliced plate and land
+    in ``report['validation']``, so the export decision and the CLI exit code
+    follow the same rules. ``overhang_check``, ``drainage`` and ``track_voids``
+    mean what they mean for ``prepare``.
     """
     from .contracts import ResourceBudget
     from .project import load_project, load_support_store
@@ -207,7 +241,8 @@ def reslice(project, settings, *, output, exclude_trees=(), save_project=None,
         arrays = load_support_store(project, state)
         args = dict(output=output, exclude_trees=tuple(exclude_trees), save_project=save_project,
                     allow_unresolved=allow_unresolved, print_time_s=print_time_s,
-                    report_path=report_path, budget=budget, cancel=cancel, progress=progress)
+                    report_path=report_path, budget=budget, cancel=cancel, progress=progress,
+                    advisory_flags=(bool(overhang_check), bool(drainage), bool(track_voids)))
         if arrays is None:
             report = _reroute(project, state, source, settings, **args)
         else:
@@ -216,13 +251,35 @@ def reslice(project, settings, *, output, exclude_trees=(), save_project=None,
     return report
 
 
+def _advisory(run, flags):
+    """The callback ``slice_stl`` runs on its validation report.
+
+    ``run`` carries the plan, assembly and model of the plate being sliced, in
+    the shape ``prepare`` leaves them, so the checks are the ones ``prepare``
+    runs: the support evidence first, then ``pipeline._advisory_checks``.
+    """
+    from . import pipeline as P
+    overhang_check, drainage, track_voids = flags
+
+    def apply(validation):
+        run.validation = validation
+        P.apply_support_validation(validation, run.plan, run.settings)
+        P._advisory_checks(run, overhang_check, drainage, track_voids)
+    return apply
+
+
 def _slice(stl, output, settings, *, allow_unresolved, print_time_s, report_path, cancel,
-           progress, clip_groups=None):
+           progress, run, advisory_flags, clip_groups=None):
     from .goo import slice_stl
     from .hooks import run_post_slice_hook
     report = slice_stl(stl, output, settings, allow_unresolved=allow_unresolved, cancel=cancel,
                        progress=progress, print_time_s=print_time_s, report_path=report_path,
-                       clip_groups=clip_groups)
+                       clip_groups=clip_groups, advisory=_advisory(run, advisory_flags),
+                       track_voids=advisory_flags[2])
+    # What prepare reports next to its validation: the graph and the stages the
+    # checks wrote (support-cavity fill, the transform note).
+    report['support_graph'] = run.report.get('support_graph')
+    report['stages'] = run.report['stages']
     if report.get('written') and (report.get('hooks') or {}).get('post_slice') is None:
         hook = run_post_slice_hook(settings, output, report_path)
         if hook is not None:
@@ -231,7 +288,8 @@ def _slice(stl, output, settings, *, allow_unresolved, print_time_s, report_path
 
 
 def _from_stored(project, state, arrays, source, settings, *, output, exclude_trees, save_project,
-                 allow_unresolved, print_time_s, report_path, budget, cancel, progress):
+                 allow_unresolved, print_time_s, report_path, budget, cancel, progress,
+                 advisory_flags):
     from . import geometry
     from . import pipeline as P
     from .assembly import assemble
@@ -293,13 +351,23 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
         with timer.stage('load'):
             with open_stl(source, budget, cancel, progress) as mesh:
                 _path, run.placed = P._materialize(mesh.triangles, matrix, scratch.name, cancel, progress)
+                run.load_diagnostics = list(mesh.diagnostics)
+                source_bounds = np.asarray(mesh.asset.bounds, dtype=float)
+        note = geometry.scale_note(placement.scale, placement.mirror)
+        placed_bounds = np.asarray(placement.bounds, dtype=float)
+        run.report['stages']['transform'] = {
+            'scale': list(placement.scale), 'mirror': list(placement.mirror), 'note': note,
+            'source_size_mm': (source_bounds[1] - source_bounds[0]).tolist(),
+            'placed_size_mm': (placed_bounds[1] - placed_bounds[0]).tolist()}
+        run.transform_note = note
         P._build_model(run)
         model, model_triangles = run.model, run.model_triangles
 
         with timer.stage('stored_supports'):
-            stored = SupportPlan(_shift_graph(graph_from_dict(state.get('support_graph') or {}), delta),
-                                 np.asarray(arrays['feet'], dtype=float).reshape(-1, 2),
-                                 stored_solids(arrays, delta), [], {})
+            stored_graph = _shift_graph(graph_from_dict(state.get('support_graph') or {}), delta)
+            stored_diagnostics, stored_metrics = _stored_plan_evidence(state, stored_graph, delta)
+            stored = SupportPlan(stored_graph, np.asarray(arrays['feet'], dtype=float).reshape(-1, 2),
+                                 stored_solids(arrays, delta), stored_diagnostics, stored_metrics)
             feet_count = len(stored.feet)
             first_free_tree = max([node.tree_id for node in stored.graph.nodes], default=-1) + 1
             excluded = {'excluded_trees': [], 'solids_removed': 0}
@@ -360,6 +428,7 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
                 cleaned, info = clean_union(union.solid)
             if cleaned is not union.solid:
                 union = replace(union, solid=cleaned)
+        run.plan, run.raft, run.union = plan, raft, union
         stl = Path(scratch.name) / 'resliced.stl'
         with timer.stage('write'):
             write_stl(stl, union.triangle_arrays, cancel, progress)
@@ -374,7 +443,8 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
         with timer.stage('slice'):
             report = _slice(stl, output, settings, allow_unresolved=allow_unresolved,
                             print_time_s=print_time_s, report_path=report_path, cancel=cancel,
-                            progress=progress, clip_groups=clip_groups)
+                            progress=progress, clip_groups=clip_groups, run=run,
+                            advisory_flags=advisory_flags)
         new_bottom = bottom + delta
         added_contacts = len(guard['contacts']) if guard else 0
         report['reslice'] = {
@@ -435,7 +505,8 @@ def _save(path, state, source, settings, run, plan, raft, top, bottom, delta):
 
 
 def _reroute(project, state, source, settings, *, output, exclude_trees, save_project,
-             allow_unresolved, print_time_s, report_path, budget, cancel, progress):
+             allow_unresolved, print_time_s, report_path, budget, cancel, progress,
+             advisory_flags):
     """No stored supports: prepare the project again at the new layer height, then slice it."""
     from . import pipeline as P
     message = (f'{project.name} stores no support solids (it was written by an older version or by '
@@ -445,6 +516,7 @@ def _reroute(project, state, source, settings, *, output, exclude_trees, save_pr
     edits = state.get('edits') or {}
     rotate = state.get('rotation_deg')
     scratch = tempfile.TemporaryDirectory(prefix='voxelmill-reslice-', dir=settings['resources']['scratch_dir'])
+    held = []
     try:
         staged = Path(scratch.name) / 'prepared.stl'
         prepared = P.prepare(
@@ -458,13 +530,15 @@ def _reroute(project, state, source, settings, *, output, exclude_trees, save_pr
             mirror=tuple(state.get('mirror_axes') or (False, False, False)),
             contact_parameters=edits.get('contact_parameters', []),
             paint=edits.get('paint'), extra_models=list(edits.get('extra_models') or ()),
-            exclude_trees=tuple(exclude_trees), keepouts=tuple(edits.get('keepouts') or ()))
+            exclude_trees=tuple(exclude_trees), keepouts=tuple(edits.get('keepouts') or ()),
+            overhang_check=advisory_flags[0], drainage=advisory_flags[1],
+            track_voids=advisory_flags[2], on_run=held.append)
         if not staged.exists():
             raise VoxelMillError('reslice_failed', 'Preparing the project again produced no STL',
                                  {'export': prepared.get('export')})
         report = _slice(staged, output, settings, allow_unresolved=allow_unresolved,
                         print_time_s=print_time_s, report_path=report_path, cancel=cancel,
-                        progress=progress)
+                        progress=progress, run=held[0], advisory_flags=advisory_flags)
     finally:
         try:
             scratch.cleanup()

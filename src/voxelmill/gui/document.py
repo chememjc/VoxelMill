@@ -102,6 +102,12 @@ class DerivedState:
     validation: object = None
     layer_cache: LayerCache = field(default_factory=LayerCache)
     layer_slicer: object = None
+    #: ``{'arrays', 'meta', 'graph', 'placement'}`` read from the opened project's
+    #: ``supports/solids.npz``; written back on save while it still matches the
+    #: plate. Any edit that invalidates supports drops it, so a stale store is
+    #: never saved. The editor's own plan is not stored (it lacks the raft top
+    #: and model bottom a store needs, and differs from ``prepare``'s plan).
+    support_store: dict | None = None
 
     def invalidate_from(self, stage):
         order = ['solid', 'model', 'field', 'supports', 'union', 'validation']
@@ -115,6 +121,7 @@ class DerivedState:
             self.column_field = None
         if index <= 3:
             self.plan = self.raft = None
+            self.support_store = None
         if index <= 4:
             self.union = None
             self.layer_slicer = None
@@ -677,11 +684,21 @@ class Document:
         return self
 
     # ---- persistence ---------------------------------------------------
+    def _manifest_graph(self):
+        # A kept store goes with the graph it was saved with, not with a plan
+        # the editor computed since: the two would disagree on tree ids.
+        store = self.derived.support_store
+        if store is not None:
+            return deepcopy(store['graph'])
+        return graph_dict(self.derived.plan.graph) if self.derived.plan else None
+
     def manifest(self):
+        store = self.derived.support_store
         return {
             'schema_version': PROJECT_SCHEMA_VERSION,
             'settings': self.settings,
-            'placement': asdict(self.placement) if self.placement else None,
+            'placement': asdict(self.placement) if self.placement else (
+                deepcopy(store['placement']) if store is not None else None),
             'rotation_deg': self.rotation_deg if self.rotation_deg == 'auto' else list(self.rotation_deg),
             'center_offset_mm': list(self.center_offset_mm),
             'model_lift_mm': float(self.model_lift_mm),
@@ -693,8 +710,9 @@ class Document:
                       'paint': deepcopy(self.normalized_paint()),
                       'keepouts': deepcopy(self.keepout_set),
                       'extra_models': deepcopy(self.extra_models)},
-            'support_graph': graph_dict(self.derived.plan.graph) if self.derived.plan else None,
+            'support_graph': self._manifest_graph(),
             'validation': self.saved_validation,
+            **({'support_store': deepcopy(store['meta'])} if store is not None else {}),
             # The name travels here rather than being re-derived from
             # self.source, which after a project reload is a hash-named
             # extracted temp file, not the file the user opened.
@@ -704,7 +722,9 @@ class Document:
 
     def save(self, path):
         from ..project import save_project
-        state = save_project(path, self.manifest(), self.source)
+        store = self.derived.support_store
+        state = save_project(path, self.manifest(), self.source,
+                             supports=store['arrays'] if store is not None else None)
         self.source_sha256 = state.get('source', {}).get('sha256', self.source_sha256)
         self.dirty = False
         return state
@@ -713,7 +733,7 @@ class Document:
     def load(cls, path, extract_dir=None, *, scratch_dir=None):
         """Open a project. Without ``extract_dir`` the document owns a temporary
         extraction directory under ``scratch_dir`` and removes it on reset."""
-        from ..project import load_project
+        from ..project import load_project, load_support_store
         import tempfile
         owned_extract = None
         if extract_dir is None:
@@ -760,5 +780,14 @@ class Document:
         # Retained verbatim as history. It describes the geometry as it was when
         # the project was saved and is not a claim about the current build.
         document.saved_validation = state.get('validation')
+        # Projects from before the store (or re-saved without it) have none.
+        arrays = load_support_store(path, state)
+        if arrays is not None and isinstance(state.get('support_store'), dict):
+            document.derived.support_store = {
+                'arrays': arrays, 'meta': deepcopy(state['support_store']),
+                'graph': deepcopy(state.get('support_graph')),
+                # reslice needs the saved placement to reuse the store; the
+                # editor does not restore its own placement on open.
+                'placement': deepcopy(state.get('placement'))}
         document.dirty = False
         return document

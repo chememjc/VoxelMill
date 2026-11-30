@@ -26,6 +26,15 @@ exactly as typed. For the plain **Export supported STL...** dialog, the
 extension added is whichever format filter was selected (STL, GOO or CTB),
 not always `.stl`.
 
+A project opened from `voxelmill prepare --project` keeps its stored supports
+(`supports/solids.npz`) in the editor and writes them back on save, so
+`voxelmill reslice` can still reuse them. The store is kept only while it
+matches the plate: any edit that changes supports (moving, rotating, scaling or
+lifting a part, adding or removing a part, editing contacts, paint or keep-outs,
+or changing any setting) drops it, and the next save writes a project without
+it. `reslice` then prepares that plate again. The editor does not write a store
+from its own support plan.
+
 ## Menus
 
 | Menu | Items |
@@ -1010,7 +1019,12 @@ out of LCD, budget, or policy allow. A legend with counts appears on the Setup
 page (**Model anchors by reason: ...**, or "none recorded" when the plate has no
 anchors), and the legend's tooltip explains each reason. Colouring needs the
 reasons the router recorded; a plate computed under `allow` shows `policy allow`
-only. There is no hover tooltip on an individual anchor yet (VM-125).
+only. While the overlay is on, hovering within about 12 pixels of an anchor
+shows a tooltip with the reason, the contact id and its X, Y, Z in mm, and each
+routing level that failed and why (multi-segment route, trunk join, tip). The
+level lines come from the plan's `model_anchors` list, which is capped, so an
+anchor past the cap shows the reason and contact only. The tooltip hides when the
+cursor leaves the view or the overlay is switched off.
 
 **Model class.** Setup has a **model class** dropdown (`assembly.model_class`).
 Changing it and pressing **Apply** applies the class overlay to the editor's

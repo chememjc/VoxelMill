@@ -10,7 +10,7 @@ import sys
 import time
 
 import numpy as np
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 import vtkmodules.all as vtk
 from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
 from vtkmodules.util import numpy_support
@@ -140,6 +140,61 @@ KEEPOUT_COLOR = (0.85, 0.25, 0.60)
 
 def anchor_reason_color(reason):
     return ANCHOR_REASON_COLORS.get(reason, ANCHOR_REASON_FALLBACK)
+
+
+#: Words for the reason codes the router records; the legend uses the same ones.
+ANCHOR_REASON_LABELS = {
+    'blocked_by_model': 'blocked by model: no plate route exists past the model',
+    'collides_supports': 'collides supports: a route exists but crosses other supports',
+    'too_long': 'too long: the plate route exceeds the length limit',
+    'too_many_bends': 'too many bends: the plate route exceeds the bend limit',
+    'budget': 'budget: the route search ran out of its expansion budget',
+    'out_of_lcd': 'out of lcd: the route would leave the printable area',
+    'tip_blocked': 'tip blocked: the contact tip cannot reach clear space',
+    'policy_allow': 'policy allow: the allow policy anchors on the model by choice',
+}
+ANCHOR_LEVEL_LABELS = {
+    'multi_segment': 'multi-segment route',
+    'trunk_join': 'trunk join',
+    'tip': 'tip',
+}
+
+
+def anchor_tooltip_text(record):
+    """Hover text for one anchor record (``id``, ``position_mm``, ``reason``, ``level_failures``)."""
+    reason = record.get('reason')
+    lines = [ANCHOR_REASON_LABELS.get(reason, str(reason).replace('_', ' '))]
+    x, y, z = (float(v) for v in record['position_mm'])
+    lines.append(f"Contact {record.get('id', '?')} at X {x:.2f}  Y {y:.2f}  Z {z:.2f} mm")
+    failures = record.get('level_failures') or {}
+    for level, why in failures.items():
+        lines.append(f"Routing level {ANCHOR_LEVEL_LABELS.get(level, level.replace('_', ' '))} "
+                     f"failed: {str(why).replace('_', ' ')}")
+    if not failures and reason != 'policy_allow':
+        lines.append('No routing-level failure recorded for this contact.')
+    return '\n'.join(lines)
+
+
+def anchor_records(graph, entries=None):
+    """One record per anchor point, in the order of :func:`anchor_reason_points`.
+
+    ``entries`` is the plan's ``model_anchors`` metric (capped, so some anchors
+    have no level failures); an entry is matched to its contact by position.
+    """
+    points, reasons = anchor_reason_points(graph)
+    if graph is None or not len(points):
+        return []
+    ids = {tuple(np.round(node.position_mm, 3)): node.id for node in graph.nodes
+           if node.kind == 'contact'}
+    by_position = {tuple(np.round(entry['contact_mm'], 3)): entry for entry in (entries or ())
+                   if entry.get('contact_mm') is not None}
+    records = []
+    for point, reason in zip(points, reasons):
+        key = tuple(np.round(point, 3))
+        entry = by_position.get(key) or {}
+        records.append({'id': ids.get(key, '?'), 'position_mm': [float(v) for v in point],
+                        'reason': reason, 'level_failures': dict(entry.get('level_failures') or {})})
+    return records
 
 
 def anchor_reason_points(graph):
@@ -762,6 +817,7 @@ class Scene:
         self.contact_points = np.empty((0, 3))
         self.anchor_points = np.empty((0, 3))
         self.anchor_reasons: list[str] = []
+        self.anchor_records: list[dict] = []
         self.picker = vtk.vtkCellPicker()
         self.picker.SetTolerance(0.002)
         self.out_of_bounds: dict[str, int] = {}
@@ -982,11 +1038,12 @@ class Scene:
         self.actors['contacts'] = actor
         self.renderer.AddActor(actor)
 
-    def set_anchor_reasons(self, points, reasons, radius=0.8):
+    def set_anchor_reasons(self, points, reasons, radius=0.8, records=None):
         """Optional overlay: one coloured ball per model-anchored contact."""
         self.clear('anchor_reasons')
         points = np.asarray(points, dtype=float).reshape(-1, 3)
         self.anchor_points, self.anchor_reasons = points, list(reasons)
+        self.anchor_records = list(records or ())
         if not len(points):
             return
         holder = vtk.vtkPoints()
@@ -1027,6 +1084,32 @@ class Scene:
         distances = np.linalg.norm(points - np.asarray(position, dtype=float), axis=1)
         index = int(np.argmin(distances))
         return self.anchor_reasons[index] if distances[index] <= radius else None
+
+    def anchor_record_near_display(self, x, y, pixels=12):
+        """The anchor record whose ball is nearest display point ``(x, y)`` within ``pixels``.
+
+        Projects the anchor points with the camera matrix instead of picking:
+        the balls are not pickable and a pick renders the scene.
+        """
+        points = self.anchor_points
+        if 'anchor_reasons' not in self.actors or not len(points) \
+                or len(self.anchor_records) != len(points):
+            return None
+        width, height = self.renderer.GetSize()
+        if width < 1 or height < 1:
+            return None
+        matrix = self.renderer.GetActiveCamera().GetCompositeProjectionTransformMatrix(
+            width / height, -1, 1)
+        m = np.array([[matrix.GetElement(r, c) for c in range(4)] for r in range(4)])
+        clip = np.hstack([points, np.ones((len(points), 1))]) @ m.T
+        front = clip[:, 3] > 1e-9
+        if not front.any():
+            return None
+        ndc = clip[:, :2] / np.where(front, clip[:, 3], 1.0)[:, None]
+        screen = np.column_stack([(ndc[:, 0] + 1) * 0.5 * width, (ndc[:, 1] + 1) * 0.5 * height])
+        distances = np.where(front, np.linalg.norm(screen - [x, y], axis=1), np.inf)
+        index = int(np.argmin(distances))
+        return self.anchor_records[index] if distances[index] <= pixels else None
 
     def set_keepouts(self, meshes):
         """Translucent keep-out meshes, one actor each, in plate coordinates."""
@@ -1123,6 +1206,9 @@ class Viewport(QtWidgets.QWidget):
         self.gizmo.committed.connect(self.object_transformed)
         self.gizmo.dismissed.connect(self.object_deselected)
         self._gizmo_dragging = False
+        self._hover_clock = 0.0
+        self._hover_record = None
+        self.setMouseTracking(True)
         # Observer ids for the press/move/release/cancel handlers, filled in
         # by start(); kept so a handler can abort its own event (see
         # _abort_event) once it decides the gizmo consumed it.
@@ -1431,11 +1517,47 @@ class Viewport(QtWidgets.QWidget):
             return
         if self.gizmo.attached_index is not None and self.gizmo.hover(x, y):
             self.render()
+        self.hover_anchor(x, y)
         if not self._paint_active:
             return
         hit = self.scene.pick_at(x, y)
         if hit is not None and hit[1] == 'model':
             self.painted.emit(hit[0], int(self.scene.picked_object or 0))
+
+    #: Seconds between hover lookups; the lookup is cheap, this only bounds a fast sweep.
+    hover_interval = 0.03
+
+    def hover_anchor(self, x, y, global_pos=None, force=False):
+        """Tooltip for the model anchor under display point ``(x, y)``; returns its text or None.
+
+        Only while the anchor overlay is shown. Throttled; ``force`` skips that.
+        """
+        if 'anchor_reasons' not in self.scene.actors:
+            self._hide_anchor_tip()
+            return None
+        now = time.monotonic()
+        if not force and now - self._hover_clock < self.hover_interval:
+            return None
+        self._hover_clock = now
+        record = self.scene.anchor_record_near_display(x, y)
+        if record is None:
+            self._hide_anchor_tip()
+            return None
+        text = anchor_tooltip_text(record)
+        if record is not self._hover_record or not QtWidgets.QToolTip.isVisible():
+            QtWidgets.QToolTip.showText(
+                QtGui.QCursor.pos() if global_pos is None else global_pos, text, self.interactor)
+        self._hover_record = record
+        return text
+
+    def _hide_anchor_tip(self):
+        if self._hover_record is not None:
+            self._hover_record = None
+            QtWidgets.QToolTip.hideText()
+
+    def leaveEvent(self, event):
+        self._hide_anchor_tip()
+        super().leaveEvent(event)
 
     def _on_release(self, interactor, event):
         if self._gizmo_dragging:

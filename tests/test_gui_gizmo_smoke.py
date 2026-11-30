@@ -262,6 +262,7 @@ class _NullScene:
     """Stands in for ``Scene`` where a handler only needs ``pick_at`` to
     report "nothing here" without a real renderer."""
     picked_object = None
+    actors: dict = {}
 
     def pick_at(self, x, y):
         return None
@@ -287,6 +288,9 @@ class _FakeViewport:
         self._gizmo_dragging = False
         self._paint_active = False
         self.paint_enabled = False
+        self._hover_clock = 0.0
+        self._hover_record = None
+        self.hover_interval = Viewport.hover_interval
         self._click_observer_id = None
         self._move_observer_id = None
         self._release_observer_id = None
@@ -301,7 +305,7 @@ class _FakeViewport:
 
 
 for _name in ('_on_click', '_on_move', '_on_release', '_on_right_press',
-              '_on_key_press', '_abort_event'):
+              '_on_key_press', '_abort_event', 'hover_anchor', '_hide_anchor_tip'):
     setattr(_FakeViewport, _name, getattr(Viewport, _name))
 del _name
 

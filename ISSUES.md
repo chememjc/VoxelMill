@@ -124,7 +124,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-081 | Test the Apple Silicon build | Release | 3 | 3 | 9 | done |
 | VM-100 | Dock resizing is slow on the Intel Mac | Perf | 3 | 3 | 9 | done |
 | VM-113 | Support tree export and exclusion | Feature | 3 | 3 | 9 | done |
-| VM-123 | A GUI re-save drops the supports store | Bug | 3 | 3 | 9 | open |
+| VM-123 | A GUI re-save drops the supports store | Bug | 3 | 3 | 9 | done |
 | G8 | Keyboard shortcut editor (theme shipped) | Feature | 4 | 2 | 8 | done |
 | I3 | Print-time auto-calibration from measured prints | Feature | 4 | 2 | 8 | open (hardware) |
 | VM-020 | Cache the support KD-tree across island passes | Perf | 4 | 2 | 8 | won't fix (measured) |
@@ -132,7 +132,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-065 | Platform-honest affinity tests | Test/CI | 4 | 2 | 8 | done |
 | C8 | Cap non-planar open cuts | Feature | 2 | 4 | 8 | deferred (post-beta) |
 | G3 | Typed settings pages replace the raw JSON box | Feature | 2 | 4 | 8 | partial |
-| VM-124 | `reslice` skips the advisory checks `prepare` runs | Bug | 4 | 2 | 8 | open |
+| VM-124 | `reslice` skips the advisory checks `prepare` runs | Bug | 4 | 2 | 8 | done |
 | E2 | Per-Z-band / per-object slice overrides | Feature | 3 | 2 | 6 | deferred (post-beta) |
 | E3 | Cross-sectional-area-driven exposure | Feature | 3 | 2 | 6 | deferred (post-beta) |
 | E6 | LED uniformity mask compensation | Feature | 3 | 2 | 6 | deferred (post-beta) |
@@ -173,7 +173,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-117 | Print the mirror glyph on the Mars 5 Ultra and with SatelLite | Release | 1 | 4 | 4 | open (hardware) |
 | VM-119 | Establish the real Mars 5 Ultra motion settings | Release | 1 | 4 | 4 | open (hardware) |
 | VM-121 | Plate-route A* is GIL-bound | Perf | 2 | 2 | 4 | open |
-| VM-125 | No hover tooltip on a model anchor | Feature | 4 | 1 | 4 | open |
+| VM-125 | No hover tooltip on a model anchor | Feature | 4 | 1 | 4 | done |
 | A9 | Import CHITUBOX / Lychee profiles | Feature | 3 | 1 | 3 | deferred (post-beta) |
 | C11 | Text / serial embossing | Feature | 3 | 1 | 3 | deferred (post-beta) |
 | VM-028 | Minor: CUDA morphology allocation, MST, lock polling, undo copies | Perf | 3 | 1 | 3 | won't fix (measured) |
@@ -1251,7 +1251,7 @@ Ease 2 · Benefit 3 · Confidence: sure · Status: open
 
 ### VM-123 — A GUI re-save drops the supports store
 
-Ease 3 · Benefit 3 · Confidence: sure · Status: open
+Ease 3 · Benefit 3 · Confidence: sure · Status: done
 
 **Problem.** The editor does not carry the support store, so saving a project from it drops `supports/solids.npz`, and `reslice` then prepares the plate again instead of reusing the supports.
 
@@ -1259,9 +1259,11 @@ Ease 3 · Benefit 3 · Confidence: sure · Status: open
 
 **Where.** `src/voxelmill/gui/document.py`, `src/voxelmill/project.py`
 
+**Done (0.6.4).** The editor keeps the support store (arrays, metadata, the saved support graph and the saved placement) of an opened project and writes it back on save. Any edit that invalidates supports drops it, so a stale store is never saved; setting changes drop it too, since the editor cannot tell which settings matter. The editor does not write a store from its own plan, which lacks the raft top and model bottom and differs from `prepare`'s. `tests/test_document_support_store.py` covers it.
+
 ### VM-124 — `reslice` skips the advisory checks `prepare` runs
 
-Ease 4 · Benefit 2 · Confidence: sure · Status: open
+Ease 4 · Benefit 2 · Confidence: sure · Status: done
 
 **Problem.** `reslice` does not run the advisory checks `prepare` runs (peel, overhang and the like), so a resliced file has fewer warnings than the original.
 
@@ -1269,15 +1271,19 @@ Ease 4 · Benefit 2 · Confidence: sure · Status: open
 
 **Where.** `src/voxelmill/reslice.py`, `src/voxelmill/pipeline.py`
 
+**Done (0.6.4).** `reslice` now runs `pipeline._advisory_checks` (after `apply_support_validation`) on the resliced plate, through a new `advisory` callback in `goo.slice_stl` that replaces the slice's own unattributed drainage pass. Both `_from_stored` and `_reroute` use it; `prepare` gained an `on_run` hook so the rerouted path can reach its plan and assembly. The report's `validation` now carries the support, overhang, drainage, collision and void-attribution checks, diagnostics and metrics, plus `support_graph` and `stages`, and `warned` and the exit code follow the same pass/fail rule as `prepare`. A stored-supports reslice takes the routing metrics and plan diagnostics from the project, because the correction plan only measures its own contacts. `reslice` takes `overhang_check`, `drainage` and `track_voids`, and the CLI gained `--no-drainage`, `--no-void-analysis` and `--no-overhang-check`. GOO and STL bytes are unchanged for a plate that passes. Tests: `tests/test_reslice_advisory.py`.
+
 ### VM-125 — No hover tooltip on a model anchor
 
-Ease 4 · Benefit 1 · Confidence: sure · Status: open
+Ease 4 · Benefit 1 · Confidence: sure · Status: done
 
 **Problem.** The anchor-colouring overlay shows a reason by colour only; the viewport can find the reason of the nearest anchor but no tooltip uses it.
 
 **Fix.** Show the reason, the contact and the failure of each routing level on hover.
 
 **Where.** `src/voxelmill/gui/viewport.py`, `src/voxelmill/gui/window.py`
+
+**Done (0.6.4).** With the anchor overlay on, hovering within 12 pixels of an anchor ball shows a tooltip with the reason in words, the contact id and its X, Y, Z in mm, and each routing level that failed and why (multi-segment route, trunk join, tip), read from the plan's `model_anchors` metric. The metric is capped, so an anchor past the cap shows no level lines. The hover projects the anchor points with the camera matrix instead of picking, and is throttled to one lookup per 30 ms. The tooltip hides when the cursor leaves the view or the overlay is switched off. `tests/test_gui_keepouts_anchors.py` covers the text and the hover handler.
 
 ### VM-126 — Lift the PySide6 `<6.12` cap
 

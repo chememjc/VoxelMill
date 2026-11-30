@@ -1613,14 +1613,18 @@ class MainWindow(QtWidgets.QMainWindow):
         Nothing is drawn by default. Under the ``allow`` policy the router
         records no reasons, and the legend says so rather than staying empty.
         """
-        from .viewport import anchor_reason_color, anchor_reason_points
+        from .viewport import anchor_reason_color, anchor_reason_points, anchor_records
         plan = self.document.derived.plan
         if not self.show_anchor_reasons:
             self.scene.clear('anchor_reasons')
+            if self.viewport:
+                self.viewport.hover_anchor(0, 0, force=True)
             self.anchor_legend.setVisible(False)
         else:
             points, reasons = anchor_reason_points(plan.graph if plan is not None else None)
-            self.scene.set_anchor_reasons(points, reasons)
+            records = anchor_records(plan.graph if plan is not None else None,
+                                     (plan.metrics or {}).get('model_anchors') if plan is not None else None)
+            self.scene.set_anchor_reasons(points, reasons, records=records)
             counts = {}
             for reason in reasons:
                 counts[reason] = counts.get(reason, 0) + 1

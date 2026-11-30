@@ -1334,7 +1334,7 @@ def verify_goo(path, settings, *, cancel=None, budget=None, progress=no_progress
 
 def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
               progress=no_progress, scratch_dir=None, previews=None, print_time_s=0,
-              report_path=None, clip_groups=None):
+              report_path=None, clip_groups=None, advisory=None, track_voids=True):
     """Slice one prepared STL to a GOO or unencrypted CTB v3 file.
 
     The input is deliberately an STL path, rather than a one-shot layer stream:
@@ -1361,6 +1361,12 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
     caller that still holds the model, support and raft apart get the clipped
     pixels split by class; a merged STL cannot say, so the report then says
     ``unseparated``.
+
+    ``advisory`` (``reslice`` supplies it) is called with the validation report
+    in place of this function's own drainage analysis. The caller still holds
+    the plan and the assembly, so it can run the checks ``prepare`` runs, with
+    their attribution, on the same report. ``track_voids`` switches off the
+    empty-space tracking, as it does for ``prepare``.
     """
     from .contracts import Diagnostic, ResourceBudget
     from .mesh import open_stl
@@ -1423,12 +1429,14 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                 budget.require(stream.grid.width * stream.grid.height * 4, 'GOO preview height map')
                 heightmap = np.zeros((stream.grid.height, stream.grid.width), dtype=np.uint32)
                 validation = analyze_layers(_previewing(stream, heightmap), stream.grid, settings,
-                                            cancel=cancel, budget=budget, progress=progress)
+                                            cancel=cancel, budget=budget, progress=progress,
+                                            track_voids=track_voids)
                 previews = _default_previews(heightmap)
                 del heightmap
             else:
                 validation = analyze_layers(stream, stream.grid, settings, cancel=cancel,
-                                            budget=budget, progress=progress)
+                                            budget=budget, progress=progress,
+                                            track_voids=track_voids)
             validation.diagnostics.extend(stream.diagnostics())
             validation.checks['closed_surface'] = 'fail' if stream.open_rows else 'pass'
             validation.metrics['open_rows'] = stream.open_rows
@@ -1464,20 +1472,23 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                              budget=budget, cancel=cancel, progress=progress)
             validation.metrics['grid'] = [stream.grid.width, stream.grid.height]
             validation.metrics['crop_origin_px'] = [stream.grid.column_offset, stream.grid.row_offset]
-            try:
-                drainage = analyze_drainage(mesh.triangles, bounds, settings, budget=budget,
-                                            cancel=cancel, progress=progress)
-                validation.metrics['drainage'] = drainage
-                validation.checks['drainage_bottlenecks'] = drainage_check(drainage)
-                if drainage.get('bottlenecked_components'):
+            if advisory is not None:
+                advisory(validation)
+            else:
+                try:
+                    drainage = analyze_drainage(mesh.triangles, bounds, settings, budget=budget,
+                                                cancel=cancel, progress=progress)
+                    validation.metrics['drainage'] = drainage
+                    validation.checks['drainage_bottlenecks'] = drainage_check(drainage)
+                    if drainage.get('bottlenecked_components'):
+                        validation.diagnostics.append(Diagnostic(
+                            'drainage_bottleneck',
+                            'Void connects to the exterior only through an orifice below the configured area',
+                            details=drainage))
+                except VoxelMillError as error:
+                    validation.checks['drainage_bottlenecks'] = 'not_run'
                     validation.diagnostics.append(Diagnostic(
-                        'drainage_bottleneck',
-                        'Void connects to the exterior only through an orifice below the configured area',
-                        details=drainage))
-            except VoxelMillError as error:
-                validation.checks['drainage_bottlenecks'] = 'not_run'
-                validation.diagnostics.append(Diagnostic(
-                    'drainage_not_run', str(error), severity='warning', details=error.details))
+                        'drainage_not_run', str(error), severity='warning', details=error.details))
             soften_unattributed_voids(validation, settings)
             apply_validation_profile(validation, settings)
         source_validation = validation.to_dict()
