@@ -22,6 +22,11 @@ from .versioning import CURRENT_VERSIONS, upgrade
 PRESET_SCHEMA_VERSION = CURRENT_VERSIONS['preset']
 _SUPPORT = 'support'
 _PROCESS = 'process'
+_ISLAND = 'island_handling'
+_MODEL_CLASS = 'model_class'
+_SECTIONS = (_SUPPORT, _PROCESS, _ISLAND, _MODEL_CLASS)
+_KIND_OF = {_SUPPORT: 'support', _PROCESS: 'process', _ISLAND: 'island',
+            _MODEL_CLASS: 'model_class'}
 
 _BUILTIN_SUPPORT = {
     # These are geometric starting points.  The remaining support values
@@ -155,14 +160,24 @@ def _builtin_process_tables():
     }
 
 
+def _store_ids(kind: str) -> tuple[str, ...]:
+    from . import preset_store
+    return tuple(e.id for e in preset_store.list_presets(kind))
+
+
 def list_presets() -> tuple[str, ...]:
-    """Return the names of the built-in support presets in display order."""
-    return tuple(_BUILTIN_SUPPORT)
+    """Names of the support presets: built-ins in display order, then user ones."""
+    return _store_ids('support')
 
 
 def list_process_presets() -> tuple[str, ...]:
-    """Return the names of the built-in process presets in display order."""
-    return tuple(_builtin_process_tables())
+    """Names of the process presets: built-ins in display order, then user ones."""
+    return _store_ids('process')
+
+
+def list_island_presets() -> tuple[str, ...]:
+    """Names of the island presets: built-ins in display order, then user ones."""
+    return _store_ids('island')
 
 
 def _fail(message) -> NoReturn:
@@ -187,7 +202,7 @@ def _preset_keys(section: str):
 
 
 def _validate_document(value, section: str = _SUPPORT):
-    if section not in (_SUPPORT, _PROCESS):
+    if section not in _SECTIONS:
         _fail(f'Unknown preset section: {section}')
     if not isinstance(value, Mapping):
         _fail('Preset must be a JSON object')
@@ -208,6 +223,14 @@ def _validate_document(value, section: str = _SUPPORT):
         _fail(f'Preset {section} must be an object')
     data[section] = dict(data[section])
 
+    if section == _MODEL_CLASS:
+        from .preset_store import validate_model_class
+        data[section] = validate_model_class(data[section])
+        return data
+    if section == _ISLAND:
+        _validate_island(data[section])
+        return data
+
     # validate_settings is the authoritative validator.  Merge the partial
     # preset over a complete defaults copy so omitted section keys are valid.
     probe = deepcopy(DEFAULTS)
@@ -217,6 +240,35 @@ def _validate_document(value, section: str = _SUPPORT):
     except VoxelMillError as exc:
         raise VoxelMillError('invalid_preset', str(exc)) from exc
     return data
+
+
+def _validate_island(table: dict) -> None:
+    """Whitelist island_handling keys and check values.
+
+    The settings table lives in config.DEFAULTS once it exists; before that
+    the key list falls back to preset_store.ISLAND_FALLBACK_KEYS and values
+    are checked through settings_schema fields where those are declared.
+    """
+    from .preset_store import island_keys
+    unknown = set(table) - set(island_keys())
+    if unknown:
+        _fail(f'Unknown island_handling keys: {sorted(unknown)}')
+    if _ISLAND in DEFAULTS:
+        probe = deepcopy(DEFAULTS)
+        probe[_ISLAND].update(deepcopy(table))
+        try:
+            validate_settings(probe)
+        except VoxelMillError as exc:
+            raise VoxelMillError('invalid_preset', str(exc)) from exc
+        return
+    from .settings_schema import FIELDS, check_field
+    for key, value in table.items():
+        field = FIELDS.get(f'{_ISLAND}.{key}')
+        if field is not None:
+            try:
+                check_field(f'{_ISLAND}.{key}', value, field)
+            except VoxelMillError as exc:
+                raise VoxelMillError('invalid_preset', str(exc)) from exc
 
 
 def _builtin_support(name: str):
@@ -281,38 +333,52 @@ def _read_json(path: Path, section: str):
     return _validate_document(data, section)
 
 
-def load_preset(source: str | Path) -> dict:
-    """Load a built-in support preset name or an explicit JSON file path.
+def _looks_like_path(source) -> bool:
+    text = str(source)
+    return (text.lower().endswith('.json') or os.sep in text
+            or (os.altsep is not None and os.altsep in text))
 
-    The returned dictionary is independent and safe for callers to modify.
-    Built-in names are case-insensitive; any other string is interpreted as a
-    path, with no implicit user profile search.
-    """
-    builtin = _builtin_support(source) if isinstance(source, str) else None
-    if builtin is not None:
-        return builtin
+
+def _load(source, section: str) -> dict:
+    """A store name (user presets shadow built-ins) or an explicit JSON path."""
     if not isinstance(source, (str, Path)):
-        _fail('Preset source must be a built-in name or JSON path')
-    return _read_json(Path(source), _SUPPORT)
+        _fail('Preset source must be a preset name or JSON path')
+    if isinstance(source, str) and not _looks_like_path(source):
+        from . import preset_store
+        identifier = source.strip().lower()
+        try:
+            return preset_store.load(_KIND_OF[section], identifier)
+        except VoxelMillError as exc:
+            if exc.code != 'preset_not_found' and not (
+                    exc.code == 'invalid_preset' and not preset_store._ID.match(identifier)):
+                raise
+    return _read_json(Path(source), section)
+
+
+def load_preset(source: str | Path) -> dict:
+    """Load a support preset by name or an explicit JSON file path.
+
+    Names resolve through :mod:`preset_store` (user presets override built-ins
+    with the same id, case-insensitively).  A string ending in ``.json``, or
+    containing a path separator, or that matches no stored preset, is read as
+    a file.  The result is independent and safe for callers to modify.
+    """
+    return _load(source, _SUPPORT)
 
 
 def load_process_preset(source: str | Path) -> dict:
-    """Load a built-in process preset name or an explicit JSON file path.
+    """Load a process preset by name or JSON path; same rules as load_preset."""
+    return _load(source, _PROCESS)
 
-    Same path rules as :func:`load_preset`.  Process documents carry a
-    ``process`` table only (no printer hardware).
-    """
-    builtin = _builtin_process(source) if isinstance(source, str) else None
-    if builtin is not None:
-        return builtin
-    if not isinstance(source, (str, Path)):
-        _fail('Preset source must be a built-in name or JSON path')
-    return _read_json(Path(source), _PROCESS)
+
+def load_island_preset(source: str | Path) -> dict:
+    """Load an island_handling preset by name or JSON path."""
+    return _load(source, _ISLAND)
 
 
 def _coerce_preset(preset, section: str) -> dict:
     if isinstance(preset, (str, Path)):
-        return load_preset(preset) if section == _SUPPORT else load_process_preset(preset)
+        return _load(preset, section)
     return _validate_document(preset, section)
 
 
@@ -353,8 +419,30 @@ def apply_process_preset(settings: Mapping, preset) -> dict:
         _fail('Settings printer must be an object')
     result['process'] = dict(result['process'])
     result['process'].update(deepcopy(document['process']))
-    if document['name'] == 'fine':
+    if document['process'] == _builtin_process_tables()['fine']:
         result['process']['layer_height_mm'] = _fine_layer_height_mm(result['printer'])
+    try:
+        return validate_settings(result)
+    except VoxelMillError as exc:
+        raise VoxelMillError('invalid_preset', str(exc)) from exc
+
+
+def apply_island_preset(settings: Mapping, preset) -> dict:
+    """Return settings with an island preset overlaid on ``island_handling``.
+
+    Omitted keys keep the settings' current values (or the defaults).
+    """
+    if not isinstance(settings, Mapping):
+        _fail('Settings must be a dictionary')
+    document = _coerce_preset(preset, _ISLAND)
+    result = deepcopy(dict(settings))
+    current = result.get(_ISLAND, DEFAULTS.get(_ISLAND, {}))
+    if not isinstance(current, Mapping):
+        _fail('Settings island_handling must be an object')
+    result[_ISLAND] = {**deepcopy(DEFAULTS.get(_ISLAND, {})), **current,
+                       **deepcopy(document[_ISLAND])}
+    if _ISLAND not in DEFAULTS:
+        return result
     try:
         return validate_settings(result)
     except VoxelMillError as exc:

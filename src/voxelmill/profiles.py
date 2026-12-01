@@ -47,10 +47,34 @@ def builtin_directory() -> Path:
     return Path(__file__).resolve().parent / 'data'
 
 
-def _user_directory() -> Path:
+def user_config_root() -> Path:
+    """The per-user voxelmill configuration directory (XDG-style everywhere)."""
     base = os.environ.get('XDG_CONFIG_HOME') or ''
     root = Path(base) if base.strip() else Path.home() / '.config'
-    return root / 'voxelmill' / 'profiles'
+    return root / 'voxelmill'
+
+
+def _user_directory() -> Path:
+    return user_config_root() / 'profiles'
+
+
+def config_search_dirs(subdir: str) -> tuple[tuple[str, Path], ...]:
+    """Layer name and directory for a configuration library, highest first.
+
+    ``subdir`` is the library name below each root (``profiles``,
+    ``presets/support``).  The layers are VOXELMILL_PROFILE_PATH entries
+    (``<dir>/<subdir>`` is NOT appended for the profile library, see
+    :func:`search_directories`), user, system.  The built-in layer is left to
+    the caller because each library stores its built-ins differently.
+    """
+    entries = []
+    raw = os.environ.get(PATH_VARIABLE) or ''
+    for index, part in enumerate(raw.split(os.pathsep)):
+        if part.strip():
+            entries.append((f'{PATH_VARIABLE}[{index}]', Path(part).expanduser() / subdir))
+    entries.append(('user', user_config_root() / subdir))
+    entries.append(('system', Path('/etc/voxelmill') / subdir))
+    return tuple(entries)
 
 
 def search_directories() -> tuple[tuple[str, Path], ...]:
