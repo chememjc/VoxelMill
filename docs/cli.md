@@ -453,6 +453,26 @@ over the file. This is not the topology analysis; use `verify` for islands
 and voids. The old `goo-info` and `ctb-info` names still work, for either
 format.
 
+## `goo-fix`
+
+    voxelmill goo-fix IN.goo -o OUT.goo [--force]
+
+Writes a copy of a GOO file that the Mars 5 Ultra can print: header
+`per_layer_settings` becomes 0, header `grayscale_level` becomes 1, and each
+layer record's `pause_position_z` becomes its `position_z`. Nothing else
+changes: not the image data, the per-layer checksums or the exposures. It
+works on any GOO file; `IN` is never modified.
+
+`OUT` must be a new path. The command refuses when `OUT` is `IN`, is a hard
+link to it (`os.path.samefile`), or already exists; `--force` replaces an
+existing `OUT` but never the input. The copy is made in chunks next to `OUT`,
+patched in place, reopened, structurally checked and run through the
+`goo_motion` check, then renamed into place; on any failure no `OUT` is left.
+It prints a before and after table of the changed fields and the number of
+patched layer records, and exits 0, or 3 with a JSON error on stderr.
+There is no option to change exposures: they are never touched. See
+[goo-header-fix.md](goo-header-fix.md).
+
 ## `convert`
 
     voxelmill convert input.goo output.ctb --report output/convert.json
@@ -467,6 +487,10 @@ deep-checked with `verify_ctb`.
 
     voxelmill verify output/left.goo --report output/left-verify.json
     voxelmill verify output/left.ctb --report output/left-verify.json
+
+A GOO also gets a `goo_motion` check: `fail` when `per_layer_settings` is 1 and
+a lift height is under 1 mm or a lift or retract speed is under 10 mm/min
+(the plate will not lift; run `goo-fix`), `warn` when `grayscale_level` is 0.
 
 Deep-checks a finished GOO or unencrypted CTB v3 using only that file, with no reference to a source
 mesh. Every layer is decoded, unmirrored back to plate coordinates, and fed as

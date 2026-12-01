@@ -79,7 +79,8 @@ def test_new_sections_and_choices_are_declared_with_the_validators_choices():
 def test_dropdown_fields_have_gui_choices():
     from voxelmill.gui import editors
     for path in ('support.model_anchor_policy', 'support.island_policy_in_blocked',
-                 'printer.goo_reader_header_mirror'):
+                 'printer.goo_reader_header_mirror', 'printer.goo_motion_mode',
+                 'printer.transition_curve', 'process.transition_curve'):
         section, key = path.split('.')
         assert tuple(editors.ENUMS[(section, key)]) == FIELDS[path].choices
     assert 'model_anchor_policy' in editors.ANCHOR_LABELS
@@ -115,6 +116,8 @@ def test_archives_without_the_062_keys_load_with_their_defaults():
     del old['assembly']['model_class']
     del old['printer']['goo_reader_header_mirror']
     del old['process']['lift_above_raft_mm']
+    del old['printer']['goo_motion_mode'], old['printer']['transition_curve']
+    del old['process']['transition_curve']
     for key in ('model_anchor_policy', 'join_trunks', 'raft_autofit', 'route_node_budget',
                 'island_until_converged'):
         del old['support'][key]

@@ -509,6 +509,25 @@ The analysis grid exceeds the memory budget. The error carries
 `smallest_affordable_pitch_mm`. Raise `--memory-gib` or accept a coarser
 analysis explicitly; the pitch is never coarsened automatically to fit.
 
+## Plate does not lift / part binds to the film
+
+Symptom: on a Mars 5 Ultra the vat tilts, but the build plate never rises
+clear of the film, and the part stays stuck or tears off the plate. Cause: a
+GOO written by VoxelMill 0.6.4 or older has `per_layer_settings = 1` with
+0.05 mm lift and retract at 0.05 mm/min on every layer. The printer obeys
+those numbers. CHITUBOX writes 0 and lets the printer use its own release.
+
+Check a file:
+
+    voxelmill verify part.goo --no-void-analysis | grep -A3 goo_motion
+    voxelmill info part.goo | grep -E 'per_layer_settings|lift_height'
+
+`verify` fails the `goo_motion` check when it finds this. Repair a copy with
+`voxelmill goo-fix part.goo -o part-fixed.goo`. Files from 0.6.5 are written
+correctly. Full steps, including a folder loop, are in
+[goo-header-fix.md](goo-header-fix.md). The fast or slow release mode is a
+printer setting on the touchscreen, not part of the file.
+
 ## `goo_settings_differ`
 
 `voxelmill verify` (and the GUI's **Verification → Verify GOO or CTB**) read panel

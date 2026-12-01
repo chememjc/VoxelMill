@@ -457,8 +457,9 @@ or exact-pixel verification.
 
 The writer emits full 8-bit `uint8` LCD frames. Its current slicer produces
 binary `0`/`255` masks by default; with `process.antialias_levels` above 1 it
-writes coverage grayscale, records the level in `AntiAliasingLevel` and sets
-`GrayScaleLevel` to 1 (levels 1 keeps both at 0, byte-identical to before).
+writes coverage grayscale and records the level in `AntiAliasingLevel`
+(0 at level 1). `GrayScaleLevel` is 1 for every export since 0.6.5, whatever
+the level, because the pixels always use 0x00-0xFF; CHITUBOX writes the same.
 `GreyLevel` and `BlurLevel` stay 0. Whether the printer honours gray values is
 not established: print `voxelmill calibrate antialias` and read the step wedge
 before enabling it. Previews
@@ -472,13 +473,68 @@ chain that does not terminate at the footer, malformed RLE, checksum errors,
 and RLE whose decoded count does not exactly equal the image dimensions. The
 Mars 5 Ultra reference is 8,520×4,320 (36,806,400 pixels), within that bound.
 
-The default Mars 5 Ultra motion values were copied from the immutable reference
+The default Mars 5 Ultra motion values were copied from CHITUBOX's placeholders
 as a serializable starting point. They are neither measured machine settings
-nor evidence for the units or tilt-release behavior. `PrintTime` defaults to
+nor evidence for the units or tilt-release behavior. Since 0.6.5 they are
+ignored by the machine (see [Motion mode](#motion-mode)). `PrintTime` defaults to
 zero unless a caller supplies a measured/manual estimate: per-layer exposure
 and wait fields are valid process settings, whereas a reliable total also
 requires firmware-calibrated motion timing. Review all motion values manually
 before a physical print.
+
+### Motion mode
+
+`PerLayerSettings` decides who drives the lift and retract. With 1 ("advanced
+mode") the firmware obeys the motion values of every layer record. With 0 the
+printer uses its own motion. VoxelMill 0.6.4 and older always wrote 1 and
+copied CHITUBOX's placeholder motion for the Mars 5 Ultra, 0.05 mm lift and
+retract at 0.05 mm/min on every layer. The Mars 5 Ultra obeyed that: the vat
+tilted but the plate never lifted clear of the film, and the part bound. See
+[goo-header-fix.md](goo-header-fix.md).
+
+`printer.goo_motion_mode` sets the byte:
+
+| Value | `PerLayerSettings` | Meaning |
+|---|---:|---|
+| `printer` (default) | 0 | The machine drives its own tilt release. The Mars 5 Ultra has fast and slow release modes, chosen on its touchscreen; the file needs no Z-motion values. |
+| `per_layer` | 1 | The machine obeys every layer record. Needs every lift height of at least 1 mm and every lift and retract speed of at least 10 mm/min, normal and bottom; otherwise the export stops with `goo_motion`. |
+
+`voxelmill verify` runs a `goo_motion` check on every GOO. It fails when
+`PerLayerSettings` is 1 and any lift height in the header or a layer record
+is under 1 mm, or any lift or retract speed is under 10 mm/min. It warns when
+`GrayScaleLevel` is 0. `voxelmill goo-fix` repairs a file that fails it.
+
+### Transition exposure curve
+
+`process.transition_curve` shapes the exposure of the transition layers. With
+bottom exposure *B*, normal exposure *N*, *b* bottom layers and *t* transition
+layers:
+
+| Curve | Exposure of transition layer *k* (1 to *t*) |
+|---|---|
+| `linear` (default) | *B* - (*B* - *N*) *k* / (*t* + 1) |
+| `chitubox` | *B* - *k* (*B* - *N*) / (*b* + *t* + 1) |
+
+Both curves give *B* on the bottom layers and *N* after the last transition
+layer. The `chitubox` step is spread over the bottom layers too, so the last
+transition layer stays well above *N*: 35 s bottom, 3.25 s normal, 5 bottom
+and 7 transition layers give 32.558, 30.115, 27.673, 25.231, 22.788, 20.346
+and 17.904 s, then 3.25 s. A profile cannot set process keys, so
+`mars5-ultra.ptr` selects the curve with `printer.transition_curve = "chitubox"`;
+the process key wins when it is not `linear`.
+
+### Comparison with CHITUBOX 2.3.1 (Mars 5 Ultra)
+
+| Field | CHITUBOX 2.3.1 | VoxelMill 0.6.4 and older | VoxelMill 0.6.5 |
+|---|---|---|---|
+| `PerLayerSettings` | 0 | 1 | 0 |
+| `GrayScaleLevel` | 1 | 0 at AA level 1 | 1 |
+| layer `pause_position_z` | layer `position_z` | machine height (0.6.1-0.6.3), then `position_z` | `position_z` |
+| transition exposures | `chitubox` curve | linear | `chitubox` curve with `mars5-ultra.ptr` |
+| lift and retract values | 0.05 mm at 0.05 mm/min, ignored | same, obeyed | same, ignored |
+| `MachineName` | `ELEGOO Mars 5 Ultra` | `Elegoo Mars 5 Ultra` | `Elegoo Mars 5 Ultra` |
+
+Every other header byte outside the previews matches.
 
 ### Reading the mirror bytes
 

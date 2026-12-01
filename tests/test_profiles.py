@@ -258,7 +258,8 @@ def test_goo_header_carries_the_derived_weight_and_cost():
 
 def test_resin_fields_are_additive_and_leave_existing_profiles_resolving():
     hardware = {'goo_header_mirror_x': 'on', 'goo_header_mirror_y': 'off',
-                'goo_reader_header_mirror': 'ignore', 'image_mirror_verified': True}   # the 2026-11 Mars 5 Ultra print
+                'goo_reader_header_mirror': 'ignore', 'image_mirror_verified': True,
+                'transition_curve': 'chitubox'}   # the 2026-11 Mars 5 Ultra print
     assert resolve_settings(PRINTER, None) == dict(
         DEFAULTS, printer=dict(DEFAULTS['printer'], **hardware))
     shipped = resolve_settings(PRINTER, RESIN)
@@ -298,7 +299,8 @@ def test_cli_profile_diff_show_provenance_and_save(capsys, tmp_path):
         'goo_header_mirror_x': {'left': 'on', 'right': 'auto'},
         'goo_header_mirror_y': {'left': 'off', 'right': 'auto'},
         'goo_reader_header_mirror': {'left': 'ignore', 'right': 'auto'},
-        'image_mirror_verified': {'left': True, 'right': False}}}
+        'image_mirror_verified': {'left': True, 'right': False},
+        'transition_curve': {'left': 'chitubox', 'right': 'linear'}}}
     diff = _run(capsys, ['profile', 'diff', '--printer', str(PRINTER),
                          '--set', 'support.spacing_mm=6', '--against', 'defaults'])
     assert diff['differences']['support']['spacing_mm'] == {'left': 6, 'right': 3.0}

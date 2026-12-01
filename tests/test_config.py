@@ -21,7 +21,8 @@ def test_profiles_match_defaults_and_do_not_mutate():
     # header-only mirror bytes, and a verified orientation. Defaults stay
     # 'auto'/unverified so other profiles keep the old coupling.
     expected['printer'].update(goo_header_mirror_x='on', goo_header_mirror_y='off',
-                               goo_reader_header_mirror='ignore', image_mirror_verified=True)
+                               goo_reader_header_mirror='ignore', image_mirror_verified=True,
+                               transition_curve='chitubox')
     # The resin names chitubox-mars5 for this printer (VM-136); its own support
     # table repeats the defaults, so the support section is the preset over them.
     expected['support'].update(load_preset('chitubox-mars5')['support'])
@@ -49,7 +50,47 @@ def test_linear_transition_excludes_endpoints():
         layer_exposure(settings, -1)
 
 
+@pytest.mark.parametrize('bottom,normal,bottom_layers,transition,expected', [
+    (35, 3.25, 5, 7, [32.5577, 30.1154, 27.6731, 25.2308, 22.7885, 20.3462, 17.9038]),
+    (32, 3, 2, 5, [28.375, 24.75, 21.125, 17.5, 13.875]),
+    (35, 2.75, 5, 7, [32.5192, 30.0385]),
+])
+def test_chitubox_transition_curve_matches_chitubox_exposures(bottom, normal, bottom_layers,
+                                                              transition, expected):
+    settings = resolve_settings(overrides={'process': {
+        'bottom_exposure_s': bottom, 'normal_exposure_s': normal, 'bottom_layers': bottom_layers,
+        'transition_layers': transition, 'transition_curve': 'chitubox'}})
+    values = [layer_exposure(settings, i) for i in range(bottom_layers + transition + 2)]
+    assert values[:bottom_layers] == [bottom] * bottom_layers
+    assert values[bottom_layers:bottom_layers + len(expected)] == pytest.approx(expected, abs=5e-5)
+    assert values[-3] > normal
+    assert values[-1] == normal
+
+
+def test_chitubox_curve_last_transition_layer_for_the_third_reference():
+    settings = resolve_settings(overrides={'process': {
+        'bottom_exposure_s': 35, 'normal_exposure_s': 2.75, 'bottom_layers': 5,
+        'transition_layers': 7, 'transition_curve': 'chitubox'}})
+    assert layer_exposure(settings, 11) == pytest.approx(17.6346, abs=5e-5)
+    assert layer_exposure(settings, 12) == 2.75
+
+
+def test_transition_curve_defaults_linear_and_the_printer_profile_selects_chitubox():
+    assert DEFAULTS['process']['transition_curve'] == 'linear'
+    assert DEFAULTS['printer']['transition_curve'] == 'linear'
+    settings = resolve_settings(PROFILES / 'mars5-ultra.ptr')
+    assert settings['process']['transition_curve'] == 'linear'
+    assert settings['printer']['transition_curve'] == 'chitubox'
+    assert layer_exposure(settings, 5) == pytest.approx(35 - 2 * (35 - 3.5) / 10)
+    # the process key wins when it is not linear; linear on the printer is the default
+    settings = resolve_settings(overrides={'printer': {'transition_curve': 'linear'}})
+    assert layer_exposure(settings, 5) == pytest.approx(24.5)
+
+
 @pytest.mark.parametrize('overrides', [
+    {'printer': {'transition_curve': 'cubic'}},
+    {'process': {'transition_curve': 'cubic'}},
+    {'printer': {'goo_motion_mode': 'both'}},
     {'printer': {'build_mm': [153.36, 77.76, float('nan')]}},
     {'printer': {'pixels': [8520.0, 4320]}},
     {'printer': {'edge_clearance_mm': 40}},

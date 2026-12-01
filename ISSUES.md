@@ -81,6 +81,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | partial |
 | VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | open |
 | VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
+| VM-142 | GOO files bind the plate: per-layer motion with 0.05 mm placeholders | Bug | 5 | 5 | 25 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -1374,6 +1375,18 @@ Ease 4 · Benefit 4 · Confidence: sure · Status: done
 **Fresh run (2026-11-30).** A 0.6.4 `prepare` of the ear slab with `--model-class anatomical`, the pipeline's paint and removed contacts (22.5 min, 5.8 GiB): 218 islands named, 54 `in_blocked`, 162 `below_threshold`, 2 actionable (0.037 mm2 at (21.30, -9.91, 35.43) and 0.030 mm2 at (23.71, -11.60, 38.53)), down from 6. It also failed `enclosed_voids` at 5.81 mm3 against the 5 mm3 limit first set here, so the anatomical class now sets `validation.void_max_total_mm3 = -1` (no limit), as the pipeline asked: sealed cells are listed, never a failure. Routing on that run: 2362 contacts, 91 failed, `anchorable_but_unroutable` 0.
 
 **Where.** `src/voxelmill/validation_profile.py` (`mark_island_exemptions`, evaluators), `src/voxelmill/validation.py` (`analyze_layers`), `src/voxelmill/pipeline.py` (`_mark_island_exemptions`), `src/voxelmill/reslice.py`, `src/voxelmill/config.py`, `docs/anatomical-models.md`
+
+### VM-142 — GOO files bind the plate: per-layer motion with 0.05 mm placeholders
+
+Ease 5 · Benefit 5 · Confidence: sure · Status: done
+
+**Problem.** Every GOO from 0.6.4 and older wrote `per_layer_settings = 1`, the format's advanced mode in which the firmware obeys each layer record's motion, and every record said lift = retract = 0.05 mm at 0.05 mm/min (CHITUBOX's placeholders, copied into `mars5-ultra.ptr`). On the Mars 5 Ultra the vat tilted and the plate never lifted clear of the film. CHITUBOX 2.3.1 writes 0 and the printer runs its own tilt release (fast or slow mode, set on its touchscreen). Smaller differences from CHITUBOX: `grayscale_level` was 0 at antialias level 1 (CHITUBOX 1), and the transition exposures ramped linearly instead of by CHITUBOX's step.
+
+**Fix.** `printer.goo_motion_mode` (`printer` default writes 0; `per_layer` writes 1 and is refused with `goo_motion` unless every lift height is at least 1 mm and every lift and retract speed at least 10 mm/min). `grayscale_level` is always 1. `process.transition_curve` and `printer.transition_curve` (`linear` default, `chitubox`): the step is `(bottom - normal) / (bottom_layers + transition_layers + 1)`, and `mars5-ultra.ptr` selects `chitubox` through the printer key because a printer profile cannot set process keys. `verify` has a `goo_motion` check: fail for per-layer motion that cannot lift, warn for `grayscale_level` 0. `voxelmill goo-fix IN -o OUT` writes a repaired copy (header flag, grayscale and each `pause_position_z`; image data, checksums and exposures untouched; refuses the input and hard links to it). `scripts/goo_diff.py` is a streaming diff of two GOO files. The CTB writer has no equivalent mode flag (it always writes per-layer lift values) and is unchanged. `docs/goo-header-fix.md` explains the repair.
+
+**Done (0.6.5).** The 0.6.4 file `half_postop_R.goo` (247 MB, 1494 layers) fails `verify` with `goo_motion` (6 header values and all 1494 layers under the limits) and warns `grayscale_level`; the check takes the file's normal verify pass (2 min 13 s with another job running, 0.6 GiB). A Mars 5 Ultra header and the first, bottom, transition and first normal layer records written by VoxelMill match a fixture taken from a CHITUBOX GOO (5 bottom, 7 transition layers: 32.558, 30.115, 27.673, 25.231, 22.788, 20.346, 17.904 s). On synthetic old-style files `goo-fix` changes only the two header bytes and the layer `pause_position_z` bytes, with identical image blobs and IoU 1.0 on every layer. Equivalence: the 18 scenarios differ from the goldens only by the three new settings keys echoed in the prepare reports; slice reports match. Tests in `tests/test_goo_fix.py`, `tests/test_config.py`.
+
+**Where.** `src/voxelmill/goo.py` (`per_layer_flag`, `motion_problems`, `goo_motion_check`, `header_from_settings`, `verify_goo`), `src/voxelmill/goo_fix.py`, `src/voxelmill/config.py` (`layer_exposure`, `effective_transition_curve`), `src/voxelmill/settings_schema.py`, `src/voxelmill/cli.py` (`cmd_goo_fix`), `profiles/mars5-ultra.ptr`, `scripts/goo_diff.py`, `docs/goo-header-fix.md`, `docs/goo-format.md`
 
 ### VM-138 — `last_resort` leaves contacts unroutable that `allow` anchors
 

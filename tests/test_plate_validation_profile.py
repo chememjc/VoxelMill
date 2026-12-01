@@ -359,7 +359,7 @@ def test_verify_honours_the_profile_reader_mode(tmp_path):
 
 # ---- grayscale header fields ----------------------------------------------
 
-@pytest.mark.parametrize('levels,expected', [(1, (0, 0)), (2, (2, 1)), (4, (4, 1))])
+@pytest.mark.parametrize('levels,expected', [(1, (0, 1)), (2, (2, 1)), (4, (4, 1))])
 def test_grayscale_header_fields_follow_antialias_levels(tmp_path, levels, expected):
     source = tmp_path / 'c.stl'
     tris = box((-0.4, -0.4, 0.0), (0.4, 0.4, 0.4))

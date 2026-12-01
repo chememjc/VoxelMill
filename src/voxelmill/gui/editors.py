@@ -15,7 +15,8 @@ from ..contracts import VoxelMillError
 from .. import profiles
 from ..presets import apply_preset, save_preset
 from ..support_example import support_example
-from ..settings_schema import GOO_READER_MIRROR_MODES, ISLAND_BLOCKED_POLICIES
+from ..settings_schema import (GOO_MOTION_MODES, GOO_READER_MIRROR_MODES, ISLAND_BLOCKED_POLICIES,
+                               TRANSITION_CURVES)
 from .helptext import help_for
 from .jobs import JobRunner
 
@@ -40,6 +41,9 @@ ENUMS = {('support', 'brace_destination'): BRACE_DESTINATIONS,
          ('support', 'model_anchor_policy'): MODEL_ANCHOR_POLICIES,
          ('support', 'island_policy_in_blocked'): ISLAND_BLOCKED_POLICIES,
          ('printer', 'goo_reader_header_mirror'): GOO_READER_MIRROR_MODES,
+         ('printer', 'goo_motion_mode'): GOO_MOTION_MODES,
+         ('printer', 'transition_curve'): TRANSITION_CURVES,
+         ('process', 'transition_curve'): TRANSITION_CURVES,
          ('support', 'small_pillar_mode'): SMALL_PILLAR_MODES,
          ('support', 'small_pillar_shape'): SMALL_PILLAR_SHAPES,
          ('support', 'tip_shape'): TIP_SHAPES}

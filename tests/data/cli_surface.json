@@ -342,6 +342,13 @@
   "--verify",
   "-h"
  ],
+ "goo-fix": [
+  "--force",
+  "--help",
+  "--output",
+  "-h",
+  "-o"
+ ],
  "goo-info": [
   "--help",
   "--report",

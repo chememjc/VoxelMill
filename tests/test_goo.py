@@ -31,7 +31,9 @@ def small_settings(*, mirror_x=False, mirror_y=False):
                      # verified; these tests exercise the generic pixel-mirror path.
                      'name': 'Small test panel', 'goo_header_mirror_x': 'auto',
                      'goo_header_mirror_y': 'auto', 'goo_reader_header_mirror': 'auto',
-                     'image_mirror_verified': False},
+                     'image_mirror_verified': False,
+                     # the shipped profile uses CHITUBOX's curve; these tests expect linear
+                     'transition_curve': 'linear'},
          'process': {'layer_height_mm': 0.1, 'bottom_layers': 1, 'transition_layers': 2,
                      'bottom_exposure_s': 8.0, 'normal_exposure_s': 2.0}})
 
@@ -73,7 +75,8 @@ def test_writer_reader_round_trip_and_reader_rejects_tampering(tmp_path):
         writer.add_layer(frame0, 0.1)
         writer.add_layer(frame1, 0.2)
     with GooReader(path) as reader:
-        assert reader.header['per_layer_settings'] == 1
+        assert reader.header['per_layer_settings'] == 0
+        assert reader.header['grayscale_level'] == 1
         assert reader.header['layer_count'] == 2
         assert reader.layers[0].values['exposure_time'] == pytest.approx(8.0)
         assert reader.layers[1].values['exposure_time'] == pytest.approx(6.0)

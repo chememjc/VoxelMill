@@ -151,6 +151,79 @@ SLICE_BREAKDOWN_UNAVAILABLE = ('slice reads a merged STL, so model and support r
                                'be separated; the prepare report carries the split')
 
 
+#: Smallest lift height and speed that can pull a plate clear of the film when
+#: the machine obeys the layer records.  CHITUBOX placeholders of 0.05 mm at
+#: 0.05 mm/min bind the plate.
+MIN_LIFT_MM = 1.0
+MIN_SPEED_MM_MIN = 10.0
+
+
+def per_layer_flag(printer):
+    """``per_layer_settings`` byte for a printer: 1 only in ``per_layer`` motion mode."""
+    return 1 if printer.get('goo_motion_mode', 'printer') == 'per_layer' else 0
+
+
+def motion_problems(values):
+    """Lift heights below 1 mm and lift/retract speeds below 10 mm/min among ``values``.
+
+    ``values`` maps GOO motion names (``lift_height``, ``bottom_retract_speed``,
+    ...) to numbers; names ending in ``2`` and other names are ignored, and so
+    is a missing value.  Returns one phrase per offending name.
+    """
+    problems = []
+    for name, value in values.items():
+        if value is None or name.endswith('2') or name.endswith('pwm'):
+            continue
+        if name.endswith('lift_height') and value < MIN_LIFT_MM:
+            problems.append(f'{name} is {value:g} mm')
+        elif name.endswith(('lift_speed', 'retract_speed')) and value < MIN_SPEED_MM_MIN:
+            problems.append(f'{name} is {value:g} mm/min')
+    return problems
+
+
+def goo_motion_check(header, layers):
+    """``(status, diagnostics)`` for the motion and grayscale bytes of a GOO file.
+
+    ``fail`` when ``per_layer_settings`` is 1 and a lift height is under
+    1 mm or a lift or retract speed is under 10 mm/min in the header or in any
+    layer record: the machine then obeys those values and the plate never
+    clears the film.  ``warn`` when ``grayscale_level`` is 0.  ``layers`` is
+    an iterable of :class:`GooLayer`.
+    """
+    diagnostics, status = [], 'pass'
+    if header['per_layer_settings'] == 1:
+        bad = motion_problems({name: header[name] for name in _MOTION_CHECKED})
+        layer_bad = {}
+        for layer in layers:
+            for phrase in motion_problems({name: layer.values[name] for name in _LAYER_MOTION_CHECKED}):
+                layer_bad.setdefault(phrase, []).append(layer.index)
+        if bad or layer_bad:
+            status = 'fail'
+            details = {'header': bad,
+                       'layers': {phrase: {'count': len(rows), 'first': rows[0], 'last': rows[-1]}
+                                  for phrase, rows in layer_bad.items()}}
+            diagnostics.append(Diagnostic(
+                'goo_motion',
+                'per_layer_settings is 1, so the printer obeys the motion values in the file, and '
+                'they are too small to lift the plate off the film (lift under '
+                f'{MIN_LIFT_MM:g} mm or speed under {MIN_SPEED_MM_MIN:g} mm/min). The plate will '
+                'not lift and the part will bind. Run `voxelmill goo-fix IN -o OUT` to write a '
+                'copy with per_layer_settings 0.', severity='error', details=details))
+    if header['grayscale_level'] == 0:
+        if status == 'pass':
+            status = 'warn'
+        diagnostics.append(Diagnostic(
+            'goo_grayscale_level',
+            'grayscale_level is 0 although layer pixels use 0-255. CHITUBOX writes 1. '
+            '`voxelmill goo-fix` sets it.', severity='warning'))
+    return status, diagnostics
+
+
+_MOTION_CHECKED = ('bottom_lift_height', 'bottom_lift_speed', 'lift_height', 'lift_speed',
+                   'bottom_retract_speed', 'retract_speed')
+_LAYER_MOTION_CHECKED = ('lift_height', 'lift_speed', 'retract_speed')
+
+
 def header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=0,
                          software='voxelmill', software_version=None, created=None):
     """Map resolved settings onto GOO header values. Motion comes from the profile."""
@@ -162,9 +235,9 @@ def header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=
     if not isinstance(volume_mm3, (int, float)) or not math.isfinite(volume_mm3) or volume_mm3 < 0:
         raise VoxelMillError('goo_volume', 'volume_mm3 must be a finite nonnegative number')
     usage = resin_usage(settings, float(volume_mm3))
-    # Level 1 is binary occupancy and keeps the header bytes it always had (0);
-    # a grayscale export records its supersampling factor and that its pixel
-    # values use the full 0x00-0xFF range.
+    # Level 1 is binary occupancy and keeps anti_aliasing_level 0; a grayscale
+    # export records its supersampling factor.  grayscale_level is always 1:
+    # pixels use the full 0x00-0xFF range, as CHITUBOX writes it.
     aa_level = int(process.get('antialias_levels', 1))
     aa_level = aa_level if aa_level > 1 else 0
     values = {
@@ -189,10 +262,11 @@ def header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=
         'wait_before_cure': process['normal_settle_before_exposure_s'],
         'bottom_exposure_time': process['bottom_exposure_s'],
         'bottom_layer_count': process['bottom_layers'],
-        # The official format defines 1 as advanced/per-layer mode.  We always
-        # emit layer records for transition exposure and therefore opt in even
-        # though the supplied Satellite file happens to vary records with 0.
-        'per_layer_settings': 1, 'print_time': int(print_time_s),
+        # 1 is the format's advanced mode: the firmware obeys every layer
+        # record's lift and retract.  0 leaves the motion to the printer, which
+        # is what CHITUBOX writes for the Mars 5 Ultra.  CHITUBOX still writes
+        # every layer's exposure into its record in that mode, and so do we.
+        'per_layer_settings': per_layer_flag(printer), 'print_time': int(print_time_s),
         # Weight and cost are derived from the resin profile.  Both stay 0
         # when it supplies no density or price, which is what the format's
         # unknown looks like and what every export wrote before those fields
@@ -201,13 +275,22 @@ def header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=
         'material_grams': float(usage['mass_g'] or 0.0),
         'material_cost': float(usage['cost'] or 0.0),
         'price_currency': resin['currency'],
-        'layer_def_address': HEADER_BYTES, 'grayscale_level': 1 if aa_level else 0,
+        'layer_def_address': HEADER_BYTES, 'grayscale_level': 1,
         'transition_layer_count': process['transition_layers'],
     }
     if (not isinstance(print_time_s, (int, float)) or not math.isfinite(print_time_s)
             or print_time_s < 0 or print_time_s > 0xffffffff or int(print_time_s) != print_time_s):
         raise VoxelMillError('goo_timing', 'print_time_s must be a whole number from 0 to 4294967295')
     motion = printer.get('motion') or {}
+    if values['per_layer_settings']:
+        problems = motion_problems({key: motion.get(key) for key in MOTION_KEYS})
+        if problems:
+            raise VoxelMillError(
+                'goo_motion',
+                'printer.goo_motion_mode is per_layer, so the machine will obey the motion values '
+                'in every layer record, but ' + '; '.join(problems) + '. Set real lift heights of at '
+                f'least {MIN_LIFT_MM:g} mm and speeds of at least {MIN_SPEED_MM_MIN:g} mm/min, or '
+                'use printer.goo_motion_mode = "printer"', {'problems': problems})
     missing = [key for key in MOTION_KEYS if key not in motion]
     if missing:
         raise VoxelMillError('goo_motion',
@@ -1071,7 +1154,7 @@ def _verify_header_settings(header, settings, layer_count):
         'bottom_exposure_time': float(process['bottom_exposure_s']),
         'bottom_layer_count': int(process['bottom_layers']),
         'transition_layer_count': int(process['transition_layers']),
-        'per_layer_settings': 1, 'delay_mode': 1,
+        'per_layer_settings': per_layer_flag(printer), 'delay_mode': 1,
     }
     mismatches = {name: {'expected': value, 'actual': header.get(name)} for name, value in expected.items()
                   if not _finite_equal(header.get(name), value)}
@@ -1340,6 +1423,9 @@ def verify_goo(path, settings, *, cancel=None, budget=None, progress=no_progress
             'z_convention': stream.z_convention,
         }
         header = dict(reader.header)
+        motion_status, motion_diagnostics = goo_motion_check(header, reader.layers)
+        report.checks['goo_motion'] = motion_status
+        report.diagnostics.extend(motion_diagnostics)
     if mismatches:
         report.diagnostics.append(Diagnostic(
             'goo_settings_differ',

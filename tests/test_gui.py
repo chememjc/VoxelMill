@@ -762,6 +762,7 @@ def test_every_cli_subcommand_has_a_place_in_the_editor():
         # is itself generated from this parser.
         'completion': 'operation_dialog', 'manpage': 'operation_dialog',
         'report-html': 'operation_dialog',
+        'goo-fix': 'operation_dialog',
     }
     assert commands - set(editor_actions) == {'gui'}
     # The stronger statement: Run operation is generated from this same parser,

@@ -19,10 +19,11 @@ Resolved settings contain `schema_version`, `printer`, `resin`, `process`, `supp
 
 | Section | Keys and defaults |
 | --- | --- |
-| `printer` | `id="mars5-ultra"`, `name="Elegoo Mars 5 Ultra"`, `build_mm=[153.36,77.76,165]`, `pixels=[8520,4320]`, `pixel_pitch_mm=[0.018,0.018]`, `edge_clearance_mm=2`, `image_mirror_x=false`, `image_mirror_y=false`, `goo_header_mirror_x="auto"`, `goo_header_mirror_y="auto"`, `goo_reader_header_mirror="auto"`, `image_mirror_verified=false`, `layer_height_range_mm=[0.01,0.2]`, `output_formats=["goo"]`, and all 18 reference-observed `motion` fields shown in `mars5-ultra.ptr` |
+| `printer` | `id="mars5-ultra"`, `name="Elegoo Mars 5 Ultra"`, `build_mm=[153.36,77.76,165]`, `pixels=[8520,4320]`, `pixel_pitch_mm=[0.018,0.018]`, `edge_clearance_mm=2`, `image_mirror_x=false`, `image_mirror_y=false`, `goo_header_mirror_x="auto"`, `goo_header_mirror_y="auto"`, `goo_reader_header_mirror="auto"`, `goo_motion_mode="printer"`, `transition_curve="linear"`, `image_mirror_verified=false`, `layer_height_range_mm=[0.01,0.2]`, `output_formats=["goo"]`, and all 18 reference-observed `motion` fields shown in `mars5-ultra.ptr` |
 | `resin` | `id="sunlu-abs-like-gray"`, `name="Sunlu ABS-like gray"`, `density_g_cm3=0.0`, `cost_per_liter=0.0`, `currency="$"` |
 | `process` | `layer_height_mm=0.05`, `bottom_exposure_s=35`, `normal_exposure_s=3.5`, `bottom_layers=4`, `transition_layers=5` |
 | `process` waits | Independent `bottom_` and `normal_` keys: `rest_after_exposure_s=1`, `settle_before_exposure_s=0.5`, `wait_after_lift_s=0` |
+| `process` transition | `transition_curve="linear"` (`linear` or `chitubox`; see [goo-format.md](goo-format.md#transition-exposure-curve)) |
 | `process` lift | `lift_above_raft_mm=null` (`null` keeps the placement's own model lift; a number is the gap in mm between the raft top and the lowest model point, 0 to 50) |
 | `process` elephant foot | `elephant_foot_compensation_mm=0.0` (disabled), `elephant_foot_layers=0` (derives the ramp length from `bottom_layers`) |
 | `process` dimensional | `shrink_percent_xy=0.0`, `shrink_percent_z=0.0`, `tolerance_offset_mm=0.0`, `bottom_tolerance_offset_mm=0.0` (all disabled and uncalibrated) |
@@ -569,6 +570,28 @@ only for the legacy machine-name set. The shipped `mars5-ultra.ptr` sets
 `ignore`: that firmware takes unmirrored pixels whatever the header bytes say.
 The key applies to every GOO read under the profile, not only files from that
 machine; see [goo-format.md](goo-format.md#reading-the-mirror-bytes).
+
+## GOO motion mode and the transition curve
+
+`printer.goo_motion_mode` (`printer` / `per_layer`, default `printer`) sets the
+GOO header byte `per_layer_settings`. `printer` writes 0 and the machine uses
+its own lift and retract motion; the `motion` table is then ignored by the
+printer. `per_layer` writes 1 and the machine obeys every layer record, so the
+export stops with `goo_motion` unless every `lift_height` and
+`bottom_lift_height` is at least 1 mm and every lift and retract speed
+(normal and bottom) is at least 10 mm/min. The Mars 5 Ultra needs `printer`:
+it has fast and slow release modes that are set on its touchscreen. Files
+written by 0.6.4 and older used 1 with 0.05 mm placeholders and bind the
+plate; see [goo-header-fix.md](goo-header-fix.md).
+
+`process.transition_curve` (`linear` / `chitubox`, default `linear`) shapes the
+exposure ramp over `transition_layers`. A printer profile cannot set process
+keys, so `printer.transition_curve` (same values, default `linear`) lets a
+profile choose it: the process key wins when it is not `linear`, else the
+printer key applies. `mars5-ultra.ptr` sets `printer.transition_curve =
+"chitubox"`. To get the linear ramp on that printer, override
+`printer.transition_curve` to `linear`. The formulas are in
+[goo-format.md](goo-format.md#transition-exposure-curve).
 
 ## Support presets
 

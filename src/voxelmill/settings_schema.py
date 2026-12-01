@@ -35,6 +35,8 @@ ISLAND_BLOCKED_POLICIES = ('support', 'fine_tip', 'skip')
 MODEL_CLASSES = ('mechanical', 'anatomical')
 VALIDATION_PROFILES = ('strict', 'display_model')
 GOO_READER_MIRROR_MODES = ('auto', 'ignore', 'apply')
+GOO_MOTION_MODES = ('printer', 'per_layer')
+TRANSITION_CURVES = ('linear', 'chitubox')
 
 
 @dataclass(frozen=True)
@@ -166,6 +168,8 @@ FIELDS: dict[str, Field] = {
     'printer.goo_header_mirror_x': Field('choice', choices=('auto', 'on', 'off'), message='printer.goo_header_mirror_x must be auto, on or off', tier='expert', risk='caution', help='The mirror_x byte written to the GOO header, independent of image_mirror_x (which flips pixels). auto copies image_mirror_x; on or off forces it. The Mars 5 Ultra profile uses on with unmirrored pixels, as CHITUBOX does.'),
     'printer.goo_header_mirror_y': Field('choice', choices=('auto', 'on', 'off'), message='printer.goo_header_mirror_y must be auto, on or off', tier='expert', risk='caution', help='The mirror_y byte written to the GOO header, independent of image_mirror_y (which flips pixels). auto copies image_mirror_y; on or off forces it.'),
     'printer.goo_reader_header_mirror': Field('choice', choices=GOO_READER_MIRROR_MODES, message='printer.goo_reader_header_mirror must be auto, ignore or apply', tier='expert', risk='caution', help='How reading a GOO file back treats its header mirror bytes. auto applies them for the machines known to need it and ignores them elsewhere; ignore never flips the pixels; apply always does.'),
+    'printer.goo_motion_mode': Field('choice', choices=GOO_MOTION_MODES, message='printer.goo_motion_mode must be printer or per_layer', tier='expert', risk='caution', help='Who drives the lift and retract motion of a GOO file. printer writes per_layer_settings 0 and the machine uses its own release motion (what CHITUBOX writes for the Mars 5 Ultra). per_layer writes 1 and the machine obeys the motion values of every layer record; it needs lift heights of at least 1 mm and speeds of at least 10 mm/min.'),
+    'printer.transition_curve': Field('choice', choices=TRANSITION_CURVES, message='printer.transition_curve must be linear or chitubox', tier='expert', help='Transition exposure curve that this printer profile selects. Used when process.transition_curve is linear. chitubox steps down by (bottom - normal) / (bottom_layers + transition_layers + 1) per transition layer.'),
     'printer.image_mirror_verified': Field('bool', tier='expert', risk='caution', help='Whether the mirror settings above have been checked against an actual printed part. False keeps a goo_orientation_unverified warning on every export; true suppresses it.'),
     'printer.layer_height_range_mm': Field('number', count=2, positive=True, tier='expert', unit='mm', help='Hard minimum and maximum layer height in mm, as a JSON array.'),
     'printer.output_formats': Field('text_list', tier='expert', help='Export formats this printer profile supports, such as goo. Must be a nonempty list of strings; records the printer format, not hardware verification status.'),
@@ -180,6 +184,7 @@ FIELDS: dict[str, Field] = {
     'process.normal_exposure_s': Field('number', positive=True, tier='simple', unit='s', range=(0.01, 300.0), flag='--exposure-s', help='Exposure time for each normal layer after the bottom and transition layers, in seconds.'),
     'process.bottom_layers': Field('int', tier='simple', range=(0, 1000), flag='--bottom-layers', help='Number of initial layers exposed at bottom_exposure_s for plate adhesion.'),
     'process.transition_layers': Field('int', tier='simple', range=(0, 1000), flag='--transition-layers', help='Number of layers after the bottom layers whose exposure ramps linearly from bottom_exposure_s to normal_exposure_s. 0 jumps straight to normal exposure on the next layer.'),
+    'process.transition_curve': Field('choice', choices=TRANSITION_CURVES, message='process.transition_curve must be linear or chitubox', tier='advanced', help='Exposure ramp across the transition layers. linear ends one step above normal exposure and has transition_layers + 1 equal steps. chitubox reproduces CHITUBOX: the step is spread over bottom_layers + transition_layers + 1, so the last transition layer is still well above normal. linear defers to printer.transition_curve.'),
     'process.bottom_rest_after_exposure_s': Field('number', help='Dwell time after curing a bottom layer, before the plate lifts.'),
     'process.normal_rest_after_exposure_s': Field('number', flag='--rest-s', help='Dwell time after curing a normal layer, before the plate lifts.'),
     'process.bottom_settle_before_exposure_s': Field('number', help='Dwell time after reaching a bottom layer print position, before exposure starts, to let resin settle.'),

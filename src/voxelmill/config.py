@@ -38,6 +38,14 @@ DEFAULTS = {
         # How to treat the mirror bytes of a GOO file being read back. auto
         # keeps the legacy machine-name set.
         'goo_reader_header_mirror': 'auto',
+        # Who drives the lift and retract motion of a GOO file. 'printer' writes
+        # per_layer_settings=0 and the machine uses its own release motion;
+        # 'per_layer' writes 1 and the machine obeys each layer record, so the
+        # motion table below must hold real lift heights and speeds.
+        'goo_motion_mode': 'printer',
+        # Transition exposure curve this printer's slicer of record uses; the
+        # process key of the same name wins when it is not 'linear'.
+        'transition_curve': 'linear',
         # False until someone confirms the LCD orientation against a printed
         # part. The two reference GOO files for this machine disagree
         # (CHITUBOX mirror_x=1, ELEGOO SatelLite mirror_y=1), and a mirrored
@@ -55,7 +63,7 @@ DEFAULTS = {
               'density_g_cm3': 0.0, 'cost_per_liter': 0.0, 'currency': '$'},
     'process': {
         'layer_height_mm': 0.05, 'bottom_exposure_s': 35.0,
-        'normal_exposure_s': 3.5, 'bottom_layers': 4, 'transition_layers': 5,
+        'normal_exposure_s': 3.5, 'bottom_layers': 4, 'transition_layers': 5, 'transition_curve': 'linear',
         'bottom_rest_after_exposure_s': 1.0, 'normal_rest_after_exposure_s': 1.0,
         'bottom_settle_before_exposure_s': 0.5, 'normal_settle_before_exposure_s': 0.5,
         'bottom_wait_after_lift_s': 0.0, 'normal_wait_after_lift_s': 0.0,
@@ -309,7 +317,8 @@ def fill_legacy_settings(settings):
     # Keys added to tables that older archives did cover. Each default
     # reproduces what the older release did, so an absent key is unambiguous.
     for section, key in (('assembly', 'model_class'), ('printer', 'goo_reader_header_mirror'),
-                         ('process', 'lift_above_raft_mm')):
+                         ('printer', 'goo_motion_mode'), ('printer', 'transition_curve'),
+                         ('process', 'transition_curve'), ('process', 'lift_above_raft_mm')):
         table = settings.get(section)
         if isinstance(table, dict):
             table.setdefault(key, deepcopy(DEFAULTS[section][key]))
@@ -669,8 +678,22 @@ def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
     return validate_settings(settings)
 
 
+def effective_transition_curve(settings):
+    """``'linear'`` or ``'chitubox'``: the process key wins unless it is ``'linear'``."""
+    curve = settings['process'].get('transition_curve', 'linear')
+    if curve == 'linear':
+        curve = settings['printer'].get('transition_curve', 'linear')
+    return curve
+
+
 def layer_exposure(settings, index):
-    """Exposure seconds for a zero-based layer; ramp has N intermediate values."""
+    """Exposure seconds for a zero-based layer.
+
+    ``linear`` ramps from bottom to normal over ``transition_layers`` steps
+    that exclude both ends.  ``chitubox`` uses CHITUBOX's step,
+    ``(bottom - normal) / (bottom_layers + transition_layers + 1)``, taken
+    ``k`` times from the bottom exposure for transition layer ``k``.
+    """
     if type(index) is not int or index < 0:
         raise VoxelMillError('invalid_layer', 'Layer index must be a nonnegative integer')
     p = settings['process']
@@ -678,6 +701,10 @@ def layer_exposure(settings, index):
         return p['bottom_exposure_s']
     step = index - p['bottom_layers'] + 1
     if step <= p['transition_layers']:
+        if effective_transition_curve(settings) == 'chitubox':
+            drop = (p['bottom_exposure_s'] - p['normal_exposure_s']) / (
+                p['bottom_layers'] + p['transition_layers'] + 1)
+            return p['bottom_exposure_s'] - step * drop
         return p['bottom_exposure_s'] + (p['normal_exposure_s'] - p['bottom_exposure_s']) * step / (p['transition_layers'] + 1)
     return p['normal_exposure_s']
 

@@ -110,6 +110,7 @@ shipping a binary image.
 | [gui.md](docs/gui.md) | Editor controls, manual workflows and export behavior. |
 | [packaging.md](docs/packaging.md) | AppImage staging and a relocatable CPython bundle. |
 | [goo-format.md](docs/goo-format.md), [sdcp.md](docs/sdcp.md) | Format and protocol references. |
+| [goo-header-fix.md](docs/goo-header-fix.md) | Repair a GOO from 0.6.4 or older whose plate does not lift. |
 
 `gotchas.md` is the verified lessons log: read it before changing the
 rasterizer, the drainage analysis, the GUI tests or the native build.
@@ -133,6 +134,7 @@ None of them exports anything, changes a setting or contacts a printer.
 | `scripts/routing_probe.py` | Why `route_contacts` rejected each contact, and what a candidate fix would recover. Takes an STL or a `.voxmil` project. |
 | `scripts/resize_benchmark.py` | How long a dock-separator drag takes in the real editor and how many VTK renders it costs; see [performance.md](docs/performance.md#dock-separator-drags-2026-09-28). |
 | `scripts/ingestion_probe.py` | Tier 0 ingestion prerequisites on a real part, with no repair or export. |
+| `scripts/goo_diff.py` | Categorised, streaming diff of two GOO files: header, records, blobs, optional image IoU. |
 | `scripts/goo_orientation_check.py` | Which axis flip of our own raster matches a reference GOO's stored pixels. |
 | `scripts/inventory.py`, `scripts/sample_placements.py` | Mesh inventory and placement results over the immutable originals. |
 

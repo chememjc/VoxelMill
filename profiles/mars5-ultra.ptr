@@ -18,15 +18,23 @@ goo_header_mirror_y = "off"
 # so the reader must not flip frames by them (same as the former machine-name rule).
 goo_reader_header_mirror = "ignore"
 image_mirror_verified = true
+# The machine drives its own tilt-release motion (fast or slow release, chosen
+# on its touchscreen), so the file writes per_layer_settings = 0, as CHITUBOX
+# does. Do not use "per_layer" here without real lift values below.
+goo_motion_mode = "printer"
+# Transition exposures follow CHITUBOX's curve so files match what that
+# slicer writes for this printer.
+transition_curve = "chitubox"
 # Configurable software range; firmware/profile calibration remains required.
 layer_height_range_mm = [0.01, 0.2]
 output_formats = ["goo"]
 
 [printer.motion]
-# Values observed in the immutable Mars 5 Ultra reference GOO (2026-09-06).
-# They permit a reproducible export but are not a hardware-calibrated motion
-# recipe. Review and override them manually before a physical print; no printer
-# connection or calibration has verified their units or tilt-release behaviour.
+# These are CHITUBOX's placeholder values for this printer. They are ignored
+# while goo_motion_mode is "printer": the machine does its own tilt release
+# with fast and slow modes set on its touchscreen, and needs no Z-motion
+# parameters from the file. With "per_layer" the machine would obey them, and
+# 0.05 mm at 0.05 mm/min does not lift the plate off the film.
 bottom_lift_height = 0.05
 bottom_lift_speed = 0.05
 lift_height = 0.05

@@ -672,6 +672,15 @@ def cmd_verify(args):
     return 0 if payload['report']['passed'] else 2
 
 
+def cmd_goo_fix(args):
+    """Write a copy of a GOO file with the motion and grayscale header bytes repaired."""
+    from .goo_fix import fix_goo, format_table
+    report = fix_goo(args.input, args.output, force=args.force)
+    print(format_table(report))
+    print(f"wrote {report['output']}")
+    return 0
+
+
 def _exposure_schedule(settings):
     process = settings['process']
     return [layer_exposure(settings, i)
@@ -1434,6 +1443,20 @@ def build_parser():
                         help='analyze the whole LCD instead of cropping to the exposed pixels; '
                              'the result is identical and it is much slower')
     verify.set_defaults(func=cmd_verify)
+
+    goo_fix = sub.add_parser(
+        'goo-fix', help='write a copy of a GOO file with per_layer_settings 0 so the plate lifts',
+        description='Copy IN to OUT and patch four kinds of bytes in the copy: header '
+                    'per_layer_settings -> 0, header grayscale_level -> 1, and every layer '
+                    "record's pause_position_z -> its position_z. Image data, checksums and "
+                    'exposures are not touched. IN is never modified. Fixes the plate that '
+                    'does not lift in files written by VoxelMill 0.6.4 and older.')
+    goo_fix.add_argument('input', metavar='IN', help='GOO file to repair (read only)')
+    goo_fix.add_argument('-o', '--output', required=True, metavar='OUT',
+                         help='repaired copy; must be a new path, never IN or a hard link to it')
+    goo_fix.add_argument('--force', action='store_true',
+                         help='replace OUT if it exists (still refused when OUT is IN)')
+    goo_fix.set_defaults(func=cmd_goo_fix)
 
     batch = sub.add_parser('batch', parents=[common],
                            help='run one operation over many inputs, keeping each item report')
