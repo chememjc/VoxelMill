@@ -7,6 +7,17 @@ work in the C++ `_native` kernels. Portable builds: Linux x86_64 AppImage, two
 thin macOS DMGs (Intel and Apple Silicon), and a Windows x64 zip. See
 [docs/packaging.md](docs/packaging.md) and [docs/platforms.md](docs/platforms.md).
 What will stay stable from 1.0 on is in [docs/stability.md](docs/stability.md).
+Changes by release are in [CHANGELOG.md](CHANGELOG.md).
+
+An island (a patch of a layer with nothing under it) cannot print in resin, so
+each one must be supported or removed. `island_handling` decides which: the
+`keepout` mode (the anatomical class's default) removes islands that would join
+the part within 0.2 mm and islands in keep-outs, and supports the rest; the
+`physical` mode supports every island it can reach; `off` supports only.
+`--truncation-stl` writes what was removed, and the editor shows it under
+Verification > Show Island Truncations.... See
+[anatomical-models.md](docs/anatomical-models.md) and
+[configuration.md](docs/configuration.md#island-handling).
 
 ## Install (beta binaries)
 
@@ -99,8 +110,8 @@ shipping a binary image.
 | [examples.md](docs/examples.md) | Worked runs, including how to read a failing report. |
 | [configuration.md](docs/configuration.md) | Profiles, resolved settings and `.voxmil` projects. |
 | [profiles.md](docs/profiles.md) | Profile discovery, provenance, comparison and resin binding. |
-| [support-presets.md](docs/support-presets.md) | Portable named support presets. |
-| [anatomical-models.md](docs/anatomical-models.md) | CT and anatomical prints: the model class, plate-first routing, keep-outs, islands, the validation profile, reslice and tree export. |
+| [support-presets.md](docs/support-presets.md) | Named presets of every kind (support, process, island handling, model class) and the user preset store. |
+| [anatomical-models.md](docs/anatomical-models.md) | CT and anatomical prints: the model class, plate-first routing, keep-outs, island support and truncation, the validation profile, reslice and tree export. |
 | [geometry.md](docs/geometry.md) | Coordinates, placement, orientation ranking, repair and support primitives. |
 | [algorithms.md](docs/algorithms.md) | What each analysis computes, assumes and cannot conclude. |
 | [performance.md](docs/performance.md) | Benchmarks, large-mesh timings and refuted optimization ideas. |

@@ -1,4 +1,4 @@
-/# ISSUES — work before the first stable release
+# ISSUES — work before the first stable release
 
 The single source of truth for open work: bugs, performance, architecture, tooling, release and the
 feature backlog. It replaces `plan.md`, `plan2.md`, `nextsteps.md` and the task half of `platforms.md`

@@ -645,7 +645,7 @@ section in [algorithms.md](algorithms.md) for the score and its limits.
 
 The `island_handling` table decides what happens to an island, a region of the model that has no supported material beneath it. All numeric keys are 0 or more.
 
-`mode` selects the behaviour. `off` (default) is the behaviour of 0.6.5 and earlier: every island is supported and nothing is removed, and `remaining` is treated as `keep`. `physical` supports every island, including one in a keepout, unless its support would collide with other supports. `keepout` respects keepouts: small islands and islands in keepouts are truncated instead of supported.
+`mode` selects the behaviour. `off` (default) is the behaviour of 0.6.5 and earlier: every island is supported and nothing is removed, and `remaining` is treated as `keep`. `physical` supports every island, including one in a keepout, unless its support would collide with other supports. `keepout` respects keepouts: small islands and islands in keepouts are truncated instead of supported. The `anatomical` model class selects `keepout`; `mechanical` leaves `off`. The built-in island presets `off`, `physical`, `keepout` and `ct-anatomical` set these keys together (`voxelmill preset list --kind island`, or Supports > Island handling in the editor).
 
 A keepout is a blocked paint region, a mesh keep-out, or, when `removed_contacts_as_keepouts` is true, a contact the user removed.
 
