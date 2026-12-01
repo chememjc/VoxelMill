@@ -91,7 +91,7 @@ cmake -S . -B build/appimage-cpu -G Ninja \
 cmake --build build/appimage-cpu -j2
 
 APPIMAGE_EXTRACT_AND_RUN=1 .venv/bin/python scripts/build_appimage.py \
-  --appdir output/appimage-064/VoxelMill.AppDir \
+  --appdir output/appimage-065/VoxelMill.AppDir \
   --output output/appimage-065/VoxelMill-0.6.5-linux-x86_64.AppImage \
   --tool packaging/appimage/appimagetool \
   --native-extension build/appimage-cpu/_native.cpython-310-x86_64-linux-gnu.so
