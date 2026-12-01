@@ -1,4 +1,23 @@
-Beta {version}: portable Linux / macOS / Windows builds. Unsigned. The 0.6.3 and 0.6.2 changes are listed below the 0.6.4 ones.
+Beta {version}: portable Linux / macOS / Windows builds. Unsigned. The 0.6.4, 0.6.3 and 0.6.2 changes are listed below the 0.6.5 ones.
+
+## New in 0.6.5
+
+### Fixes
+
+- **The plate lifts clear on the Mars 5 Ultra.** 0.6.4 and older wrote `per_layer_settings = 1` in the GOO header, which makes the printer obey each layer's lift and retract. Those values were CHITUBOX's placeholders, a 0.05 mm lift at 0.05 mm/min. The vat tilted, but the plate rose only one layer height, and larger cross-sections bound to the film. Files now write 0, as CHITUBOX does, and the printer drives its own tilt release in the fast or slow mode chosen on its touchscreen. Grayscale is now 1, as CHITUBOX writes.
+- **Repair old files.** `voxelmill goo-fix OLD.goo -o NEW.goo` copies a file and sets those header fields. Image data, exposures and layer heights stay byte-identical. It refuses to write over its input, because files may be hard links. See `docs/goo-header-fix.md`.
+- **`verify` catches it.** A new `goo_motion` check fails a file that asks for per-layer motion with a lift under 1 mm or a speed under 10 mm/min.
+- **CHITUBOX transition exposures.** `process.transition_curve = chitubox` steps exposures down as CHITUBOX does. The Mars 5 Ultra profile selects it, so its GOO files match a CHITUBOX slice in every motion, wait and exposure field.
+- `printer.goo_motion_mode = per_layer` keeps the old behaviour for a printer profile that sets real lift values.
+
+### Supports
+
+- **Faster island passes.** Passes after the first add their contacts to the routed plate. Automatic contacts within half a spacing of a new one are dropped, and only supports in the way of a new one are routed again. On an ear slab, island correction took 732 s instead of 1043 s. `support.island_incremental = false` routes every contact again, as before.
+- **Plate routes that verify.** Lattice routes no longer start inside model material in the tip column. On the ear slab, 50 lattice routes pass the full-resolution check instead of 33, and model anchors fell from 584 to 575.
+
+### Tools
+
+- `scripts/goo_diff.py A.goo B.goo` compares two GOO files field by field and layer by layer.
 
 ## New in 0.6.4
 

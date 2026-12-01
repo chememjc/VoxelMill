@@ -120,7 +120,7 @@ a loupe:
 Enable it for real prints (`--set process.antialias_levels=2`) only after one
 level looks clearly better than level 1.
 
-## What is still uncalibrated (0.6.4)
+## What is still uncalibrated (0.6.5)
 
 - **Mars 5 Ultra motion settings.** `mars5-ultra.ptr` carries all 18
   `printer.motion` fields from the reference GOO. Lift height, lift speed,

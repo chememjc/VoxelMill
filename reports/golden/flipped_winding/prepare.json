@@ -35,6 +35,16 @@
       "examples": [],
       "non_actionable": 0
     },
+    "routing": {
+      "cascade_depth": 0,
+      "contacts_added": 0,
+      "fallbacks": [],
+      "full_routings": 1,
+      "incremental_routings": 0,
+      "mode": "incremental",
+      "removed_superfluous": 0,
+      "supports_moved": 0
+    },
     "skipped_in_blocked": [],
     "stopped": "no_islands_found",
     "thresholds": {
@@ -1947,6 +1957,7 @@
       "edge_clearance_mm": 2.0,
       "goo_header_mirror_x": "auto",
       "goo_header_mirror_y": "auto",
+      "goo_motion_mode": "printer",
       "goo_reader_header_mirror": "auto",
       "id": "mars5-ultra",
       "image_mirror_verified": false,
@@ -1987,7 +1998,8 @@
       "pixels": [
         8520,
         4320
-      ]
+      ],
+      "transition_curve": "linear"
     },
     "process": {
       "antialias_levels": 1,
@@ -2009,6 +2021,7 @@
       "shrink_percent_xy": 0.0,
       "shrink_percent_z": 0.0,
       "tolerance_offset_mm": 0.0,
+      "transition_curve": "linear",
       "transition_layers": 5
     },
     "repair": {
@@ -2065,6 +2078,7 @@
       "contact_diameter_mm": 0.35,
       "contour_supports": false,
       "drop_attached_unroutable": true,
+      "island_incremental": true,
       "island_min_area_mm2": 0.0,
       "island_near_base_area_mm2": 0.0,
       "island_near_base_mm": 0.0,
