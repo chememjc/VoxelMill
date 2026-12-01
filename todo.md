@@ -18,7 +18,7 @@ here. Keep this file under a screen.
 ## In flight
 
 - 0.6.5 is tagged and published (`v0.6.5` on `896de59`; see `reports/releases/v0.6.5.md`). The frozen 0.6.1 and 0.6.2 worktrees stay as they are for the print-job pipeline.
-- Grid-raft (1.0 mm) re-slice of half_postop_R at 0.05 mm is running; check its status file, then verify, `goo_motion`, raft fit, and write its README.
+- Grid-raft (1.0 mm) re-slice of half_postop_R at 0.05 mm: done, in the print-job outputs folder `print_ready_2026-11-30_v0.6.5/` with a README. Waiting on the user's print of it or of the repaired 0.6.1 copy to confirm the plate lifts.
 - Open from 0.6.5: VM-143 (whole-plate bracing in each island pass), VM-144 (half-pixel raster offset against CHITUBOX), VM-139 (partial).
 
 ## Deferred past beta
