@@ -606,18 +606,30 @@ def _route_supports(run, manual_contacts, removed_contacts):
                                             budget=budget, cancel=cancel)
             run.report['stages']['keepouts'] = run.keepout_set.describe()
         user_keys = {contact_key(point) for point in manual_contacts}
+        # VM-140: island passes after the first add their contacts to the
+        # routed plate instead of routing every contact again.
+        incremental = bool(settings['support']['automatic']
+                           and settings['support'].get('island_incremental', True))
+        planners = []
 
         def replan(extra_contacts):
             # Whatever the guard added on top of the user's own contacts is
             # island correction, which a removal or a blocked region may veto.
             correction = [point for point in extra_contacts if contact_key(point) not in user_keys]
-            return plan_supports(model_triangles, model_bounds, settings, field=column_field,
-                                 budget=budget, cancel=cancel, progress=progress,
-                                 extra_contacts=extra_contacts, removed_contacts=removed_contacts,
-                                 contact_parameters=run.contact_parameters, paint=run.paint,
-                                 object_groups=support_object_groups(
-                                     settings, run.extra_models, run.part_meshes),
-                                 keepouts=run.keepout_set, correction_contacts=correction)
+            options = dict(field=column_field, budget=budget, cancel=cancel, progress=progress,
+                           extra_contacts=extra_contacts, removed_contacts=removed_contacts,
+                           contact_parameters=run.contact_parameters, paint=run.paint,
+                           object_groups=support_object_groups(
+                               settings, run.extra_models, run.part_meshes),
+                           keepouts=run.keepout_set, correction_contacts=correction)
+            if incremental:
+                # Only the latest planner is ever extended.
+                planners.clear()
+                options['planner_out'] = planners
+            return plan_supports(model_triangles, model_bounds, settings, **options)
+
+        def extend(new_contacts):
+            return planners[-1].extend(new_contacts) if planners else None
         if not settings['support']['automatic']:
             # Manual routing: plan once here. Automatic mode plans inside
             # island_guard via the same replan callable.
@@ -629,7 +641,10 @@ def _route_supports(run, manual_contacts, removed_contacts):
         with run.timer.stage('island_guard'):
             guard = route_without_islands(model, settings, replan=replan, budget=budget,
                                           cancel=cancel, progress=progress, max_passes=run.max_passes,
-                                          extra_contacts=manual_contacts)
+                                          extra_contacts=manual_contacts,
+                                          extend=extend if incremental else None)
+            # The routing state is large; nothing reads it after the search.
+            planners.clear()
             run.plan, run.raft, run.union = guard['plan'], guard['raft'], guard['union']
         run.guard = guard
         run.report['islands'] = _island_report(settings, guard)
@@ -664,6 +679,7 @@ def _island_report(settings, guard):
         'left_by_removal': guard.get('islands_left_by_removal', []),
         'in_blocked': guard.get('islands_in_blocked', []),
         'skipped_in_blocked': guard.get('islands_skipped_in_blocked', []),
+        'routing': guard.get('routing'),
     }
 
 

@@ -188,6 +188,16 @@ def restore_capsule(index, position):
             bucket.append(position)
 
 
+def kill_capsule(index, position):
+    """Take capsule ``position`` out for good: out of ``near`` and out of iteration.
+
+    For a route removed from the plate. Its position stays taken, so
+    positions recorded elsewhere stay valid.
+    """
+    retract_capsule(index, position)
+    index.dead.add(position)
+
+
 def drop_capsules(index, count):
     """Remove the last ``count`` capsules of a CapsuleIndex entirely (a trial undone)."""
     for _ in range(int(count)):
@@ -555,7 +565,11 @@ class RouteLattice:
 
         The tip base sits a tip length under the surface it supports; the
         same neighbourhood ``route_contacts`` excludes from its shaft test
-        would otherwise make every start look buried.
+        would otherwise make every start look buried. The route check tests
+        the first segment out of it against what the tip base itself
+        touches. Cutting the zone off one cell under the tip base found 2 more
+        routes that pass on the ear slab (52 against 50) and lost one a
+        plate test found before, so the zone stays (VM-139).
         """
         nz, ny, nx = self.shape
         c = self.cell

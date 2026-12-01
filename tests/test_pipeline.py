@@ -242,7 +242,8 @@ def test_correction_records_one_entry_per_search_pass_and_a_full_reslice_final(t
     real_assemble = pipeline.assemble
     calls = []
     def fake_route(model, settings, *, replan, budget=None, cancel=None,
-                   progress=pipeline.no_progress, max_passes=None, extra_contacts=()):
+                   progress=pipeline.no_progress, max_passes=None, extra_contacts=(),
+                   extend=None):
         calls.append(list(extra_contacts))
         plan, raft = replan(list(extra_contacts) + [(0., 0., 5.)])
         union = real_assemble(model, plan.solids, raft, budget=budget, cancel=cancel)

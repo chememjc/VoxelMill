@@ -344,18 +344,21 @@ def test_a_short_anchor_reservation_leaves_room_for_the_tip_under_it():
 
 def test_a_plate_route_whose_full_tip_is_blocked_falls_back_to_the_anchor(monkeypatch):
     import voxelmill.supports as supports
-    pin = _box((-6.5, -0.5, 28.0), (-5.5, 0.5, 29.0))
+    # 5 mm under the contact: the 2 mm plate tip ends well above the pin
+    # (one 1 mm under it would be in the tip's own column, VM-139).
+    pin = _box((-6.5, -0.5, 24.0), (-5.5, 0.5, 25.0))
     alone, _ = _route(_dome() + pin, [(-6, 0, 30)], 'last_resort', join_trunks=True)
     assert alone.metrics['routing_levels']['multi_segment'] == 1
     tip_blocked = supports._tip_blocked
     checks = []
 
     def plate_tip_taken(field, start, end, radius):
-        # Free when the contact is deferred; by the time its route is
-        # emitted, something stands in the plate tip below the anchor tip.
+        # Free when the contact is deferred and when its anchor's tip (as
+        # long as the plate tip here) is placed; by the time its plate route
+        # is emitted, something stands in the plate tip.
         if abs(start[2] - 28.0) < 1e-9 and end[2] == 30:
             checks.append(start)
-            return len(checks) > 1
+            return len(checks) > 2
         return tip_blocked(field, start, end, radius)
 
     monkeypatch.setattr(supports, '_tip_blocked', plate_tip_taken)
@@ -364,7 +367,7 @@ def test_a_plate_route_whose_full_tip_is_blocked_falls_back_to_the_anchor(monkey
     assert plan.metrics['plate_routing']['plate_tip_blocked'] == 1
     anchor, = plan.metrics['model_anchors']
     assert anchor['reason'] == 'collides_supports'
-    assert anchor['anchor_mm'] == [-6.0, 0.0, 29.0]
+    assert anchor['anchor_mm'] == [-6.0, 0.0, 25.0]
     assert anchor['level_failures']['tip'] == 'plate_tip_blocked'
     assert plan.metrics['plate_reachable_but_anchored'] == 1
 
@@ -512,3 +515,32 @@ def test_branch_to_neighbours_hangs_contacts_from_neighbouring_pillars():
     assert max(loads.values()) <= settings['support']['max_contacts_per_trunk']
     assert all(node.position_mm[2] == 0.0 for node in feet)
     _integrity(plan)
+
+
+def test_a_plate_tip_through_a_shelf_is_not_searched_and_the_contact_anchors():
+    # The contact at Z 30 has a 2 mm plate tip; a pin 1 mm under it sits in
+    # that tip. No plate level can build the tip through it (VM-139).
+    pin = _box((-6.5, -0.5, 28.0), (-5.5, 0.5, 29.0))
+    plan, _ = _route(_dome() + pin, [(-6, 0, 30)], 'last_resort', join_trunks=True)
+    routing = plan.metrics['plate_routing']
+    assert routing['plate_tip_in_model'] == 1 and routing['searched'] == 0
+    assert plan.metrics['routing_levels']['multi_segment'] == 0
+    anchor, = plan.metrics['model_anchors']
+    assert anchor['level_failures']['tip'] == 'plate_tip_in_model'
+    assert anchor['level_failures']['trunk_join'] == 'plate_tip_in_model'
+
+
+def test_the_first_segment_may_leave_a_wall_its_tip_base_stands_beside():
+    from voxelmill.supports import _leaves_tip_clear, _shaft_clear
+    wall = _box((0.0, -5.0, 0.0), (2.0, 5.0, 20.0))
+    triangles = manifold_triangles(wall).astype(np.float32)
+    flat = triangles.reshape(-1, 3)
+    settings = resolve_settings()
+    field = build_column_field(triangles, np.stack((flat.min(axis=0), flat.max(axis=0))), settings)
+    base = (-0.5, 0.0, 10.0)
+    # Away from the wall: the base already touches it, the segment does not get closer.
+    assert _leaves_tip_clear(field, base, (-4.0, 0.0, 7.0), 0.45, 0.3)
+    assert not _shaft_clear(field, (-4.0, 0.0, 7.0), base, 0.45, 0.3)
+    # Along the wall, or into it, the segment approaches what the base does not touch.
+    assert not _leaves_tip_clear(field, base, (-0.5, 0.0, 4.0), 0.45, 0.3)
+    assert not _leaves_tip_clear(field, base, (1.0, 0.0, 6.0), 0.45, 0.3)

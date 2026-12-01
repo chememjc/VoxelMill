@@ -873,9 +873,10 @@ improve on the one before it. When that happens with islands still present,
 the result reports `stopped: 'no_progress'` (or `'max_passes'` if the cap
 was reached first) and `islands_remaining` with the actual count and
 positions, rather than being presented as a routing that worked. Each pass
-is a full route-and-assemble, so `support.max_island_passes` (default 5,
-range 1-10) is a time limit as much as a policy; `prepare`'s `--max-passes`
-overrides it for that run.
+routes and assembles again (in `prepare`, only the new contacts are routed;
+see below), so `support.max_island_passes` (default 5, range 1-10) is a time
+limit as much as a policy; `prepare`'s `--max-passes` overrides it for that
+run.
 
 ### Which islands are corrected, and which decisions win
 
@@ -917,6 +918,60 @@ fallen for two passes in a row (patience 2); otherwise one pass without
 improvement ends it. The result is under `report['islands']`: `residual`
 (`actionable`, `non_actionable`, up to 20 examples), the thresholds, the number
 of passes and the reason the loop stopped.
+
+### Adding island contacts to the routed plate
+
+Up to 0.6.4 every pass routed every contact again, although a pass adds a few
+contacts to thousands (VM-140). With `support.island_incremental` (default
+on), `prepare` keeps the first pass's routing open: `supports.SupportRouter`
+holds the state `route_contacts` used to keep in the closure of one call, and
+files everything each contact emitted (solids, graph nodes and edges, shaft,
+tip and trunk capsules, report entries and counts) under that contact. A pass
+after the first then calls `IncrementalPlanner.extend` with its new contacts:
+
+1. The new contacts are screened as contact selection screens island
+   contacts: removed contacts and blocked regions veto them as before.
+2. An automatic contact within half a spacing of a new one is removed with
+   its support. That is the rule contact thinning applies around a mandatory
+   contact, and the new contact sits where the island was born.
+3. Each new contact is routed before the supports around it that a full
+   routing would place after it: every contact except raster island births
+   and earlier island contacts, whose vertical, elbow or neighbour branch
+   stays put (one they got from the plate levels or a stub does not, since
+   those come after every simple route). Those supports are set aside while
+   the new contact's vertical, elbow or neighbour branch is chosen. If it
+   gets one, the set-aside supports within clearance of it are removed and
+   routed again through the whole hierarchy; the rest go back untouched.
+   Otherwise the new contact is routed with every support in place.
+4. A moved support may in turn move supports later in contact order, up to
+   `ISLAND_CASCADE_DEPTH` (2) levels; beyond that it is routed with every
+   support in place.
+5. Contacts that hang from another support (a neighbour branch, a trunk
+   join, a joined tip or stub) move with their host. Taking a hanging
+   contact out leaves the junction it split on the host's shaft.
+6. New contacts the simple routes do not reach go to the plate levels on a
+   lattice built for them, then to stubs, as in a full routing.
+
+Trees, braces, the base and the report are then built again from the routed
+state, on copies, so the next pass can add to it. Every other support keeps
+its route, except that with `support.unfence_plate_routes` the plate levels
+may move simple routes as they do in a full routing (`moved_by_unfence`). The router checks its counts after each pass (contact nodes against
+routed counts, no negative count, every provisional anchor accounted for); a
+failed check or an error falls back to a full routing of that pass and is
+listed in `islands.routing.fallbacks`. The first pass is the same plan a full
+routing gives: tracking only reads.
+
+Each pass record has `routing` (`mode`, contacts added, `removed_superfluous`,
+`supports_moved`, `cascade_depth`, `moved_by_depth`, the moved and removed
+positions, `seconds`), and `report['islands']['routing']` has the totals.
+The editor's Compute attachments and `reslice` still route every pass in
+full.
+
+On the ear slab (`chitubox-mars5`, `last_resort`, mechanical class) the island
+search took 732 s against 1043 s routing every pass in full, with 700 model
+anchors against 712 and 65 residual islands against 61. Routing one new
+contact takes well under a second there; a pass is now mostly bracing the
+whole plate again (VM-143).
 
 ## Multi-segment plate routing
 
@@ -1006,6 +1061,18 @@ heuristic inflated by 2 (an exact heuristic floods the free volume: 2.9 M
 expansions against 127 k on a 314-contact hall). A contact still without a route
 goes on to trunk joins, then the policy decides between a model anchor and
 `unroutable`.
+
+**The tip column.** The lattice and the check both treat the column of the
+contact's own tip as the contact's: the search starts inside a zone where it
+does not test the model, and the check excludes the tip column from its shaft
+test. Two rules (0.6.5, VM-139) close the gaps that left: a contact whose
+column holds model material between it and its full plate tip base is not
+searched at all (`plate_tip_in_model`; no plate route or trunk link can build
+that tip), and the first segment, the one leaving the tip base, is checked
+without the exclusion: it fails where a model cell within the pillar radius
+plus clearance of it is closer to the segment than to the tip base. So a
+route may leave a wall its tip base stands beside, but not run along or into
+it. On the ear slab this verified 50 routes of 143 found, against 33 of 316.
 
 **Determinism.** Everything the parallel search reads is fixed while it runs, the
 lattice is built from the field in one order, and results are merged in job

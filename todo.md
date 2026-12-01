@@ -17,10 +17,11 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- Nothing. v0.6.4 is tagged and published as a pre-release; see `reports/releases/v0.6.4.md`.
-- Work now happens in the main checkout on `master`. Two worktrees, the 0.6.1 one at `70da56e` and the 0.6.2 one at `b22b08e`, stay frozen for the print-job pipeline's re-slices; never modify them.
-- Next candidates: VM-139 (lattice routes failing the full-resolution check) and VM-140 (resumable island passes), both in `ISSUES.md`.
-- Hardware: print the mirror glyph and the anti-aliasing wedge (VM-117, VM-118, VM-119).
+- 0.6.5 (master; the frozen 0.6.1 and 0.6.2 worktrees stay as they are for the print-job pipeline).
+- VM-142 (new): GOO files set `per_layer_settings = 1` with 0.05 mm placeholder lifts, so the Mars 5 Ultra plate never lifts clear and parts bind. CHITUBOX writes 0 and the printer drives its tilt release (fast/slow mode is chosen on the touchscreen, not in the file). Fix: `printer.goo_motion_mode`, grayscale 1, CHITUBOX transition curve, a `goo_motion` verify check, `voxelmill goo-fix`, `scripts/goo_diff.py`.
+- VM-140: incremental island passes (route only new contacts, move only crowded neighbours, drop superfluous ones). VM-139 time-boxed after it.
+- Control slices from CHITUBOX of VoxelMill-supported meshes, to diff against.
+- Then: patched copies of half_postop_R/L (0.05 and 0.03 mm) in `print_ready_2026-11-29_goofix/`, bump to 0.6.5, full local test, push, release, and a grid-raft (1.0 mm) reslice of half_postop_R at 0.05 mm.
 
 ## Deferred past beta
 

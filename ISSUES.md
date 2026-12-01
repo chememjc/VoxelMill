@@ -78,8 +78,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-136 | Bracing sparser than CHITUBOX Light; resin selects its support preset | Feature | 4 | 4 | 16 | done |
 | VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | done |
 | VM-138 | `last_resort` leaves contacts unroutable that `allow` anchors | Bug | 3 | 5 | 15 | done |
-| VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | partial |
-| VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | open |
+| VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | done |
+| VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | open |
+| VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | partial |
 | VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
 | VM-142 | GOO files bind the plate: per-layer motion with 0.05 mm placeholders | Bug | 5 | 5 | 25 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
@@ -1404,7 +1405,7 @@ Ease 3 · Benefit 5 · Confidence: sure · Status: done
 
 ### VM-139 — Few lattice routes pass the full-resolution check
 
-Ease 2 · Benefit 3 · Confidence: sure · Status: open
+Ease 2 · Benefit 3 · Confidence: sure · Status: partial
 
 **Problem.** On the half skull's last pass 1575 of 4727 deferred contacts got a lattice route and only 86 verified (1821 `blocked_by_model` and 541 `collides_supports` verification failures). On the slab cache it is 299 found and 33 verified.
 
@@ -1412,7 +1413,9 @@ Ease 2 · Benefit 3 · Confidence: sure · Status: open
 
 **Further finding (2026-11-30, unfinished).** Some first-segment failures are contacts whose full plate tip itself crosses a shelf of the model under the contact: the column between the contact and its tip base holds material, which neither the lattice nor the route check sees, because both treat the tip column as the contact's own. A started fix (skip the plate search for those contacts, and test the first segment against what the tip base touches instead of excluding the tip column) was not finished or measured. Confirmed on a fresh ear-slab run of 0.6.4: 1325 deferred, 348 found, 39 verified.
 
-**Where.** `src/voxelmill/support_routing.py` (`RouteLattice`), `src/voxelmill/supports.py` (`verify_route`)
+**Done (0.6.5).** Two of the started changes, finished. A deferred contact whose column holds model material between the contact and its full plate tip base is not searched (`plate_routing.plate_tip_in_model`): no plate level can build that tip, and a route found for it either failed its first segment or passed with the tip through the shelf. It goes on to its anchor, and its trunk link and unfencing are skipped with the reason `plate_tip_in_model`. The route check tests the first segment, the one leaving the tip base, without the tip column's exclusion: it fails only where a model cell within the shaft radius plus clearance of the segment is closer to the segment than to the tip base (`_leaves_tip_clear`), so the segment may leave a wall the tip base already stands beside but not run along or into one. Ear slab, first routing of the 0.6.5 measurement job (2295 contacts, mechanical class, `last_resort`, `chitubox-mars5`, the pipeline's paint and removed contacts), against the same code without the change: found 316 → 143 (683 contacts skipped as `plate_tip_in_model`), verified 33 → 50, `multi_segment` 33 → 50, model anchors 584 → 575, unroutable 669 → 659, `plate_reachable_but_anchored` 49 → 34 (15 of the 49 were these shelf contacts, now counted under `blocked_by_model`). The skip alone verifies 32; the first-segment rule gives the rest. `blocked_by_model` verification failures go 456 → 96. `allow` output is byte-identical (same graph hash on the slab; plate routes are checked only outside `allow`). Tried and not kept: cutting the lattice's tip zone off one cell under the tip base, so the lattice tests the model there too. It verified 52 on the slab but lost a route on a synthetic dome that the check accepts, because the lattice's squashed vertical clearance is stricter than the check. `tests/test_plate_routing.py` moves the pin of `test_a_plate_route_whose_full_tip_is_blocked_falls_back_to_the_anchor` out of the tip column, where the old test had the plate tip pass through it, and adds tests for both rules.
+
+**Where.** `src/voxelmill/support_routing.py` (`RouteLattice`), `src/voxelmill/supports.py` (`verify_route`, `_leaves_tip_clear`)
 
 ### VM-141 — A large project manifest loses the whole `prepare` report
 
@@ -1426,7 +1429,7 @@ Ease 5 · Benefit 4 · Confidence: sure · Status: done
 
 ### VM-140 — Island passes route the whole plate again
 
-Ease 2 · Benefit 4 · Confidence: sure · Status: partial
+Ease 2 · Benefit 4 · Confidence: sure · Status: done
 
 **Problem.** The half skull's `island_guard` stage took 18,004 s, of which the 9 scans took about 780 s: every pass routes all 7000 to 8500 contacts again, even a pass that adds one contact or none (passes 7 to 9 added 1, 0 and 0).
 
@@ -1434,7 +1437,34 @@ Ease 2 · Benefit 4 · Confidence: sure · Status: partial
 
 **Measured (0.6.4, 2026-11-30).** The half skull rerun took 2 h 20 min against 5 h 21 min on 0.6.2: `island_guard` 7594 s against 18,004 s, `collision_audit` 263 s against 430 s. Peak RSS rose from 21.5 GiB to 24.6 GiB.
 
+**Done (0.6.5).** `route_contacts` is now `SupportRouter.route_all` plus `finish`, with its state kept open; the plan is byte-identical (84 scene and settings combinations compared graph, solids, feet, raft, diagnostics and metrics, with and without tracking). With `support.island_incremental` (default on; false is the 0.6.4 full routing) `prepare`'s passes after the first call `IncrementalPlanner.extend`: the new contacts are screened as island contacts always were, an automatic contact within half a spacing of one is removed, each new contact is routed before the supports a full routing would place after it (everything but island births and earlier island contacts' simple routes), the set-aside supports within clearance of its new vertical, elbow or branch are routed again (up to 2 levels deep), contacts hanging from a moved host move with it, and the plate levels and stubs run for the contacts that need them. Trees, braces, base and report are built again from the routed state. A failed consistency check or an error falls back to a full routing of that pass and is listed. Per-pass `routing` records and `islands.routing` totals report contacts added, removed, moved, cascade depth and seconds. The editor and `reslice` still route in full.
+
+Ear slab (`postop_R_slab_005`, mechanical class, `chitubox-mars5`, `last_resort`, 10 passes, the pipeline's paint and removed contacts, raster union; one run each, shared machine):
+
+| | full (`false`) | incremental (default) |
+| --- | --- | --- |
+| wall time | 26 min 05 s | 21 min 35 s |
+| `island_guard` | 1043 s | 732 s |
+| routing passes (s) | 184, 204, 230, 261 | 243 (full), 189, 156 |
+| contacts added / removed / moved | 251 / – / – | 200 / 50 / 25 (cascade depth 1) |
+| contacts, unroutable | 2456, 661 | 2445, 665 |
+| model anchors, `plate_reachable_but_anchored` | 712, 62 | 700, 82 |
+| residual actionable islands | 61 | 65 |
+| peak RSS | 15.1 GiB | 15.3 GiB |
+
+An incremental pass routes its new contacts in under a second of routing on this plate (one added contact: 0.3 s, 5 supports moved); almost all of a pass is `_brace` on the whole plate, about 126 s on the slab's first routing (VM-143). The exact union of this assembly crashed manifold3d twice with the setting off (segmentation fault in `batch_boolean`, after the island search), so both runs used `assembly.exact_union_max_faces = 1000000`; `--memory-gib 16` ran out of address space in the raster union, so both used `--no-memory-limit`. Tests in `tests/test_island_incremental.py`.
+
 **Where.** `src/voxelmill/island_guard.py` (`route_without_islands`)
+
+### VM-143 — Bracing dominates an island pass that routes only new contacts
+
+Ease 3 · Benefit 3 · Confidence: sure · Status: open
+
+**Problem.** With incremental island passes (VM-140) a pass on the ear slab routes its new contacts in under a second, but `SupportRouter.finish` braces the whole plate again: `_brace` took 126 s after the first routing of the 2295-contact slab cache against 103 s for the routing itself, and it runs again on every pass (`chitubox-mars5`, 4 mm brace spacing). It is now most of every pass. Profiled (with profiler overhead) after adding one contact: `drain` 213 s, of which `near_other` 68 s, `reciprocal` 63 s and 7.6 M `_cone_intersections` calls 53 s.
+
+**Next.** Brace only around what changed and keep the rest (braces are deterministic in the pillars, but their order and pattern couple neighbours), or skip braces on the middle passes and brace once for the last scan, which must still see the braced plan.
+
+**Where.** `src/voxelmill/supports.py` (`_brace`, `SupportRouter.finish`)
 
 ### VM-137 — Golden reports differ across CI runners
 

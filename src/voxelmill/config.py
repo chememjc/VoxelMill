@@ -230,6 +230,10 @@ DEFAULTS = {
         # Stop the island passes early once the actionable count is 0 or
         # stops falling, instead of always running max_island_passes.
         'island_until_converged': False,
+        # Island passes after the first add their contacts to the routed
+        # plate and move only the supports in their way (VM-140); False
+        # routes every contact again on every pass.
+        'island_incremental': True,
         # Size the raft to the feet it carries.
         'raft_autofit': True,
     },

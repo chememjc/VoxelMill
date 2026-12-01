@@ -20,7 +20,7 @@ import numpy as np
 
 from .assembly import UnionLayerStream, assemble
 from .contact_parameters import contact_key
-from .contracts import CancellationToken, ResourceBudget, no_progress
+from .contracts import CancellationToken, Canceled, ResourceBudget, no_progress
 from .raster import RasterGrid
 from .validation import analyze_layers
 
@@ -181,7 +181,7 @@ def scan_assembly_islands(union, settings, *, crop_bounds=None, layer_range=None
 
 
 def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
-                          progress=no_progress, max_passes=None, extra_contacts=()):
+                          progress=no_progress, max_passes=None, extra_contacts=(), extend=None):
     """Plan supports, then add attachments under every island until none remain.
 
     ``replan(extra_contacts)`` returns ``(plan, raft)``; it is a callable so the
@@ -203,6 +203,12 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     added; a removal or a blocked region may veto the latter, and what it
     vetoed comes back in ``islands_left_by_removal`` and
     ``islands_skipped_in_blocked``.
+
+    ``extend(new_contacts)``, when given, adds a pass's new contacts to the
+    plan ``replan`` last returned and returns ``(plan, raft, report)``, or
+    None when it cannot (``support.island_incremental``, VM-140). A report
+    with ``consistent`` false, an error, or None falls back to ``replan``;
+    the pass record says why.
     """
     budget = budget or ResourceBudget(**settings['resources'])
     cancel = cancel or CancellationToken()
@@ -218,16 +224,30 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     sizes = {}
     plan = raft = union = record = None
     planned_for = None
+    totals = {'mode': 'incremental' if extend is not None else 'full', 'full_routings': 0,
+              'incremental_routings': 0, 'fallbacks': [], 'contacts_added': 0,
+              'supports_moved': 0, 'removed_superfluous': 0, 'cascade_depth': 0, 'seconds': 0.0}
     for attempt in range(1, max_passes + 1):
         cancel.check()
         # Routing is deterministic in its contacts, so a pass that added no
         # contact would route and assemble exactly the plate it already has.
+        routing = None
         if planned_for != extra:
-            plan, raft = replan(extra)
+            started = time.monotonic()
+            if extend is not None and planned_for is not None and extra[:len(planned_for)] == planned_for:
+                routing = _extend_plan(extend, extra[len(planned_for):], totals)
+                if not routing.get('fallback'):
+                    plan, raft = routing.pop('plan'), routing.pop('raft')
+            if routing is None or routing.get('fallback'):
+                plan, raft = replan(extra)
+                routing = {**(routing or {}), 'mode': 'full'}
+                totals['full_routings'] += 1
             # Scans read only the raster groups; the exact union is built
             # once, below, for the plan that is actually returned.
             union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel, exact=False)
             planned_for = list(extra)
+            routing['seconds'] = round(time.monotonic() - started, 4)
+            totals['seconds'] = round(totals['seconds'] + routing['seconds'], 4)
         bounds = np.asarray(union.bounds, dtype=float).reshape(2, 3)
         layer_count = max(0, math.ceil(bounds[1][2] / layer_height))
         window = (None, None)
@@ -242,6 +262,8 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
                                        progress=progress)
         record['pass'] = attempt
         record['contacts_added'] = 0
+        if routing is not None:
+            record['routing'] = routing
         for item in record.get('island_details', ()):
             sizes[contact_key(item['position_mm'])] = item
         passes.append(record)
@@ -322,4 +344,37 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
         'islands_skipped_in_blocked': sized(metrics.get('islands_skipped_in_blocked')),
         'max_passes': max_passes,
         'resolved': bool(record is not None and record['scan'] == 'full' and not remaining),
+        'routing': totals,
     }
+
+
+#: What one incremental pass reports, from the planner's report.
+_PASS_KEYS = ('contacts_requested', 'contacts_added', 'duplicates', 'vetoed', 'removed_superfluous',
+              'supports_moved', 'moved_by_unfence', 'cascade_depth', 'moved_by_depth',
+              'moved_positions', 'removed_positions')
+
+
+def _extend_plan(extend, new_contacts, totals):
+    """Add a pass's contacts to the routed plate; a record with ``fallback`` when it could not."""
+    try:
+        result = extend(list(new_contacts))
+    except Exception as error:  # noqa: BLE001 - any failure falls back to a full routing
+        if isinstance(error, Canceled):
+            raise
+        reason = f'{type(error).__name__}: {error}'
+        totals['fallbacks'].append(reason)
+        return {'fallback': reason}
+    if result is None:
+        totals['fallbacks'].append('no_router')
+        return {'fallback': 'no_router'}
+    plan, raft, report = result
+    if not report.get('consistent', True):
+        reason = 'inconsistent: ' + '; '.join(report.get('problems') or ())
+        totals['fallbacks'].append(reason)
+        return {'fallback': reason}
+    totals['incremental_routings'] += 1
+    for key in ('contacts_added', 'supports_moved', 'removed_superfluous'):
+        totals[key] += int(report.get(key) or 0)
+    totals['cascade_depth'] = max(totals['cascade_depth'], int(report.get('cascade_depth') or 0))
+    routing = {'mode': 'incremental', **{key: report[key] for key in _PASS_KEYS if key in report}}
+    return {**routing, 'plan': plan, 'raft': raft}
