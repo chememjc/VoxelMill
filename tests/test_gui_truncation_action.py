@@ -177,3 +177,41 @@ def test_save_keeps_a_current_plan_and_drops_a_stale_one(window, application, tm
     window.document.set_orientation([0, 0, 15], [0, 0], 6.0)
     window.document.save(path)
     assert 'island_truncation' not in project.load_project(path, tmp_path / 'x2')
+
+
+def test_a_real_validation_truncates_a_shallow_dip_and_opens_its_window(application, tmp_path,
+                                                                        monkeypatch):
+    """No patched services: the editor's own validation decides and the window shows it."""
+    monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path / 'cfg'))
+    # A ceiling on a grounded wall with a 0.3 mm dip hanging under it.
+    solid = (m.Manifold.cube((3, 6, 6)).translate((-10, -3, 0))
+             + m.Manifold.cube((20, 6, 1)).translate((-10, -3, 5))
+             + m.Manifold.cube((2, 2, 0.3)).translate((-1, -1, 4.7)))
+    path = tmp_path / 'dip.stl'
+    write_stl(path, manifold_triangles(solid))
+    settings = small_settings()
+    settings['process']['layer_height_mm'] = 0.05
+    settings['island_handling'].update({'small_max_depth_mm': 0.5, 'remaining': 'truncate'})
+    win = MainWindow(settings, path, headless=True)
+    try:
+        settle(win, application, lambda: win.document.derived.union is not None)
+        # Seat it unrotated on the plate, so the wall stands and only the dip floats.
+        win.document.set_orientation([0, 0, 0], [0, 0], 0.0)
+        win._refresh_undo()
+        win.rebuild()
+        settle(win, application, lambda: win.document.derived.union is not None)
+        validated(win, application)
+        truncation = win.document.derived.truncation
+        assert truncation is not None and truncation['plan'].truncated
+        assert win.actions_map['show_truncations'].isEnabled()
+        win.actions_map['show_truncations'].trigger()
+        settle(win, application, lambda: win._truncation_window is not None)
+        view = win._truncation_window
+        assert [(r['reason'], round(r['volume_mm3'], 3)) for r in view.records] == [('threshold', 1.2)]
+        assert 'truncation:threshold' in view.scene.actors
+        assert win.document.derived.validation.checks['raster_connectivity'] == 'pass'
+        assert view.original_opacity() == pytest.approx(0.25)
+    finally:
+        if win._truncation_window is not None:
+            win._truncation_window.close()
+        win.close()
