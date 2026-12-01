@@ -17,10 +17,9 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.6.5 (master; the frozen 0.6.1 and 0.6.2 worktrees stay as they are for the print-job pipeline). Pushed `269aebc`: VM-142 (GOO motion flag, `goo-fix`, `goo_motion` check, `goo_diff.py`), VM-140 done, VM-139 partial, VM-143 and VM-144 opened.
-- Local checks passed: full suite 1859 passed, 8 skipped; ruff, mypy; goldens 18/18; AppImage acceptance; the 0.6.5 battery (0.6.4 steps unchanged, plus goo-fix and old-file verify).
-- Next: CI green, `release.yml` on all platforms, tag `v0.6.5`, iMac and Win11 smoke, `reports/releases/v0.6.5.md`.
+- 0.6.5 is tagged and published (`v0.6.5` on `896de59`; see `reports/releases/v0.6.5.md`). The frozen 0.6.1 and 0.6.2 worktrees stay as they are for the print-job pipeline.
 - Grid-raft (1.0 mm) re-slice of half_postop_R at 0.05 mm is running; check its status file, then verify, `goo_motion`, raft fit, and write its README.
+- Open from 0.6.5: VM-143 (whole-plate bracing in each island pass), VM-144 (half-pixel raster offset against CHITUBOX), VM-139 (partial).
 
 ## Deferred past beta
 
