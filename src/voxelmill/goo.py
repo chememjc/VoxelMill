@@ -13,6 +13,7 @@ not firmware-verified values, and nothing here invents one.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import dataclasses
 import hashlib
 import math
 import os
@@ -1478,19 +1479,104 @@ def _record_unfilled(validation, settings, track_voids):
                       'known to be sealed'}
 
 
-def _validate_filled(before, stream, void_fill, value, settings, *, cancel, budget, progress):
+class _ExportStream:
+    """Layers as they are exposed: voids filled first, then the plan's islands removed.
+
+    Fill comes before truncation because filling a sealed void changes which
+    components are islands; the plan is computed on the filled raster and the
+    write and the verification apply the same composition.
+    """
+
+    def __init__(self, stream, void_fill=None, value=1, plan=None):
+        self.stream, self.void_fill, self.value, self.plan = stream, void_fill, value, plan
+
+    def __iter__(self):
+        for layer in self.stream:
+            mask = _filled_mask(self.void_fill, layer, self.value)
+            if self.plan is not None:
+                mask = self.plan.apply(layer.index, mask)
+            yield layer if mask is layer.mask else dataclasses.replace(layer, mask=mask)
+
+    def __getattr__(self, name):
+        if name in ('stream', 'void_fill', 'value', 'plan'):
+            raise AttributeError(name)
+        return getattr(self.stream, name)
+
+
+class SliceReport(dict):
+    """The slice report, a plain dict that also carries the live ``truncation_plan``."""
+    truncation_plan = None
+
+
+def truncation_islands(plan):
+    """``[(record, runs)]`` of a plan's truncated islands, for ``write_truncation_stl``."""
+    return [(record, list(plan.runs_for(record['id']))) for record in plan.truncated]
+
+
+#: Records listed on the slice report; the plan itself carries them all.
+TRUNCATION_RECORD_CAP = 4000
+
+
+def _resolve_islands(islands, settings):
+    """``(policy, supplied)``: the policy that decides, and a plan or saved plan if given."""
+    from .island_truncation import IslandPolicy, TruncationPlan
+    if islands is None:
+        return IslandPolicy.from_settings(settings), None
+    if isinstance(islands, IslandPolicy):
+        return islands, None
+    if isinstance(islands, TruncationPlan):
+        return IslandPolicy.from_settings(settings), islands
+    if isinstance(islands, dict):
+        return IslandPolicy.from_settings(settings), TruncationPlan.from_dict(islands)
+    raise VoxelMillError('island_handling',
+                         'islands must be None, an IslandPolicy, a TruncationPlan or a saved plan dict')
+
+
+def _island_plan(policy, supplied, base, settings, *, cancel, budget, progress):
+    """The plan to write: reuse a computed one, replay a saved one, or compute afresh."""
+    from .island_truncation import plan_truncation, replay_plan
+    grid = base.grid
+    if supplied is None:
+        return plan_truncation(base, settings, policy, grid=grid, budget=budget, cancel=cancel,
+                               progress=progress, final=True)
+    pitch = supplied.metrics.get('pixel_pitch_mm')
+    same_grid = pitch is not None and np.allclose(pitch, [grid.dx, grid.dy], rtol=1e-9, atol=1e-12)
+    if not supplied.needs_replay and same_grid:
+        return supplied
+    return replay_plan(base, supplied, settings, grid=grid, budget=budget, cancel=cancel,
+                       progress=progress)
+
+
+def _island_report(plan, policy, *, stl=None):
+    records = plan.records
+    report = {
+        'mode': plan.metrics.get('mode', policy.mode),
+        'policy': dict(policy.handling),
+        'order': 'void fill, then truncation; the written, verified and validated pixels are '
+                 'the filled raster with the truncated islands removed',
+        'totals': plan.totals(), 'counts': plan.counts(),
+        'records': [dict(record) for record in records[:TRUNCATION_RECORD_CAP]],
+        'records_truncated': len(records) > TRUNCATION_RECORD_CAP,
+        'unmatched_seeds': plan.metrics.get('unmatched_seeds', []),
+        'plan': plan.to_dict(),
+    }
+    if stl is not None:
+        report['stl'] = stl
+    return report
+
+
+def _validate_filled(before, stream, void_fill, value, settings, *, cancel, budget, progress,
+                     plan=None):
     """Analyse the layers again with the small sealed voids lit.
 
     The first analysis found the voids; this one is the validation of the
     pixels that are written, so ``enclosed_voids`` shows only what was left.
     """
-    import dataclasses
     from .contracts import Diagnostic
     from .validation import analyze_layers
 
     def filled():
-        for layer in stream:
-            yield dataclasses.replace(layer, mask=void_fill.apply(layer.index, layer.mask, value))
+        yield from _ExportStream(stream, void_fill, value, plan)
     record = dict(before.metrics['void_fill'])
     previous = before.metrics.get('enclosed_voids') or {}
     record['enclosed_voids_before'] = {
@@ -1514,7 +1600,9 @@ def _validate_filled(before, stream, void_fill, value, settings, *, cancel, budg
 
 def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
               progress=no_progress, scratch_dir=None, previews=None, print_time_s=0,
-              report_path=None, clip_groups=None, advisory=None, track_voids=True):
+              report_path=None, clip_groups=None, advisory=None, track_voids=True,
+              islands=None, truncation_stl=None, truncation_stl_style='blocks',
+              truncation_stl_per_reason=False):
     """Slice one prepared STL to a GOO or unencrypted CTB v3 file.
 
     The input is deliberately an STL path, rather than a one-shot layer stream:
@@ -1547,6 +1635,18 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
     the plan and the assembly, so it can run the checks ``prepare`` runs, with
     their attribution, on the same report. ``track_voids`` switches off the
     empty-space tracking, as it does for ``prepare``.
+
+    ``islands`` drives island truncation (``island_handling``).  None builds
+    the policy from ``settings`` (no keepout context); when the mode is off the
+    output is byte-identical to a slice without it.  An ``IslandPolicy`` brings
+    the caller's keepouts.  A ``TruncationPlan`` computed for this STL and grid
+    is reused when its pixels are held, else replayed; a saved plan dict is
+    replayed by seed.  The exposed raster is void fill first, then truncation;
+    validation, writing and post-write verification all use that composition.
+    ``remaining='fail'`` with an island left raises ``islands_remaining`` unless
+    ``allow_unresolved``.  The report's ``island_truncation`` carries the plan
+    and ``truncation_stl`` (with style and per-reason files) writes the removed
+    volume, its report under ``island_truncation['stl']``.
     """
     from .contracts import Diagnostic, ResourceBudget
     from .mesh import open_stl
@@ -1585,6 +1685,9 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
     antialias_levels = int(settings['process'].get('antialias_levels', 1))
     antialias_supports = bool(settings['process'].get('antialias_supports', False))
     antialias_supports_unseparated = False
+    island_policy, island_supplied = _resolve_islands(islands, settings)
+    island_active = island_policy.active or island_supplied is not None
+    island_plan = None
     try:
         # Pass one validates the precise input image and creates the previews.
         with open_stl(source, budget, cancel, progress) as mesh:
@@ -1619,7 +1722,48 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                 validation = analyze_layers(stream, stream.grid, settings, cancel=cancel,
                                             budget=budget, progress=progress,
                                             track_voids=track_voids, void_fill=void_fill)
-            if void_fill is not None and void_fill.fill:
+            if island_active:
+                # Islands are found on the raster the printer would expose, so
+                # the filled voids are lit first; one pass decides, and the
+                # pass that follows validates the pixels that will be written.
+                def fresh():
+                    fresh_stream = MeshLayerStream(mesh.triangles, bounds, settings, budget=budget,
+                                                   cancel=cancel, progress=progress)
+                    if clip is not None:
+                        fresh_stream.layer_count = layer_count
+                    return fresh_stream
+                filling = void_fill if (void_fill is not None and void_fill.fill) else None
+                island_plan = _island_plan(
+                    island_policy, island_supplied,
+                    _ExportStream(fresh(), filling, fill_value), settings,
+                    cancel=cancel, budget=budget, progress=progress)
+                failed = [r for r in island_plan.records if r['action'] == 'fail']
+                if failed and not allow_unresolved:
+                    raise VoxelMillError(
+                        'islands_remaining',
+                        f'{len(failed)} island(s) remain unsupported and island_handling.remaining '
+                        'is fail', {'count': len(failed), 'islands': failed[:20]})
+            if island_plan is not None and island_plan.truncated:
+                if filling is not None:
+                    validation = _validate_filled(validation, fresh(), void_fill, fill_value,
+                                                  settings, cancel=cancel, budget=budget,
+                                                  progress=progress, plan=island_plan)
+                else:
+                    validation = analyze_layers(
+                        _ExportStream(fresh(), None, fill_value, island_plan), stream.grid,
+                        settings, cancel=cancel, budget=budget, progress=progress,
+                        track_voids=track_voids)
+                    _record_unfilled(validation, settings, track_voids)
+                    void_fill = None
+                totals = island_plan.totals()
+                validation.diagnostics.append(Diagnostic(
+                    'islands_truncated',
+                    f"{len(island_plan.truncated)} island(s) were truncated "
+                    f"({sum(t['volume_mm3'] for t in totals.values()):.4g} mm3); the printed part "
+                    'differs from the STL there', severity='warning',
+                    position_mm=(island_plan.truncated[0].get('birth_positions_mm') or [None])[0],
+                    details={'totals': totals}))
+            elif void_fill is not None and void_fill.fill:
                 # Which voids are sealed is known only after the whole build,
                 # so the pixels to be written are analysed again with the
                 # small voids lit: the report describes the written file.
@@ -1710,6 +1854,10 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
         if header_print_time_s == 0:
             estimated_print_time = estimate_print_time_s(settings, layer_count)
             header_print_time_s = int(estimated_print_time['seconds'])
+        def _exposed(layer):
+            mask = _filled_mask(void_fill, layer, fill_value)
+            return mask if island_plan is None else island_plan.apply(layer.index, mask)
+
         descriptor, name = tempfile.mkstemp(prefix=f'.{output.name}.slice-', suffix='.goo', dir=output.parent)
         os.close(descriptor)
         stage = Path(name)
@@ -1727,8 +1875,7 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                     stream.layer_count = layer_count
                 for layer in stream:
                     mask, dimensional, record, erased = export_mask(
-                        _filled_mask(void_fill, layer, fill_value), settings, layer.index,
-                        grid=stream.grid)
+                        _exposed(layer), settings, layer.index, grid=stream.grid)
                     if dimensional_z is None:
                         dimensional_z = dimensional.get('shrink_z')
                     if dimensional.get('applied'):
@@ -1778,8 +1925,7 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                 for layer in stream:
                     cancel.check()
                     expected_mask, _, _, _ = export_mask(
-                        _filled_mask(void_fill, layer, fill_value), settings, layer.index,
-                        grid=stream.grid)
+                        _exposed(layer), settings, layer.index, grid=stream.grid)
                     differences = _frame_mismatch(reopened, layer.index, expected_mask, stream.grid,
                                                   settings['printer'], pixel_atol)
                     if differences:
@@ -1898,6 +2044,18 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
                 'per_layer': dimensional_layers,
             },
         }
+        if island_plan is not None:
+            stl_report = None
+            if truncation_stl is not None:
+                from .truncation_mesh import write_truncation_stl
+                stl_report = write_truncation_stl(
+                    truncation_islands(island_plan), stream.grid,
+                    float(settings['process']['layer_height_mm']), truncation_stl,
+                    style=truncation_stl_style, per_reason=truncation_stl_per_reason,
+                    budget=budget, cancel=cancel, progress=progress)
+            payload['island_truncation'] = _island_report(island_plan, island_policy, stl=stl_report)
+            payload = SliceReport(payload)
+            payload.truncation_plan = island_plan
         from .hooks import run_post_slice_hook
         # Publish the pre-hook report when a path is known so VOXELMILL_REPORT is
         # readable. The CLI may rewrite the same path after hooks are attached.
