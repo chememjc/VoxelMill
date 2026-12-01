@@ -926,6 +926,24 @@ class MainWindow(QtWidgets.QMainWindow):
             sections=('validation',), tier='advanced')
         self.validation_table.setObjectName('validation_settings_table')
         form.addRow('validation', self.validation_table)
+        self.island_group = QtWidgets.QGroupBox('Islands')
+        self.island_group.setObjectName('islands_group')
+        island_layout = QtWidgets.QVBoxLayout(self.island_group)
+        self.island_preset_combo = QtWidgets.QComboBox()
+        self.island_preset_combo.setObjectName('island_preset_combo')
+        self.island_preset_combo.setToolTip(
+            'Choosing an island preset overlays it on the island_handling settings '
+            'and rebuilds the supports.')
+        self.island_preset_combo.activated.connect(self._on_island_preset_chosen)
+        island_layout.addWidget(self.island_preset_combo)
+        self.island_table = SettingsTableWidget(
+            sections=('island_handling',), tier='advanced')
+        self.island_table.setObjectName('island_settings_table')
+        self.island_table.value_changed.connect(self._on_island_table_changed)
+        island_layout.addWidget(self.island_table)
+        self._loading_island_table = False
+        self._refresh_island_combo()
+        form.addRow(self.island_group)
         self.orientation_weights = OrientationWeightsWidget()
         form.addRow('orientation weights', self.orientation_weights)
 
@@ -1100,16 +1118,17 @@ class MainWindow(QtWidgets.QMainWindow):
         parts_menu.addAction(part_to_part)
         self.actions_map['allow_part_to_part'] = part_to_part
         add(parts_menu, 'reset_all_lifts', 'Reset all parts to this lift', self.reset_all_lifts)
-        presets_menu = parts_menu.addMenu('Support presets')
-        from ..presets import list_presets
-        for name in list_presets():
-            add(presets_menu, f'preset_{name}', f'Apply {name}',
-                lambda _checked=False, preset=name: self.apply_support_preset(preset))
-        add(presets_menu, 'load_preset', 'Load preset JSON...', self.load_support_preset_dialog)
-        add(presets_menu, 'save_preset', 'Save current support settings...', self.save_support_preset_dialog)
+        self.support_presets_menu = parts_menu.addMenu('Support presets')
+        self.support_presets_menu.setObjectName('support_presets_menu')
+        self.support_presets_menu.aboutToShow.connect(self._rebuild_support_presets_menu)
+        self._rebuild_support_presets_menu()
 
         add(supports_menu, 'add_keepout', 'Add keep-out mesh...', self.add_keepout_dialog)
         add(supports_menu, 'remove_keepout', 'Remove selected keep-out', self.remove_selected_keepout)
+        self.island_presets_menu = supports_menu.addMenu('Island handling')
+        self.island_presets_menu.setObjectName('island_presets_menu')
+        self.island_presets_menu.aboutToShow.connect(self._rebuild_island_presets_menu)
+        self._rebuild_island_presets_menu()
         supports_menu.addSeparator()
         anchor_colours = QtGui.QAction('Colour model anchors by reason', self, checkable=True)
         anchor_colours.setChecked(self.show_anchor_reasons)
@@ -1136,6 +1155,7 @@ class MainWindow(QtWidgets.QMainWindow):
         add(verification_menu, 'validate_stl', 'Validate STL (reslice and check)...', self.validate_stl_dialog)
 
         add(configuration_menu, 'profile_library', 'Profile library...', self.profile_library_dialog)
+        add(configuration_menu, 'presets', 'Presets...', self.presets_dialog)
         add(configuration_menu, 'printer_editor', 'Printer editor...', self.printer_editor_dialog)
         add(configuration_menu, 'resin_editor', 'Resin editor...', self.resin_editor_dialog)
         add(configuration_menu, 'support_editor', 'Support editor...', self.support_editor_dialog)
@@ -1461,6 +1481,121 @@ class MainWindow(QtWidgets.QMainWindow):
         self._refresh_undo()
         if self.document.source:
             self.rebuild()
+
+    def _rebuild_preset_menu(self, menu, prefix, names, slot, extra=()):
+        menu.clear()
+        for key in [k for k in self.actions_map if k.startswith(prefix)]:
+            del self.actions_map[key]
+        for name in names:
+            action = QtGui.QAction(f'Apply {name}', self)
+            action.triggered.connect(lambda _checked=False, preset=name: slot(preset))
+            menu.addAction(action)
+            self.actions_map[f'{prefix}{name}'] = action
+        for name, label, handler in extra:
+            action = QtGui.QAction(label, self)
+            action.triggered.connect(lambda _checked=False, h=handler: h())
+            menu.addAction(action)
+            self.actions_map[name] = action
+
+    def _rebuild_support_presets_menu(self):
+        from ..presets import list_presets
+        self._rebuild_preset_menu(
+            self.support_presets_menu, 'preset_', list_presets(), self.apply_support_preset,
+            extra=(('load_preset', 'Load preset JSON...', self.load_support_preset_dialog),
+                   ('save_preset', 'Save current support settings...',
+                    self.save_support_preset_dialog)))
+
+    def _rebuild_island_presets_menu(self):
+        from ..presets import list_island_presets
+        self._rebuild_preset_menu(
+            self.island_presets_menu, 'island_preset_', list_island_presets(),
+            self.apply_island_preset_by_name)
+
+    def apply_island_preset_by_name(self, name):
+        from ..presets import apply_island_preset
+        try:
+            self.document.set_settings(
+                apply_island_preset(self.document.settings, name), stage='supports')
+        except VoxelMillError as error:
+            self._report_error(error.to_dict(), 'island preset')
+            self._sync_widgets_from_document()
+            return False
+        self._sync_widgets_from_document()
+        self._refresh_undo()
+        if self.document.source:
+            self.rebuild()
+        return True
+
+    def apply_store_preset(self, kind, identifier):
+        """Apply a store preset of any kind to the current document settings."""
+        if kind == 'support':
+            return self.apply_support_preset(identifier)
+        if kind == 'island':
+            return self.apply_island_preset_by_name(identifier)
+        from ..config import apply_model_class_overlay
+        try:
+            if kind == 'process':
+                from ..presets import apply_process_preset
+                settings = apply_process_preset(self.document.settings, identifier)
+            else:
+                settings = deepcopy(self.document.settings)
+                settings['assembly']['model_class'] = identifier
+                apply_model_class_overlay(settings)
+            self.document.set_settings(settings)
+        except VoxelMillError as error:
+            return self._report_error(error.to_dict(), 'preset')
+        self._sync_widgets_from_document()
+        self._refresh_undo()
+        if self.document.source:
+            self.rebuild()
+
+    def _refresh_island_combo(self):
+        combo = getattr(self, 'island_preset_combo', None)
+        if combo is None:
+            return
+        from ..presets import list_island_presets
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItem('(choose a preset)')
+        combo.addItems(list(list_island_presets()))
+        combo.setCurrentIndex(0)
+        combo.blockSignals(False)
+
+    def _on_island_preset_chosen(self, index):
+        if index > 0:
+            self.apply_island_preset_by_name(self.island_preset_combo.itemText(index))
+
+    def _on_island_table_changed(self):
+        """Commit an island table edit; it changes supports, union and validation."""
+        if self._loading_island_table:
+            return
+        settings = self.island_table.apply_to_settings(self.document.settings)
+        if settings.get('island_handling') == self.document.settings.get('island_handling'):
+            return
+        try:
+            self.document.set_settings(settings, stage='supports')
+        except VoxelMillError as error:
+            self._report_error(error.to_dict(), 'island handling')
+            self._sync_widgets_from_document()
+            return
+        self._sync_widgets_from_document()
+        self._refresh_undo()
+        if self.document.source:
+            self.rebuild()
+
+    def refresh_preset_ui(self):
+        """After the preset library or the settings changed: refresh combos and tables."""
+        self._rebuild_support_presets_menu()
+        self._rebuild_island_presets_menu()
+        self._refresh_island_combo()
+        self._sync_widgets_from_document()
+
+    def presets_dialog(self):
+        from .presets_dialog import PresetManagerDialog
+        dialog = PresetManagerDialog(self)
+        if not self.headless:
+            dialog.exec()
+        return dialog
 
     def load_support_preset_dialog(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, 'Load support preset', '', 'JSON (*.json)')
@@ -1911,6 +2046,13 @@ class MainWindow(QtWidgets.QMainWindow):
             self.resources_table.load_settings(settings)
         if getattr(self, 'validation_table', None) is not None:
             self.validation_table.load_settings(settings)
+        if getattr(self, 'island_table', None) is not None:
+            self._loading_island_table = True
+            try:
+                self.island_table.load_settings(settings)
+            finally:
+                self._loading_island_table = False
+            self._refresh_island_combo()
         self._refresh_modified_markers()
         self._sync_orientation_controls(automatic)
         self.object_panel.set_limits(settings['printer']['build_mm'])
@@ -2721,7 +2863,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """Every generated typed page, for the search box to filter as one set."""
         names = ('settings_table', 'motion_table', 'repair_expert_table',
                  'hollow_table', 'peel_table', 'assembly_table', 'resources_table',
-                 'validation_table')
+                 'validation_table', 'island_table')
         return [table for table in (getattr(self, name, None) for name in names)
                 if table is not None]
 
@@ -3373,7 +3515,7 @@ class MainWindow(QtWidgets.QMainWindow):
             settings = self.settings_table.apply_to_settings(settings)
         if self.visibility_tier in ('advanced', 'expert'):
             for table_name in ('hollow_table', 'peel_table', 'assembly_table', 'resources_table',
-                 'validation_table'):
+                 'validation_table', 'island_table'):
                 table = getattr(self, table_name, None)
                 if table is not None:
                     settings = table.apply_to_settings(settings)

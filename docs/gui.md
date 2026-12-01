@@ -41,10 +41,10 @@ from its own support plan.
 | --- | --- |
 | **File** | New project; Open STL; Import STEP; Open project; Save project (or Save project... with no path); Save project as; Open GOO/CTB inspect; Close slice file; Export supported STL / Elegoo GOO / CTB v3; Quit |
 | **Edit** | Undo; Redo; History |
-| **Parts** | Add model; Compute attachments; Arrange on plate; Measure STL; Allow part-to-part supports (checkable); Reset all parts to this lift; Support presets submenu |
-| **Supports** | Add keep-out mesh...; Remove selected keep-out; Colour model anchors by reason (checkable, off by default) |
+| **Parts** | Add model; Compute attachments; Arrange on plate; Measure STL; Allow part-to-part supports (checkable); Reset all parts to this lift; Support presets submenu (rebuilt each time it opens, so user presets appear) |
+| **Supports** | Add keep-out mesh...; Remove selected keep-out; Island handling submenu (one "Apply <name>" entry per island preset, rebuilt each time it opens); Colour model anchors by reason (checkable, off by default) |
 | **Verification** | Island checks; print checks (islands, enclosed voids, overhangs, suction cups, drainage, Check all, Check some...); Verify GOO/CTB; Inspect STL; Validate STL |
-| **Configuration** | Profile library; Printer / Resin / Support editors; Preferences; Theme; Motion; Shortcuts; Allow warned export |
+| **Configuration** | Profile library; Presets... (the [preset manager](#preset-manager)); Printer / Resin / Support editors; Preferences; Theme; Motion; Shortcuts; Allow warned export |
 | **Tasks** | Printer monitor; Cancel running job; Run operation |
 | **View** | Named camera views, Fit to scene, issue navigation, layout reset (unchanged) |
 
@@ -1046,6 +1046,52 @@ saved from the editor has no stored supports and is prepared again at the new
 height (the report says `mode: rerouted`); use a project written by
 `voxelmill prepare --project` to reuse the supports. Re-saving a project from the
 editor drops its stored supports.
+
+## Islands group and island presets
+
+The Setup dock has an **Islands** group below the validation settings. It
+holds an island-preset combo and a generated table for the `island_handling`
+section (mode, small-island truncation limits, keepout action, override tip,
+removed contacts as keepouts, remaining-island action and volume limit).
+Choosing a preset in the combo overlays it on `island_handling` and rebuilds.
+Editing a table value commits at once as an undoable settings change. Both
+invalidate derived state from the supports stage, because island handling
+changes the supports, the union and validation. Choosing a model class
+refreshes the group, since `anatomical` sets `island_handling.mode=keepout`.
+The same presets are listed under **Supports > Island handling**.
+
+## Preset manager
+
+**Configuration > Presets...** opens a dialog with one tab per kind: Support,
+Process, Island handling and Model classes. Presets come from layers, highest
+priority first: directories named by `VOXELMILL_PROFILE_PATH`, your user
+directory (`<config root>/voxelmill/presets/<kind>/`), project presets, and
+the built-ins. The list shows name, id, layer and status (`read-only`,
+`overrides built-in`). A user file that cannot be read is listed greyed out
+with its error as a tooltip; it can be neither edited nor applied.
+
+Buttons per tab:
+
+- **New from current settings** saves the document's current section as a user
+  preset (a model class starts empty).
+- **Duplicate**, **Rename**: work on any readable preset or a user preset
+  respectively.
+- **Delete** removes a user preset. For a user copy that shadows a built-in it
+  reads **Reset to built-in** and brings the built-in back.
+- **Edit** loads the preset into an editor below the list: a typed table of the
+  section's fields for support, process and island presets, or a description
+  and a `section.key` / JSON value table with Add row and Remove row for a
+  model class. **Save** writes the preset. On a built-in, project or
+  search-path preset the button reads "Save my copy (overrides the built-in)":
+  it writes a user preset with the same id that shadows the original. Only keys
+  that were already in the preset or differ from the defaults are stored.
+- **Import...** and **Export...** read and write one preset JSON file.
+- **Apply** applies the preset to the current document through the same paths
+  as the menus (a model class sets `assembly.model_class` and its overlay).
+
+Every store error (an invalid value, a forbidden overlay key such as
+`printer.*`, an existing id) is shown in a message box and nothing is changed.
+After any change the preset menus and the Islands combo are refreshed.
 
 ## Profile library
 

@@ -16,7 +16,8 @@ from .. import profiles
 from ..presets import apply_preset, save_preset
 from ..support_example import support_example
 from ..settings_schema import (GOO_MOTION_MODES, GOO_READER_MIRROR_MODES, ISLAND_BLOCKED_POLICIES,
-                               TRANSITION_CURVES)
+                               ISLAND_KEEPOUT_ACTIONS, ISLAND_MODES, ISLAND_OVERRIDE_TIPS,
+                               ISLAND_REMAINING, TRANSITION_CURVES)
 from .helptext import help_for
 from .jobs import JobRunner
 
@@ -46,7 +47,11 @@ ENUMS = {('support', 'brace_destination'): BRACE_DESTINATIONS,
          ('process', 'transition_curve'): TRANSITION_CURVES,
          ('support', 'small_pillar_mode'): SMALL_PILLAR_MODES,
          ('support', 'small_pillar_shape'): SMALL_PILLAR_SHAPES,
-         ('support', 'tip_shape'): TIP_SHAPES}
+         ('support', 'tip_shape'): TIP_SHAPES,
+         ('island_handling', 'mode'): ISLAND_MODES,
+         ('island_handling', 'in_keepout'): ISLAND_KEEPOUT_ACTIONS,
+         ('island_handling', 'keepout_override_tip'): ISLAND_OVERRIDE_TIPS,
+         ('island_handling', 'remaining'): ISLAND_REMAINING}
 
 
 #: Plain-language labels for the anchor and thin-pillar keys. The generated
