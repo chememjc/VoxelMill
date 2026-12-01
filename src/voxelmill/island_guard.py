@@ -180,6 +180,7 @@ class IslandScreen:
         self.printer_pitch = max(pitch)
         self.printer_diagonal = math.hypot(*pitch)
         self.removed_as_keepouts = bool(policy.handling['removed_contacts_as_keepouts'])
+        self.override_anchors = bool(policy.handling.get('keepout_override_anchors', True))
         self.decisions = {}
         self.model_decisions = {}
         self._regions = np.empty((0, 6), dtype=float)
@@ -286,6 +287,18 @@ class IslandScreen:
         if action in ('support', 'fine_tip'):
             return action
         return self.policy.handling['keepout_override_tip']
+
+    def overrides_keepout(self, verdict):
+        """Whether a supported birth in a blocked region is supported despite the keepout.
+
+        Mirrors :meth:`blocked_policy`: true for a keepout island's override
+        decision (past ``keepout_max_depth_mm``, or physical mode) and for a
+        birth no support decision explains, which is supported for the same
+        reason. An island only partly in a keepout follows the global policy.
+        """
+        if verdict is not None and verdict.action == 'support':
+            return bool(verdict.override_keepout)
+        return True
 
 
 def _classify(tracker, policy):

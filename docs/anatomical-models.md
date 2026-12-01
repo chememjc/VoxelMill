@@ -193,6 +193,17 @@ hold the surface as a whole. In a region you blocked, because a tip there would
 damage anatomy you need, islands up to 0.5 mm deep are removed instead of being
 supported against your decision.
 
+**Deep islands in a blocked region.** An island deeper than
+`keepout_max_depth_mm` in a region you blocked is supported against your
+decision, because removing it would cut away real anatomy. On a midline cut
+the surface below such an island is often blocked too, and a support standing
+on the model there would be refused, leaving the island unsupported. By default
+(`island_handling.keepout_override_anchors = true`) that support may anchor on
+the blocked surface as well; the report counts each one under
+`override_anchors_on_keepout` (and in `islands.handling`) so you can check the
+marks it leaves. Set it to false to keep anchors off blocked surfaces; such an
+island is then handled by `remaining`.
+
 **Judge what was removed.** Truncation changes the print, so look before you
 print:
 

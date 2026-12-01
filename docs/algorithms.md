@@ -1041,6 +1041,9 @@ one of its births is.
    is at most `keepout_max_depth_mm` (reason `keepout`); a deeper one is
    supported anyway with `keepout_override_tip`, and `override` is set.
    `support` and `fine_tip` support it with that tip, also as an override.
+   With `keepout_override_anchors` (default true) the router also lets an
+   override contact's model anchor or stub land on blocked paint or a
+   keep-out mesh (`override_anchors_on_keepout` in the support metrics).
 2. Otherwise, with `truncate_small`, a region at most `small_max_depth_mm`
    deep whose area and width are within `small_max_area_mm2` and
    `small_max_width_mm` (0 is no cap) is removed (reason `threshold`).

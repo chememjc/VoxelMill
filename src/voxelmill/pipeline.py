@@ -337,6 +337,7 @@ def handling_summary(policy):
             'in_keepout': handling['in_keepout'], 'in_keepout_resolved': policy.in_keepout,
             'keepout_max_depth_mm': float(handling['keepout_max_depth_mm']),
             'keepout_override_tip': handling['keepout_override_tip'],
+            'keepout_override_anchors': bool(handling['keepout_override_anchors']),
             'removed_contacts_as_keepouts': bool(handling['removed_contacts_as_keepouts']),
             'remaining': handling['remaining'],
             'remaining_max_volume_mm3': float(handling['remaining_max_volume_mm3'])}
@@ -883,9 +884,16 @@ def _island_report(settings, guard):
         'skipped_in_blocked': guard.get('islands_skipped_in_blocked', []),
         'routing': guard.get('routing'),
         # Only an active island_handling adds this, so mode off reports as before.
-        **({'handling': handling_summary(guard['island_policy'])}
+        **({'handling': {**handling_summary(guard['island_policy']),
+                         'override_anchors_on_keepout': _override_anchor_count(guard.get('plan'))}}
            if guard.get('island_policy') is not None else {}),
     }
+
+
+def _override_anchor_count(plan):
+    """Supports of keepout-overriding islands anchored on blocked paint or a keep-out."""
+    metrics = getattr(plan, 'metrics', None) or {}
+    return int((metrics.get('override_anchors_on_keepout') or {}).get('count', 0))
 
 
 def _export_trees(run, model):

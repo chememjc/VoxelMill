@@ -68,7 +68,11 @@ def layers_of(path):
         return [reader.decode(i).tobytes() for i in range(len(reader.layers))]
 
 
-def test_mode_off_is_byte_identical(stl, tmp_path):
+def test_mode_off_is_byte_identical(stl, tmp_path, monkeypatch):
+    import time
+    # The header records its creation time to the second; pin it so two slices compare.
+    fixed = time.localtime(1_700_000_000)
+    monkeypatch.setattr(time, 'localtime', lambda *args: fixed)
     settings = small_settings()
     plain, off = tmp_path / 'a.goo', tmp_path / 'b.goo'
     slice_stl(stl, plain, settings, allow_unresolved=True)

@@ -1945,6 +1945,7 @@
     "island_handling": {
       "in_keepout": "auto",
       "keepout_max_depth_mm": 0.5,
+      "keepout_override_anchors": true,
       "keepout_override_tip": "fine_tip",
       "mode": "off",
       "remaining": "truncate",

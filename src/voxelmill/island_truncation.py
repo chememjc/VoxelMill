@@ -44,6 +44,7 @@ DEFAULTS = {
     'in_keepout': 'auto',
     'keepout_max_depth_mm': 0.5,
     'keepout_override_tip': 'fine_tip',
+    'keepout_override_anchors': True,
     'removed_contacts_as_keepouts': True,
     'remaining': 'truncate',
     'remaining_max_volume_mm3': 2.0,

@@ -35,7 +35,7 @@ _SECTION = {'support': 'support', 'process': 'process', 'island': 'island_handli
 ISLAND_FALLBACK_KEYS = (
     'mode', 'truncate_small', 'small_max_depth_mm', 'small_max_area_mm2',
     'small_max_width_mm', 'in_keepout', 'keepout_max_depth_mm',
-    'keepout_override_tip', 'removed_contacts_as_keepouts', 'remaining',
+    'keepout_override_tip', 'keepout_override_anchors', 'removed_contacts_as_keepouts', 'remaining',
     'remaining_max_volume_mm3')
 FORBIDDEN_OVERLAY_SECTIONS = frozenset({'printer', 'resin', 'resources'})
 FORBIDDEN_OVERLAY_KEYS = frozenset({'assembly.model_class'})
@@ -124,12 +124,13 @@ def _builtin_model_classes() -> dict:
 def _builtin_island() -> dict:
     keepout = {'mode': 'keepout', 'truncate_small': True, 'small_max_depth_mm': 0.2,
                'in_keepout': 'auto', 'keepout_max_depth_mm': 0.5,
-               'keepout_override_tip': 'fine_tip', 'removed_contacts_as_keepouts': True,
+               'keepout_override_tip': 'fine_tip', 'keepout_override_anchors': True,
+               'removed_contacts_as_keepouts': True,
                'remaining': 'truncate', 'remaining_max_volume_mm3': 2.0}
     return {
         'off': ({'mode': 'off'}, ['No island handling.']),
         'physical': ({'mode': 'physical', 'truncate_small': False, 'in_keepout': 'auto',
-                      'remaining': 'truncate'},
+                      'keepout_override_anchors': True, 'remaining': 'truncate'},
                      ['Physical islands only; an island inside a keepout is supported.']),
         'keepout': (keepout, ['Keepout-aware handling: small islands are truncated, '
                               'islands in a keepout are truncated, removed contacts '

@@ -872,6 +872,7 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
     # Births the island policy supports beside a removed contact, which the
     # removal radius below must not take away again.
     shielded = np.asarray(birth_report.pop('_protected', ()), dtype=float).reshape(-1, 3)
+    override_anchors = birth_report.pop('_override_anchors', [])
     mandatory.extend(np.asarray(point, dtype=float) for point in extra_contacts
                      if contact_key(point) not in correction_keys)
     mandatory.extend(np.asarray(point, dtype=float) for point in enforced)
@@ -907,6 +908,9 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
                **birth_report}
     if samples_truncated is not None:
         metrics['truncated_island_samples'] = samples_truncated
+    if override_anchors:
+        # Private: plan_supports hands these to the router and drops the key.
+        metrics['_override_anchors'] = override_anchors
     if keepouts:
         fine = keepouts.fine_tip_only(contacts) if len(contacts) else np.zeros(0, dtype=bool)
         known = {contact_key(point) for point in birth_report['fine_tip_contacts']}
@@ -956,8 +960,11 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
     island's decision may truncate it or, past the keep-out cap, support it
     with the override tip. Such births
     come back under ``_protected`` so the removal radius does not drop them
-    again. ``pitch_mm`` is the column field's pitch, which a field birth is
-    matched to an island region with.
+    again. With ``keepout_override_anchors`` on, the births supported despite
+    their keepout (:meth:`IslandScreen.overrides_keepout`) come back under
+    ``_override_anchors``: the router lets their supports anchor on blocked
+    paint and keep-outs too. ``pitch_mm`` is the column field's pitch, which a
+    field birth is matched to an island region with.
     """
     report = {'islands_left_by_removal': [], 'islands_in_blocked': [],
               'islands_skipped_in_blocked': [], 'fine_tip_contacts': [],
@@ -965,6 +972,7 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
     if screen is not None:
         report['islands_truncated'] = []
         report['_protected'] = []
+        report['_override_anchors'] = []
     if not births:
         return [], report
     points = np.stack([b[0] for b in births])
@@ -1007,6 +1015,9 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
                 continue
             if effective == 'fine_tip':
                 report['fine_tip_contacts'].append(entry['position_mm'])
+            if (screen is not None and screen.override_anchors
+                    and screen.overrides_keepout(verdict)):
+                report['_override_anchors'].append(entry['position_mm'])
         accepted.append(np.asarray(point, dtype=float))
     return accepted, report
 
@@ -1909,7 +1920,7 @@ def _unroutable_record(position, reason, details, keepouts):
 
 
 def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8, max_diagnostics=256,
-                   contact_parameters=(), density_exempt=(), keepouts=None):
+                   contact_parameters=(), density_exempt=(), keepouts=None, anchor_override=()):
     """Route given contacts to the plate or to already-printed model material.
 
     Under ``support.model_anchor_policy`` ``allow`` (the default) this is the
@@ -1922,12 +1933,18 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
     (``last_resort``); under ``forbid`` it is reported unroutable instead.
     ``keepouts`` (a :class:`~voxelmill.keepout.KeepOuts`) keeps anchors from
     landing in, and shafts from passing through, its anchor-mode regions.
+    ``anchor_override`` are contacts (island births supported despite their
+    keepout, ``island_handling.keepout_override_anchors``) whose model anchor
+    or stub may land in those regions anyway; every geometric test still
+    applies, and each such landing is listed under
+    ``override_anchors_on_keepout``.
     Returns ``(SupportPlan, raft)``; :class:`SupportRouter` is the same
     routing kept open for more contacts.
     """
     router = SupportRouter(contacts, field, settings, cancel=cancel, branch_attempts=branch_attempts,
                            max_diagnostics=max_diagnostics, contact_parameters=contact_parameters,
-                           density_exempt=density_exempt, keepouts=keepouts)
+                           density_exempt=density_exempt, keepouts=keepouts,
+                           anchor_override=anchor_override)
     router.route_all()
     return router.finish()
 
@@ -1937,6 +1954,9 @@ def route_contacts(contacts, field, settings, *, cancel=None, branch_attempts=8,
 ISLAND_CASCADE_DEPTH = 2
 #: Moved and removed contacts listed one by one in an island pass's report.
 ISLAND_POSITIONS_LISTED = 200
+#: Anchors landed in a keep-out by island_handling.keepout_override_anchors,
+#: listed one by one in the support metrics; the count is never capped.
+OVERRIDE_ANCHORS_LISTED = 64
 
 
 class SupportRouter:
@@ -1954,11 +1974,12 @@ class SupportRouter:
 
     def __init__(self, contacts, field, settings, *, cancel=None, branch_attempts=8,
                  max_diagnostics=256, contact_parameters=(), density_exempt=(), keepouts=None,
-                 track=False):
+                 track=False, anchor_override=()):
         self._api = _build_router(contacts, field, settings, cancel=cancel,
                                   branch_attempts=branch_attempts, max_diagnostics=max_diagnostics,
                                   contact_parameters=contact_parameters,
-                                  density_exempt=density_exempt, keepouts=keepouts, track=track)
+                                  density_exempt=density_exempt, keepouts=keepouts, track=track,
+                                  anchor_override=anchor_override)
 
     def route_all(self):
         """Route the contacts the router was built with."""
@@ -1968,15 +1989,18 @@ class SupportRouter:
         """``(SupportPlan, raft)`` for everything routed so far."""
         return self._api['finish']()
 
-    def add_contacts(self, points, *, parameters=(), senior=()):
+    def add_contacts(self, points, *, parameters=(), senior=(), anchor_override=()):
         """Route island contacts into the routed plate; returns what changed.
 
         ``parameters`` are contact parameter rows for the new contacts.
         ``senior`` are contact keys a full routing would route before the new
         contacts (raster island births, earlier island contacts): the new
-        ones never move those. Needs a router built with ``track``.
+        ones never move those. ``anchor_override`` are new contacts that may
+        anchor in a keep-out (see :func:`route_contacts`). Needs a router
+        built with ``track``.
         """
-        return self._api['add_contacts'](points, parameters=parameters, senior=senior)
+        return self._api['add_contacts'](points, parameters=parameters, senior=senior,
+                                         anchor_override=anchor_override)
 
     def contact_points(self):
         """Every contact the plate was asked to support and still keeps."""
@@ -1988,7 +2012,7 @@ class SupportRouter:
 
 
 def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_diagnostics,
-                  contact_parameters, density_exempt, keepouts, track):
+                  contact_parameters, density_exempt, keepouts, track, anchor_override=()):
     """The routing state and its steps, as closures; see :class:`SupportRouter`."""
     cancel = cancel or CancellationToken()
     # An empty KeepOuts is the same as none: the default path stays untouched.
@@ -2003,6 +2027,10 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
     # its own back first.
     own_indexes = (field.occupied_capsules, field.tip_capsules)
     exempt_keys = {contact_key(point) for point in density_exempt}
+    # Contacts whose anchor may land in a keep-out (island_handling
+    # keepout_override_anchors) and the anchors that did, for the report.
+    anchor_override_keys = {contact_key(point) for point in anchor_override}
+    override_landings = []
     spacing = float(global_support['spacing_mm'])
     base_spec = _contact_spec(global_support, field)
     contacts = np.asarray(contacts, dtype=float).reshape(-1, 3)
@@ -2125,6 +2153,14 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
             return False
         return bool(np.asarray(test(np.asarray([point], dtype=float)), dtype=bool).reshape(-1)[0])
 
+    def anchor_refused(point, key):
+        """Whether a keep-out refuses a model anchor or stub landing at ``point``.
+
+        A contact in ``anchor_override_keys`` is an island supported despite its
+        keepout; its anchor may land there too (note_anchor reports it).
+        """
+        return keepouts is not None and key not in anchor_override_keys and anchor_blocked(point)
+
     def register_trunk(records, trunk):
         """File plate-rooted shaft records so a later contact may link to them."""
         for record in records:
@@ -2153,6 +2189,13 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
         if plate_first:
             contact_details[f'contact{order}'] = {'routing_level': 'model_anchor',
                                                   'anchor_reason': reason}
+        if anchor_override_keys and keepouts is not None and contact_key(point) in anchor_override_keys:
+            region = keepouts.blocking_region(tuple(float(v) for v in anchor_point))
+            if region is not None:
+                override_landings.append({
+                    'contact_mm': [round(float(v), 4) for v in point],
+                    'anchor_mm': [round(float(v), 4) for v in anchor_point],
+                    'region': region['kind']})
         if len(anchor_list) < MODEL_ANCHOR_LIST_CAP:
             entry = {'contact_mm': [round(float(v), 4) for v in point],
                      'plate_xy_mm': None if foot is None else [round(float(v), 4) for v in foot[:2]],
@@ -3111,7 +3154,7 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
                     found, _small, _rejected = _model_anchor_candidate(
                         field, column, contact_index, (x, y, z), spec, support, clearance_mm,  # noqa: B023
                         grid_pad, exclude, cancel, info={})  # noqa: B023
-                    return found is not None and not (keepouts is not None and anchor_blocked(found))
+                    return found is not None and not anchor_refused(found, key)  # noqa: B023
                 if unfence_contact(order, (x, y, z), base_z, spec, support, local_parameters,
                                    exempt, exclude, clearance_mm, stage, anchor_test, held):
                     route_stats['commit_seconds'] += time.monotonic() - clock
@@ -3143,7 +3186,7 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
             model_anchor, candidate_small, rejected = _model_anchor_candidate(
                 field, column, contact_index, (x, y, z), spec, support, clearance_mm, grid_pad,
                 exclude, cancel, info=anchor_info)
-            if model_anchor is not None and keepouts is not None and anchor_blocked(model_anchor):
+            if model_anchor is not None and anchor_refused(model_anchor, key):
                 model_anchor, rejected = None, True
                 anchor_info['why'] = 'keepout'
         short_gap = model_anchor is not None and bool(anchor_info.get('short_gap'))
@@ -3457,7 +3500,7 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
                 record_failure(point, evidence, support, anchor_forbidden=not evidence.get('tip'))
                 return
         stub, why = _model_stub(field, column, contact_index, point, spec, tips=tip_index)
-        if stub is not None and keepouts is not None and anchor_blocked(stub['surface']):
+        if stub is not None and anchor_refused(stub['surface'], contact_key(point)):
             stub, why = None, 'keepout'
         if stub is None:
             joined, junction = _join_stub(field, point, spec, stub_records, tips=tip_index)
@@ -3584,6 +3627,11 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
             'model_anchor_policy': policy,
             'model_anchors': list(anchor_list),
             'model_anchors_capped_at': MODEL_ANCHOR_LIST_CAP,
+            # Only island_handling.keepout_override_anchors adds this.
+            **({'override_anchors_on_keepout': {
+                'count': len(override_landings),
+                'examples': [dict(item) for item in override_landings[:OVERRIDE_ANCHORS_LISTED]],
+                'examples_capped_at': OVERRIDE_ANCHORS_LISTED}} if override_landings else {}),
             # The two reasons for which a plate route past the model exists but
             # supports already placed, or the node budget, stood in the way.
             **({'plate_reachable_but_anchored': anchor_reasons.get('collides_supports', 0)
@@ -3735,7 +3783,8 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
     route_counts = ('anchors_reserved', 'anchors_released', 'anchors_kept', 'plate_tip_blocked')
 
     def report_lists():
-        return (('anchor_list', anchor_list), ('unroutable_positions', unroutable_positions),
+        return (('anchor_list', anchor_list), ('override_landings', override_landings),
+                ('unroutable_positions', unroutable_positions),
                 ('unroutable_records', unroutable_records if unroutable_records is not None else []))
 
     def stat_snapshot():
@@ -4034,7 +4083,7 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
         route_one(order, point, None)
         return []
 
-    def add_contacts(points, *, parameters=(), senior=()):
+    def add_contacts(points, *, parameters=(), senior=(), anchor_override=()):
         nonlocal normalized_parameters
         from collections import deque
         if not track:
@@ -4060,6 +4109,7 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
             keys.add(key)
             new.append(point)
         exempt_keys.update(keys)
+        anchor_override_keys.update(contact_key(point) for point in anchor_override)
         regroup = []
         if new:
             # An automatic contact within half a spacing of a new one is what
@@ -4501,7 +4551,8 @@ def _plan_supports(triangles, bounds, settings, *, field=None, budget=None, canc
     options = dict(cancel=cancel, branch_attempts=branch_attempts, max_diagnostics=max_diagnostics,
                    contact_parameters=records,
                    density_exempt=selection.get('density_exempt_positions') or (),
-                   keepouts=anchor_blocks)
+                   keepouts=anchor_blocks,
+                   anchor_override=selection.pop('_override_anchors', None) or ())
     if track:
         router = SupportRouter(contacts, field, settings, track=True, **options)
         router.route_all()
@@ -4553,6 +4604,7 @@ class IncrementalPlanner:
             support.get('island_policy_in_blocked', 'support'),
             screen=context.get('island_screen'), pitch_mm=context.get('field_pitch_mm'))
         screened.pop('_protected', None)
+        override_anchors = screened.pop('_override_anchors', None) or ()
         for key in ('islands_left_by_removal', 'islands_in_blocked', 'islands_skipped_in_blocked',
                     'fine_tip_contacts', 'islands_truncated'):
             if key in screened:
@@ -4571,7 +4623,8 @@ class IncrementalPlanner:
                       if fine else [])
         selection['density_exempt_positions'] = (list(selection.get('density_exempt_positions') or [])
                                                  + [list(point) for point in accepted])
-        report = self.router.add_contacts(accepted, parameters=parameters, senior=context['senior'])
+        report = self.router.add_contacts(accepted, parameters=parameters, senior=context['senior'],
+                                          anchor_override=override_anchors)
         context['senior'] = context['senior'] | {contact_key(point) for point in accepted}
         report['vetoed'] = len(points) - len(accepted)
         problems = self.router.check()
