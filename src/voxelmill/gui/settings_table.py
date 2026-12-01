@@ -157,6 +157,10 @@ def build_descriptors(defaults=None) -> tuple[SettingDescriptor, ...]:
         # Integer choices (antialias levels) stay spin boxes.
         choices = (field.choices if field is not None and field.kind == 'choice'
                    and all(isinstance(c, str) for c in field.choices) else None)
+        if path == 'assembly.model_class':
+            # User and project classes from the preset store validate too.
+            from ..settings_schema import known_model_classes
+            choices = known_model_classes()
         if choices is not None:
             value_type = 'enum'
         tier = override.get('tier', 'advanced')

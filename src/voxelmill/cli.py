@@ -13,6 +13,7 @@ from copy import deepcopy
 import json
 import math
 import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -22,7 +23,7 @@ import numpy as np
 
 from .contracts import CancellationToken, VoxelMillError, ResourceBudget
 from .config import (BASE_TYPES, EXAMPLE_LAYOUTS as LAYOUTS, MODEL_ANCHOR_POLICIES,
-                     MODEL_ANCHOR_SHAPES, MODEL_CLASSES, SMALL_PILLAR_MODES,
+                     MODEL_ANCHOR_SHAPES, SMALL_PILLAR_MODES,
                      SMALL_PILLAR_SHAPES, SUPPORT_VOID_POLICIES, TIP_SHAPES, _merge,
                      apply_model_class_overlay, fill_legacy_settings, layer_exposure,
                      resin_usage, resolve_settings, validate_settings)
@@ -189,10 +190,11 @@ def _profile_paths(args):
 def _settings(args, stored=None):
     """Resolve profiles and CLI overrides, optionally starting from a project."""
     support_preset = getattr(args, 'support_preset', None)
+    island_preset = getattr(args, 'island_preset', None)
     if (stored is None or args.printer_profile is not None or args.resin_profile is not None):
         printer, resin = _profile_paths(args)
         return resolve_settings(printer, resin, _overrides(args),
-                                support_preset=support_preset)
+                                support_preset=support_preset, island_preset=island_preset)
     settings = fill_legacy_settings(deepcopy(stored))
     if support_preset is not None:
         from .config import _support_overlay_from_preset
@@ -210,6 +212,9 @@ def _settings(args, stored=None):
         apply_model_class_overlay(settings)
     elif support_preset is not None:
         apply_model_class_overlay(settings)
+    if island_preset is not None:
+        from .config import _apply_island_preset
+        _apply_island_preset(settings, island_preset)
     if changes:
         _merge(settings, changes, 'settings')
     return validate_settings(settings)
@@ -938,29 +943,171 @@ def cmd_import_step(args):
     return 0
 
 
+_PRESET_SECTION = {'support': 'support', 'process': 'process', 'island': 'island_handling',
+                   'model_class': 'model_class'}
+_PRESET_DEFAULT = {'support': 'medium', 'process': 'default', 'island': 'keepout',
+                   'model_class': 'anatomical'}
+
+
+def _preset_kind(text):
+    """Accept ``model-class`` as well as ``model_class``."""
+    return str(text).replace('-', '_')
+
+
+def _preset_values(args, kind):
+    """Parse the repeated ``--set`` of ``preset create/edit`` for ``kind``.
+
+    Section kinds take ``KEY=VALUE`` (the section prefix is optional);
+    ``model_class`` takes ``SECTION.KEY=VALUE`` overlay entries.
+    """
+    section = _PRESET_SECTION[kind]
+    values = {}
+    for item in args.set or ():
+        if '=' not in item:
+            raise VoxelMillError('invalid_option', f'--set expects KEY=VALUE, got {item!r}')
+        name, raw = item.split('=', 1)
+        if kind != 'model_class' and name.startswith(('island_handling.', section + '.')):
+            name = name.split('.', 1)[1]
+        if kind == 'model_class' and '.' not in name:
+            raise VoxelMillError('invalid_option',
+                                 f'--set for a model class needs SECTION.KEY=VALUE, got {item!r}')
+        try:
+            values[name] = json.loads(raw)
+        except ValueError:
+            values[name] = raw
+    return values
+
+
+def _preset_entry(entry):
+    return {'id': entry.id, 'name': entry.name, 'layer': entry.layer,
+            'read_only': entry.read_only, 'shadows': entry.shadows,
+            'shadowed': entry.shadowed, 'path': str(entry.path) if entry.path else None,
+            'notes': list(entry.notes), 'error': entry.error}
+
+
+def _preset_list_text(entries):
+    rows = [('ID', 'NAME', 'LAYER', 'READ-ONLY', 'SHADOWS')]
+    rows += [(e['id'], e['name'] or '(unreadable)', e['layer'],
+              'yes' if e['read_only'] else 'no', 'yes' if e['shadows'] else 'no')
+             for e in entries]
+    widths = [max(len(row[i]) for row in rows) for i in range(5)]
+    return '\n'.join('  '.join(cell.ljust(widths[i]) for i, cell in enumerate(row)).rstrip()
+                     for row in rows) + '\n'
+
+
 def cmd_preset(args):
-    from .presets import (list_presets, list_process_presets, load_preset,
-                          load_process_preset, save_preset, save_process_preset)
+    from . import preset_store
+    from .presets import (_atomic_write, _document_for_save, _load, save_preset,
+                          save_process_preset)
     kind = getattr(args, 'kind', 'support') or 'support'
-    if args.action == 'list':
-        names = list_process_presets() if kind == 'process' else list_presets()
-        payload = {'schema_version': 1, 'presets': list(names)}
-        if kind == 'process':
-            payload['kind'] = 'process'
-    elif args.action == 'show':
-        source = args.preset
-        if source is None:
-            source = 'default' if kind == 'process' else 'medium'
-        payload = (load_process_preset(source) if kind == 'process'
-                   else load_preset(source))
-    else:
+    section = _PRESET_SECTION[kind]
+    action = args.action
+    identifier = args.preset
+
+    def need(what='a preset id'):
+        if identifier is None:
+            raise VoxelMillError('invalid_option', f'preset {action} requires {what}')
+        return identifier
+
+    def user_path(name):
+        return str(preset_store.user_dir(kind) / f'{name}.json')
+
+    def result(**extra):
+        return {'schema_version': 1, 'command': 'preset', 'action': action, 'kind': kind,
+                **extra}
+
+    if action == 'list':
+        entries = [_preset_entry(e)
+                   for e in preset_store.list_presets(kind, all_layers=args.all_layers)]
+        if args.text:
+            _emit_text(_preset_list_text(entries), args.report)
+            return 0
+        payload = {'schema_version': 1,
+                   'presets': [e['id'] for e in entries if not e['shadowed']]}
+        if kind != 'support':
+            payload['kind'] = kind
+        if args.json or args.all_layers:
+            payload['kind'] = kind
+            payload['entries'] = entries
+    elif action == 'show':
+        payload = _load(identifier or _PRESET_DEFAULT[kind], section)
+    elif action == 'save':
         if not args.output:
             raise VoxelMillError('invalid_option', 'preset save requires --output')
         name = args.name or Path(args.output).stem
+        if kind == 'model_class':
+            raise VoxelMillError('invalid_option',
+                                 'preset save does not apply to model classes; use create or export')
+        resolved = _settings(args)[section]
         if kind == 'process':
-            payload = save_process_preset(args.output, name, _settings(args)['process'])
+            payload = save_process_preset(args.output, name, resolved)
+        elif kind == 'support':
+            payload = save_preset(args.output, name, resolved)
         else:
-            payload = save_preset(args.output, name, _settings(args)['support'])
+            payload = _atomic_write(Path(args.output), _document_for_save(
+                name, resolved, name, section=section))
+    elif action in ('create', 'edit'):
+        need()
+        if args.from_settings and kind == 'model_class':
+            raise VoxelMillError('invalid_option', '--from-settings does not apply to model classes')
+        if args.from_settings:
+            values = deepcopy(_settings(args)[section])
+        else:
+            values = _preset_values(args, kind)
+        if action == 'create':
+            document = preset_store.create(kind, identifier, values, name=args.name,
+                                           notes=args.notes, base=args.base,
+                                           overwrite=args.overwrite,
+                                           description=args.description)
+            payload = result(id=identifier, layer='user', path=user_path(identifier),
+                             preset=document)
+        else:
+            if args.name or args.notes or args.base or args.description:
+                raise VoxelMillError('invalid_option',
+                                     'preset edit changes values only; use --set or --from-settings')
+            before = preset_store.list_presets(kind)
+            current = next((e for e in before if e.id == identifier), None)
+            document = preset_store.update(kind, identifier, values)
+            payload = result(id=identifier, layer='user', path=user_path(identifier),
+                             preset=document)
+            if current is not None and current.layer != 'user':
+                payload['copied_from'] = current.layer
+                payload['note'] = (f'{current.layer} preset {identifier!r} is read-only; wrote a '
+                                   'user copy that shadows it. `preset reset` removes the copy.')
+    elif action == 'duplicate':
+        need()
+        if args.new is None:
+            raise VoxelMillError('invalid_option', 'preset duplicate requires a new id')
+        document = preset_store.duplicate(kind, identifier, args.new)
+        payload = result(id=args.new, source=identifier, layer='user',
+                         path=user_path(args.new), preset=document)
+    elif action == 'rename':
+        need()
+        if args.new is None:
+            raise VoxelMillError('invalid_option', 'preset rename requires a new id')
+        document = preset_store.rename(kind, identifier, args.new)
+        payload = result(id=args.new, previous=identifier, path=user_path(args.new),
+                         preset=document)
+    elif action == 'delete':
+        need()
+        preset_store.delete(kind, identifier)
+        payload = result(id=identifier, deleted=True)
+    elif action == 'reset':
+        need()
+        removed = preset_store.reset(kind, identifier)
+        payload = result(id=identifier, reset=removed)
+    elif action == 'import':
+        need('a preset JSON path')
+        document = preset_store.import_file(kind, identifier, id=args.new,
+                                            overwrite=args.overwrite)
+        new_id = args.new or re.sub(r'[^a-z0-9._-]+', '-', Path(identifier).stem.lower()).strip('-._')
+        payload = result(id=new_id, layer='user', preset=document)
+    else:  # export
+        need()
+        if not args.output:
+            raise VoxelMillError('invalid_option', 'preset export requires --output')
+        document = preset_store.export(kind, identifier, args.output)
+        payload = result(id=identifier, output=str(args.output), preset=document)
     _emit(payload, args.report)
     return 0
 
@@ -1120,9 +1267,16 @@ def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument('--printer', dest='printer_profile', help='printer .ptr profile')
     common.add_argument('--resin', dest='resin_profile', help='resin .res profile')
-    common.add_argument('--support-preset', help='light, medium, heavy, or portable support preset JSON path')
+    common.add_argument('--support-preset',
+                        help='support preset name or portable JSON path; names come from '
+                             '`voxelmill preset list --kind support`')
+    common.add_argument('--island-preset',
+                        help='island handling preset name or portable JSON path, applied after '
+                             'the model class and before --set; names come from '
+                             '`voxelmill preset list --kind island`')
     common.add_argument('--process-preset',
-                        help='fine, default, fast, or portable process preset JSON path')
+                        help='process preset name or portable JSON path; names come from '
+                             '`voxelmill preset list --kind process`')
     common.add_argument('--set', action='append', metavar='SECTION.KEY=VALUE',
                         help='override any resolved setting; VALUE is parsed as JSON when possible')
     common.add_argument('--support-spacing-mm', type=float,
@@ -1169,10 +1323,11 @@ def build_parser():
                         help='when a support may stand on the model: allow (default), '
                              'last_resort (only when the plate and support network cannot be '
                              'reached), or forbid')
-    common.add_argument('--model-class', choices=MODEL_CLASSES,
+    common.add_argument('--model-class',
                         help='mechanical (default) changes nothing; anatomical applies the '
-                             'support and validation values for organic display models, under '
-                             'any value you give explicitly')
+                             'support, island and validation values for organic display models; '
+                             'any user or project class from `voxelmill preset list --kind '
+                             'model-class` also works. Values you give explicitly still win')
     common.add_argument('--validation-profile', choices=VALIDATION_PROFILES,
                         help='strict (default) fails on every finding; display_model downgrades '
                              'the findings a display piece can live with to warnings')
@@ -1541,14 +1696,41 @@ def build_parser():
 
     preset = sub.add_parser('preset', parents=[common],
                             help='list, inspect or save portable support or process presets')
-    preset.add_argument('action', choices=('list', 'show', 'save'))
+    preset.add_argument('action', choices=('list', 'show', 'save', 'create', 'edit', 'duplicate',
+                                           'rename', 'delete', 'reset', 'import', 'export'))
     preset.add_argument('preset', nargs='?', default=None,
-                        help='built-in name or JSON path for show '
-                             '(default: medium for support, default for process)')
-    preset.add_argument('--kind', choices=('support', 'process'), default='support',
-                        help='preset section to list, show or save (default: support)')
-    preset.add_argument('--output', help='preset JSON destination for save')
-    preset.add_argument('--name', help='display name for save (default: destination stem)')
+                        help='preset id or JSON path for show (default: medium for support, '
+                             'default for process, keepout for island, anatomical for model-class); '
+                             'the id for create, edit, duplicate, rename, delete, reset and '
+                             'export; the JSON file for import')
+    preset.add_argument('new', nargs='?', default=None,
+                        help='the new id for duplicate and rename, or the id to import as')
+    preset.add_argument('--kind', choices=('support', 'process', 'island', 'model_class'),
+                        type=_preset_kind, default='support',
+                        help='preset kind (support, process, island or model-class; '
+                             'default: support)')
+    preset.add_argument('--output', help='preset JSON destination for save and export')
+    preset.add_argument('--name', help='display name for save and create '
+                                       '(default: destination stem or id)')
+    preset.add_argument('--notes', action='append', metavar='TEXT',
+                        help='note line for create; repeat for more')
+    preset.add_argument('--description', help='description of a model class, for create')
+    preset.add_argument('--from', dest='base', metavar='ID',
+                        help='create: start from this preset and apply --set on top')
+    preset.add_argument('--from-settings', action='store_true',
+                        help='create or edit: take the kind\'s section from the resolved '
+                             'printer/resin/preset/--set settings (--set then uses full '
+                             'SECTION.KEY paths); with --set alone, --set gives preset keys')
+    preset.add_argument('--overwrite', action='store_true',
+                        help='create or import: replace an existing user preset')
+    preset.add_argument('--all-layers', action='store_true',
+                        help='list: also show entries hidden by a higher layer')
+    preset.add_argument('--json', action='store_true',
+                        help='list: add the full entries (id, name, layer, read_only, shadows, '
+                             'notes, error) to the JSON; without it the output is the legacy '
+                             'list of ids')
+    preset.add_argument('--text', action='store_true',
+                        help='list: a plain table instead of JSON')
     preset.set_defaults(func=cmd_preset)
 
     boolean = sub.add_parser('boolean', parents=[common],

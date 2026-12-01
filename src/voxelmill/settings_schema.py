@@ -95,6 +95,24 @@ def _number(value, name, minimum=0, positive=False):
         _error(f'{name} must be {">" if positive else ">="} {minimum}')
 
 
+def known_model_classes():
+    """Built-in classes first, then every user, profile-path and project class."""
+    try:
+        from .preset_store import list_model_classes
+        found = list_model_classes()
+    except Exception:  # an unreadable store must not break validation
+        found = ()
+    return tuple(MODEL_CLASSES) + tuple(c for c in found if c not in MODEL_CLASSES)
+
+
+def _check_model_class(value):
+    known = known_model_classes()
+    if not isinstance(value, str) or value not in known:
+        _error(f'assembly.model_class {value!r} is not a known model class; '
+               f'known classes: {", ".join(known)}. Create one with '
+               f'`voxelmill preset create --kind model-class`.')
+
+
 def check_field(path, value, field):
     """Raise ``invalid_profile`` when ``value`` breaks ``field``'s rule."""
     kind = field.kind
@@ -140,6 +158,8 @@ def check_field(path, value, field):
     elif kind == 'text_list':
         if not isinstance(value, list) or not value or not all(isinstance(x, str) and x for x in value):
             _error(f'{path} must be a nonempty list of strings')
+    elif kind == 'choice' and path == 'assembly.model_class':
+        _check_model_class(value)
     elif kind == 'choice':
         numeric = all(type(c) is int for c in field.choices)
         if (numeric and type(value) is not int) or value not in field.choices:
@@ -316,7 +336,7 @@ FIELDS: dict[str, Field] = {
     'assembly.union_cleanup_max_faces': Field('int', tier='advanced', range=(0, 100_000_000), help='Largest exact union, in triangles, that gets the post-union cleanup of float32 slivers and zero-area folds (VM-096). The cleanup costs two to four times the union itself on multi-million-face solids, so larger unions skip it and the report says so. 0 never cleans.'),
     'assembly.exact_union_max_faces': Field('int', tier='advanced', range=(0, 1_000_000_000), help='Largest assembly (model plus supports plus raft), in triangles, that gets the exact solid union. A larger one uses the raster union instead, which needs far less memory but cannot make a boolean-resolved solid: supported.stl is then a triangle soup, support_void_policy=fill does not run, and the report names what was skipped. 0 means no limit. With assembly.union = exact a larger assembly is refused. See docs/performance.md for a value for a 32 GiB machine.'),
     'assembly.clip_to_build_volume': Field('bool', tier='simple', risk='caution', flag='--clip-to-build-volume', help='Off refuses a part outside the reachable envelope of the printer with goo_envelope, changing nothing. On, prepare and slice proceed against only the reachable geometry and record how much was discarded, but the export still needs --allow-unresolved because the clipped_geometry diagnostic is error severity.'),
-    'assembly.model_class': Field('choice', choices=MODEL_CLASSES, message='assembly.model_class must be mechanical or anatomical', tier='simple', flag='--model-class', help='mechanical keeps every default. anatomical sets the support and validation values suited to organic display models (see the report\'s model_class_overlay for the list); settings you give explicitly still win.'),
+    'assembly.model_class': Field('choice', choices=MODEL_CLASSES, tier='simple', flag='--model-class', help='mechanical keeps every default. anatomical sets the support, island and validation values suited to organic display models (see the report\'s model_class_overlay for the list); a user or project model class (voxelmill preset list --kind model-class) works the same way; settings you give explicitly still win.'),
     'island_handling.mode': Field('choice', choices=ISLAND_MODES, message='island_handling.mode must be off, physical or keepout', tier='advanced', risk='caution', help='off keeps today\'s behaviour: islands are only supported and nothing is removed. physical supports every island, even in a keepout, unless the support collides with other supports. keepout respects keepouts: it truncates small islands and islands in keepouts instead of supporting them.'),
     'island_handling.truncate_small': Field('bool', tier='advanced', risk='caution', help='Truncate an island within the small_* limits instead of supporting it. Applies in keepout mode; physical mode ignores it unless a custom preset sets it true.'),
     'island_handling.small_max_depth_mm': Field('number', unit='mm', range=(0.0, 5.0), tier='advanced', risk='caution', help='An island is small only if it joins supported material within this height. 0 means no island is small.'),

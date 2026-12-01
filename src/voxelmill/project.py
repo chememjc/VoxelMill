@@ -106,6 +106,49 @@ def _decode(data):
     return manifest
 
 
+def _embed_presets(state):
+    """Carry a non-built-in model class in the manifest so it opens anywhere."""
+    from .settings_schema import MODEL_CLASSES
+    settings = state.get('settings')
+    assembly = settings.get('assembly') if isinstance(settings, dict) else None
+    name = assembly.get('model_class') if isinstance(assembly, dict) else None
+    embedded = state.get('embedded_presets')
+    if isinstance(embedded, dict) and isinstance(embedded.get('model_class'), dict):
+        # Only the class in use travels with the project.
+        embedded['model_class'] = {k: v for k, v in embedded['model_class'].items() if k == name}
+        if not embedded['model_class']:
+            del embedded['model_class']
+        if not embedded:
+            del state['embedded_presets']
+    if not isinstance(name, str) or name in MODEL_CLASSES:
+        return
+    from . import preset_store
+    try:
+        document = preset_store.load('model_class', name)
+    except VoxelMillError:
+        return  # unknown here; keep whatever the manifest already embeds
+    embedded = state.get('embedded_presets')
+    if not isinstance(embedded, dict):
+        embedded = state['embedded_presets'] = {}
+    embedded.setdefault('model_class', {})[name] = document
+
+
+def _register_embedded_presets(state):
+    """Install a project's embedded presets as the read-only project layer."""
+    from . import preset_store
+    embedded = state.get('embedded_presets')
+    classes = embedded.get('model_class') if isinstance(embedded, dict) else None
+    preset_store.clear_project_presets('model_class')
+    if classes is None:
+        return
+    if not isinstance(classes, dict):
+        _fail('embedded_presets.model_class must be an object')
+    try:
+        preset_store.register_project_presets('model_class', classes)
+    except VoxelMillError as exc:
+        _fail(f'Invalid embedded model class: {exc}')
+
+
 def save_project(path, manifest: dict, source_path=None, supports=None):
     """Atomically save finite state and optionally embed an original STL.
 
@@ -121,6 +164,7 @@ def save_project(path, manifest: dict, source_path=None, supports=None):
         _fail('Project manifest must be a dictionary')
     state = deepcopy(manifest)
     state.setdefault('schema_version', SCHEMA_VERSION)
+    _embed_presets(state)
     _decode(_encode(state))
     source_path = Path(source_path) if source_path is not None else None
     if source_path is not None and source_path.resolve() == path.resolve():
@@ -400,6 +444,7 @@ def load_project(path, extract_dir=None):
             if len(data) > MAX_MANIFEST_BYTES:
                 _fail('Manifest exceeds size limit')
             state = _decode(data)
+            _register_embedded_presets(state)
             source = state.get('source')
             if isinstance(source, dict):
                 # Sanitize on read too: the manifest came out of an archive,

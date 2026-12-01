@@ -236,6 +236,17 @@ The written file is reloaded and re-validated through the same reader before
 `bind` returns, so a copy that cannot actually be parsed back fails at bind
 time rather than at the next slice.
 
+## Presets share the search path
+
+Support, process, island and model-class presets are not profiles, but they use
+the same locations: `<dir>/presets/<kind>/<id>.json` under each directory in
+`VOXELMILL_PROFILE_PATH`, then the user directory
+`~/.config/voxelmill/presets/<kind>/<id>.json` (`$XDG_CONFIG_HOME` when set),
+then project-embedded and built-in presets. A higher layer shadows a lower one
+with the same id, and removing the user copy of a built-in restores it. See
+[support-presets.md](support-presets.md#the-preset-store) and the `preset`
+command in [cli.md](cli.md).
+
 ## The editor: Configuration > Profile library...
 
 **Configuration → Profile library...** opens `ProfileLibraryDialog`

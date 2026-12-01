@@ -34,11 +34,52 @@ stacked), and `--set` beats both. The GUI resolves a chosen resin through the
 same function, so the profile library, the configuration editor and the
 first-run wizard apply it too. See [configuration.md](configuration.md#support-presets).
 
+## The preset store
+
+Support, process, island and model-class presets share one layered store
+(`voxelmill.preset_store`). Each preset is a JSON file whose file stem is its id
+(lower case letters, digits, `.`, `_`, `-`); the `name` field is only a display
+name. Layers, highest priority first:
+
+1. Each directory in `VOXELMILL_PROFILE_PATH`, as `<dir>/presets/<kind>/<id>.json`.
+2. The user layer, `~/.config/voxelmill/presets/<kind>/<id>.json`, or
+   `$XDG_CONFIG_HOME/voxelmill/presets/<kind>/<id>.json`. This is the only layer
+   the program writes.
+3. The project layer: read-only presets a loaded `.voxmil` project embeds.
+4. Built-ins.
+
+`<kind>` is `support`, `process`, `island` or `model_class`. A preset in a higher
+layer shadows one with the same id below it; `voxelmill preset list` shows this
+in the `layer` and `shadows` columns. Editing a built-in writes a user copy that
+shadows it; `preset reset ID` (or deleting the copy) makes the built-in show
+again. Built-in island presets are `off`, `physical`, `keepout` and
+`ct-anatomical`.
+
+A support, process or island document is
+`{"schema_version": 1, "name": ..., "notes": [...], "<section>": {...}}` with
+`support`, `process` or `island_handling` as the section; omitted keys keep their
+defaults. A model class document is
+`{"schema_version": 1, "name": ..., "model_class": {"description": "...", "overlay": {"support.spacing_mm": 3.5, ...}}}`.
+Overlay keys are `section.key` settings paths. Overlays may not set the
+`printer`, `resin` or `resources` sections or `assembly.model_class`.
+
+Select a class with `--model-class NAME` or `assembly.model_class`; any class in
+the store is valid, an unknown one fails with the list of known classes. The
+built-in `anatomical` class now also sets `island_handling.mode` to `keepout`
+(its other island values are the defaults, which equal the `keepout` island
+preset). `voxelmill preset` is documented in [cli.md](cli.md).
+
+When a project is saved with a model class that is not built in, the class
+document is stored in the manifest under `embedded_presets.model_class`. Loading
+the project registers it as the project layer, so the project opens and
+re-slices where the class is not installed; a user or profile-path class with
+the same id still takes precedence on that machine.
+
 ## Presets and the model class
 
-A preset replaces only the support table. The model class
+A support preset replaces only the support table. The model class
 (`assembly.model_class`, `--model-class`) is applied after it: defaults, printer,
-resin, preset, **class overlay**, then explicit flags. A preset therefore never
+resin, preset, **class overlay**, island preset (`--island-preset`), then explicit flags. A preset therefore never
 turns the anatomical settings off; where a preset and the overlay set the same
 key (for example `support.max_island_passes`), the overlay wins, and a
 `--set support.max_island_passes=5` beats both. The `chitubox-mars5` preset

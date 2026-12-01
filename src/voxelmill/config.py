@@ -590,6 +590,7 @@ MODEL_CLASS_OVERLAYS = {
         'support.island_near_base_mm': 0.6,
         'support.max_island_passes': 10,
         'support.island_until_converged': True,
+        'island_handling.mode': 'keepout',
         'validation.profile': 'display_model',
         # Agreed for CT-derived parts: sealed cells up to a few mm3 in total
         # are anatomy, drainage pockets and coverage are not gates, and
@@ -604,7 +605,11 @@ MODEL_CLASS_OVERLAYS = {
 
 def _overlay_of(settings):
     name = settings['assembly'].get('model_class')
-    return MODEL_CLASS_OVERLAYS.get(name, {}) if isinstance(name, str) else {}
+    if not isinstance(name, str):
+        return {}
+    from .preset_store import model_class_overlay as stored
+    overlay = stored(name)
+    return overlay if overlay is not None else {}
 
 
 def apply_model_class_overlay(settings):
@@ -629,9 +634,17 @@ def model_class_overlay(settings):
     return {path: deepcopy(settings[path.split('.')[0]][path.split('.', 1)[1]]) for path in overlay}
 
 
+def _apply_island_preset(settings, source):
+    """Merge a named or file island preset into ``island_handling`` in place."""
+    from .presets import load_island_preset
+    _merge(settings['island_handling'], load_island_preset(source)['island_handling'],
+           'island_handling')
+
+
 def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
-                     support_preset=None):
-    """Resolve defaults → printer → resin process → named support preset → overrides.
+                     support_preset=None, island_preset=None):
+    """Resolve defaults → printer → resin process → named support preset →
+    model class overlay → island preset → overrides.
 
     The named preset is ``support_preset`` when given, otherwise the
     ``support_preset`` the matched resin process names, if any.
@@ -694,6 +707,8 @@ def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
     if isinstance(assembly_override, dict) and 'model_class' in assembly_override:
         settings['assembly']['model_class'] = assembly_override['model_class']
     apply_model_class_overlay(settings)
+    if island_preset is not None:
+        _apply_island_preset(settings, island_preset)
     if overrides is not None:
         _merge(settings, overrides, 'settings')
     return validate_settings(settings)

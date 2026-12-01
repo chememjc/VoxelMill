@@ -57,7 +57,7 @@ These are accepted by every command except `info`.
 | `--part-to-part-supports` / `--no-part-to-part-supports` | Allow or forbid primary support anchors on model material. Braces still need a grounded support-network destination unless `--brace-model-pillars` is also set. |
 | `--part-to-part-avoidance VALUE` | Route preference from `0` (equal length competition) to `1` (historical plate preference); intermediate values require a proportionally shorter model route. |
 | `--model-anchor-policy {allow,last_resort,forbid}` | `support.model_anchor_policy`. `allow` (default) takes the shortest route, plate or model. `last_resort` tries the plate and the support network first and anchors on the model only when no other route exists. `forbid` never anchors on the model: a contact with no other route is reported unroutable with `model_anchor_forbidden`. `--part-to-part-avoidance` applies only under `allow`. |
-| `--model-class {mechanical,anatomical}` | `assembly.model_class`. `mechanical` (default) changes nothing. `anatomical` applies the overlay of support and validation values for organic display models, under anything you give explicitly; see [anatomical-models.md](anatomical-models.md). |
+| `--model-class NAME` | `assembly.model_class`. `mechanical` (default) changes nothing. `anatomical` applies the overlay of support, island and validation values for organic display models, under anything you give explicitly; see [anatomical-models.md](anatomical-models.md). `NAME` may also be a user or project model class (`voxelmill preset list --kind model-class`); an unknown name fails with the list of known classes. |
 | `--validation-profile {strict,display_model}` | `validation.profile`. `strict` (default) fails on every finding. `display_model` turns the island, overlap, voids, drainage, unroutable-contact and coverage failures that stay inside their rules into warnings; see [anatomical-models.md](anatomical-models.md#the-validation-profile). |
 | `--lift-above-raft-mm GAP` | `process.lift_above_raft_mm`: the lowest model point sits GAP mm above the top of the raft or base, whatever its type and thickness. Unset keeps the placement lift (`--model-lift-mm`). See [geometry.md](geometry.md#lift-above-the-raft). |
 | `--exposure-s`, `--bottom-exposure-s`, `--bottom-layers`, `--transition-layers`, `--rest-s` | Process aliases for `process.normal_exposure_s`, `process.bottom_exposure_s`, `process.bottom_layers`, `process.transition_layers` and `process.normal_rest_after_exposure_s`. |
@@ -1008,26 +1008,52 @@ parity evidence. `--set assembly.max_parity_examples=16` bounds position example
 `--set assembly.require_raster_parity=false` records a missing check, so a warned
 export still needs `--allow-unresolved`.
 
-## Portable support and process presets
+## Presets: support, process, island and model classes
 
 ```sh
-voxelmill preset list
+voxelmill preset list                       # support presets (the default kind)
+voxelmill preset list --kind island --text  # plain table instead of JSON
 voxelmill preset show heavy
 voxelmill preset save --support-preset heavy --support-spacing-mm 2.5 --name my-heavy --output my-heavy.json
 voxelmill prepare part.stl --support-preset my-heavy.json --output supported.stl
 
-voxelmill preset list --kind process
-voxelmill preset show fine --kind process
-voxelmill preset save --kind process --name myfine --process-preset fine --output myfine.json
-voxelmill prepare part.stl --process-preset fast --output supported.stl
+voxelmill preset create stiff --kind model-class --set support.spacing_mm=3.5 \
+    --set island_handling.mode=physical --description "Stiff mechanical parts"
+voxelmill prepare part.stl --model-class stiff --output supported.stl
+voxelmill prepare part.stl --island-preset physical --output supported.stl
 ```
 
-`--support-preset` and `--process-preset` accept a built-in name or JSON path on
-every command that resolves settings. Resolution is profiles, support preset,
-process preset, convenience flags, then `--set`. `preset` defaults to
-`--kind support` so existing support commands stay unchanged; `--kind process`
-lists, shows or saves the process table only. Presets are portable version-1
-JSON and reject unknown fields. Details: [support-presets.md](support-presets.md).
+`--support-preset`, `--process-preset` and `--island-preset` accept a stored
+name or a JSON path on every command that resolves settings (names come from
+`voxelmill preset list --kind support|process|island`). Resolution order is
+defaults, printer, resin process, support preset, model class overlay, island
+preset, process preset and convenience flags, then `--set`. Presets are
+portable version-1 JSON and reject unknown fields. Details:
+[support-presets.md](support-presets.md#the-preset-store).
+
+`voxelmill preset ACTION [ID] [NEW]` manages the layered store. `--kind` is
+`support` (the default), `process`, `island` or `model-class` (`model_class`
+is also accepted).
+
+| Action | Effect |
+| --- | --- |
+| `list` | Every effective preset with `id`, `name`, `layer`, `read_only`, `shadows`, `notes` and `error`, as JSON with `--json` (without it the output is the legacy `{"presets": [ids]}`). `--text` prints a table; `--all-layers` also lists entries a higher layer hides. |
+| `show [ID]` | The preset document; ID may also be a JSON path. Defaults: `medium`, `default`, `keepout`, `anatomical`. |
+| `save --output PATH` | Write the resolved section of the current settings (printer, resin, flags, `--set`) to a portable file. Not for model classes. |
+| `create ID` | New user preset. `--set KEY=VALUE` (repeatable; `SECTION.KEY=VALUE` for a model class), `--from BASE` to start from another preset, `--from-settings` to take the whole section from the resolved settings (then `--set` uses full `SECTION.KEY` paths), `--name`, `--notes`, `--description` (model class), `--overwrite`. |
+| `edit ID --set KEY=VALUE` | Change values in a user preset. Editing a built-in, project or similar read-only preset writes a user copy that shadows it, and the output says so (`copied_from`, `note`). |
+| `duplicate ID NEW` | Copy any preset to a new user preset. |
+| `rename ID NEW` | Rename a user preset. |
+| `delete ID` | Delete a user preset. Built-in and project presets are refused (`preset_read_only`); deleting a user copy that shadows a built-in restores the built-in. |
+| `reset ID` | Remove the user copy of a built-in so the built-in shows again; `reset: false` when there was none. |
+| `import FILE [ID]` | Copy a preset file into the user layer. |
+| `export ID --output PATH` | Write the effective preset to a file. |
+
+Errors are the usual JSON on stderr with exit code 3.
+
+A project that uses a model class other than `mechanical` or `anatomical`
+embeds that class's document, so it opens and re-slices on a machine that lacks
+the class; see [support-presets.md](support-presets.md#the-preset-store).
 
 `prepare --removed-contacts positions.json` suppresses automatic contacts near
 the listed plate-coordinate positions, matching the editor's deleted contacts.
