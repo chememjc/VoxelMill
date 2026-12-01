@@ -951,8 +951,10 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
     contact and is listed in ``islands_truncated``; a birth in a blocked
     region takes the blocked policy its island's decision maps to
     (:meth:`IslandScreen.blocked_policy`) rather than ``policy``; and with
-    ``removed_contacts_as_keepouts`` a birth near a removed contact is treated
-    as one in a keepout, except at the removed position itself. Such births
+    ``removed_contacts_as_keepouts`` a birth near a removed contact, at the
+    removed position itself included, is treated as one in a keepout: the
+    island's decision may truncate it or, past the keep-out cap, support it
+    with the override tip. Such births
     come back under ``_protected`` so the removal radius does not drop them
     again. ``pitch_mm`` is the column field's pitch, which a field birth is
     matched to an island region with.
@@ -974,10 +976,8 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
     if keepouts:
         in_blocked |= keepouts.blocks_contact(points)
     verdicts = [None] * len(births)
-    removed_keys = set()
     if screen is not None:
         verdicts = screen.verdicts(points, [b[1] for b in births], pitch_mm=pitch_mm)
-        removed_keys = {contact_key(point) for point in removed}
     seen, accepted = set(), []
     for index, (point, source, pixels) in enumerate(births):
         key = contact_key(point)
@@ -992,7 +992,7 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
             continue
         blocked = bool(in_blocked[index])
         if near_removed[index]:
-            if screen is None or not screen.removed_as_keepouts or key in removed_keys:
+            if screen is None or not screen.removed_as_keepouts:
                 report['islands_left_by_removal'].append(entry)
                 continue
             blocked = True

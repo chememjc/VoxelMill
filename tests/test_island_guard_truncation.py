@@ -203,8 +203,7 @@ def test_removed_contacts_as_keepouts_in_keepout_mode():
     result = routed(settings('keepout'), removed=REMOVED)
     metrics = result['plan'].metrics
     assert {entry['reason'] for entry in metrics['islands_truncated']} == {'keepout'}
-    deep = near(contacts_of(result), DEEP, 4.0)
-    assert deep and all(contact_key(p) != contact_key(REMOVED[0]) for p in deep)
+    assert near(contacts_of(result), DEEP, 4.0)
     assert near(metrics['fine_tip_contacts'], DEEP)
     assert not metrics['islands_left_by_removal'] and result['resolved']
 
@@ -213,7 +212,6 @@ def test_removed_contacts_as_keepouts_in_physical_mode():
     result = routed(settings('physical'), removed=REMOVED)
     contacts = contacts_of(result)
     assert near(contacts, DEEP, 4.0) and near(contacts, SHALLOW, 4.9)
-    assert not {contact_key(p) for p in contacts} & {contact_key(p) for p in REMOVED}
     assert not result['plan'].metrics['islands_left_by_removal'] and result['resolved']
 
 
@@ -227,7 +225,9 @@ def test_without_removed_contacts_as_keepouts_a_removal_still_vetoes(mode):
     assert result['remaining_candidates'] and result['truncation_reasons'] == {}
 
 
-def test_a_birth_at_the_removed_position_itself_is_never_added_back():
+def test_a_birth_at_the_removed_position_is_a_keepout_birth_not_a_veto():
+    """Removed contacts count as keep-outs, so the island's decision governs even at the
+    removed position; a deep island there is supported with the override tip."""
     s = settings('physical')
     policy = IslandPolicy.from_settings(s)
     screen = IslandScreen(policy, s)
@@ -235,9 +235,10 @@ def test_a_birth_at_the_removed_position_itself_is_never_added_back():
     births = [(point, 'correction', None), (point + [0.3, 0, 0], 'correction', None)]
     accepted, report = _screen_island_births(births, 0.01, np.asarray([point]), 1.5, None, 3.0,
                                              None, 'support', screen=screen)
-    assert [contact_key(p) for p in accepted] == [contact_key(point + [0.3, 0, 0])]
-    assert [e['position_mm'] for e in report['islands_left_by_removal']] == [list(point)]
-    assert report['_protected'] == [list(point + [0.3, 0, 0])]
+    assert [contact_key(p) for p in accepted] == [contact_key(point),
+                                                  contact_key(point + [0.3, 0, 0])]
+    assert report['islands_left_by_removal'] == []
+    assert report['_protected'] == [list(point), list(point + [0.3, 0, 0])]
 
 
 # --- the loop ignores truncate-class roots --------------------------------------------------
