@@ -1787,3 +1787,12 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 - `union_cleanup.clean_union`'s simplify costs 2 to 4 times the exact union at 2 to 10 M faces (sphere plus 60 thin cylinders): 5.5 s on a 2.9 s union at 2 M, 17 s on 7.5 s at 5 M, 61 s on 16 s at 10 M, peak RSS 12.2 GiB at 10 M. The skip for solids with no zero-area triangle and no edge under 10 nm only fires on very clean solids; 4 short edges in 5 M faces were enough to run the full simplify.
 - Before 0.6.2 only `slice_stl` measured clipped pixels. `prepare` now does, from the separated model, support and raft groups, when `assembly.clip_to_build_volume` is on and the union does not fit. The clip is to the physical panel, not the edge clearance, so a raft that overshoots only the clearance reports zero clipped pixels.
+
+## 0.6.5 — GOO motion and island passes
+
+- GOO `per_layer_settings = 1` makes the Mars 5 Ultra obey every layer record's lift and retract. CHITUBOX writes 0.05 mm at 0.05 mm/min there as placeholders and sets the flag to 0, so the printer runs its own tilt release. Copying the placeholders with the flag at 1 let early layers peel by tilt alone, then larger layers bound to the film. Compare any GOO change against a CHITUBOX slice of the same mesh with `scripts/goo_diff.py`.
+- The fast and slow release modes of the Mars 5 Ultra are chosen on its touchscreen; no GOO field selects them, and CHITUBOX's profile for it hides every lift field.
+- Many GOO files under the print-job output folders are hard links into `vm_jobs/`. Writing one in place changes both; `goo-fix` refuses the input path, any hard link to it, and an existing output without `--force`.
+- CHITUBOX's transition ramp steps by (bottom − normal) / (bottom_layers + transition_layers + 1) and never reaches the normal exposure inside the ramp; a linear ramp from bottom to normal gives different exposures on the same layers.
+- Paint and removed-contact files are in plate coordinates. Changing the raft thickness or model lift moves the part, so shift their z by the same amount before reusing them on a new base.
+- Incremental island passes (`support.island_incremental`) route new contacts in well under a second, but `SupportRouter.finish` still braces the whole plate (about 126 s on the ear slab); see VM-143.

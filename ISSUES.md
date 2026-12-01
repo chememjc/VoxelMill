@@ -83,6 +83,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | partial |
 | VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
 | VM-142 | GOO files bind the plate: per-layer motion with 0.05 mm placeholders | Bug | 5 | 5 | 25 | done |
+| VM-144 | Raster edges sit half a pixel off CHITUBOX | Bug | 4 | 2 | 8 | open |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -1388,6 +1389,16 @@ Ease 5 · Benefit 5 · Confidence: sure · Status: done
 **Done (0.6.5).** The 0.6.4 file `half_postop_R.goo` (247 MB, 1494 layers) fails `verify` with `goo_motion` (6 header values and all 1494 layers under the limits) and warns `grayscale_level`; the check takes the file's normal verify pass (2 min 13 s with another job running, 0.6 GiB). A Mars 5 Ultra header and the first, bottom, transition and first normal layer records written by VoxelMill match a fixture taken from a CHITUBOX GOO (5 bottom, 7 transition layers: 32.558, 30.115, 27.673, 25.231, 22.788, 20.346, 17.904 s). On synthetic old-style files `goo-fix` changes only the two header bytes and the layer `pause_position_z` bytes, with identical image blobs and IoU 1.0 on every layer. Equivalence: the 18 scenarios differ from the goldens only by the three new settings keys echoed in the prepare reports; slice reports match. Tests in `tests/test_goo_fix.py`, `tests/test_config.py`.
 
 **Where.** `src/voxelmill/goo.py` (`per_layer_flag`, `motion_problems`, `goo_motion_check`, `header_from_settings`, `verify_goo`), `src/voxelmill/goo_fix.py`, `src/voxelmill/config.py` (`layer_exposure`, `effective_transition_curve`), `src/voxelmill/settings_schema.py`, `src/voxelmill/cli.py` (`cmd_goo_fix`), `profiles/mars5-ultra.ptr`, `scripts/goo_diff.py`, `docs/goo-header-fix.md`, `docs/goo-format.md`
+
+### VM-144 — Raster edges sit half a pixel off CHITUBOX
+
+Ease 4 · Benefit 2 · Confidence: likely · Status: open
+
+**Problem.** The same supported 20 mm cube, sliced at 0.05 mm on the Mars 5 Ultra by VoxelMill and by CHITUBOX 2.3.1, gives 1112 × 1112 lit pixels against 1111 × 1111, with a constant half-pixel offset between the two masks (mean IoU 0.988). On the ear slab the lit counts agree to within about 100 pixels in 13 M per layer, and IoU is about 0.999 once shifted. That is 18 µm on one edge, well under the printer's accuracy, but it makes `goo_diff` image comparisons noisier than they need to be.
+
+**Next.** Find which convention CHITUBOX uses (pixel centre inside the polygon, or edges on pixel boundaries with the panel centred on a pixel edge) and match it, behind a check that the mechanical goldens move only by that offset.
+
+**Where.** `src/voxelmill/raster.py`, `native/raster.cpp`; `scripts/goo_diff.py --images` measures it.
 
 ### VM-138 — `last_resort` leaves contacts unroutable that `allow` anchors
 
