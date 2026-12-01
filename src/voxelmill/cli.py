@@ -358,7 +358,8 @@ def cmd_prepare(args):
                            paint=paint, extra_models=extra_models,
                            graph_out=args.graph_out, exclude_trees=_tree_ids(args.exclude_trees),
                            keepouts=(_keepouts(args.keepout_mesh) if args.keepout_mesh
-                                     else tuple(edits.get('keepouts') or ())))
+                                     else tuple(edits.get('keepouts') or ())),
+                           **_truncation_outputs(args))
 
     if project_input:
         from .project import load_project
@@ -565,17 +566,82 @@ def _contacts(path, role='points'):
         raise VoxelMillError('invalid_contacts', str(exc)) from exc
 
 
+def _truncation_outputs(args):
+    """The island-truncation output options of prepare, slice and reslice."""
+    return {'truncation_stl': getattr(args, 'truncation_stl', None),
+            'truncation_stl_style': getattr(args, 'truncation_stl_style', None) or 'blocks',
+            'truncation_stl_per_reason': bool(getattr(args, 'truncation_stl_per_reason', False)),
+            'truncated_mesh': getattr(args, 'truncated_mesh', None)}
+
+
+#: Largest JSON report read for ``--truncation-plan``.
+MAX_PLAN_REPORT_BYTES = 256 * 1024 * 1024
+
+
+def _truncation_plan(path):
+    """A saved truncation plan from a report JSON or a ``.voxmil`` project.
+
+    A report holds it under ``island_truncation.plan`` (slice and reslice) or
+    ``islands.truncation.plan`` (prepare); a project under the manifest key
+    ``island_truncation``; a file may also be a bare plan.
+    """
+    from .island_truncation import TruncationPlan
+    path = Path(path)
+    if path.suffix.lower() == '.voxmil':
+        from .project import load_project
+        plan = load_project(path).get('island_truncation')
+        if plan is None:
+            raise VoxelMillError('truncation_plan',
+                                 f'{path.name} stores no truncation plan; it was saved with '
+                                 'island_handling.mode off or by a version before 0.6.6')
+    else:
+        try:
+            if path.stat().st_size > MAX_PLAN_REPORT_BYTES:
+                raise ValueError(f'the report exceeds {MAX_PLAN_REPORT_BYTES // 1024 // 1024} MiB')
+            data = json.loads(path.read_text())
+        except (OSError, ValueError) as exc:
+            raise VoxelMillError('truncation_plan', f'Cannot read {path}: {exc}') from exc
+        plan = None
+        if isinstance(data, dict):
+            candidates = [(data.get('island_truncation') or {}).get('plan'),
+                          ((data.get('islands') or {}).get('truncation') or {}).get('plan')]
+            if 'records' in data and 'version' in data:
+                candidates.append(data)
+            plan = next((item for item in candidates if isinstance(item, dict)), None)
+        if plan is None:
+            raise VoxelMillError('truncation_plan',
+                                 f'{path.name} holds no truncation plan (looked for '
+                                 'island_truncation.plan and islands.truncation.plan)')
+    TruncationPlan.from_dict(plan)
+    return plan
+
+
 def cmd_slice(args):
     from .goo import slice_stl
     _require_no_tree_exclusion(args, 'slice')
     from .hooks import run_post_slice_hook
     from .resources import execution_limits
     settings = _settings(args)
+    plan = _truncation_plan(args.truncation_plan) if args.truncation_plan else None
+    outputs = _truncation_outputs(args)
     with execution_limits(_budget(settings), hard_memory=not args.no_memory_limit):
         report = slice_stl(args.input, args.output, settings,
                            allow_unresolved=args.allow_unresolved,
                            cancel=CancellationToken(), progress=_progress(args.progress),
-                           print_time_s=args.print_time_s, report_path=args.report)
+                           print_time_s=args.print_time_s, report_path=args.report,
+                           islands=plan, truncation_stl=outputs['truncation_stl'],
+                           truncation_stl_style=outputs['truncation_stl_style'],
+                           truncation_stl_per_reason=outputs['truncation_stl_per_reason'])
+        from .pipeline import record_unused_truncation_outputs, truncated_mesh_after_slice
+        if outputs['truncated_mesh']:
+            # The input STL is all a slice knows of the part: it is what is cut.
+            truncated_mesh_after_slice(report, None, args.input, settings,
+                                       outputs['truncated_mesh'], budget=_budget(settings),
+                                       cancel=CancellationToken(),
+                                       progress=_progress(args.progress))
+        record_unused_truncation_outputs(report, outputs)
+        if plan is not None and 'island_truncation' in report:
+            report['island_truncation']['plan_source'] = str(args.truncation_plan)
     # slice_stl already runs the hook after a successful publish.  When that
     # path did not (older callers / non-written results), still record one here
     # so the CLI exit code and report stay honest about a configured hook.
@@ -619,7 +685,7 @@ def cmd_reslice(args):
                          print_time_s=args.print_time_s, report_path=args.report,
                          cancel=CancellationToken(), progress=_progress(args.progress),
                          overhang_check=not args.no_overhang_check, drainage=not args.no_drainage,
-                         track_voids=not args.no_void_analysis)
+                         track_voids=not args.no_void_analysis, **_truncation_outputs(args))
     if not settings['printer']['image_mirror_verified']:
         print('WARNING: the LCD image orientation for this printer is unverified and the two '
               'reference files disagree. A mirrored threaded or keyed part is scrap. See the '
@@ -819,6 +885,13 @@ def cmd_islands(args):
         print(f"WARNING: {payload['island_count']} island(s); this scan does not examine "
               f"{', '.join(payload['not_examined'])}. Run voxelmill validate for those.",
               file=sys.stderr)
+    handling = payload.get('island_handling')
+    if handling is not None:
+        counts = ', '.join(f'{count} {action}' for action, count in sorted(handling['counts'].items()))
+        print(f"island_handling.mode={handling['mode']}: {handling['regions']} island region(s)"
+              + (f' ({counts})' if counts else '')
+              + f"; {handling['truncated_volume_mm3']:.4g} mm3 would be truncated and "
+              f"{handling['islands_left']} island(s) would be left.", file=sys.stderr)
     return 0 if payload['check'] == 'pass' and payload['closed_surface'] == 'pass' else 2
 
 
@@ -1445,6 +1518,23 @@ def build_parser():
                              'sets VOXELMILL_FREECAD')
     sub = parser.add_subparsers(dest='command', required=True)
 
+    def truncation_outputs(command, cut):
+        command.add_argument(
+            '--truncation-stl', metavar='PATH',
+            help='write the volume island truncation removed as a binary STL in plate '
+                 'coordinates, one closed shell per removed island, to compare with the part; '
+                 'nothing is written when nothing was removed')
+        command.add_argument(
+            '--truncation-stl-style', choices=('blocks', 'smoothed'), default='blocks',
+            help='blocks (default) is the exact boundary of the removed pixels, one box per '
+                 'pixel and layer; smoothed applies Taubin smoothing for viewing and no longer '
+                 'matches the pixels exactly')
+        command.add_argument(
+            '--truncation-stl-per-reason', action='store_true',
+            help='also write one STL per truncation reason beside --truncation-stl, named '
+                 'STEM.threshold.stl, STEM.keepout.stl and STEM.remaining.stl')
+        command.add_argument('--truncated-mesh', metavar='PATH', help=cut)
+
     import_step = sub.add_parser('import-step', parents=[common],
                                  help='tessellate a STEP file to STL via FreeCAD')
     import_step.add_argument('input', help='STEP (.step/.stp) source')
@@ -1520,6 +1610,9 @@ def build_parser():
                            'This is advisory (a warning), never an export blocker')
     prep.add_argument('--no-memory-limit', action='store_true',
                       help='do not set an address-space ceiling for this run')
+    truncation_outputs(prep, 'write the supported mesh (model, supports and base) minus the '
+                             'removed pixel boxes as an STL, checked against the truncated raster '
+                             'pixel by pixel; written under the same rule as --output')
     prep.set_defaults(func=cmd_prepare)
 
     validate = sub.add_parser('validate', parents=[common], help='reslice and check an existing STL')
@@ -1547,6 +1640,16 @@ def build_parser():
                              'schedule estimate (exposure + waits + motion travel)')
     sliced.add_argument('--no-memory-limit', action='store_true',
                         help='do not set an address-space ceiling for this run')
+    sliced.add_argument('--truncation-plan', metavar='REPORT.json|PROJECT.voxmil',
+                        help='remove the islands a saved truncation plan names instead of deciding '
+                             'them here: a prepare, slice or reslice JSON report, or a project saved '
+                             'by prepare --project. The plan is replayed by seed pixel, so it must '
+                             'come from this same file at the same layer height and pixel grid; '
+                             'islands it does not name are kept and listed. Applies even with '
+                             'island_handling.mode off')
+    truncation_outputs(sliced, 'write the input STL minus the removed pixel boxes as an STL, '
+                               'checked against the truncated raster pixel by pixel; written only '
+                               'when the GOO is written. The input must weld into a closed solid')
     sliced.set_defaults(func=cmd_slice)
 
     resliced = sub.add_parser(
@@ -1572,6 +1675,9 @@ def build_parser():
                           help='skip the unsupported-overhang coverage check; it then reports not_run')
     resliced.add_argument('--no-memory-limit', action='store_true',
                           help='do not set an address-space ceiling for this run')
+    truncation_outputs(resliced, 'write the resliced plate (model, supports and base) minus the '
+                                 'removed pixel boxes as an STL, checked against the truncated '
+                                 'raster pixel by pixel; written only when the GOO is written')
     resliced.set_defaults(func=cmd_reslice)
 
     info = sub.add_parser('info', aliases=['goo-info', 'ctb-info'],
@@ -1649,7 +1755,11 @@ def build_parser():
 
     islands = sub.add_parser('islands', parents=[common],
                              help='island-only connectivity scan of an STL; much faster than '
-                                  'validate because it skips voids, traps and drainage')
+                                  'validate because it skips voids, traps and drainage. With '
+                                  'island_handling.mode physical or keepout, each island is also '
+                                  'classified (truncate, keep or fail, with reason and depth) as '
+                                  'prepare would decide it after correction, without paint or '
+                                  'keep-outs')
     islands.add_argument('input')
     islands.add_argument('--max-examples', type=int, default=64,
                          help='cap on reported island positions; the count is never capped')

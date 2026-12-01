@@ -223,16 +223,37 @@ def _boxes_overlap(first, second):
                for axis in range(3))
 
 
-def _reslice(path, settings, budget, cancel, progress, *, track_voids=True, assembly=None):
-    """Reopen the written STL and validate it independently at printer pitch."""
+def _reslice(path, settings, budget, cancel, progress, *, track_voids=True, assembly=None,
+             islands=None):
+    """Reopen the written STL and validate it independently at printer pitch.
+
+    ``islands`` turns island truncation on: an active
+    ``island_truncation.IslandPolicy`` (decided here on this raster with
+    ``plan_truncation(final=True)``) or a ``TruncationPlan`` (used as is on
+    the same grid, replayed by seed otherwise). The validation then reads the
+    raster with the truncated islands removed, after the union parity check
+    and before the resin tap, so connectivity, voids and volume describe the
+    pixels that will be printed. The report carries the plan and its grid as
+    the attributes ``truncation_plan`` and ``truncation_grid``. None, or a
+    policy that is not active, validates exactly as before.
+    """
+    plan = None
     with open_stl(path, budget, cancel) as reopened:
         bounds = np.asarray(reopened.asset.bounds, dtype=float)
+        if _islands_requested(islands):
+            plan = _final_plan(islands, reopened.triangles, bounds, settings, budget=budget,
+                               cancel=cancel, progress=progress)
         stream = MeshLayerStream(reopened.triangles, bounds, settings, budget=budget,
                                  cancel=cancel, progress=progress)
         parity = (RasterParity(stream, assembly, budget=budget, cancel=cancel)
                   if assembly is not None and assembly.solid is None
                   and settings['assembly']['require_raster_parity'] else None)
         source = parity if parity is not None else stream
+        if plan is not None and plan.truncated:
+            # After parity (which compares the file with the assembly) and
+            # before the resin tap (which should count printed pixels).
+            from .island_truncation import TruncatingLayerStream
+            source = TruncatingLayerStream(source, plan)
         # Resin breakdown: model pixels inside the union, on this same grid.
         tap = volume_tap(source, assembly, stream.grid, settings, budget=budget, cancel=cancel)
         report = analyze_layers(tap or source, stream.grid, settings, cancel=cancel, budget=budget,
@@ -261,7 +282,147 @@ def _reslice(path, settings, budget, cancel, progress, *, track_voids=True, asse
             'grid': [stream.grid.width, stream.grid.height],
             'crop_origin_px': [stream.grid.column_offset, stream.grid.row_offset],
         }
+        grid = stream.grid
+    if plan is not None:
+        apply_truncation_evidence(report, plan)
+        report.truncation_plan = plan
+        report.truncation_grid = grid
     return report
+
+
+#: Truncation records listed in a report; the stored plan always carries them all.
+TRUNCATION_RECORD_CAP = 4000
+
+
+def _islands_requested(islands):
+    """Whether ``islands`` asks ``_reslice`` for any truncation at all."""
+    from .island_truncation import IslandPolicy
+    if islands is None:
+        return False
+    if isinstance(islands, IslandPolicy):
+        return islands.active
+    return True
+
+
+def _final_plan(islands, triangles, bounds, settings, *, budget, cancel, progress):
+    """The truncation plan of this raster: decided afresh, reused, or replayed by seed."""
+    from .goo import _island_plan, _resolve_islands
+    policy, supplied = _resolve_islands(islands, settings)
+    if supplied is not None and not supplied.needs_replay:
+        pitch = supplied.metrics.get('pixel_pitch_mm')
+        wanted = settings['printer']['pixel_pitch_mm']
+        if pitch is not None and np.allclose(pitch, wanted, rtol=1e-9, atol=1e-12):
+            # A live plan of this very file: no raster pass is needed.
+            return supplied
+    stream = MeshLayerStream(triangles, bounds, settings, budget=budget, cancel=cancel,
+                             progress=progress)
+    return _island_plan(policy, supplied, stream, settings, cancel=cancel, budget=budget,
+                        progress=progress)
+
+
+def island_policy(settings, *, paint=None, keepouts=None, removed_contacts=None):
+    """``IslandPolicy`` for ``settings`` with the keepout context routing uses."""
+    from .island_truncation import IslandPolicy
+    return IslandPolicy.from_settings(settings, paint=paint, keepouts=keepouts,
+                                      removed_contacts=removed_contacts)
+
+
+def handling_summary(policy):
+    """The policy values a reader needs to judge a truncation report."""
+    handling = policy.handling
+    return {'mode': policy.mode, 'truncate_small': bool(handling['truncate_small']),
+            'small_max_depth_mm': float(handling['small_max_depth_mm']),
+            'small_max_area_mm2': float(handling['small_max_area_mm2']),
+            'small_max_width_mm': float(handling['small_max_width_mm']),
+            'in_keepout': handling['in_keepout'], 'in_keepout_resolved': policy.in_keepout,
+            'keepout_max_depth_mm': float(handling['keepout_max_depth_mm']),
+            'keepout_override_tip': handling['keepout_override_tip'],
+            'removed_contacts_as_keepouts': bool(handling['removed_contacts_as_keepouts']),
+            'remaining': handling['remaining'],
+            'remaining_max_volume_mm3': float(handling['remaining_max_volume_mm3'])}
+
+
+def _first_position(records):
+    for record in records:
+        positions = record.get('birth_positions_mm') or []
+        if positions:
+            return list(positions[0])
+    return None
+
+
+def apply_truncation_evidence(report, plan):
+    """Diagnostics and ``metrics['island_truncation']`` for a final truncation plan.
+
+    ``islands_truncated`` (warning) when anything was removed;
+    ``islands_remaining`` (error) for every island ``remaining = fail``
+    refused to remove, which fails the report the way any error does, so the
+    export follows the usual ``allow_unresolved`` rule;
+    ``island_over_volume_cap`` (warning) for islands kept because removing
+    them would exceed ``remaining_max_volume_mm3``.
+    """
+    totals, counts = plan.totals(), plan.counts()
+    truncated = plan.truncated
+    volume = float(sum(entry['volume_mm3'] for entry in totals.values()))
+    failed = [record for record in plan.records if record['action'] == 'fail']
+    capped = [record for record in plan.records
+              if record['action'] == 'keep' and 'over_volume_cap' in (record.get('flags') or ())]
+    report.metrics['island_truncation'] = {
+        'mode': plan.metrics.get('mode'), 'truncated': len(truncated), 'volume_mm3': volume,
+        'totals': totals, 'counts': counts, 'failed': len(failed), 'over_volume_cap': len(capped),
+        'replayed': bool(plan.metrics.get('replayed', False))}
+    if truncated:
+        report.diagnostics.append(Diagnostic(
+            'islands_truncated',
+            f'{len(truncated)} island(s) were truncated ({volume:.4g} mm3); the printed part '
+            'differs from the STL there', severity='warning',
+            position_mm=_first_position(truncated), details={'totals': totals}))
+    if failed:
+        report.diagnostics.append(Diagnostic(
+            'islands_remaining',
+            f'{len(failed)} island(s) remain unsupported and island_handling.remaining is fail',
+            severity='error', position_mm=_first_position(failed),
+            details={'count': len(failed), 'islands': [dict(record) for record in failed[:20]]}))
+    if capped:
+        report.diagnostics.append(Diagnostic(
+            'island_over_volume_cap',
+            f'{len(capped)} remaining island(s) were kept because removing them would exceed '
+            'island_handling.remaining_max_volume_mm3; they will not print unless supported',
+            severity='warning', position_mm=_first_position(capped),
+            details={'count': len(capped),
+                     'islands': [{'id': r['id'], 'volume_mm3': r['volume_mm3'],
+                                  'birth_positions_mm': (r.get('birth_positions_mm') or [])[:1]}
+                                 for r in capped[:20]]}))
+
+
+def truncation_summary(plan, policy, guard=None):
+    """``report['islands']['truncation']``: the final plan and how it was reached."""
+    records = plan.records
+    totals = plan.totals()
+    summary = {
+        'mode': policy.mode,
+        'policy': handling_summary(policy),
+        'basis': 'decided on the reslice of the written file (plan_truncation, final=True); '
+                 'validation reads that raster with the truncated islands removed',
+        'totals': totals, 'counts': plan.counts(),
+        'truncated': len(plan.truncated),
+        'volume_mm3': float(sum(entry['volume_mm3'] for entry in totals.values())),
+        'records': [dict(record) for record in records[:TRUNCATION_RECORD_CAP]],
+        'records_truncated': len(records) > TRUNCATION_RECORD_CAP,
+        'unmatched_seeds': plan.metrics.get('unmatched_seeds', []),
+        'plan': plan.to_dict(),
+    }
+    handling = (guard or {}).get('island_handling')
+    if handling is not None:
+        scan = handling.get('model_scan')
+        withheld = handling.get('contacts_withheld') or []
+        summary['model_scan'] = (None if scan is None else
+                                 {key: value for key, value in scan.items()
+                                  if key != 'islands_truncated'})
+        summary['contacts_withheld'] = {'count': len(withheld), 'examples': withheld[:64]}
+        summary['guard'] = {'islands_truncated': len(guard.get('islands_truncated') or ()),
+                            'truncation_reasons': dict(guard.get('truncation_reasons') or {}),
+                            'remaining_candidates': len(guard.get('remaining_candidates') or ())}
+    return summary
 
 
 def validate_stl(source, settings, *, budget=None, cancel=None, progress=no_progress,
@@ -370,6 +531,13 @@ class PrepareRun:
     validation: object = None
     union_bounds: object = None
     fits: bool = True
+    # Island truncation (island_handling): the policy that decided, the final
+    # plan on the written file's raster, its grid, and requested outputs.
+    island_policy: object = None
+    truncation_plan: object = None
+    truncation_grid: object = None
+    truncation_outputs: dict = field(default_factory=dict)
+    truncated_mesh_staged: Path | None = None
 
 
 def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=5.0,
@@ -378,7 +546,9 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
             overhang_check=True, project=None, manual_contacts=(), removed_contacts=(),
             scale=(1.0, 1.0, 1.0), mirror=(False, False, False),
             candidates=None, candidate_rank=None, contact_parameters=(),
-            paint=None, extra_models=(), graph_out=None, exclude_trees=(), keepouts=(), on_run=None):
+            paint=None, extra_models=(), graph_out=None, exclude_trees=(), keepouts=(), on_run=None,
+            truncation_stl=None, truncation_stl_style='blocks', truncation_stl_per_reason=False,
+            truncated_mesh=None):
     """Prepare one part and return a JSON-serializable evidence report.
 
     The stages run in order: place the primary part, build the model (added
@@ -389,10 +559,25 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
 
     ``on_run`` is called with the :class:`PrepareRun` before the stages start,
     so a caller (``reslice``) can reach the plan and assembly afterwards.
+
+    With ``island_handling.mode`` other than ``off`` the guard classifies
+    islands with the run's paint, keep-outs and removed contacts, and the
+    final truncation plan is decided on the reslice of the written file; the
+    validation describes that raster with the truncated islands removed and
+    ``report['islands']['truncation']`` lists the plan. ``truncation_stl``
+    writes the removed volume (``truncation_stl_style`` ``blocks`` or
+    ``smoothed``; ``truncation_stl_per_reason`` adds one file per reason) and
+    ``truncated_mesh`` writes the supported mesh minus the removed pixel
+    boxes, under the same rule as ``output``.
     """
     source = Path(source)
     if output and source.resolve() == Path(output).resolve():
         raise VoxelMillError('source_overwrite', 'Output must differ from the original source')
+    if truncation_stl_style not in ('blocks', 'smoothed'):
+        raise VoxelMillError('invalid_option', 'truncation_stl_style must be blocks or smoothed')
+    for extra in (truncation_stl, truncated_mesh):
+        if extra and source.resolve() == Path(extra).resolve():
+            raise VoxelMillError('source_overwrite', 'Output must differ from the original source')
     run = PrepareRun(
         source=source, settings=settings,
         budget=budget or ResourceBudget(**settings['resources']),
@@ -406,6 +591,9 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
     run.components = bool(components)
     run.exclude_trees = tuple(exclude_trees or ())
     run.keepouts = tuple(keepouts or ())
+    run.truncation_outputs = {'truncation_stl': truncation_stl, 'style': truncation_stl_style,
+                              'per_reason': bool(truncation_stl_per_reason),
+                              'truncated_mesh': truncated_mesh}
     run.report.update({'schema_version': 1, 'source': str(source), 'settings': settings,
                        'stages': {}, 'diagnostics': [], 'passes': [],
                        'model_class': settings['assembly'].get('model_class', 'mechanical'),
@@ -417,6 +605,7 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
         _build_model(run)
         _route_supports(run, manual_contacts, removed_contacts)
         _write_and_reslice(run, track_voids)
+        _write_truncation_outputs(run)
         _record_passes(run)
         _advisory_checks(run, overhang_check, drainage, track_voids)
         _publish(run, output, allow_unresolved, components)
@@ -642,7 +831,8 @@ def _route_supports(run, manual_contacts, removed_contacts):
             guard = route_without_islands(model, settings, replan=replan, budget=budget,
                                           cancel=cancel, progress=progress, max_passes=run.max_passes,
                                           extra_contacts=manual_contacts,
-                                          extend=extend if incremental else None)
+                                          extend=extend if incremental else None,
+                                          **_guard_island_context(run))
             # The routing state is large; nothing reads it after the search.
             planners.clear()
             run.plan, run.raft, run.union = guard['plan'], guard['raft'], guard['union']
@@ -664,6 +854,18 @@ def _route_supports(run, manual_contacts, removed_contacts):
     _export_trees(run, model)
 
 
+def _guard_island_context(run):
+    """The keepout context the guard classifies islands with; nothing when the mode is off.
+
+    Mode off never reads it, so the guard is called exactly as before 0.6.6.
+    """
+    from .island_truncation import island_settings
+    if island_settings(run.settings)['mode'] == 'off':
+        return {}
+    return {'paint': run.paint, 'keepouts': run.keepout_set,
+            'removed_contacts': run.removed_contacts}
+
+
 def _island_report(settings, guard):
     """What island correction left, and which of it the user's decisions caused."""
     support = settings['support']
@@ -680,6 +882,9 @@ def _island_report(settings, guard):
         'in_blocked': guard.get('islands_in_blocked', []),
         'skipped_in_blocked': guard.get('islands_skipped_in_blocked', []),
         'routing': guard.get('routing'),
+        # Only an active island_handling adds this, so mode off reports as before.
+        **({'handling': handling_summary(guard['island_policy'])}
+           if guard.get('island_policy') is not None else {}),
     }
 
 
@@ -733,9 +938,23 @@ def _write_and_reslice(run, track_voids):
     # The accepted contact set always gets the full treatment: written,
     # reread and rechecked by the same rasterizer the printer path uses.
     # Nothing before this is evidence that a check actually ran.
+    guard = run.guard
+    policy = (guard or {}).get('island_policy')
+    if policy is None:
+        policy = island_policy(settings, paint=run.paint, keepouts=run.keepout_set,
+                               removed_contacts=run.removed_contacts)
+    run.island_policy = policy
     with run.timer.stage('reslice'):
+        # An inactive policy is not passed at all, so mode off validates
+        # exactly as it always has.
         validation = _reslice(target, settings, run.budget, run.cancel, run.progress,
-                              track_voids=track_voids, assembly=union)
+                              track_voids=track_voids, assembly=union,
+                              islands=policy if policy.active else None)
+    run.truncation_plan = getattr(validation, 'truncation_plan', None)
+    run.truncation_grid = getattr(validation, 'truncation_grid', None)
+    if run.truncation_plan is not None:
+        run.report.setdefault('islands', {})['truncation'] = truncation_summary(
+            run.truncation_plan, policy, guard)
     apply_support_validation(validation, run.plan, settings)
     validation.checks['plate_fit'] = 'pass' if run.fits else 'fail'
     autofit = (run.plan.metrics.get('base') or {}).get('raft_autofit')
@@ -749,7 +968,6 @@ def _write_and_reslice(run, track_voids):
             'no_feasible_placement', 'no feasible placement found for the supported assembly',
             details={'bounds': run.union_bounds.tolist(),
                      **({'raft_autofit': autofit} if autofit is not None else {})}))
-    guard = run.guard
     if guard is not None and guard.get('islands_left_by_removal'):
         left = guard['islands_left_by_removal']
         validation.diagnostics.append(Diagnostic(
@@ -779,6 +997,140 @@ def _write_and_reslice(run, track_voids):
                                          'stopped': (guard['passes'][-1].get('stopped')
                                                     if guard['passes'] else None)}))
     run.validation = validation
+
+
+def _write_truncation_outputs(run):
+    """The truncation STL and the truncated mesh, when asked for.
+
+    The truncation STL is evidence and is always written. The truncated mesh
+    is geometry for printing elsewhere, so it is staged here and published by
+    :func:`_publish` under the rule that governs ``output``.
+    """
+    outputs = run.truncation_outputs or {}
+    wanted_stl, wanted_mesh = outputs.get('truncation_stl'), outputs.get('truncated_mesh')
+    if not (wanted_stl or wanted_mesh):
+        return
+    section = run.report.setdefault('islands', {}).setdefault('truncation', {})
+    plan = run.truncation_plan
+    if plan is None:
+        reason = 'island_handling.mode is off, so nothing was truncated and nothing was written'
+        if wanted_stl:
+            section['stl'] = {'status': 'not_run', 'reason': reason, 'path': str(wanted_stl)}
+        if wanted_mesh:
+            section['truncated_mesh'] = {'status': 'not_run', 'reason': reason,
+                                         'path': str(wanted_mesh), 'written': False}
+        return
+    settings, budget, cancel, progress = run.settings, run.budget, run.cancel, run.progress
+    with run.timer.stage('truncation_outputs'):
+        if wanted_stl:
+            section['stl'] = write_plan_stl(plan, run.truncation_grid, settings, wanted_stl,
+                                            style=outputs.get('style', 'blocks'),
+                                            per_reason=outputs.get('per_reason', False),
+                                            budget=budget, cancel=cancel, progress=progress)
+        if wanted_mesh:
+            staged = Path(run.scratch.name) / 'truncated.stl'
+            union = run.union
+            solid = union.solid
+            if solid is None:
+                arrays = union.triangle_arrays
+                solid = arrays[0] if len(arrays) == 1 else np.concatenate(arrays)
+            record = truncated_mesh_output(solid, plan, run.truncation_grid, settings, staged,
+                                           reference=run.target, budget=budget, cancel=cancel,
+                                           progress=progress, validation=run.validation)
+            record['path'] = str(wanted_mesh)
+            record['written'] = False
+            section['truncated_mesh'] = record
+            if record.get('status') != 'failed':
+                run.truncated_mesh_staged = staged
+
+
+def write_plan_stl(plan, grid, settings, path, *, style='blocks', per_reason=False, budget=None,
+                   cancel=None, progress=no_progress):
+    """``truncation_mesh.write_truncation_stl`` for a plan's truncated islands."""
+    from .goo import truncation_islands
+    from .truncation_mesh import write_truncation_stl
+    report = write_truncation_stl(truncation_islands(plan), grid,
+                                  float(settings['process']['layer_height_mm']), path,
+                                  style=style, per_reason=per_reason, budget=budget, cancel=cancel,
+                                  progress=progress)
+    if report.get('status') == 'empty':
+        report = {**report, 'path': str(path),
+                  'reason': 'no island was truncated, so there was no volume to write'}
+    return report
+
+
+def truncated_mesh_output(solid_or_triangles, plan, grid, settings, path, *, reference,
+                          budget=None, cancel=None, progress=no_progress, validation=None):
+    """Write the mesh minus the plan's removed pixel boxes and check it against the plan.
+
+    ``reference`` is the STL the plan was decided on. Its raster with the
+    plan applied is what the printer exposes; the parity check rasterizes the
+    written mesh on the same grid and counts the pixels that differ, per
+    layer. Pixel boxes leave no pixel centre on a cut face, so the count is
+    expected to be zero, or a few pixels where the subtraction rounds. A
+    nonzero count adds a ``truncated_mesh_parity`` warning to ``validation``.
+    A subtraction that fails is reported with ``status`` ``failed`` and
+    nothing is written.
+    """
+    from .goo import truncation_islands
+    from .truncation_mesh import subtract_truncations
+    budget = budget or ResourceBudget(**settings['resources'])
+    cancel = cancel or CancellationToken()
+    layer_height = float(settings['process']['layer_height_mm'])
+    try:
+        triangles, record = subtract_truncations(solid_or_triangles, truncation_islands(plan), grid,
+                                                 layer_height, budget=budget, cancel=cancel)
+    except VoxelMillError as error:
+        if error.code == 'canceled':
+            raise
+        if validation is not None:
+            validation.diagnostics.append(Diagnostic(
+                'truncated_mesh_failed', f'The truncated mesh could not be built: {error}',
+                severity='warning', details={'code': error.code}))
+        return {'status': 'failed', 'code': error.code, 'message': str(error)}
+    write_stl(path, triangles, cancel, progress)
+    record = dict(record)
+    record['parity'] = truncated_mesh_parity(triangles, reference, plan, settings, budget=budget,
+                                             cancel=cancel, progress=progress)
+    if record['parity']['differing_pixels'] and validation is not None:
+        parity = record['parity']
+        validation.diagnostics.append(Diagnostic(
+            'truncated_mesh_parity',
+            f"The truncated mesh rasterizes {parity['differing_pixels']} pixel(s) differently from "
+            'the truncated raster', severity='warning', layer=parity['worst_layer'],
+            details=parity))
+    return record
+
+
+def truncated_mesh_parity(triangles, reference, plan, settings, *, budget=None, cancel=None,
+                          progress=no_progress):
+    """Pixels where the truncated mesh's raster and ``plan.apply`` of ``reference`` differ."""
+    budget = budget or ResourceBudget(**settings['resources'])
+    cancel = cancel or CancellationToken()
+    triangles = np.ascontiguousarray(np.asarray(triangles, dtype=np.float32).reshape(-1, 3, 3))
+    total = worst = layers = differing_layers = 0
+    worst_layer = None
+    with open_stl(reference, budget, cancel) as opened:
+        # The reference's bounds give both streams the plan's grid and layer count.
+        bounds = np.asarray(opened.asset.bounds, dtype=float)
+        expected = MeshLayerStream(opened.triangles, bounds, settings, budget=budget,
+                                   cancel=cancel, progress=progress)
+        actual = (iter(MeshLayerStream(triangles, bounds, settings, budget=budget, cancel=cancel))
+                  if len(triangles) else None)
+        for layer in expected:
+            want = plan.apply(layer.index, layer.mask)
+            got = next(actual).mask if actual is not None else np.zeros_like(want)
+            count = int(np.count_nonzero(want != got))
+            layers += 1
+            if count:
+                differing_layers += 1
+                total += count
+                if count > worst:
+                    worst, worst_layer = count, int(layer.index)
+    return {'layers': layers, 'differing_pixels': total, 'differing_layers': differing_layers,
+            'max_layer_pixels': worst, 'worst_layer': worst_layer,
+            'basis': 'the written truncated mesh rasterized on the grid of the file the plan was '
+                     "decided on, against that file's raster with the plan applied"}
 
 
 def _measure_prepare_clip(run, validation):
@@ -1008,6 +1360,16 @@ def _publish(run, output, allow_unresolved, components):
             written['components'] = _write_components(Path(output), run.model, run.plan, run.raft,
                                                       run.cancel, run.progress)
         report['export'] = written
+    staged = run.truncated_mesh_staged
+    if staged is not None:
+        record = run.report['islands']['truncation']['truncated_mesh']
+        if not validation.passed and not allow_unresolved:
+            record['reason'] = ('validation did not pass; rerun with --allow-unresolved to keep a '
+                                'warned export')
+        else:
+            atomic_copy(staged, run.truncation_outputs['truncated_mesh'], run.cancel)
+            record['written'] = True
+            record['warned'] = not validation.passed
 
 
 def _save_project(run, project, rotate, center_offset, lift_mm, candidates, candidate_rank,
@@ -1044,7 +1406,11 @@ def _save_project(run, project, rotate, center_offset, lift_mm, candidates, cand
     support_arrays, support_meta = build_support_store(
         run.plan, run.settings, raft_top_mm=geometry.raft_top_mm(run.settings),
         model_bottom_mm=float(placement.bounds[0][2]))
-    save_project(project, {'schema_version': PROJECT_SCHEMA_VERSION, 'settings': run.settings,
+    # The final truncation plan (records and seeds, no pixels): `slice
+    # --truncation-plan` replays it on the same file.
+    truncation = ({'island_truncation': run.truncation_plan.to_dict()}
+                  if run.truncation_plan is not None else {})
+    save_project(project, {**truncation, 'schema_version': PROJECT_SCHEMA_VERSION, 'settings': run.settings,
                            'placement': asdict(placement), 'source': {'sha256': run.asset['sha256']},
                            # A chosen finalist is an authored pose. Reopening
                            # must not rerun a default search and pick rank 1.
@@ -1170,6 +1536,13 @@ def scan_islands(source, settings, *, budget=None, cancel=None, progress=no_prog
     rather than answering every question slowly. It is **not** a substitute for
     ``validate``: enclosed voids, transient traps, growth spans and drainage are
     not examined and are reported as ``not_run`` rather than as passes.
+
+    With ``island_handling.mode`` other than ``off`` a second pass classifies
+    the islands as ``prepare`` would decide them on this file after island
+    correction (``plan_truncation(final=True)``), but without paint, keep-outs
+    or removed contacts, which an STL does not carry: each listed island gets
+    a ``classification`` and ``island_handling`` holds the totals. The verdict
+    (``check``, ``island_count``) is still that of the raw file.
     """
     from .validation import island_summary
     budget = budget or ResourceBudget(**settings['resources'])
@@ -1181,6 +1554,15 @@ def scan_islands(source, settings, *, budget=None, cancel=None, progress=no_prog
         report = analyze_layers(stream, stream.grid, settings, cancel=cancel, budget=budget,
                                 progress=progress, track_voids=False)
         summary = island_summary(report, settings, limit=limit)
+        policy = island_policy(settings)
+        if policy.active:
+            from .island_truncation import plan_truncation
+            classify = MeshLayerStream(mesh.triangles, bounds, settings, budget=budget,
+                                       cancel=cancel, progress=progress)
+            plan = plan_truncation(classify, settings, policy, grid=classify.grid, budget=budget,
+                                   cancel=cancel, progress=progress, final=True)
+            summary['island_handling'] = classify_islands(summary['islands'], plan, policy,
+                                                          classify.grid, limit=limit)
         summary['source'] = {'path': str(mesh.asset.path), 'sha256': mesh.asset.sha256,
                              'triangles': mesh.asset.triangle_count}
         summary['closed_surface'] = 'fail' if stream.open_rows else 'pass'
@@ -1256,3 +1638,128 @@ def measure_stl(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift
         payload['target_note'] = ('the uniform factor is the smallest per-axis factor, so no '
                                   'constrained axis overshoots its target')
     return payload
+
+
+def truncated_mesh_after_slice(report, mesh, stl, settings, path, *, budget=None, cancel=None,
+                               progress=no_progress):
+    """The truncated mesh for a ``slice_stl`` report, under ``report['island_truncation']``.
+
+    ``mesh`` is what to cut: a solid or triangles (the input STL's own when
+    nothing better is known). ``stl`` is the file that was sliced, on whose
+    grid the plan was decided. Nothing is written when the GOO was not
+    written or nothing was truncated. Returns the record.
+    """
+    from .raster import RasterGrid
+    plan = getattr(report, 'truncation_plan', None)
+    if plan is None:
+        record_unused_truncation_outputs(report, {'truncated_mesh': path})
+        return report['island_truncation']['truncated_mesh']
+    section = report.setdefault('island_truncation', {})
+    if not report.get('written'):
+        record = {'status': 'not_run', 'path': str(path), 'written': False,
+                  'reason': 'the GOO was not written, so neither is the truncated mesh'}
+        section['truncated_mesh'] = record
+        return record
+    budget = budget or ResourceBudget(**settings['resources'])
+    cancel = cancel or CancellationToken()
+    with open_stl(stl, budget, cancel) as opened:
+        grid = RasterGrid.for_bounds(np.asarray(opened.asset.bounds, dtype=float), settings)
+        if mesh is None:
+            mesh = np.array(opened.triangles, dtype=np.float32)
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staged = target.with_name(f'.{target.name}.partial')
+    try:
+        validation = None
+        if isinstance(report.get('validation'), dict):
+            from .contracts import ValidationReport
+            validation = ValidationReport()
+        record = truncated_mesh_output(mesh, plan, grid, settings, staged, reference=stl,
+                                       budget=budget, cancel=cancel, progress=progress,
+                                       validation=validation)
+        if record.get('status') != 'failed':
+            os.replace(staged, target)
+            record['written'] = True
+        else:
+            record['written'] = False
+    finally:
+        staged.unlink(missing_ok=True)
+    record['path'] = str(target)
+    if validation is not None and validation.diagnostics:
+        report['validation'].setdefault('diagnostics', []).extend(
+            asdict(diagnostic) for diagnostic in validation.diagnostics)
+    section['truncated_mesh'] = record
+    return record
+
+
+def record_unused_truncation_outputs(report, outputs):
+    """Say in a slice report why requested truncation outputs were not written.
+
+    With no plan (``island_handling.mode`` off and no plan given) ``slice_stl``
+    writes no ``island_truncation`` section; a requested output then gets a
+    ``not_run`` record there instead of silently not existing.
+    """
+    if getattr(report, 'truncation_plan', None) is not None:
+        return
+    if not report.get('written'):
+        reason = 'the slice wrote no file, so no truncation output was written either'
+    else:
+        reason = ('island_handling.mode is off and no truncation plan was given, so nothing was '
+                  'truncated and nothing was written')
+    for key, name in (('truncation_stl', 'stl'), ('truncated_mesh', 'truncated_mesh')):
+        if (outputs or {}).get(key):
+            section = report.setdefault('island_truncation', {'mode': 'off'})
+            section[name] = {'status': 'not_run', 'path': str(outputs[key]), 'written': False,
+                             'reason': reason}
+
+
+def classify_islands(islands, plan, policy, grid, *, limit=64):
+    """Give each ``island_summary`` entry its region's decision; return the totals.
+
+    An island diagnostic sits at the first pixel of its component, which is
+    exactly a birth position of the region (root) it starts; a birth past the
+    ones a record lists is matched by the record's bounding box instead.
+    """
+    by_birth = {}
+    for record in plan.records:
+        for position in record.get('birth_positions_mm') or ():
+            by_birth[tuple(round(float(v), 4) for v in position)] = record
+    slack = max(float(grid.dx), float(grid.dy))
+
+    def match(entry):
+        position = entry.get('position_mm')
+        if position is None:
+            return None
+        record = by_birth.get(tuple(round(float(v), 4) for v in position))
+        if record is not None:
+            return record
+        x, y, z = (float(v) for v in position)
+        for candidate in plan.records:
+            low, high = candidate['bbox_mm']
+            if (low[0] - slack <= x <= high[0] + slack and low[1] - slack <= y <= high[1] + slack
+                    and low[2] - 1e-6 <= z <= high[2] + 1e-6):
+                return candidate
+        return None
+    for entry in islands:
+        record = match(entry)
+        entry['classification'] = None if record is None else {
+            'id': record['id'], 'action': record['action'], 'reason': record['reason'],
+            'depth_mm': record['depth_mm'], 'volume_mm3': record['volume_mm3'],
+            'flags': list(record.get('flags') or ())}
+    left = [record for record in plan.records if record['action'] != 'truncate']
+    totals = plan.totals()
+    return {
+        'mode': policy.mode, 'policy': handling_summary(policy),
+        'basis': 'final decisions (as after island correction) on this file without paint, '
+                 'keep-outs or removed contacts, which an STL does not carry',
+        'regions': len(plan.records), 'counts': plan.counts(), 'totals': totals,
+        'truncated_volume_mm3': float(sum(entry['volume_mm3'] for entry in totals.values())),
+        'islands_left': int(sum(int(record.get('births') or 0) for record in left)),
+        'regions_left': len(left),
+        'records': [{key: record[key] for key in ('id', 'action', 'reason', 'depth_mm',
+                                                   'volume_mm3', 'max_area_mm2', 'width_mm',
+                                                   'first_layer', 'births', 'birth_positions_mm',
+                                                   'seed', 'flags')}
+                    for record in plan.records[:max(0, int(limit))]],
+        'records_truncated': len(plan.records) > max(0, int(limit)),
+    }

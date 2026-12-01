@@ -29,15 +29,215 @@
             "enum": ["error", "warning", "info", "debug"]
           },
           "layer": { "type": ["integer", "null"] },
-          "position_mm": {
-            "type": ["array", "null"],
-            "items": { "type": "number" }
-          },
+          "position_mm": { "type": ["array", "null"], "items": { "type": "number" } },
           "details": { "type": "object" }
         },
         "additionalProperties": true
       }
+    },
+    "island_truncation": { "$ref": "#/definitions/islandTruncation" },
+    "islands": {
+      "description": "prepare: island correction and truncation evidence (an object); islands command: the island list (an array).",
+      "anyOf": [
+        { "type": "array" },
+        {
+          "type": "object",
+          "properties": {
+            "truncation": { "$ref": "#/definitions/islandTruncation" },
+            "handling": {
+              "type": "object",
+              "required": ["mode"],
+              "properties": {
+                "mode": { "type": "string", "enum": ["off", "physical", "keepout"] }
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "island_handling": {
+      "type": "object",
+      "description": "islands command with an active island_handling: classification totals.",
+      "required": ["mode", "counts"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["physical", "keepout"] },
+        "counts": { "$ref": "#/definitions/truncationCounts" },
+        "totals": { "$ref": "#/definitions/truncationTotals" },
+        "records": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/truncationRecord" }
+        }
+      },
+      "additionalProperties": true
     }
   },
-  "additionalProperties": true
+  "additionalProperties": true,
+  "definitions": {
+    "truncationRecord": {
+      "type": "object",
+      "description": "One island region (root) and its decision. A root is every component that stands on an unsupported component, merged by touch, from its first birth until it joins supported material.",
+      "required": ["id", "action", "seed"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 0 },
+        "action": {
+          "type": "string",
+          "enum": ["truncate", "support", "keep", "fail"],
+          "description": "truncate removes the pixels; support is given contacts (non-final plans); keep leaves it unsupported; fail fails the job (remaining = fail)."
+        },
+        "reason": {
+          "type": ["string", "null"],
+          "enum": ["threshold", "keepout", "remaining", null]
+        },
+        "override": {
+          "type": "boolean",
+          "description": "A support placed in a keepout on purpose because the island was deeper than keepout_max_depth_mm."
+        },
+        "tip": { "type": ["string", "null"] },
+        "flags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "For example over_volume_cap, pixels_unavailable, not_in_saved_plan."
+        },
+        "first_layer": { "type": "integer" },
+        "last_layer": { "type": "integer" },
+        "depth_mm": {
+          "type": ["number", "null"],
+          "description": "Rise from the first birth to the layer where the region joins supported material; null when it never joins (infinite)."
+        },
+        "merged": { "type": "boolean" },
+        "open_at_end": { "type": "boolean" },
+        "volume_mm3": { "type": "number" },
+        "pixels": { "type": "integer", "minimum": 0 },
+        "max_area_mm2": { "type": "number" },
+        "width_mm": { "type": "number" },
+        "bbox_mm": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": { "type": "number" }
+          }
+        },
+        "births": { "type": "integer", "minimum": 0 },
+        "birth_positions_mm": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": { "type": "number" }
+          }
+        },
+        "seed": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "integer" },
+          "description": "[layer, row, column] of the earliest birth pixel on the crop grid; what a replay matches."
+        },
+        "keepout_sources": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["paint", "mesh", "removed"] }
+        },
+        "runs_kept": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "truncationPlan": {
+      "type": "object",
+      "description": "A saved truncation plan: records and seeds, no pixels. slice --truncation-plan replays it by seed on the same file.",
+      "required": ["version", "records"],
+      "properties": {
+        "version": { "const": 1 },
+        "records": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/truncationRecord" }
+        },
+        "metrics": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "truncationTotals": {
+      "type": "object",
+      "description": "Truncated islands per reason.",
+      "propertyNames": { "enum": ["threshold", "keepout", "remaining"] },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["count", "volume_mm3", "pixels"],
+        "properties": {
+          "count": { "type": "integer", "minimum": 0 },
+          "volume_mm3": { "type": "number" },
+          "pixels": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "truncationCounts": {
+      "type": "object",
+      "description": "Records per action.",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "truncationOutput": {
+      "type": "object",
+      "description": "A requested truncation STL or truncated mesh: written, empty, subtracted, failed or not_run with a reason.",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["written", "empty", "subtracted", "failed", "not_run"]
+        },
+        "path": { "type": "string" },
+        "paths": { "type": "object", "additionalProperties": { "type": "string" } },
+        "style": { "type": "string", "enum": ["blocks", "smoothed"] },
+        "written": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "volume_removed_mm3": { "type": "number" },
+        "parity": {
+          "type": "object",
+          "description": "Pixels where the truncated mesh rasterizes differently from the truncated raster.",
+          "required": ["differing_pixels", "max_layer_pixels"],
+          "properties": {
+            "layers": { "type": "integer" },
+            "differing_pixels": { "type": "integer", "minimum": 0 },
+            "differing_layers": { "type": "integer", "minimum": 0 },
+            "max_layer_pixels": { "type": "integer", "minimum": 0 },
+            "worst_layer": { "type": ["integer", "null"] }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "islandTruncation": {
+      "type": "object",
+      "description": "Island truncation of a slice or reslice report (island_truncation), or of a prepare report (islands.truncation).",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["off", "physical", "keepout"] },
+        "policy": { "type": "object" },
+        "totals": { "$ref": "#/definitions/truncationTotals" },
+        "counts": { "$ref": "#/definitions/truncationCounts" },
+        "truncated": { "type": "integer", "minimum": 0 },
+        "volume_mm3": { "type": "number" },
+        "records": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/truncationRecord" }
+        },
+        "records_truncated": {
+          "type": "boolean",
+          "description": "True when records lists only the first 4000; the plan holds them all."
+        },
+        "unmatched_seeds": { "type": "array" },
+        "plan": { "$ref": "#/definitions/truncationPlan" },
+        "plan_source": { "type": "string" },
+        "model_scan": { "type": ["object", "null"] },
+        "contacts_withheld": { "type": "object" },
+        "guard": { "type": "object" },
+        "stl": { "$ref": "#/definitions/truncationOutput" },
+        "truncated_mesh": { "$ref": "#/definitions/truncationOutput" }
+      },
+      "additionalProperties": true
+    }
+  }
 }

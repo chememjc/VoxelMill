@@ -134,6 +134,28 @@ def load_keepouts(document, budget=None, token=None):
     return KeepOuts.load(rows, matrix, budget=budget, cancel=token)
 
 
+def island_context(document, budget=None, token=None):
+    """``paint``, ``keepouts`` and ``removed_contacts`` for island classification.
+
+    Plate-frame paint, the loaded keep-outs and the removed contacts the
+    router uses, so the guard and the final truncation plan judge an island
+    in a keep-out the way routing treats a contact there. With
+    ``island_handling.mode`` off nothing reads them, so keep-outs are not
+    loaded.
+    """
+    from ..island_truncation import island_settings
+    if island_settings(document.settings)['mode'] == 'off':
+        return {'paint': None, 'keepouts': None, 'removed_contacts': None}
+    return {'paint': _plate_paint(document), 'keepouts': load_keepouts(document, budget, token),
+            'removed_contacts': [list(point) for point in (document.removed_contacts or ())]}
+
+
+def island_policy(document, budget=None, token=None):
+    """The document's ``IslandPolicy``: ``island_handling`` plus its keepout context."""
+    from ..pipeline import island_policy as build
+    return build(document.settings, **island_context(document, budget, token))
+
+
 def _support_replan(document, triangles, bounds, field, budget, token):
     """A ``replan(extra_contacts, progress) -> (plan, raft)`` closure.
 
@@ -215,7 +237,8 @@ def route_attachments(document, triangles, bounds, field, token, progress):
 
     guard = route_without_islands(
         document.derived.solid, settings, replan=replan, budget=budget, cancel=token,
-        progress=scan_progress, max_passes=max_passes, extra_contacts=document.manual_contacts)
+        progress=scan_progress, max_passes=max_passes, extra_contacts=document.manual_contacts,
+        **island_context(document, budget, token))
     return {'field': field, 'plan': guard['plan'], 'raft': guard['raft'], 'union': guard['union'],
             'contacts': _plan_contacts(guard['plan']), 'guard': guard}
 
@@ -245,14 +268,31 @@ def auto_orient_object(triangles, current_rotate_deg, settings, center_offset, l
     return {'rotate': absolute, 'placement': placement}
 
 
-def export_and_validate(document, union, path, token, progress, *, drainage=True, track_voids=True):
-    """Write the STL, then reopen and reslice it independently."""
+def export_and_validate(document, union, path, token, progress, *, drainage=True, track_voids=True,
+                        islands=None):
+    """Write the STL, then reopen and reslice it independently.
+
+    With ``island_handling`` active the final truncation plan is decided on
+    the written file (``islands`` None uses :func:`island_policy`; a policy
+    or a ``TruncationPlan`` may be given) and the validation reads the raster
+    with the truncated islands removed, as ``prepare`` does. The returned
+    ``ValidationReport`` then carries ``truncation_plan`` (the live
+    ``island_truncation.TruncationPlan``, with pixels) and
+    ``truncation_grid`` (its ``RasterGrid``); both are None when nothing
+    was planned. ``metrics['island_truncation']`` and the
+    ``islands_truncated``, ``islands_remaining`` and
+    ``island_over_volume_cap`` diagnostics describe the plan.
+    """
     budget = budget_for(document)
     settings = document.settings
+    if islands is None:
+        islands = island_policy(document, budget, token)
     triangles = union.triangle_arrays
     write_stl(path, triangles, token, progress)
     report = _reslice(path, settings, budget, token, progress,
-                      track_voids=track_voids, assembly=union)
+                      track_voids=track_voids, assembly=union, islands=islands)
+    report.truncation_plan = getattr(report, 'truncation_plan', None)
+    report.truncation_grid = getattr(report, 'truncation_grid', None)
     fits = geometry.envelope_fits(np.asarray(union.bounding_box()).reshape(2, 3), settings)
     report.checks['plate_fit'] = 'pass' if fits else 'fail'
     if not fits:
@@ -294,17 +334,50 @@ def export_and_validate(document, union, path, token, progress, *, drainage=True
     return report
 
 
-def export_goo(document, source, path, token, progress, *, allow_unresolved=False):
+def export_goo(document, source, path, token, progress, *, allow_unresolved=False, islands=None,
+               truncation_stl=None, truncation_stl_style='blocks'):
     """Write and independently verify a GOO from an already validated staging STL.
 
     The GOO module owns byte-level encoding and decoded-pixel verification. The
     GUI only supplies the application-owned staging STL, so it never exposes a
     user's destination to a failed preparation write.
+
+    ``islands`` is what decides island truncation: pass the
+    ``truncation_plan`` :func:`export_and_validate` returned for this same
+    staging file and the GOO removes exactly the validated pixels with no
+    further raster pass. None builds :func:`island_policy` and decides again
+    on the same file, which gives the same plan. The returned
+    ``goo.SliceReport`` has ``truncation_plan`` and, when active,
+    ``['island_truncation']``.
     """
     from ..goo import slice_stl
+    if islands is None:
+        islands = island_policy(document, budget_for(document), token)
     return slice_stl(source, path, document.settings, allow_unresolved=allow_unresolved,
                      cancel=token, progress=progress,
-                     scratch_dir=document.settings['resources']['scratch_dir'])
+                     scratch_dir=document.settings['resources']['scratch_dir'],
+                     islands=islands, truncation_stl=truncation_stl,
+                     truncation_stl_style=truncation_stl_style)
+
+
+def truncation_view_data(plan, grid, settings, token=None, progress=None, *, style='blocks'):
+    """What the Island Truncations window shows for a plan.
+
+    ``{'meshes': {reason: (n, 3, 3) float32}, 'records': [...], 'stats':
+    [...], 'totals': {...}}``: one mesh per reason from the plan's pixels
+    (``truncation_mesh.island_meshes``), and the plan's records. Empty
+    meshes when ``plan`` is None or removed nothing.
+    """
+    if plan is None or grid is None:
+        return {'meshes': {}, 'records': [], 'stats': [], 'totals': {}}
+    from ..goo import truncation_islands
+    from ..truncation_mesh import island_meshes
+    kwargs = {} if progress is None else {'progress': progress}
+    meshes = island_meshes(truncation_islands(plan), grid,
+                           float(settings['process']['layer_height_mm']), style=style,
+                           cancel=token, **kwargs)
+    return {'meshes': dict(meshes), 'records': list(plan.records),
+            'stats': list(getattr(meshes, 'stats', []) or []), 'totals': plan.totals()}
 
 
 class LayerSlicer:

@@ -212,7 +212,8 @@ def _shift_rows(rows, delta):
 def reslice(project, settings, *, output, exclude_trees=(), save_project=None,
             allow_unresolved=False, print_time_s=0, report_path=None, budget=None,
             cancel=None, progress=no_progress, overhang_check=True, drainage=True,
-            track_voids=True):
+            track_voids=True, truncation_stl=None, truncation_stl_style='blocks',
+            truncation_stl_per_reason=False, truncated_mesh=None):
     """Slice a stored project at ``settings['process']['layer_height_mm']``.
 
     Returns the slice report with a ``reslice`` section added. Raises
@@ -225,6 +226,17 @@ def reslice(project, settings, *, output, exclude_trees=(), save_project=None,
     in ``report['validation']``, so the export decision and the CLI exit code
     follow the same rules. ``overhang_check``, ``drainage`` and ``track_voids``
     mean what they mean for ``prepare``.
+
+    Island truncation (``island_handling``) is decided again on the new
+    raster: the policy carries the project's paint, keep-outs and removed
+    contacts (moved with the model), the guard classifies with it, and
+    ``slice_stl`` computes the final plan on the resliced file. A plan the
+    project stored is never replayed here, even at the same layer height,
+    because its seeds name pixels of the old file's raster. ``truncation_stl``
+    (with ``truncation_stl_style`` and ``truncation_stl_per_reason``) and
+    ``truncated_mesh`` write what ``prepare`` writes, under
+    ``report['island_truncation']``; the truncated mesh only when the GOO was
+    written.
     """
     from .contracts import ResourceBudget
     from .project import load_project, load_support_store
@@ -245,7 +257,10 @@ def reslice(project, settings, *, output, exclude_trees=(), save_project=None,
         args = dict(output=output, exclude_trees=tuple(exclude_trees), save_project=save_project,
                     allow_unresolved=allow_unresolved, print_time_s=print_time_s,
                     report_path=report_path, budget=budget, cancel=cancel, progress=progress,
-                    advisory_flags=(bool(overhang_check), bool(drainage), bool(track_voids)))
+                    advisory_flags=(bool(overhang_check), bool(drainage), bool(track_voids)),
+                    truncation={'truncation_stl': truncation_stl, 'style': truncation_stl_style,
+                                'per_reason': bool(truncation_stl_per_reason),
+                                'truncated_mesh': truncated_mesh})
         if arrays is None:
             report = _reroute(project, state, source, settings, **args)
         else:
@@ -272,13 +287,27 @@ def _advisory(run, flags):
 
 
 def _slice(stl, output, settings, *, allow_unresolved, print_time_s, report_path, cancel,
-           progress, run, advisory_flags, clip_groups=None):
+           progress, run, advisory_flags, clip_groups=None, islands=None, truncation=None):
     from .goo import slice_stl
     from .hooks import run_post_slice_hook
+    truncation = truncation or {}
     report = slice_stl(stl, output, settings, allow_unresolved=allow_unresolved, cancel=cancel,
                        progress=progress, print_time_s=print_time_s, report_path=report_path,
                        clip_groups=clip_groups, advisory=_advisory(run, advisory_flags),
-                       track_voids=advisory_flags[2])
+                       track_voids=advisory_flags[2], islands=islands,
+                       truncation_stl=truncation.get('truncation_stl'),
+                       truncation_stl_style=truncation.get('style', 'blocks'),
+                       truncation_stl_per_reason=bool(truncation.get('per_reason')))
+    if truncation.get('truncated_mesh'):
+        from .pipeline import truncated_mesh_after_slice
+        solid = run.union.solid if run.union is not None else None
+        if solid is None and run.union is not None:
+            arrays = run.union.triangle_arrays
+            solid = arrays[0] if len(arrays) == 1 else np.concatenate(arrays)
+        truncated_mesh_after_slice(report, solid, stl, settings, truncation['truncated_mesh'],
+                                   cancel=cancel, progress=progress)
+    from .pipeline import record_unused_truncation_outputs
+    record_unused_truncation_outputs(report, truncation)
     # What prepare reports next to its validation: the graph and the stages the
     # checks wrote (support-cavity fill, the transform note).
     report['support_graph'] = run.report.get('support_graph')
@@ -292,7 +321,7 @@ def _slice(stl, output, settings, *, allow_unresolved, print_time_s, report_path
 
 def _from_stored(project, state, arrays, source, settings, *, output, exclude_trees, save_project,
                  allow_unresolved, print_time_s, report_path, budget, cancel, progress,
-                 advisory_flags):
+                 advisory_flags, truncation=None):
     from . import geometry
     from . import pipeline as P
     from .assembly import assemble
@@ -397,6 +426,11 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
         # and the islands these removals leave.
         run.keepout_set = keepout_set
         run.removed_contacts = removed
+        # Island classification on the new grid, with the project's own
+        # keepout context; decisions are never carried over from the old grid.
+        policy = P.island_policy(settings, paint=run.paint, keepouts=keepout_set,
+                                 removed_contacts=removed)
+        run.island_policy = policy
         with timer.stage('supports'):
             field = build_column_field(combined, geometry.triangle_bounds(combined, cancel=cancel),
                                        settings, budget=budget, cancel=cancel, progress=progress)
@@ -417,7 +451,9 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
                 with timer.stage('island_guard'):
                     guard = route_without_islands(model, settings, replan=replan, budget=budget,
                                                   cancel=cancel, progress=progress,
-                                                  max_passes=settings['support'].get('max_island_passes', 5))
+                                                  max_passes=settings['support'].get('max_island_passes', 5),
+                                                  paint=run.paint, keepouts=keepout_set,
+                                                  removed_contacts=removed, policy=policy)
                 plan, raft, union = guard['plan'], guard['raft'], guard['union']
                 islands = P._island_report(settings, guard)
                 islands['resolved'] = guard['resolved']
@@ -451,7 +487,8 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
             report = _slice(stl, output, settings, allow_unresolved=allow_unresolved,
                             print_time_s=print_time_s, report_path=report_path, cancel=cancel,
                             progress=progress, clip_groups=clip_groups, run=run,
-                            advisory_flags=advisory_flags)
+                            advisory_flags=advisory_flags,
+                            islands=policy if policy.active else None, truncation=truncation)
         new_bottom = bottom + delta
         added_contacts = len(guard['contacts']) if guard else 0
         report['reslice'] = {
@@ -473,6 +510,12 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
             'correction_solids_added': len(plan.solids) - stored_count,
             'islands': islands,
             'residual_islands': (None if guard is None else guard['islands_remaining']),
+            'island_truncation': {
+                'mode': policy.mode,
+                'decided': ('again on the resliced raster; a plan stored in the project is not '
+                            'replayed because its seeds name pixels of the old raster'),
+                'truncated': (len(report.truncation_plan.truncated)
+                              if getattr(report, 'truncation_plan', None) is not None else 0)},
             'union': union.report.get('union'),
             'timing': timer.as_dict(),
         }
@@ -481,7 +524,8 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
                                             'the exported STL carrier was not parity-checked')
         report['exit_basis'] = 'written and not warned'
         if save_project:
-            _save(save_project, state, source, settings, run, plan, raft, top, new_bottom, delta)
+            _save(save_project, state, source, settings, run, plan, raft, top, new_bottom, delta,
+                  getattr(report, 'truncation_plan', None))
             report['reslice']['project_saved'] = str(save_project)
         return report
     finally:
@@ -491,11 +535,15 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
             pass
 
 
-def _save(path, state, source, settings, run, plan, raft, top, bottom, delta):
+def _save(path, state, source, settings, run, plan, raft, top, bottom, delta, truncation_plan=None):
     """Write the resliced plate as a project that reslices again from where it stands."""
     from .project import SCHEMA_VERSION, save_project
     manifest = deepcopy(state)
     manifest.pop('support_store', None)
+    # The old plan names pixels of the old raster; only the new one is kept.
+    manifest.pop('island_truncation', None)
+    if truncation_plan is not None:
+        manifest['island_truncation'] = truncation_plan.to_dict()
     manifest.update({'schema_version': SCHEMA_VERSION, 'settings': settings,
                      'placement': asdict(run.placement),
                      'model_lift_mm': float(state.get('model_lift_mm', 5.0)) + delta,
@@ -513,7 +561,7 @@ def _save(path, state, source, settings, run, plan, raft, top, bottom, delta):
 
 def _reroute(project, state, source, settings, *, output, exclude_trees, save_project,
              allow_unresolved, print_time_s, report_path, budget, cancel, progress,
-             advisory_flags):
+             advisory_flags, truncation=None):
     """No stored supports: prepare the project again at the new layer height, then slice it."""
     from . import pipeline as P
     message = (f'{project.name} stores no support solids (it was written by an older version or by '
@@ -543,9 +591,11 @@ def _reroute(project, state, source, settings, *, output, exclude_trees, save_pr
         if not staged.exists():
             raise VoxelMillError('reslice_failed', 'Preparing the project again produced no STL',
                                  {'export': prepared.get('export')})
+        # prepare decided the truncation plan on this very file; the GOO uses it as is.
         report = _slice(staged, output, settings, allow_unresolved=allow_unresolved,
                         print_time_s=print_time_s, report_path=report_path, cancel=cancel,
-                        progress=progress, run=held[0], advisory_flags=advisory_flags)
+                        progress=progress, run=held[0], advisory_flags=advisory_flags,
+                        islands=held[0].truncation_plan, truncation=truncation)
     finally:
         try:
             scratch.cleanup()

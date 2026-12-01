@@ -364,6 +364,67 @@ a pass did not lower the actionable count, `max_passes` means it ran out.
 - `correction_incomplete` (warning): the loop stopped with islands left. Raise
   `--max-passes` (up to 10) or turn on `island_until_converged`.
 
+## Islands remain with island truncation on
+
+With `island_handling.mode` `keepout` or `physical` the validation reads the
+raster with the truncated islands removed, so a `raster_island` diagnostic
+there is an island the final plan kept. Find it in
+`report['islands']['truncation']['records']` (`prepare`) or
+`report['island_truncation']['records']` (`slice`, `reslice`) by its
+`birth_positions_mm`; its `action` and `flags` say why:
+
+- `keep` with `over_volume_cap`: see [`island_over_volume_cap`](#island_over_volume_cap).
+- `keep` without flags: `remaining = keep`, so islands left by correction stay.
+- `truncate` with `pixels_unavailable`: the region was decided after its
+  pixels had been released. Report it; it should not happen with the shipped
+  policies.
+- `support` with `not_in_saved_plan`: `slice --truncation-plan` replayed a plan
+  that does not name this region. The plan came from another file, another
+  layer height or another pixel grid, or the file changed since. Slice the file
+  the plan was made for, or drop `--truncation-plan` and let `slice` decide.
+  `unmatched_seeds` lists the saved regions that were not found.
+
+A GOO sliced without `--truncation-plan` from a `prepare` output is decided
+without paint, keep-outs or removed contacts, so a keepout island deeper than
+`small_max_depth_mm` and larger than `remaining_max_volume_mm3` is kept there
+although `prepare` removed it. Pass the `prepare` report or project to `slice`.
+
+`verify` on a GOO counts the islands in the file. A GOO written with a plan
+contains none of the truncated ones.
+
+## `islands_remaining`
+
+An error: `island_handling.remaining = fail` and at least one island is still
+unsupported after island correction. `prepare` reports it and withholds
+`--output` and `--truncated-mesh` unless `--allow-unresolved` is given;
+`slice` raises it as a structured error (exit 3) and writes nothing unless
+`--allow-unresolved` is given. `details.islands` lists up to 20 records with
+position, depth and volume. Add contacts there, raise `--max-passes`, or choose
+`remaining = truncate` (remove them) or `keep` (print them as they are).
+
+## `island_over_volume_cap`
+
+A warning: a remaining island was kept, not removed, because its volume
+exceeds `island_handling.remaining_max_volume_mm3` (2 mm3 by default). The
+island is still in the raster, so `raster_connectivity` fails too. Truncation
+removes material silently from the print, and a large removal is more likely a
+missing support than a speck, so the cap stops it. Look at the island (the
+record's `bbox_mm` and `birth_positions_mm`); support it, or raise the cap
+(`--set island_handling.remaining_max_volume_mm3=5`, or `0` for no cap) if the
+material really should go.
+
+## `truncated_mesh_parity` and `truncated_mesh_failed`
+
+`--truncated-mesh` cuts the removed pixel boxes out of the supported mesh and
+rasterizes the result again. `truncated_mesh_parity` (warning) means some
+pixels differ from the truncated raster; `parity.worst_layer` and
+`max_layer_pixels` say where and how many. A few pixels come from floating-point
+rounding in the subtraction (cut faces lie on pixel edges, half a pixel from
+every sample point, so an exact subtraction differs nowhere); many mean the mesh and the raster disagree, so print the GOO, not
+the mesh. `truncated_mesh_failed` (warning) means the subtraction could not run,
+most often because the `slice` input does not weld into a closed solid; nothing
+is written.
+
 ## Raft autofit failures
 
 `stages.raft_autofit` and the base record say whether the base was trimmed to the

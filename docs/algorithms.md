@@ -973,6 +973,128 @@ anchors against 712 and 65 residual islands against 61. Routing one new
 contact takes well under a second there; a pass is now mostly bracing the
 whole plate again (VM-143).
 
+## Island truncation
+
+`island_handling` (see [configuration.md](configuration.md#island-handling))
+lets an island be removed from the exposed raster instead of supported. The
+code is `island_truncation.py`; the guard, `prepare`, `slice`, `reslice` and
+the editor all call it. Mode `off` never reaches it.
+
+### Regions: births, roots and membership
+
+`IslandTracker` is fed by `validation.analyze_layers` itself, one layer at a
+time in layer order, so its labeling (4-connected components, nonzero is
+material, `support.min_overlap_pixels`) is the validation's by construction.
+
+- A component is *unsupported* when its overlap with the previous layer's
+  *kept* material is below `min_overlap_pixels`. Kept material is every pixel
+  that belongs to no region. While no region is open this is exactly the
+  validation's `raster_island` verdict.
+- An unsupported component that touches no pixel of an open region is a
+  *birth*: it starts a new region (a *root*) at its first pixel, the position
+  of its `raster_island` diagnostic.
+- An unsupported component that touches open regions joins them; when it
+  touches several they merge into the one with the smallest id (union-find),
+  which keeps numbering deterministic.
+- A supported component that touches a region's pixels marks that region as
+  *merged*: it joins supported material there.
+- A region *closes* on the first layer that holds none of its components.
+
+Membership depends only on the geometry, never on a decision: a component
+belongs to a region when it is unsupported with respect to the pixels of no
+region. Removing a region therefore changes neither its own membership nor any
+other's, and once every truncated region is gone no new island appears. That is
+what lets one streaming pass collect the regions, the policy decide them, and a
+second pass remove them, the way `VoidFill` replays filled voids.
+
+Each region records its pixels per layer, its volume (pixels times pixel area
+times layer height), its largest footprint (`max_area_mm2`) and its width, two
+times the largest in-component Euclidean distance on any layer (computed per
+tile of components, and skipped when a component's area cannot beat the
+region's width so far). *Depth* is
+`(close_layer - birth_layer) * layer_height` for a region that closes and is
+merged. A region open at the end of the build, or one that never touches
+supported material from above (a free-floating cone tip, a particle), has an
+infinite depth, reported as `depth_mm: null`.
+
+The pixels of a region are stored as one block of runs per layer, with the
+region id as it was then, resolved through the union-find when read. Only
+regions that could still be removed keep their runs: the policy gives the
+tracker a test that is monotone in the depth so far and the volume
+(`can_truncate`), and once it fails for a region its runs are dropped at the
+next prune (every 32 layers). The stored runs are priced against the resource
+budget at 20 bytes each.
+
+### Decisions
+
+`IslandPolicy` holds `island_handling` and the keepout context: blocked paint
+(within half a support spacing of a blocked mark), keep-out meshes (where they
+forbid contacts) and, with `removed_contacts_as_keepouts`, removed contacts
+(within half a spacing). These are the tests island correction applies to an
+island birth (`keepout.contact_blocked`). A region is *in a keepout* when every
+one of its births is.
+
+`classify` decides each finished region:
+
+1. In a keepout: `in_keepout` (`auto` is `truncate` in `keepout` mode and
+   `support` in `physical` mode). `truncate` removes the region when its depth
+   is at most `keepout_max_depth_mm` (reason `keepout`); a deeper one is
+   supported anyway with `keepout_override_tip`, and `override` is set.
+   `support` and `fine_tip` support it with that tip, also as an override.
+2. Otherwise, with `truncate_small`, a region at most `small_max_depth_mm`
+   deep whose area and width are within `small_max_area_mm2` and
+   `small_max_width_mm` (0 is no cap) is removed (reason `threshold`).
+3. Everything else is supported.
+
+`final` applies to a region still classed `support` after correction:
+`remaining = truncate` removes it (reason `remaining`) unless its volume
+exceeds `remaining_max_volume_mm3`, in which case it is kept with the flag
+`over_volume_cap`; `keep` keeps it; `fail` marks it `fail`.
+
+### Guard integration
+
+With an active policy, `island_guard.route_without_islands` first scans the
+model alone, standing on its own lowest layer, and classifies its regions
+(`model_scan` in the report). Every scan of the assembly classifies again. A
+decision-only tracker is used there, since the guard needs decisions and never
+pixels. The decisions go into an `IslandScreen` that `plan_supports` reads
+while it selects contacts: a raster birth matches by position, a column-field
+birth by layer span and footprint. A truncate-class birth gets no contact
+(`contacts_withheld`), and a birth in a support-class region is supported even
+when it also lies in a truncate-class one. Only support-class islands count as
+work: `islands_remaining`, `resolved` and the no-progress rule ignore
+truncate-class ones. Mode `off` publishes no screen and routes exactly as
+before.
+
+### The final plan
+
+`prepare` decides the plan that is printed on the reslice of the written STL:
+`plan_truncation(final=True)` tracks, classifies, applies `final`, and keeps
+the runs of the regions to remove. The validation then reads the same raster
+through `TruncatingLayerStream`, after the union parity check (which compares
+the file with the assembly) and before the resin tap (which counts printed
+pixels). `slice` decides on its own raster with void fill first, because
+filling a sealed void changes which components are islands; the written,
+verified and validated pixels are the filled raster with the plan applied.
+`reslice` decides again on the new raster: a plan is never carried from one
+grid to another. A record flagged `pixels_unavailable` was decided `truncate`
+but its runs had been dropped; it stays in the raster and shows in the
+validation.
+
+### Replay by seed
+
+A saved plan (`TruncationPlan.to_dict`, in reports and projects) holds the
+records and no pixels. Each region is identified by its *seed*: the
+`[layer, row, column]` of its earliest birth pixel on the crop grid of the file
+it was decided on. `replay_plan` tracks the same stream again with nothing
+pruned, matches each region to a saved record by seed and gives it that
+record's decision. A region no record names is listed as `support` with the
+flag `not_in_saved_plan` and is not removed; a record that matches no region is
+listed in `unmatched_seeds`. Since membership does not depend on decisions, the
+same file yields the same regions and seeds, so a replay removes exactly the
+pixels the original plan removed. `slice --truncation-plan` uses it to print
+what `prepare` validated.
+
 ## Multi-segment plate routing
 
 When the model anchor policy is `last_resort` or `forbid`, a contact that neither

@@ -26,6 +26,7 @@ defined in one place, `config.MODEL_CLASS_OVERLAYS`:
 | `support.island_near_base_mm` | `0.6` | The height above the lowest model point within which that smaller area applies. |
 | `support.max_island_passes` | `10` | Organic parts take more correction passes than the default 5. |
 | `support.island_until_converged` | `true` | Stop early once nothing actionable is left or the count stops falling, so 10 is a ceiling, not a cost. |
+| `island_handling.mode` | `keepout` | Shallow islands and islands in keepouts are removed instead of supported; see [island truncation](#island-truncation). A mechanical part keeps every island and supports it. |
 | `validation.profile` | `display_model` | Single-pixel voids, tiny air cells and a few unroutable contacts are part of the shape of a CT model; see [the validation profile](#the-validation-profile). |
 | `validation.void_max_total_mm3` | `-1` (no limit) | Sealed cells of the anatomy are listed as warnings, whatever their total. The 0.6.2 ear slab holds 5.8 mm3 of them. |
 | `validation.drainage_min_opening_mm2` | `0` | Drainage pockets are reported for flushing, never a failure. |
@@ -162,6 +163,80 @@ an anatomical model:
 The report block `report['islands']` gives what is left: `residual`
 (`actionable`, `non_actionable`, and up to 20 examples with position, area and
 layer), the thresholds used, the number of passes and why the loop stopped.
+
+## Island truncation
+
+The anatomical class sets `island_handling.mode = keepout`. Two kinds of island
+are then removed from the printed raster instead of being given a support:
+
+- **Small islands** (reason `threshold`): a region that joins supported
+  material within `small_max_depth_mm` (0.2 mm by default) of where it starts.
+- **Islands in a keepout** (reason `keepout`): a region every birth of which
+  lies in blocked paint, a keep-out mesh or near a contact you removed, at most
+  `keepout_max_depth_mm` (0.5 mm) deep. A deeper one is supported anyway with
+  the thinnest tip, and the report marks the override.
+
+Whatever is still an island after correction is removed too (reason
+`remaining`) when its volume is at most `remaining_max_volume_mm3` (2 mm3);
+a larger one is kept and reported (`island_over_volume_cap`). The full rules
+are in [configuration.md](configuration.md#island-handling) and
+[algorithms.md](algorithms.md#island-truncation).
+
+**The wavy midline interface.** A CT segmentation cut at the midline, or a slab
+cut from a volume, leaves an underside made of voxel steps: shallow dips and
+ridges, each a few layers deep. Every dip that hangs below its neighbours is an
+island on the layer where it starts. Supporting each one covers the cut surface
+with tips, which leave marks and can tear the thin shelves when they are
+removed, while the dip itself joins the slab within a layer or two. Truncation
+removes those dips (each is at most 0.2 mm of material) and lets the supports
+hold the surface as a whole. In a region you blocked, because a tip there would
+damage anatomy you need, islands up to 0.5 mm deep are removed instead of being
+supported against your decision.
+
+**Judge what was removed.** Truncation changes the print, so look before you
+print:
+
+    voxelmill prepare skull.stl --model-class anatomical --keepout-mesh canal.stl \
+        --output skull-supported.stl --project skull.voxmil --report skull.json \
+        --truncation-stl skull-removed.stl --truncation-stl-per-reason
+    voxelmill slice skull-supported.stl --model-class anatomical \
+        --truncation-plan skull.json --output skull.goo
+
+- `report['islands']['truncation']` lists the totals per reason and every
+  removed region with its depth, volume, footprint, width, bounding box and
+  birth positions. A region with `depth_mm: null` never joins the part: it is
+  loose material that would float in the vat.
+- `skull-removed.stl` is the removed volume in plate coordinates. Open it with
+  `skull-supported.stl`: every removed pixel is a box one pixel wide and one
+  layer high, so a thin skin under a surface is the expected result, and a tall
+  column is a deep region that deserves a look. `skull-removed.keepout.stl`,
+  `.threshold.stl` and `.remaining.stl` separate the reasons.
+- In the editor, the Island Truncations window shows the same volume over the
+  part drawn translucent, one colour per reason (threshold orange, keepout
+  magenta, remaining red), with a checkbox for each reason; see
+  [gui.md](gui.md).
+- `voxelmill islands skull-supported.stl --model-class anatomical` classifies
+  the islands of a file without preparing it. It has no keepout context, so it
+  shows `threshold` and `remaining` only.
+
+`slice --truncation-plan` makes the GOO remove exactly the islands `prepare`
+validated. Without it `slice` decides again without your paint and keep-outs.
+`--truncated-mesh PATH` writes the supported mesh with the removed volume cut
+out, for printing with another slicer, and checks it against the truncated
+raster pixel by pixel.
+
+**Switch to physical.** To support islands rather than remove them, keep the
+anatomical class and override the mode:
+
+    voxelmill prepare skull.stl --model-class anatomical --island-preset physical ...
+    voxelmill prepare skull.stl --model-class anatomical --set island_handling.mode=physical ...
+
+`physical` supports islands in keepouts too (overriding the keepout), and the
+`physical` preset turns off small-island truncation. `--set
+island_handling.mode=off` restores the behaviour of 0.6.5 and earlier.
+`--set island_handling.remaining=fail` stops the job instead of removing what
+correction left (`islands_remaining`), and `--set
+island_handling.remaining_max_volume_mm3=0` removes it whatever its volume.
 
 ## Lift above raft
 
@@ -338,7 +413,9 @@ again at another layer height without routing them again:
 
 The raft top rounds up to a whole number of new layers and the model and
 supports shift up by the same amount, so the gap you asked for is kept exactly.
-Island correction runs again on the new grid and adds pillars only. The
+Island correction runs again on the new grid and adds pillars only, and island
+truncation is decided again on the new raster with the project's paint,
+keep-outs and removed contacts; a stored plan is not reused. The
 project must have been saved by `prepare --project` in this version;
 older projects, and projects re-saved by the editor, have no stored supports and
 are prepared again at the new height (the report says `mode: rerouted`). Reslice

@@ -151,7 +151,11 @@ export and reslices it independently before accepting it.
 | `--graph-out PATH` | Write the support graph (nodes, edges, tree ids, excluded trees) as JSON, without the other components. |
 | `--exclude-trees IDS` | Comma list of support tree ids to drop, with every brace that touches them; ids come from the graph file. The union is assembled again without them. An unknown id is `unknown_tree` and the message lists the real ones. Island correction does not run again after the removal in `prepare`; `reslice` does. |
 | `--keepout-mesh PATH[:MARGIN_MM[:MODE]]` | An STL, in the input STL's frame, that supports must stay clear of. `MARGIN_MM` defaults to 0.5. `MODE` is `contacts`, `anchors`, `both` (default) or `fine_tip`. Repeatable. Stored in a `--project` archive. A project reopened without the flag keeps its stored keep-outs. See [anatomical-models.md](anatomical-models.md#keep-out-meshes). |
-| `--project PATH` | Write a `.voxmil` archive of settings, hashes, transforms, edits and validation. |
+| `--project PATH` | Write a `.voxmil` archive of settings, hashes, transforms, edits and validation. With island truncation active it also holds the final truncation plan under the manifest key `island_truncation`. |
+| `--truncation-stl PATH` | Write the volume [island truncation](#island-truncation) removed as a binary STL in plate coordinates. Nothing is written when nothing was removed (`stl.status` is `empty`), or when `island_handling.mode` is `off` (`not_run`). Always written when something was removed, whether or not validation passed: it is evidence. |
+| `--truncation-stl-style {blocks,smoothed}` | `blocks` (default) is the exact boundary of the removed pixels; `smoothed` applies Taubin smoothing for viewing and no longer matches the pixels. |
+| `--truncation-stl-per-reason` | Also write `STEM.threshold.stl`, `STEM.keepout.stl` and `STEM.remaining.stl` beside `--truncation-stl`, one per reason that removed anything. |
+| `--truncated-mesh PATH` | Write the supported mesh (model, supports and base) minus the removed pixel boxes, for printing with another slicer. It is rasterized again and compared with the truncated raster pixel by pixel (`truncated_mesh.parity`). Written under the same rule as `--output`: only when validation passed or `--allow-unresolved` is given. |
 | `--max-passes N` | Cap on targeted correction passes, 1 to 10; defaults to `support.max_island_passes` (default 5). Each pass adds contacts under any island the reslice found and stops early on success or on no progress; see [algorithms.md](algorithms.md#island-correction-passes). |
 | `--allow-unresolved` | Keep the export even though validation failed. The report still records the failure and every diagnostic. |
 | `--no-drainage`, `--no-void-analysis` | Skip a check rather than pass it. The check reports `not_run`. |
@@ -380,6 +384,21 @@ always `applied: false` when nonzero (Z would change the layer count),
 Set them with `--set process.shrink_percent_xy=1.5` (and siblings). See
 [algorithms.md](algorithms.md#xy-shrinkage-and-tolerance-compensation).
 
+Island truncation options (see [Island truncation](#island-truncation)):
+
+| Option | Effect |
+| --- | --- |
+| `--truncation-plan REPORT.json\|PROJECT.voxmil` | Remove the islands a saved plan names instead of deciding them here. The plan is read from a `prepare` report (`islands.truncation.plan`), a `slice` or `reslice` report (`island_truncation.plan`), a project saved by `prepare --project` (manifest `island_truncation`), or a file holding a bare plan. It is replayed by seed pixel, so it must come from this same file at the same layer height and pixel grid. A region the plan does not name is kept and listed with the flag `not_in_saved_plan`; a seed that matches nothing is listed in `unmatched_seeds`. It applies even with `island_handling.mode` off. A file without a plan is `truncation_plan` (exit 3). |
+| `--truncation-stl PATH`, `--truncation-stl-style`, `--truncation-stl-per-reason` | As for `prepare`; the record is `island_truncation.stl`. |
+| `--truncated-mesh PATH` | The input STL minus the removed pixel boxes, with the same pixel parity check as `prepare`, under `island_truncation.truncated_mesh`. Written only when the GOO is written. The input must weld into a closed solid; when it does not, `status` is `failed` with the reason and nothing is written. |
+
+Without `--truncation-plan`, an active `island_handling` makes `slice` decide
+the islands itself on the filled raster. An STL carries no paint, keep-outs or
+removed contacts, so no island is classified as `keepout` there; pass the
+`prepare` report or project to print exactly what `prepare` validated.
+`remaining = fail` with an island left raises `islands_remaining` (exit 3)
+unless `--allow-unresolved` is given.
+
 `slice` and `validate` accept `--exclude-trees` only to refuse it
 (`invalid_option`): an STL carries no support graph. Use it with `prepare`, or
 with `reslice` on a project that stores its supports.
@@ -415,6 +434,8 @@ writes a GOO, without routing them again. `input` is a `.voxmil` project
 | `--allow-unresolved` | Keep the export even when validation fails; the file is marked warned. |
 | `--print-time-s N` | Override `PrintTime`; `0` uses the uncalibrated estimate. |
 | `--no-memory-limit` | Do not set an address-space ceiling. |
+| `--truncation-stl PATH`, `--truncation-stl-style`, `--truncation-stl-per-reason` | As for `prepare`, for the plan decided on the resliced plate; the record is `island_truncation.stl`. |
+| `--truncated-mesh PATH` | The resliced plate (model, stored and added supports, base) minus the removed pixel boxes, with the pixel parity check, under `island_truncation.truncated_mesh`. Written only when the GOO is written. |
 
 `prepare --project` stores the support solids (`supports/solids.npz`). Reslice
 loads them, rounds the raft top up to a whole number of new layers, moves the
@@ -436,6 +457,16 @@ supports the routing figures (coverage, anchor load, unroutable contacts) are th
 ones `prepare` stored; pillars added by island correction are not re-measured.
 `--no-drainage`, `--no-void-analysis` and `--no-overhang-check` skip a check as
 they do for `prepare`, and the check reports `not_run`.
+
+Island truncation is decided again on the new raster, never replayed from the
+project: a stored plan names pixels of the old raster, and at another layer
+height its depths and seeds no longer apply. The guard classifies with the
+project's paint, keep-out meshes and removed contacts (moved with the model),
+and `slice_stl` computes the final plan on the resliced file. The result is in
+`report['island_truncation']` (as for `slice`) and summarised in
+`report['reslice']['island_truncation']`; `--save-project` stores the new plan
+and drops the old one. A project with no stored supports is prepared again and
+the GOO uses the plan that preparation decided on the same file.
 
 Exit codes: `0` when the file was written and not warned, `2` when it was
 withheld or warned (or the post-slice hook failed), `3` for errors.
@@ -761,6 +792,19 @@ validation. The editor's persistent island badge runs the identical
 `island_summary` over the in-memory assembly instead of a file; see
 [gui.md](gui.md).
 
+With `island_handling.mode` `physical` or `keepout`, a second pass classifies
+the islands as `prepare` would decide them after island correction
+(`plan_truncation` with `final=True`), but on this file alone: an STL carries
+no paint, keep-outs or removed contacts, so no island is in a keepout and a
+region that `prepare` would have supported counts as remaining. Each entry of
+`islands` gains `classification` (`id`, `action`, `reason`, `depth_mm`,
+`volume_mm3`, `flags`; null when no region matches), and `island_handling`
+holds `mode`, `policy`, `regions`, `counts` (records per action), `totals`
+(truncated count, volume and pixels per reason), `truncated_volume_mm3`,
+`islands_left` (island births in regions that would not be truncated),
+`regions_left` and up to `--max-examples` `records`. A summary line goes to
+stderr. The exit code still describes the raw file, before truncation.
+
 ## `profile`
 
     voxelmill profile --printer profiles/mars5-ultra.ptr \
@@ -1007,6 +1051,84 @@ The report and `.voxmil` archive preserve assembly findings and reopened-STL
 parity evidence. `--set assembly.max_parity_examples=16` bounds position examples;
 `--set assembly.require_raster_parity=false` records a missing check, so a warned
 export still needs `--allow-unresolved`.
+
+## Island truncation
+
+An island is a layer component with less than `support.min_overlap_pixels` of
+material under it. Island truncation removes some islands from the exposed
+raster instead of supporting them, under the `island_handling` settings (see
+[configuration.md](configuration.md#island-handling) for every key). `mode`
+`off` (the default for mechanical parts) changes nothing. `--model-class
+anatomical` sets `keepout`. `--island-preset physical` (or `--set
+island_handling.mode=physical`) supports islands in keepouts too.
+
+```sh
+voxelmill prepare skull.stl --model-class anatomical \
+    --keepout-mesh canal.stl:0.5:contacts \
+    --output skull-supported.stl --project skull.voxmil --report skull.json \
+    --truncation-stl skull-removed.stl --truncation-stl-per-reason \
+    --truncated-mesh skull-truncated.stl
+voxelmill slice skull-supported.stl --model-class anatomical \
+    --truncation-plan skull.json --output skull.goo
+voxelmill reslice skull.voxmil --layer-height-mm 0.03 -o skull-30um.goo \
+    --truncation-stl skull-30um-removed.stl
+voxelmill islands skull-supported.stl --model-class anatomical
+```
+
+Where it is decided:
+
+- `prepare` classifies islands while it routes (truncate-class islands get no
+  contacts), then decides the final plan on the reslice of the written STL.
+  Its validation reads that raster with the truncated islands removed, so
+  `raster_connectivity`, the void checks and `raster_volume_mm3` describe the
+  pixels that will be printed. The written STL itself is not cut.
+- `slice` writes the GOO. Give it `--truncation-plan` with the `prepare`
+  report or project to remove exactly the islands `prepare` validated;
+  without it, `slice` decides on its own without the keepout context.
+- `reslice` decides again on the new raster with the project's keepout context.
+- The editor validates and exports the same way; see [gui.md](gui.md).
+
+What the reports hold:
+
+| Where | Contents |
+| --- | --- |
+| `prepare`: `islands.truncation` | `mode`, `policy` (the resolved `island_handling` values, `in_keepout_resolved`), `totals` (per reason: `count`, `volume_mm3`, `pixels`), `counts` (records per action), `truncated`, `volume_mm3`, `records` (the first 4000; `records_truncated` says whether more exist), `unmatched_seeds`, `plan` (version 1, every record, no pixels), `model_scan` (the guard's scan of the model alone: `roots`, `truncate_class`, `support_class`, `truncation_reasons`), `contacts_withheld` (`count` and up to 64 island births that got no contact because they are truncate-class), `guard` (truncate-class islands of the guard's last scan), `stl` and `truncated_mesh` when asked for. |
+| `prepare`: `islands.handling` | The policy summary, present only when the mode is not `off`. |
+| `slice`, `reslice`: `island_truncation` | `mode`, `policy`, `order` (void fill first, then truncation), `totals`, `counts`, `records`, `records_truncated`, `unmatched_seeds`, `plan`, `stl`, `truncated_mesh`, and `plan_source` with `--truncation-plan`. |
+| `validation.metrics.island_truncation` | `mode`, `truncated`, `volume_mm3`, `totals`, `counts`, `failed`, `over_volume_cap`, `replayed`. |
+| Diagnostics | `islands_truncated` (warning: the printed part differs from the STL), `islands_remaining` (error: `remaining = fail` left an island; `prepare` withholds its outputs unless `--allow-unresolved`, `slice` raises), `island_over_volume_cap` (warning: a remaining island was kept because removing it would exceed `remaining_max_volume_mm3`), `truncated_mesh_parity` (warning), `truncated_mesh_failed` (warning). |
+| Project manifest | `island_truncation`: the plan, for `slice --truncation-plan PROJECT.voxmil`. |
+
+Each record describes one island region: `id`, `action` (`truncate`, `keep`
+or `fail` in a final plan), `reason` (`threshold`: small enough to truncate
+anywhere; `keepout`: born in a keepout and shallow enough; `remaining`: still
+an island after correction), `override` and `tip` (a deep keepout island that
+is supported anyway), `flags` (`over_volume_cap`, `pixels_unavailable`,
+`not_in_saved_plan`), `first_layer`, `last_layer`, `depth_mm` (null means it
+never joins supported material), `volume_mm3`, `pixels`, `max_area_mm2`,
+`width_mm` (thickest-point diameter), `bbox_mm`, `births`,
+`birth_positions_mm` (up to 16), `seed` (`[layer, row, column]` of the first
+birth pixel, what a replay matches), `keepout_sources` (`paint`, `mesh`,
+`removed`) and `runs_kept`. See
+[algorithms.md](algorithms.md#island-truncation) for how regions and depth are
+found.
+
+Reading the truncation STL. It is in plate coordinates, the frame of the
+supported STL and of the GOO, so load it with the supported STL in any viewer
+and it sits where the material was removed. With `blocks` each removed pixel of
+each layer is a box of one pixel pitch by one layer height, merged into one
+closed shell per island, so its volume equals the pixel count times the voxel
+volume (`stl.volume_mm3`). A thin sliver hanging under a surface is a small
+island; a column the height of a feature means a deep region was removed and
+deserves a look. The per-reason files separate what the thresholds removed from
+what a keepout or `remaining` removed. `stl.islands` lists each island with its
+bounding box, and `downsampled_islands` names islands too large to mesh at full
+resolution. `smoothed` is for viewing only.
+
+The truncated mesh is for another slicer. Its parity record compares its raster
+with the truncated raster on the same grid: `differing_pixels`,
+`differing_layers`, `max_layer_pixels`, `worst_layer`. Pixel boxes leave no
+pixel centre on a cut face, so the count is expected to be zero.
 
 ## Presets: support, process, island and model classes
 
