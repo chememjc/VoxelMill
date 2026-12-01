@@ -262,7 +262,7 @@ def test_viewport_hover_shows_and_hides_anchor_tooltip(application):
     scene.renderer.WorldToDisplay()
     sx, sy, _ = scene.renderer.GetDisplayPoint()
     viewport = types.SimpleNamespace(scene=scene, _hover_clock=0.0, _hover_record=None,
-                                     interactor=None, hover_interval=0.03)
+                                     interactor=None, hover_interval=60.0)
     viewport._hide_anchor_tip = types.MethodType(Viewport._hide_anchor_tip, viewport)
     pos = QtCore.QPoint(5, 5)
     text = Viewport.hover_anchor(viewport, sx + 2, sy, global_pos=pos, force=True)
