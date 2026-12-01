@@ -278,6 +278,23 @@ DEFAULTS = {
     'validation': {'profile': 'strict', 'void_max_total_mm3': 0.1,
                    'drainage_min_opening_mm2': 0.0, 'max_unroutable': 25,
                    'min_support_coverage': 0.0},
+    # Island handling (0.6.6). off keeps every island supported, as 0.6.5 did.
+    'island_handling': {
+        # off | physical | keepout; see docs/configuration.md.
+        'mode': 'off',
+        # Truncate a small island (within the small_* limits) instead of
+        # supporting it. A 0 limit means no cap, except depth: 0 = never small.
+        'truncate_small': True,
+        'small_max_depth_mm': 0.2, 'small_max_area_mm2': 0.0,
+        'small_max_width_mm': 0.0,
+        # An island born in a keepout: auto | support | fine_tip | truncate.
+        'in_keepout': 'auto',
+        # Deeper truncations are supported anyway, with this tip, and reported.
+        'keepout_max_depth_mm': 0.5, 'keepout_override_tip': 'fine_tip',
+        'removed_contacts_as_keepouts': True,
+        # Islands still unsupported after correction: truncate | keep | fail.
+        'remaining': 'truncate', 'remaining_max_volume_mm3': 2.0,
+    },
     'resources': {'memory_gib': 32.0,
                   # 0 derives the count from the machine's physical cores.
                   'workers': 0, 'worker_policy': 'performance',
@@ -316,7 +333,7 @@ def fill_legacy_settings(settings):
     """
     if not isinstance(settings, dict):
         return settings
-    for section in ('assembly', 'peel', 'hollow', 'validation'):
+    for section in ('assembly', 'peel', 'hollow', 'validation', 'island_handling'):
         settings.setdefault(section, deepcopy(DEFAULTS[section]))
     # Keys added to tables that older archives did cover. Each default
     # reproduces what the older release did, so an absent key is unambiguous.
@@ -405,7 +422,7 @@ def validate_settings(settings):
         _error('Resolved settings require all sections and schema_version 1')
     upgrade('settings', settings, code='invalid_profile')
     for section in ('printer', 'resin', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow',
-                    'validation'):
+                    'validation', 'island_handling'):
         _keys(settings[section], DEFAULTS[section], section)
         if set(settings[section]) != set(DEFAULTS[section]):
             _error(f'Incomplete resolved {section} settings')

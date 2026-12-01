@@ -17,9 +17,15 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.6.5 is tagged and published (`v0.6.5` on `896de59`; see `reports/releases/v0.6.5.md`). The frozen 0.6.1 and 0.6.2 worktrees stay as they are for the print-job pipeline.
-- Grid-raft (1.0 mm) re-slice of half_postop_R at 0.05 mm: done, in the print-job outputs folder `print_ready_2026-11-30_v0.6.5/` with a README. Waiting on the user's print of it or of the repaired 0.6.1 copy to confirm the plate lifts.
-- Open from 0.6.5: VM-143 (whole-plate bracing in each island pass), VM-144 (half-pixel raster offset against CHITUBOX), VM-139 (partial).
+- 0.6.6 round (island truncation, preset store, truncation viewer). Plan steps:
+  1. `island_handling` settings section (config, schema, cli SECTIONS).
+  2. Truncation core `island_truncation.py` + `validation.analyze_layers` hook + `keepout.contact_blocked`.
+  3. Guard/supports policy; `goo.slice_stl` replay; `truncation_mesh.py`; `preset_store.py`; `gui/truncation_view.py`.
+  4. `pipeline.py`/`reslice.py` wiring; model classes from the store + project embedding; `gui/presets_dialog.py`.
+  5. CLI flags, `preset` subcommands, `--truncation-plan`, report schema.
+  6. GUI wiring (window, document, services, editors).
+  7. Anatomical overlay `island_handling.mode=keepout`, docs, bump 0.6.6, release, then reslice half_postop_R/L at 0.05 and 0.03 mm.
+- 0.6.5 is tagged and published (`v0.6.5` on `896de59`). Open from it: VM-143, VM-144, VM-139 (partial).
 
 ## Deferred past beta
 

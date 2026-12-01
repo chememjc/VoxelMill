@@ -29,7 +29,7 @@ from .config import (BASE_TYPES, EXAMPLE_LAYOUTS as LAYOUTS, MODEL_ANCHOR_POLICI
 from .settings_schema import VALIDATION_PROFILES
 
 SECTIONS = ('printer', 'resin', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow',
-            'validation')
+            'validation', 'island_handling')
 
 
 def _scale(value):
