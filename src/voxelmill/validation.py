@@ -900,7 +900,7 @@ def _analyze_layer(previous, mask, grid, settings, decimate, min_overlap, track_
 
 def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress=no_progress,
                    growth_decimation=8, max_examples=128, track_voids=True, check_growth=True,
-                   void_fill=None):
+                   void_fill=None, island_tracker=None):
     """Exact per-layer connectivity plus empty-space tracking over the build.
 
     Layer i depends only on layer i-1, never on the whole prefix, so almost all
@@ -927,6 +927,11 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
     :data:`DISPLAY_MODEL_ISLAND_EXAMPLES` diagnostics are kept, so the profile
     can size every island, and the z of the lowest lit layer is recorded as
     ``lowest_material_z_mm`` for its near-base rule.
+
+    ``island_tracker`` (an ``island_truncation.IslandTracker``) receives every
+    layer's labels, component count and island components from the ordered
+    consumer, so it sees the same labeling in layer order whatever the worker
+    count or run/dense path. It only reads; the report is unchanged by it.
     """
     cancel = cancel or CancellationToken()
     budget = budget or ResourceBudget(**settings.get('resources', {}))
@@ -967,6 +972,8 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
                         layer=layer.index, position_mm=grid.xy(int(row), int(col)) + [layer.z_mm],
                         details={'pixels': component_pixels, 'overlap_pixels': int(overlap[component]),
                                  'touches_crop_edge': bool(on_edge[component])}))
+        if island_tracker is not None:
+            island_tracker.add(layer, labels, count, bad)
         growth_count += growth
         if growth:
             report.checks['growth_span'] = 'fail'

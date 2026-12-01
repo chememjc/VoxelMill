@@ -251,7 +251,8 @@ def mark_island_exemptions(report, *, paint=None, spacing_mm=None, keepouts=None
     near-base rule measures from. Only the display_model profile reads these.
     """
     import numpy as np
-    from .paint import blocked_by_paint, normalize_paint
+    from .keepout import contact_blocked
+    from .paint import normalize_paint
     islands = [d for d in report.diagnostics if d.code == 'raster_island' and d.position_mm]
     paint = normalize_paint(paint)
     radius = (float(removal_radius_mm) if removal_radius_mm is not None
@@ -262,11 +263,8 @@ def mark_island_exemptions(report, *, paint=None, spacing_mm=None, keepouts=None
     tolerance_z = float(report.metrics.get('layer_height_mm') or 0.0) / 2 + 1e-6
     if islands:
         points = np.asarray([d.position_mm for d in islands], dtype=float).reshape(-1, 3)
-        blocked = np.zeros(len(points), dtype=bool)
-        if paint['blocked'] and spacing_mm:
-            blocked |= blocked_by_paint(points, paint, float(spacing_mm))
-        if keepouts:
-            blocked |= np.asarray(keepouts.blocks_contact(points), dtype=bool)
+        flags = contact_blocked(points, paint=paint, spacing_mm=spacing_mm, keepouts=keepouts)
+        blocked = flags['paint'] | flags['mesh']
         near_removed = [None] * len(points)
         if len(removed) and radius > 0:
             from scipy.spatial import cKDTree

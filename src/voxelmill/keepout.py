@@ -264,3 +264,36 @@ class KeepOuts:
                  'surface_spacing_mm': region.spacing,
                  'triangles': None if region.triangles is None else int(len(region.triangles))}
                 for region in self.regions]
+
+
+def contact_blocked(points, *, paint=None, spacing_mm=None, keepouts=None,
+                    removed_contacts=None, removal_radius_mm=None):
+    """Which ``points`` a keepout of each kind covers, as ``{paint, mesh, removed, any}``.
+
+    The same tests island correction and the display_model exemptions apply
+    to an island birth: within half a support spacing of a blocked paint mark,
+    where a keep-out forbids contacts, or within the removal radius (half a
+    spacing unless given) of a contact the user removed. Each value is a bool
+    array over ``points``; a context that is not given blocks nothing.
+    """
+    points = _as_points(points)
+    count = len(points)
+    result = {key: np.zeros(count, dtype=bool) for key in ('paint', 'mesh', 'removed')}
+    if count:
+        if paint is not None and spacing_mm:
+            from .paint import blocked_by_paint, normalize_paint
+            paint = normalize_paint(paint)
+            if paint['blocked']:
+                result['paint'] = np.asarray(
+                    blocked_by_paint(points, paint, float(spacing_mm)), dtype=bool)
+        if keepouts:
+            result['mesh'] = np.asarray(keepouts.blocks_contact(points), dtype=bool)
+        removed = _as_points(removed_contacts if removed_contacts is not None else ())
+        radius = (float(removal_radius_mm) if removal_radius_mm is not None
+                  else (float(spacing_mm) / 2 if spacing_mm else 0.0))
+        if len(removed) and radius > 0:
+            from scipy.spatial import cKDTree
+            distance = cKDTree(removed).query(points, distance_upper_bound=radius)[0]
+            result['removed'] = np.isfinite(distance)
+    result['any'] = result['paint'] | result['mesh'] | result['removed']
+    return result
