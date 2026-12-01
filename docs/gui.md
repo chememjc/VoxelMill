@@ -43,7 +43,7 @@ from its own support plan.
 | **Edit** | Undo; Redo; History |
 | **Parts** | Add model; Compute attachments; Arrange on plate; Measure STL; Allow part-to-part supports (checkable); Reset all parts to this lift; Support presets submenu (rebuilt each time it opens, so user presets appear) |
 | **Supports** | Add keep-out mesh...; Remove selected keep-out; Island handling submenu (one "Apply <name>" entry per island preset, rebuilt each time it opens); Colour model anchors by reason (checkable, off by default) |
-| **Verification** | Island checks; print checks (islands, enclosed voids, overhangs, suction cups, drainage, Check all, Check some...); Verify GOO/CTB; Inspect STL; Validate STL |
+| **Verification** | Island checks; print checks (islands, enclosed voids, overhangs, suction cups, drainage, Check all, Check some...); Verify GOO/CTB; Show Island Truncations...; Inspect STL; Validate STL |
 | **Configuration** | Profile library; Presets... (the [preset manager](#preset-manager)); Printer / Resin / Support editors; Preferences; Theme; Motion; Shortcuts; Allow warned export |
 | **Tasks** | Printer monitor; Cancel running job; Run operation |
 | **View** | Named camera views, Fit to scene, issue navigation, layout reset (unchanged) |
@@ -1059,6 +1059,44 @@ invalidate derived state from the supports stage, because island handling
 changes the supports, the union and validation. Choosing a model class
 refreshes the group, since `anatomical` sets `island_handling.mode=keepout`.
 The same presets are listed under **Supports > Island handling**.
+When `island_handling.mode` is not `off`, validation and export decide which
+islands are truncated; **Verification > Show Island Truncations...** shows the
+result (see [Island truncations window](#island-truncations-window)).
+
+## Island truncations window
+
+**Verification > Show Island Truncations...** opens a separate, non-modal
+window that shows exactly what the validated truncation plan removes from the
+part. It is the GUI counterpart of the CLI `--truncation-stl` output (with
+`--truncation-stl-per-reason`), built from the same removed pixels.
+
+The window has a 3D view with one mesh per reason: **threshold** (amber),
+**keepout** and **remaining**, each in its own colour, with a legend whose
+checkboxes show or hide a reason. The original part is drawn around them; its
+checkbox hides it and its slider sets transparency (default 75 %), so the
+removed volume stays visible inside the part. A table lists every truncated
+island (reason, layer range, depth, volume, largest area, width, bounding box)
+and selecting a row centres the view on it. **Fit to truncations** frames all
+removed volume. The window is parented to nothing, so it can sit on another
+monitor; opening it again closes the previous one.
+
+The action is enabled only when the last validation (or GOO export) produced a
+plan that truncated at least one island. Without a validation its tip reads
+"Validate or export first"; with a plan that truncated nothing, or with
+`island_handling.mode` off, it stays disabled with "No islands were
+truncated". Any edit that invalidates validation (parts, supports, settings)
+discards the plan and disables the action again. Triggering it builds the
+meshes in a background job; the status bar then gives the island count, the
+removed volume and the count per reason. After a validation that truncated
+islands the Report tab also shows a line such as "Islands truncated: 3
+(threshold 2, keepout 1), 4.2 mm3 removed".
+
+Export uses the validated plan. A GOO or CTB export validates first, then
+passes that plan to the slicer, so the file removes exactly the pixels you
+inspected and the slicer does not decide again. When the project is saved, the
+current plan is stored as `island_truncation` (records and seeds, not pixels,
+readable by `slice --truncation-plan`); a plan made stale by an edit is never
+saved.
 
 ## Preset manager
 

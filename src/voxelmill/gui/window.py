@@ -206,6 +206,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.placement_fits = True
         self.placement_overflow_mm = [0.0, 0.0, 0.0]
         self._pending_export = None
+        self._truncation_window = None
         self._validation_path = None
         self._orientation_candidates = []
         self._orientation_candidates_context = None
@@ -486,6 +487,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.diagnostics.setObjectName('report_parameters')
         self.diagnostics.setToolTip(
             'Every field of the last report. Right-click to copy the whole report as JSON.')
+        self.truncation_summary = QtWidgets.QLabel()
+        self.truncation_summary.setObjectName('truncation_summary')
+        self.truncation_summary.setWordWrap(True)
+        self.truncation_summary.setVisible(False)
+        report_layout.addWidget(self.truncation_summary)
         report_layout.addWidget(self.diagnostic_list, 1)
         report_layout.addWidget(self.diagnostics, 2)
 
@@ -1151,6 +1157,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 set(services.PRINT_CHECK_NAMES), 'all checks'))
         add(verification_menu, 'check_print_some', 'Check some...', self.check_print_some_dialog)
         add(verification_menu, 'verify_goo', 'Verify GOO or CTB (deep check)...', self.verify_goo_dialog)
+        add(verification_menu, 'show_truncations', 'Show Island Truncations...',
+            self.show_truncations)
         add(verification_menu, 'inspect_stl', 'Inspect STL (mesh inventory)...', self.inspect_stl_dialog)
         add(verification_menu, 'validate_stl', 'Validate STL (reslice and check)...', self.validate_stl_dialog)
 
@@ -3017,6 +3025,9 @@ class MainWindow(QtWidgets.QMainWindow):
             + (f' {note}.' if note else ''))
 
     def _refresh_undo(self):
+        if hasattr(self, 'truncation_summary'):
+            self._refresh_truncation_action()
+            self._refresh_truncation_summary()
         self.undo_action.setEnabled(self.document.undo_label is not None)
         self.redo_action.setEnabled(self.document.redo_label is not None)
         self.undo_action.setText(f'Undo {self.document.undo_label or ""}'.strip())
@@ -4228,6 +4239,8 @@ class MainWindow(QtWidgets.QMainWindow):
         report = value['report']
         self.document.derived.validation = report
         self.document.saved_validation = report.to_dict()
+        self._store_truncation(getattr(report, 'truncation_plan', None),
+                               getattr(report, 'truncation_grid', None))
         self.layers.set_diagnostic_codes({d.code for d in report.diagnostics})
         self.faults.set_markers(self._fault_markers())
         if self.tabs.currentIndex() == self.faults_tab_index:
@@ -4243,7 +4256,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 if format_name in ('goo', 'ctb'):
                     self.jobs.submit('goo', lambda token, progress: services.export_goo(
                         self.document, Path(value['path']), target, token, progress,
-                        allow_unresolved=self.allow_unresolved))
+                        allow_unresolved=self.allow_unresolved,
+                        islands=(self.document.derived.truncation or {}).get('plan')))
                     return
                 Path(value['path']).replace(target)
                 self._validation_path = None
@@ -4254,8 +4268,82 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.statusBar().showMessage(
                     'export refused: validation did not pass; enable Allow warned export', 15000)
 
+    # ---- island truncations -------------------------------------------
+    def _store_truncation(self, plan, grid):
+        derived = self.document.derived
+        derived.truncation = None if plan is None or grid is None else {'plan': plan, 'grid': grid}
+        derived.truncation_view = None
+        self._refresh_truncation_action()
+        self._refresh_truncation_summary()
+
+    def _refresh_truncation_action(self):
+        action = self.actions_map.get('show_truncations')
+        if action is None:
+            return
+        held = self.document.derived.truncation
+        if held is None:
+            enabled, tip = False, ('Validate or export first' if self.document.derived.validation is None
+                                   else 'No islands were truncated')
+        elif not held['plan'].truncated:
+            enabled, tip = False, 'No islands were truncated'
+        else:
+            enabled, tip = True, 'Show the islands the validated plan removes, by reason.'
+        action.setEnabled(enabled)
+        action.setStatusTip(tip)
+        action.setToolTip(tip)
+
+    def _refresh_truncation_summary(self):
+        held = self.document.derived.truncation
+        label = self.truncation_summary
+        if held is None or not held['plan'].truncated:
+            label.setText('')
+            label.setVisible(False)
+            return
+        plan = held['plan']
+        totals = plan.totals()
+        volume = sum(entry['volume_mm3'] for entry in totals.values())
+        count = len(plan.truncated)
+        parts = ', '.join(f'{reason} {totals[reason]["count"]}' for reason in totals)
+        label.setText(f'Islands truncated: {count} ({parts}), {volume:.4g} mm\u00b3 removed '
+                      '\u2014 Verification > Show Island Truncations...')
+        label.setVisible(True)
+
+    def show_truncations(self, _checked=False):
+        held = self.document.derived.truncation
+        if held is None or not held['plan'].truncated:
+            return None
+        plan, grid, settings = held['plan'], held['grid'], self.document.settings
+        return self.jobs.submit('truncation_mesh', lambda token, progress: services.truncation_view_data(
+            plan, grid, settings, token, progress))
+
+    def _finish_truncation_mesh(self, value):
+        from .truncation_view import TruncationWindow
+        derived = self.document.derived
+        if derived.truncation is None:
+            return
+        derived.truncation_view = value
+        original = derived.model_triangles
+        if original is None and derived.union is not None:
+            original = derived.union.triangle_arrays
+        if self._truncation_window is not None:
+            self._truncation_window.close()
+        window = TruncationWindow(value['meshes'], value['records'], self.document.settings,
+                                  original=original, parent=None, headless=self.headless)
+        self._truncation_window = window
+        window.show()
+        window.raise_()
+        totals = value.get('totals') or {}
+        count = sum(t['count'] for t in totals.values())
+        volume = sum(t['volume_mm3'] for t in totals.values())
+        detail = ', '.join(f'{reason} {t["count"]}' for reason, t in totals.items())
+        self.statusBar().showMessage(
+            f'{count} island(s) truncated, {volume:.4g} mm3 ({detail})', 10000)
+
     def _finish_goo(self, value):
         self._discard_validation_path()
+        plan = getattr(value, 'truncation_plan', None)
+        if plan is not None and self.document.derived.truncation is not None:
+            self._store_truncation(plan, self.document.derived.truncation['grid'])
         self.diagnostics.set_payload(value)
         self.statusBar().showMessage(f"exported {value.get('output', 'GOO file')}", 10000)
 

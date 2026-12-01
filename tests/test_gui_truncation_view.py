@@ -129,7 +129,7 @@ def test_select_record_moves_focal_point(window):
 
 def test_legend_counts_and_volumes(window):
     assert window.legend_text('threshold') == 'threshold: 2 islands, 10.50 mm³'
-    assert window.legend_text('keepout') == 'keepout: 1 islands, 8.00 mm³'
+    assert window.legend_text('keepout') == 'keepout: 1 island, 8.00 mm³'
     assert window.reason_boxes['remaining'].text() == window.legend_text('remaining')
     assert window.table.item(3, 2).text() == 'never joins'
     assert window.table.rowCount() == 4

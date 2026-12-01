@@ -108,6 +108,12 @@ class DerivedState:
     #: never saved. The editor's own plan is not stored (it lacks the raft top
     #: and model bottom a store needs, and differs from ``prepare``'s plan).
     support_store: dict | None = None
+    #: ``{'plan', 'grid'}`` of the last validation or GOO export's final island
+    #: truncation plan (live, with pixels), or None. It describes the validated
+    #: assembly, so every invalidation drops it; a stale plan is never saved.
+    truncation: dict | None = None
+    #: The Island Truncations window's meshes for ``truncation``, once built.
+    truncation_view: dict | None = None
 
     def invalidate_from(self, stage):
         order = ['solid', 'model', 'field', 'supports', 'union', 'validation']
@@ -129,6 +135,7 @@ class DerivedState:
             # derived from this document and its decoded layers stay valid.
             self.layer_cache.drop_source('union')
         self.validation = None
+        self.truncation = self.truncation_view = None
 
 
 class Document:
@@ -712,6 +719,9 @@ class Document:
                       'extra_models': deepcopy(self.extra_models)},
             'support_graph': self._manifest_graph(),
             'validation': self.saved_validation,
+            # Only a plan that still describes the assembly; invalidation clears it.
+            **({'island_truncation': self.derived.truncation['plan'].to_dict()}
+               if self.derived.truncation is not None else {}),
             **({'support_store': deepcopy(store['meta'])} if store is not None else {}),
             # The name travels here rather than being re-derived from
             # self.source, which after a project reload is a hash-named
