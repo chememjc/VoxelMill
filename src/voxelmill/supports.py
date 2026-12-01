@@ -22,6 +22,8 @@ the raster island and connectivity findings are exact for the documented masks.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+import contextlib
+import contextvars
 import copy
 import math
 import time
@@ -737,10 +739,24 @@ def _fit_anchor_tips(gap, tip, anchor_length, min_tip, pillar_r):
     return top, bottom, False
 
 
+#: The island guard's ``island_handling`` screen for the routing it is running.
+_ISLAND_SCREEN = contextvars.ContextVar('voxelmill_island_screen', default=None)
+
+
+@contextlib.contextmanager
+def island_screen_scope(screen):
+    """Make ``screen`` the island screen of every :func:`plan_supports` call inside."""
+    token = _ISLAND_SCREEN.set(screen)
+    try:
+        yield screen
+    finally:
+        _ISLAND_SCREEN.reset(token)
+
+
 def select_contacts(triangles, field, settings, *, cancel=None, progress=no_progress,
                     extra_contacts=(), removed_contacts=(), removal_radius_mm=None,
                     paint=None, object_groups=None, keepouts=None, correction_contacts=(),
-                    context=None):
+                    context=None, island_screen=None):
     """Choose contact points. Returns ``(contacts, metrics)``.
 
     Automatic candidates come from downward faces and from raster island births.
@@ -757,7 +773,10 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
     ``object_groups`` samples each part with its own support overlay, then the
     combined field still routes and validates the whole plate.
     ``context``, a dict, receives what screening later island contacts the
-    same way needs (see :class:`IncrementalPlanner`).
+    same way needs (see :class:`IncrementalPlanner`). ``island_screen`` is
+    the island guard's ``island_handling`` screen (see
+    :func:`_screen_island_births`); None screens as ``island_handling.mode =
+    off`` always has.
     """
     cancel = cancel or CancellationToken()
     paint = normalize_paint(paint)
@@ -823,6 +842,17 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
         if original:
             downward_area *= len(samples) / original
         candidates = samples if automatic_any else np.empty((0, 3))
+    samples_truncated = None
+    if island_screen is not None:
+        # An island the policy truncates is removed, so its downward faces
+        # need no contact and no coverage either.
+        keep = island_screen.keeps_samples(samples, float(field.grid.dx))
+        samples_truncated = int((~keep).sum())
+        if samples_truncated:
+            downward_area *= float(keep.sum()) / len(samples)
+            samples = samples[keep]
+            if len(candidates):
+                candidates = candidates[island_screen.keeps_samples(candidates, float(field.grid.dx))]
     removal_radius = float(removal_radius_mm if removal_radius_mm is not None else spacing / 2)
     removed = np.asarray(list(removed_contacts), dtype=float).reshape(-1, 3)
     pixel_area = float(field.grid.dx * field.grid.dy)
@@ -837,7 +867,11 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
                   for point in correction_contacts)
     mandatory, birth_report = _screen_island_births(
         births, pixel_area, removed, removal_radius, paint, spacing, keepouts,
-        settings['support'].get('island_policy_in_blocked', 'support'))
+        settings['support'].get('island_policy_in_blocked', 'support'),
+        screen=island_screen, pitch_mm=float(field.grid.dx))
+    # Births the island policy supports beside a removed contact, which the
+    # removal radius below must not take away again.
+    shielded = np.asarray(birth_report.pop('_protected', ()), dtype=float).reshape(-1, 3)
     mandatory.extend(np.asarray(point, dtype=float) for point in extra_contacts
                      if contact_key(point) not in correction_keys)
     mandatory.extend(np.asarray(point, dtype=float) for point in enforced)
@@ -861,6 +895,8 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
         if len(kept):
             protected = cKDTree(kept).query(contacts, distance_upper_bound=1e-9)[0]
             survives |= np.isfinite(protected)
+        if len(shielded):
+            survives |= np.isfinite(cKDTree(shielded).query(contacts, distance_upper_bound=1e-9)[0])
         contacts = contacts[survives]
     metrics = {'downward_face_area_mm2': downward_area, 'downward_samples': int(len(samples)),
                'manual_contacts': int(len(kept)), 'suppressed_contacts': int(len(removed)),
@@ -869,6 +905,8 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
                'density_exempt_positions': [list(map(float, point)) for point in mandatory],
                'keepout_samples_blocked': int(keepout_blocked),
                **birth_report}
+    if samples_truncated is not None:
+        metrics['truncated_island_samples'] = samples_truncated
     if keepouts:
         fine = keepouts.fine_tip_only(contacts) if len(contacts) else np.zeros(0, dtype=bool)
         known = {contact_key(point) for point in birth_report['fine_tip_contacts']}
@@ -878,7 +916,8 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
     if context is not None:
         context.update({'samples': samples, 'downward_area_mm2': downward_area, 'removed': removed,
                         'removal_radius_mm': removal_radius, 'paint': paint, 'spacing_mm': spacing,
-                        'pixel_area_mm2': pixel_area})
+                        'pixel_area_mm2': pixel_area, 'island_screen': island_screen,
+                        'field_pitch_mm': float(field.grid.dx)})
     return contacts, metrics
 
 
@@ -896,7 +935,8 @@ def _drop_keepout_contacts(samples, enforced, keepouts):
     return samples, enforced, blocked_count
 
 
-def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacing, keepouts, policy):
+def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacing, keepouts, policy,
+                          screen=None, pitch_mm=None):
     """Apply the user's decisions to island correction.
 
     ``births`` is ``(position, source, pixels)``. A birth within ``radius`` of
@@ -905,10 +945,24 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
     in a painted blocker or a contact keep-out follows ``policy``. Returns the
     contacts to keep (as a list of points, in input order, deduplicated at
     contact-key resolution) and the report entries.
+
+    ``screen`` (``island_guard.IslandScreen``, ``island_handling`` active)
+    decides per island instead: a birth of a truncate-class island gets no
+    contact and is listed in ``islands_truncated``; a birth in a blocked
+    region takes the blocked policy its island's decision maps to
+    (:meth:`IslandScreen.blocked_policy`) rather than ``policy``; and with
+    ``removed_contacts_as_keepouts`` a birth near a removed contact is treated
+    as one in a keepout, except at the removed position itself. Such births
+    come back under ``_protected`` so the removal radius does not drop them
+    again. ``pitch_mm`` is the column field's pitch, which a field birth is
+    matched to an island region with.
     """
     report = {'islands_left_by_removal': [], 'islands_in_blocked': [],
               'islands_skipped_in_blocked': [], 'fine_tip_contacts': [],
               'island_policy_in_blocked': policy}
+    if screen is not None:
+        report['islands_truncated'] = []
+        report['_protected'] = []
     if not births:
         return [], report
     points = np.stack([b[0] for b in births])
@@ -919,6 +973,11 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
     in_blocked = blocked_by_paint(points, paint, spacing)
     if keepouts:
         in_blocked |= keepouts.blocks_contact(points)
+    verdicts = [None] * len(births)
+    removed_keys = set()
+    if screen is not None:
+        verdicts = screen.verdicts(points, [b[1] for b in births], pitch_mm=pitch_mm)
+        removed_keys = {contact_key(point) for point in removed}
     seen, accepted = set(), []
     for index, (point, source, pixels) in enumerate(births):
         key = contact_key(point)
@@ -927,15 +986,26 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
         seen.add(key)
         entry = {'position_mm': [float(v) for v in point], 'source': source,
                  'area_mm2': None if pixels is None else float(pixels) * pixel_area_mm2}
-        if near_removed[index]:
-            report['islands_left_by_removal'].append(entry)
+        verdict = verdicts[index]
+        if verdict is not None and verdict.action == 'truncate':
+            report['islands_truncated'].append({**entry, 'reason': verdict.reason})
             continue
-        if in_blocked[index]:
+        blocked = bool(in_blocked[index])
+        if near_removed[index]:
+            if screen is None or not screen.removed_as_keepouts or key in removed_keys:
+                report['islands_left_by_removal'].append(entry)
+                continue
+            blocked = True
+            report['_protected'].append(entry['position_mm'])
+        if blocked:
+            effective = policy if screen is None else screen.blocked_policy(verdict, policy)
+            if screen is not None:
+                entry['policy'] = effective
             report['islands_in_blocked'].append(entry)
-            if policy == 'skip':
+            if effective == 'skip':
                 report['islands_skipped_in_blocked'].append(entry)
                 continue
-            if policy == 'fine_tip':
+            if effective == 'fine_tip':
                 report['fine_tip_contacts'].append(entry['position_mm'])
         accepted.append(np.asarray(point, dtype=float))
     return accepted, report
@@ -4355,7 +4425,7 @@ def plan_supports(triangles, bounds, settings, *, field=None, budget=None, cance
                   progress=no_progress, extra_contacts=(), removed_contacts=(),
                   branch_attempts=8, max_diagnostics=256, contact_parameters=(),
                   paint=None, object_groups=None, keepouts=None, correction_contacts=(),
-                  planner_out=None):
+                  planner_out=None, island_screen=None):
     """Detect, route and size supports. Returns ``(SupportPlan, raft_or_None)``.
 
     ``keepouts`` is a :class:`~voxelmill.keepout.KeepOuts`; painted blockers
@@ -4365,14 +4435,23 @@ def plan_supports(triangles, bounds, settings, *, field=None, budget=None, cance
     ``planner_out``, a list, receives an :class:`IncrementalPlanner` that adds
     island contacts to this plan later without routing the rest again; the
     plan itself is the same either way.
+
+    ``island_screen`` (``island_guard.IslandScreen``) applies
+    ``island_handling`` to island births: truncate-class islands get no
+    contact (``islands_truncated``) and keepout islands take their decision's
+    tip. When None, the screen the island guard published for the routing it
+    is running (:func:`island_screen_scope`) is used, so a caller's ``replan``
+    needs no change; with neither, births are screened as before.
     """
+    if island_screen is None:
+        island_screen = _ISLAND_SCREEN.get()
     plan, raft, planner = _plan_supports(
         triangles, bounds, settings, field=field, budget=budget, cancel=cancel, progress=progress,
         extra_contacts=extra_contacts, removed_contacts=removed_contacts,
         branch_attempts=branch_attempts, max_diagnostics=max_diagnostics,
         contact_parameters=contact_parameters, paint=paint, object_groups=object_groups,
         keepouts=keepouts, correction_contacts=correction_contacts,
-        track=planner_out is not None)
+        track=planner_out is not None, island_screen=island_screen)
     if planner_out is not None:
         planner_out.append(planner)
     return plan, raft
@@ -4382,7 +4461,7 @@ def _plan_supports(triangles, bounds, settings, *, field=None, budget=None, canc
                    progress=no_progress, extra_contacts=(), removed_contacts=(),
                    branch_attempts=8, max_diagnostics=256, contact_parameters=(),
                    paint=None, object_groups=None, keepouts=None, correction_contacts=(),
-                   track=False):
+                   track=False, island_screen=None):
     cancel = cancel or CancellationToken()
     budget = budget or ResourceBudget(**settings['resources'])
     if field is None:
@@ -4393,7 +4472,8 @@ def _plan_supports(triangles, bounds, settings, *, field=None, budget=None, canc
                                           extra_contacts=extra_contacts,
                                           removed_contacts=removed_contacts, paint=paint,
                                           object_groups=object_groups, keepouts=keepouts,
-                                          correction_contacts=correction_contacts, context=context)
+                                          correction_contacts=correction_contacts, context=context,
+                                          island_screen=island_screen)
     records = list(contact_parameters)
     extra_records = selection.pop('object_contact_parameters', []) or []
     selection['object_override_contacts'] = len(extra_records)
@@ -4470,10 +4550,13 @@ class IncrementalPlanner:
         accepted, screened = _screen_island_births(
             births, context['pixel_area_mm2'], context['removed'], context['removal_radius_mm'],
             context['paint'], context['spacing_mm'], context['keepouts'],
-            support.get('island_policy_in_blocked', 'support'))
+            support.get('island_policy_in_blocked', 'support'),
+            screen=context.get('island_screen'), pitch_mm=context.get('field_pitch_mm'))
+        screened.pop('_protected', None)
         for key in ('islands_left_by_removal', 'islands_in_blocked', 'islands_skipped_in_blocked',
-                    'fine_tip_contacts'):
-            selection[key] = list(selection.get(key) or []) + list(screened[key])
+                    'fine_tip_contacts', 'islands_truncated'):
+            if key in screened:
+                selection[key] = list(selection.get(key) or []) + list(screened[key])
         accepted = [tuple(float(v) for v in point) for point in accepted]
         fine_points = [tuple(point) for point in screened['fine_tip_contacts']]
         keepouts = context['keepouts']
