@@ -273,6 +273,8 @@ def _entry_document(entry: PresetEntry) -> dict:
         return _builtin_document(entry.kind, entry.id)
     if entry.layer == PROJECT:
         return deepcopy(_project[entry.kind][entry.id])
+    if entry.path is None:
+        raise VoxelMillError('preset_not_found', f'{entry.kind} preset {entry.id!r} has no file')
     return _presets._read_json(entry.path, section)
 
 

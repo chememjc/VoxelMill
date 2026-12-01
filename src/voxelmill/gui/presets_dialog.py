@@ -167,8 +167,8 @@ class _KindTab(QtWidgets.QWidget):
                 status.append('overrides lower layer')
             item = QtWidgets.QTreeWidgetItem(
                 [entry.name or entry.id, entry.id, layer_label(entry.layer), ', '.join(status)])
-            item.setData(0, QtCore.Qt.UserRole, entry.id)
-            item.setData(1, QtCore.Qt.UserRole, entry)
+            item.setData(0, QtCore.Qt.ItemDataRole.UserRole, entry.id)
+            item.setData(1, QtCore.Qt.ItemDataRole.UserRole, entry)
             tip = entry.error or '\n'.join(entry.notes) or None
             if entry.error:
                 tip = f'This file could not be read: {entry.error}'
@@ -186,7 +186,7 @@ class _KindTab(QtWidgets.QWidget):
 
     def current_entry(self):
         item = self.tree.currentItem()
-        return item.data(1, QtCore.Qt.UserRole) if item is not None else None
+        return item.data(1, QtCore.Qt.ItemDataRole.UserRole) if item is not None else None
 
     def current_id(self):
         entry = self.current_entry()
