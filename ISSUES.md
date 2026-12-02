@@ -90,6 +90,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | open |
 | VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | open |
 | VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | open |
+| VM-151 | A reslice can end with an empty layer | Bug | 4 | 1 | 4 | open |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -1454,11 +1455,21 @@ Ease 4 · Benefit 2 · Confidence: sure · Status: open
 
 Ease 2 · Benefit 3 · Confidence: likely · Status: open
 
-**Problem.** On half_postop_L (0.6.6, anatomical class), a 3.58 mm³ keep-out island 3.9 mm tall (z 36.1 to 39.9 mm, midline cut) got a fine-tip override contact. Every one of the 10 passes failed to route it (`branch_exhausted`). It then fell to `remaining`. Being over the 2 mm³ cap, it was kept, and `verify` failed the file. Raising `island_handling.remaining_max_volume_mm3` to 4 removed it.
+**Problem.** On half_postop_L (0.6.6, anatomical class), a 3.58 mm³ keep-out island 3.9 mm tall (z 36.1 to 39.9 mm, midline cut) got a fine-tip override contact. Every one of the 10 passes failed to route it (`branch_exhausted`). It then fell to `remaining`. Being over the 2 mm³ cap, it was kept, and `verify` failed the file. Raising `island_handling.remaining_max_volume_mm3` to 4 removed it. The ear slab shows the same case under 0.6.6 defaults: a painted keep-out island 2.1 mm deep, 2.09 mm³, kept as `over_volume_cap`.
 
 **Ideas.** Retry the override contact at other birth pixels of the same island, or with a model anchor regardless of `model_anchor_policy`. Alternatively, report the island with a prompt to raise the cap or support it by hand.
 
 **Where.** `src/voxelmill/island_guard.py`, `src/voxelmill/supports.py`.
+
+### VM-151 — A reslice can end with an empty layer
+
+Ease 4 · Benefit 1 · Confidence: sure · Status: open
+
+**Problem.** The half skulls resliced to 0.03 mm have 2498 layers, and the last one (z 74.94 mm) has no lit pixels. CHITUBOX, slicing the same supported STL, writes 2497. The layer count comes from the mesh top rounded up to whole layers, but the raster is sampled at mid-layer, which lies above the mesh top. The printer exposes one blank layer at the end; nothing prints wrong.
+
+**Ideas.** Drop trailing layers with no lit pixels before writing, and report the count.
+
+**Where.** `src/voxelmill/goo.py` (layer count in `slice_stl`), `src/voxelmill/reslice.py`.
 
 ### VM-138 — `last_resort` leaves contacts unroutable that `allow` anchors
 

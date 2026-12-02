@@ -1098,6 +1098,29 @@ same file yields the same regions and seeds, so a replay removes exactly the
 pixels the original plan removed. `slice --truncation-plan` uses it to print
 what `prepare` validated.
 
+### Measured
+
+These measurements use mode `keepout` with the anatomical class defaults, and
+the same flags as the 0.6.5 runs:
+
+- **Ear slab** at 0.05 mm:
+  - 453 regions truncated (397 threshold, 50 keep-out, 6 remaining), 4.07 mm³
+    in all;
+  - 1 painted keep-out island of 2.09 mm³ kept over the volume cap (VM-150);
+  - `verify` finds 1 island, against 217 (19 actionable) with 0.6.5;
+  - routing needs fewer contacts: 1569 routed and 30 failed, against 1753 and
+    95.
+- **Half skull** at 0.05 mm:
+  - about 900 regions truncated per side, 12 mm³ in all (under 0.015 % of the
+    resin);
+  - no island left (on L with a 4 mm³ cap; 1 with the default), against 693
+    (36 actionable) with 0.6.5 on L.
+
+`prepare` takes a few minutes longer for the classification scan.
+`reslice` times vary with machine load: 10 against 12 min on the slab, and 20
+against 15 min on L.
+`reports/releases/v0.6.6.md` has the tables.
+
 ## Multi-segment plate routing
 
 When the model anchor policy is `last_resort` or `forbid`, a contact that neither
