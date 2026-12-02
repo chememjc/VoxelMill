@@ -89,6 +89,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
 | VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | open |
 | VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | open |
+| VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | open |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -1448,6 +1449,16 @@ Ease 4 · Benefit 2 · Confidence: sure · Status: open
 **Problem.** A project saved after validation stores `island_truncation`, but `Document.load` does not restore it, so Show Island Truncations... stays disabled until the next Validate, and a re-save before validating drops the stored plan.
 
 **Where.** `src/voxelmill/gui/document.py`.
+
+### VM-150 — A keep-out override contact that finds no route has no fallback besides the volume cap
+
+Ease 2 · Benefit 3 · Confidence: likely · Status: open
+
+**Problem.** On half_postop_L (0.6.6, anatomical class), a 3.58 mm³ keep-out island 3.9 mm tall (z 36.1 to 39.9 mm, midline cut) got a fine-tip override contact. Every one of the 10 passes failed to route it (`branch_exhausted`). It then fell to `remaining`. Being over the 2 mm³ cap, it was kept, and `verify` failed the file. Raising `island_handling.remaining_max_volume_mm3` to 4 removed it.
+
+**Ideas.** Retry the override contact at other birth pixels of the same island, or with a model anchor regardless of `model_anchor_policy`. Alternatively, report the island with a prompt to raise the cap or support it by hand.
+
+**Where.** `src/voxelmill/island_guard.py`, `src/voxelmill/supports.py`.
 
 ### VM-138 — `last_resort` leaves contacts unroutable that `allow` anchors
 

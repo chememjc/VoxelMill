@@ -17,9 +17,9 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.6.6 round: VM-145 (island truncation), VM-146 (preset store), VM-147 (truncation viewer) are implemented, tested locally (full suite, goldens, AppImage acceptance, battery `verify066/fix/battery066.sh`) and the half skull test passed with 0 islands.
-- Next: push master, wait for CI, release dispatch, tag `v0.6.6`, smoke on the iMac and Win11 with `battery066`, write `reports/releases/v0.6.6.md`, then reslice half_postop_R/L at 0.05 and 0.03 mm into a new print-job output folder.
-- Open from this round: VM-148, VM-149. Open from 0.6.5: VM-143, VM-144, VM-139 (partial).
+- 0.6.6 released 2026-12-01: `v0.6.6` on `72a7222`, 4 assets, verification record `reports/releases/v0.6.6.md`. Linux, the iMac (CLI) and Win11 batteries match; half_postop_R/L resliced at 0.05 and 0.03 mm into the ctscans print-ready folder dated 2026-12-01.
+- Next: a test print of a truncated file; watch for unroutable deep keep-out islands like the L one (3.6 mm³, `branch_exhausted`), which needed `remaining_max_volume_mm3=4`.
+- Open from this round: VM-148, VM-149, VM-150. Open from 0.6.5: VM-143, VM-144, VM-139 (partial).
 
 ## Deferred past beta
 
