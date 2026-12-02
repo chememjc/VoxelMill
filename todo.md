@@ -17,15 +17,9 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.6.6 round (island truncation, preset store, truncation viewer). Plan steps:
-  1. `island_handling` settings section (config, schema, cli SECTIONS).
-  2. Truncation core `island_truncation.py` + `validation.analyze_layers` hook + `keepout.contact_blocked`.
-  3. Guard/supports policy; `goo.slice_stl` replay; `truncation_mesh.py`; `preset_store.py`; `gui/truncation_view.py`.
-  4. `pipeline.py`/`reslice.py` wiring; model classes from the store + project embedding; `gui/presets_dialog.py`.
-  5. CLI flags, `preset` subcommands, `--truncation-plan`, report schema.
-  6. GUI wiring (window, document, services, editors).
-  7. Anatomical overlay `island_handling.mode=keepout`, docs, bump 0.6.6, release, then reslice half_postop_R/L at 0.05 and 0.03 mm.
-- 0.6.5 is tagged and published (`v0.6.5` on `896de59`). Open from it: VM-143, VM-144, VM-139 (partial).
+- 0.6.6 round: VM-145 (island truncation), VM-146 (preset store), VM-147 (truncation viewer) are implemented, tested locally (full suite, goldens, AppImage acceptance, battery `verify066/fix/battery066.sh`) and the half skull test passed with 0 islands.
+- Next: push master, wait for CI, release dispatch, tag `v0.6.6`, smoke on the iMac and Win11 with `battery066`, write `reports/releases/v0.6.6.md`, then reslice half_postop_R/L at 0.05 and 0.03 mm into a new print-job output folder.
+- Open from this round: VM-148, VM-149. Open from 0.6.5: VM-143, VM-144, VM-139 (partial).
 
 ## Deferred past beta
 

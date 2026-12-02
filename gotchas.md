@@ -1799,3 +1799,12 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - Prepare a CT part with `--model-class anatomical`. Under the default mechanical class every 1-pixel speck (0.000324 mm² on the Mars 5 Ultra) is an actionable island: the half skull kept 342 and failed connectivity, overlap and growth checks that the anatomical thresholds pass.
 - The island guard stops with `no_progress` when a pass can place no new contact, whatever `support.island_until_converged` says. On the half skull with the print job's paint and removals, setting it to false gave a byte-identical plate.
 - `verify` on a GOO alone cannot see paint or removed contacts, so it counts islands left on purpose under them; compare files with the same `--model-class` and `--set` values, not against `prepare`'s residual.
+
+## 0.6.6 — island truncation and presets
+
+- An island root is every unsupported component that touches it, measured against pixels in **no** root. Classifying against "kept" pixels instead makes membership depend on the decisions, and removing one island can then expose a new one above it.
+- Island births sit on the same contact key as the removed contacts of a job whose own island correction placed them. An "exact removed position" veto therefore vetoes exactly the islands a user removed contacts from; with `removed_contacts_as_keepouts` the island's decision must govern there too.
+- A keep-out island supported anyway can still fail at its anchor: on the half skull the only route for four midline islands anchored on blocked paint. `island_handling.keepout_override_anchors` lets such an anchor land.
+- The editor auto-orients and lifts a part for supports. A GUI test that needs the part standing on the plate must set the orientation to `[0, 0, 0]` with lift 0; otherwise the whole part is one floating island and the volume cap keeps it.
+- Timing-based GUI tests (the 30 ms hover throttle, the resize burst) fail under `-n 8` load. Make their windows long enough that machine speed cannot matter, or run them alone before calling a failure real.
+- `prepare` writes no GOO. The GOO from a prepared STL must come from `slice --truncation-plan` or from `reslice` of the project; a plain `slice` has no keep-out context (VM-148).

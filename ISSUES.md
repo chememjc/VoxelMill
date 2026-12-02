@@ -84,6 +84,11 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
 | VM-142 | GOO files bind the plate: per-layer motion with 0.05 mm placeholders | Bug | 5 | 5 | 25 | done |
 | VM-144 | Raster edges sit half a pixel off CHITUBOX | Bug | 4 | 2 | 8 | open |
+| VM-145 | Islands that cannot print stay in the file: support or truncate each one | Feature | 2 | 5 | 10 | done |
+| VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
+| VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
+| VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | open |
+| VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | open |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -1399,6 +1404,50 @@ Ease 4 · Benefit 2 · Confidence: likely · Status: open
 **Next.** Find which convention CHITUBOX uses (pixel centre inside the polygon, or edges on pixel boundaries with the panel centred on a pixel edge) and match it, behind a check that the mechanical goldens move only by that offset.
 
 **Where.** `src/voxelmill/raster.py`, `native/raster.cpp`; `scripts/goo_diff.py --images` measures it.
+
+### VM-145 — Islands that cannot print stay in the file: support or truncate each one
+
+Ease 2 · Benefit 5 · Confidence: sure · Status: done (0.6.6)
+
+**Problem.** An island never prints in resin; it sticks to the film or falls into the vat. Island correction only added supports, and whatever it could not reach stayed in the GOO (33 islands on the 0.6.5 half skull). CT parts have many tiny islands on the wavy midline interface that cannot print faithfully anyway, and keep-outs forbid supports there.
+
+**Fix.** `island_handling` (`off` / `physical` / `keepout`) decides per island. `island_truncation.IslandTracker` follows each island upward until it joins supported material (depth, volume, footprint, thickest-point width); `IslandPolicy` classifies it; island correction withholds contacts from islands to be truncated; the final plan is applied to the raster that is validated, written and verified. Truncation STLs, a truncated mesh and the report records show what was removed. On the half skull (0.05 mm, the print job's paint and removed contacts, grid raft) 910 islands were removed (11.97 mm³), the deep keep-out islands were supported with 68 anchors on painted surfaces (`keepout_override_anchors`), and no island was left, against 33 in 0.6.5; model anchors fell from 1018 to 897.
+
+**Where.** `src/voxelmill/island_truncation.py`, `island_guard.py`, `supports.py` (`_screen_island_births`), `goo.py` (`slice_stl`), `pipeline.py`, `reslice.py`, `truncation_mesh.py`.
+
+### VM-146 — User-editable presets of every kind, model classes included
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done (0.6.6)
+
+**Problem.** Only built-in support and process presets were listed; user presets were loose JSON files, and model classes were hard-coded.
+
+**Fix.** `preset_store.py` layers `VOXELMILL_PROFILE_PATH`, the user folder (`~/.config/voxelmill/presets/<kind>/`), a read-only project layer and the built-ins for support, process, island and model-class presets. A user copy shadows a built-in and deleting it resets. `voxelmill preset` and Configuration > Presets... edit them; projects embed the user model class they use.
+
+**Where.** `src/voxelmill/preset_store.py`, `presets.py`, `config.py`, `cli.py` (`cmd_preset`), `gui/presets_dialog.py`.
+
+### VM-147 — Show what island truncation removed
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done (0.6.6)
+
+**Fix.** `--truncation-stl` (blocks or smoothed, optionally one file per reason) on prepare, slice and reslice; Verification > Show Island Truncations... in the editor opens `gui/truncation_view.py`, with the original part at adjustable transparency (75 % by default).
+
+### VM-148 — Plain `slice` decides islands without the keep-out context
+
+Ease 3 · Benefit 2 · Confidence: sure · Status: open
+
+**Problem.** `slice` of a prepared STL has no paint, keep-outs or removed contacts, so it classifies keep-out islands as ordinary ones; a keep-out island over the volume cap can be kept where `prepare` removed it.
+
+**Workaround.** `slice --truncation-plan REPORT|PROJECT` replays prepare's decisions, and `reslice` of the project decides with the full context.
+
+**Next.** Carry the keep-out context in the prepare report, or warn when `slice` runs an active policy without a plan.
+
+### VM-149 — The editor does not restore a project's truncation plan on open
+
+Ease 4 · Benefit 2 · Confidence: sure · Status: open
+
+**Problem.** A project saved after validation stores `island_truncation`, but `Document.load` does not restore it, so Show Island Truncations... stays disabled until the next Validate, and a re-save before validating drops the stored plan.
+
+**Where.** `src/voxelmill/gui/document.py`.
 
 ### VM-138 — `last_resort` leaves contacts unroutable that `allow` anchors
 
