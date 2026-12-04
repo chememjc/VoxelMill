@@ -39,6 +39,10 @@ from .widgets import ReportParameterView, ZClipSlider, install_focused_wheel_fil
 
 STAGES = ('place', 'model', 'supports', 'union', 'validate')
 THEMES = ('system', 'light', 'dark')
+#: View role -> the editor.json key that remembers it, and -> the tool strip
+#: toggle / View action suffix ("Base" is the raft role).
+ROLE_PREFERENCES = {'supports': 'show_supports', 'raft': 'show_base'}
+ROLE_TOGGLES = {'supports': 'supports', 'raft': 'base'}
 
 #: The pose every part starts at on import: no rotation, centered, and the
 #: default lift both ``Document`` and ``normalize_extra_model`` use. Motion in
@@ -544,6 +548,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self._default_shortcuts = {name: QtGui.QKeySequence(action.shortcut())
                                    for name, action in self.actions_map.items()}
         self._apply_shortcut_overrides()
+        # 'system' is what the application already looks like; only a saved
+        # light or dark theme needs applying.
+        if self.editor_preferences.get('theme', 'system') in ('light', 'dark'):
+            self.set_theme(self.editor_preferences['theme'])
+        # No render here: the window is not shown yet, and rendering an
+        # unmapped VTK widget raises an X BadWindow error that kills the app.
+        self._apply_role_visibility(render=False)
         self.resize(1400, 900)
 
     #: Compact Setup control -> (section, key, CLI flag or None).  This is the
@@ -891,7 +902,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.visibility = {}
         for role in ('model', 'supports', 'raft', 'contacts'):
             box = QtWidgets.QCheckBox(f'show {role}')
-            box.setChecked(True)
+            key = ROLE_PREFERENCES.get(role)
+            box.setChecked(bool(self.editor_preferences.get(key, True)) if key else True)
             box.toggled.connect(lambda state, name=role: self._set_visible(name, state))
             self.visibility[role] = box
             form.addRow(box)
@@ -1208,6 +1220,20 @@ class MainWindow(QtWidgets.QMainWindow):
         view_menu.addSeparator()
         add(view_menu, 'fit', 'Fit to scene', self.fit_view, 'Ctrl+F')
         add(view_menu, 'reset_layout', 'Reset layout', self.reset_layout)
+        view_menu.addSeparator()
+        # The tool strip toggles, the Setup checkboxes and these two actions
+        # are one setting; _set_visible keeps all three equal.
+        for role, toggle, label, shortcut in (('supports', 'supports', 'Show Supports', 'Ctrl+Shift+U'),
+                                              ('raft', 'base', 'Show Base', 'Ctrl+Shift+B')):
+            action = QtGui.QAction(label, self, checkable=True)
+            action.setShortcut(shortcut)
+            action.setChecked(self.visibility[role].isChecked())
+            action.toggled.connect(lambda state, name=role: self._set_visible(name, state))
+            view_menu.addAction(action)
+            self.actions_map[f'show_{toggle}'] = action
+            button = self.tools.toggles[toggle]
+            button.setChecked(self.visibility[role].isChecked())
+            button.toggled.connect(lambda state, name=role: self._set_visible(name, state))
         view_menu.addSeparator()
         for title, dock in (('Setup', self.setup_dock), ('Layers', self.layers_dock),
                             ('Faults', self.faults_dock), ('Report', self.report_dock)):
@@ -1666,9 +1692,44 @@ class MainWindow(QtWidgets.QMainWindow):
             self.rebuild()
 
     def _set_visible(self, role, state):
-        self.scene.set_visible(role, state)
-        if self.viewport:
+        """One of the four view roles was switched on or off, from any control.
+
+        The supports and the base have three controls each (the Setup
+        checkbox, the tool strip toggle and the View menu action); they are
+        kept equal here, and the choice is remembered in ``editor.json``.
+        """
+        key = ROLE_PREFERENCES.get(role)
+        if key is not None:
+            state = bool(state)
+            self._sync_role_controls(role, state)
+            if self.editor_preferences.get(key) != state:
+                self.editor_preferences[key] = state
+                save_preferences(self.editor_preferences)
+        self._apply_role_visibility()
+
+    def _sync_role_controls(self, role, state):
+        controls = [self.visibility.get(role), self.tools.toggles.get(ROLE_TOGGLES.get(role)),
+                    self.actions_map.get(f'show_{ROLE_TOGGLES.get(role)}')]
+        for control in controls:
+            if control is not None and control.isChecked() != state:
+                blocked = control.blockSignals(True)
+                control.setChecked(state)
+                control.blockSignals(blocked)
+
+    def _apply_role_visibility(self, render=True):
+        """Put every role's actor in the state its control says, then redraw.
+
+        The attachment view (``tips``) is shown exactly when the supports are
+        hidden: with them on, the tips are already part of the supports actor.
+        """
+        for role, box in self.visibility.items():
+            self.scene.set_visible(role, box.isChecked())
+        self.scene.set_visible('tips', not self.visibility['supports'].isChecked())
+        if render and self.viewport:
             self.viewport.render()
+
+    def _set_tips(self, plan):
+        self.scene.set_tips(plan.graph if plan is not None else None, self.document.settings)
 
     # ---- keep-outs and anchor reasons ----------------------------------
     def add_keepout(self, path, margin_mm=0.5, mode='both'):
@@ -2560,13 +2621,11 @@ class MainWindow(QtWidgets.QMainWindow):
         from ..geometry import manifold_triangles
         self.scene.set_mesh('supports', manifold_triangles(supports) if supports else None)
         self.scene.set_mesh('raft', manifold_triangles(value['raft']) if value['raft'] else None)
+        self._set_tips(value['plan'])
         self.scene.set_contacts(contacts)
         self._refresh_anchor_overlay()
         self._set_contact_list(contacts)
-        for role, box in self.visibility.items():
-            self.scene.set_visible(role, box.isChecked())
-        if self.viewport:
-            self.viewport.render()
+        self._apply_role_visibility()
         height = self.document.settings['process']['layer_height_mm']
         top = float(np.asarray(value['union'].bounding_box()).reshape(2, 3)[1, 2])
         layer_count = max(1, int(np.ceil(top / height)))
@@ -3137,11 +3196,20 @@ class MainWindow(QtWidgets.QMainWindow):
     def set_theme(self, name: str):
         name = name if name in THEMES else 'system'
         self.theme_name = name
+        if self.editor_preferences.get('theme') != name:
+            self.editor_preferences['theme'] = name
+            save_preferences(self.editor_preferences)
         app = QtWidgets.QApplication.instance()
         if app is None:
             return
         for key, action in getattr(self, '_theme_actions', {}).items():
             action.setChecked(key == name)
+        self._apply_theme_palette(app, name)
+        # The strip's outline and hover colours follow the new palette; its
+        # checked blue is fixed and does not.
+        self.tools.apply_style()
+
+    def _apply_theme_palette(self, app, name):
         if name == 'system':
             app.setStyleSheet('')
             app.setPalette(app.style().standardPalette())
@@ -4165,13 +4233,11 @@ class MainWindow(QtWidgets.QMainWindow):
         from ..geometry import manifold_triangles
         self.scene.set_mesh('supports', manifold_triangles(supports) if supports else None)
         self.scene.set_mesh('raft', manifold_triangles(value['raft']) if value['raft'] else None)
+        self._set_tips(value['plan'])
         self.scene.set_contacts(value['contacts'])
         self._refresh_anchor_overlay()
         self._set_contact_list(value['contacts'])
-        for role, box in self.visibility.items():
-            self.scene.set_visible(role, box.isChecked())
-        if self.viewport:
-            self.viewport.render()
+        self._apply_role_visibility()
         self.statusBar().showMessage(
             f"{value['plan'].metrics['contacts_routed']} contacts routed, "
             f"{value['plan'].metrics['contacts_failed']} unroutable", 8000)
@@ -4271,7 +4337,8 @@ class MainWindow(QtWidgets.QMainWindow):
     # ---- island truncations -------------------------------------------
     def _store_truncation(self, plan, grid):
         derived = self.document.derived
-        derived.truncation = None if plan is None or grid is None else {'plan': plan, 'grid': grid}
+        # A plan restored from a project has no raster grid until it is replayed.
+        derived.truncation = None if plan is None else {'plan': plan, 'grid': grid}
         derived.truncation_view = None
         self._refresh_truncation_action()
         self._refresh_truncation_summary()
@@ -4313,8 +4380,41 @@ class MainWindow(QtWidgets.QMainWindow):
         if held is None or not held['plan'].truncated:
             return None
         plan, grid, settings = held['plan'], held['grid'], self.document.settings
+        union = self.document.derived.union
+        if grid is None:
+            # A plan read from a project holds seeds, not pixels: find them
+            # again on this assembly's raster before drawing.
+            if union is None:
+                self.statusBar().showMessage(
+                    'the assembly is still being built; try again when it is ready', 6000)
+                return None
+            document = self.document
+            path = self._truncation_replay_path()
+            return self.jobs.submit('truncation_replay', lambda token, progress: {
+                'path': str(path),
+                'replayed': services.replay_truncation(document, union, plan, path, token, progress)})
         return self.jobs.submit('truncation_mesh', lambda token, progress: services.truncation_view_data(
             plan, grid, settings, token, progress))
+
+    def _truncation_replay_path(self):
+        if self.scratch:
+            directory = Path(self.scratch)
+        else:
+            directory = Path(tempfile.mkdtemp(prefix='voxelmill-preview-'))
+            self._scratch_dirs.append(str(directory))
+        directory.mkdir(parents=True, exist_ok=True)
+        return directory / 'truncation_replay.stl'
+
+    def _finish_truncation_replay(self, value):
+        replayed = value['replayed']
+        Path(value['path']).unlink(missing_ok=True)
+        if self.document.derived.truncation is None:
+            return
+        self._store_truncation(replayed['plan'], replayed['grid'])
+        if replayed['view'] is None:
+            self.statusBar().showMessage('no islands were truncated on this assembly', 8000)
+            return
+        self._finish_truncation_mesh(replayed['view'])
 
     def _finish_truncation_mesh(self, value):
         from .truncation_view import TruncationWindow
@@ -4764,6 +4864,8 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.document.saved_validation:
             self._set_report(self.document.saved_validation,
                              note='validation as saved; revalidate before exporting')
+        self._refresh_truncation_action()
+        self._refresh_truncation_summary()
         if self.document.source:
             self.reload()
 

@@ -767,8 +767,48 @@ TOOLS = (
 )
 
 
+#: Fill, border and text of a checked tool-strip button. Fixed rather than
+#: taken from the palette so a selected tool is the same saturated blue in the
+#: light, dark and system themes.
+TOOL_CHECKED_FILL = '#2a82da'
+TOOL_CHECKED_BORDER = '#1c5fa3'
+TOOL_CHECKED_TEXT = '#ffffff'
+
+#: The two view toggles at the right end of the strip: role -> (label, tip).
+#: They are checkable but not part of the exclusive mode group.
+VIEW_TOGGLES = (
+    ('supports', 'Supports',
+     'Show the supports. Off hides them and shows only the attachments: each tip '
+     'cone (magenta) and contact ball (yellow). View > Show Supports.'),
+    ('base', 'Base', 'Show the raft or base under the part. View > Show Base.'),
+)
+
+
+def tool_strip_stylesheet(dark):
+    """Style sheet for the tool strip's buttons on a dark or a light window.
+
+    Checked buttons are a saturated blue with white text and a darker border;
+    unchecked ones keep a visible outline and normal text, and brighten on hover.
+    """
+    if dark:
+        outline, text, hover, hover_edge = '#8d939d', '#e6e8eb', '#3b414a', '#b9bfc9'
+    else:
+        outline, text, hover, hover_edge = '#7d838d', '#1b1d21', '#dce8f6', '#4a5260'
+    return (
+        f'QToolButton {{ border: 1px solid {outline}; border-radius: 4px; '
+        f'padding: 3px 10px; color: {text}; background: transparent; }}\n'
+        f'QToolButton:hover {{ background: {hover}; border-color: {hover_edge}; }}\n'
+        f'QToolButton:checked {{ background: {TOOL_CHECKED_FILL}; color: {TOOL_CHECKED_TEXT}; '
+        f'border: 1px solid {TOOL_CHECKED_BORDER}; }}\n'
+        f'QToolButton:checked:hover {{ background: #3b93eb; }}\n')
+
+
 class ToolSelector(QtWidgets.QWidget):
-    """Exclusive model-editing tool, with the brush size when one needs it."""
+    """Exclusive model-editing tool, with the brush size when one needs it.
+
+    The right end carries the independent ``Supports`` and ``Base`` view
+    toggles, kept out of the exclusive group.
+    """
     tool_changed = QtCore.Signal(str)
     radius_changed = QtCore.Signal(float)
 
@@ -808,8 +848,33 @@ class ToolSelector(QtWidgets.QWidget):
         layout.addWidget(self.radius_label)
         layout.addWidget(self.radius)
         layout.addStretch(1)
+        separator = QtWidgets.QFrame()
+        separator.setObjectName('tool_strip_separator')
+        separator.setFrameShape(QtWidgets.QFrame.VLine)
+        separator.setFrameShadow(QtWidgets.QFrame.Sunken)
+        layout.addWidget(separator)
+        self.toggles = {}
+        for role, label, tip in VIEW_TOGGLES:
+            button = QtWidgets.QToolButton()
+            button.setObjectName(f'toggle_{role}')
+            button.setText(label)
+            button.setToolTip(tip)
+            button.setCheckable(True)
+            button.setChecked(True)
+            self.toggles[role] = button
+            layout.addWidget(button)
+        self.apply_style()
         self.tool_changed.connect(self._sync_brush)
         self._sync_brush('select')
+
+    def apply_style(self):
+        """(Re)apply the button style sheet for the window's current palette.
+
+        Called again after every theme change, because the colours that are
+        not fixed (outline, text, hover) depend on whether the window is dark.
+        """
+        dark = self.palette().window().color().lightness() < 128
+        self.setStyleSheet(tool_strip_stylesheet(dark))
 
     @property
     def tool(self):

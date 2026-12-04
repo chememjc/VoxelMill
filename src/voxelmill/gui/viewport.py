@@ -121,6 +121,15 @@ LAYER_COLORS = {
     'contacts': (0.95, 0.62, 0.22),
 }
 
+#: The attachment view (``tips`` role), drawn when the supports are hidden:
+#: each tip cone in magenta and each contact ball in bright yellow. Neither
+#: shares a hue with the grey model or the blue supports.
+TIP_CONE_COLOR = (0.91, 0.20, 0.66)
+TIP_CONTACT_COLOR = (1.0, 0.82, 0.0)
+#: Sides of a tip cone and of the ball template (rings x sectors).
+TIP_CONE_SIDES = 12
+TIP_BALL_RESOLUTION = (8, 6)
+
 
 #: Colour per ``anchor_reason`` a router records on a model-anchored contact.
 #: Only drawn when the anchor overlay is switched on; the default view is
@@ -801,6 +810,51 @@ def navigation_cube_prop():
     return assembly
 
 
+def _frustum_arrays(starts, ends, base_radii, top_radii, color, sides=TIP_CONE_SIDES):
+    """Points, triangles and colours for ``len(starts)`` frusta, vectorised."""
+    axis = ends - starts
+    length = np.linalg.norm(axis, axis=1, keepdims=True)
+    axis = axis / np.where(length > 1e-12, length, 1.0)
+    helper = np.where(np.abs(axis[:, 2:3]) < 0.9, np.array([[0.0, 0.0, 1.0]]),
+                      np.array([[1.0, 0.0, 0.0]]))
+    u = np.cross(axis, helper)
+    u /= np.linalg.norm(u, axis=1, keepdims=True)
+    v = np.cross(axis, u)
+    angles = np.linspace(0.0, 2.0 * np.pi, sides, endpoint=False)
+    ring = (np.cos(angles)[None, :, None] * u[:, None, :]
+            + np.sin(angles)[None, :, None] * v[:, None, :])
+    bottom = starts[:, None, :] + ring * base_radii[:, None, None]
+    top = ends[:, None, :] + ring * top_radii[:, None, None]
+    count = len(starts)
+    points = np.concatenate([bottom, top], axis=1).reshape(-1, 3)
+    j = np.arange(sides)
+    k = (j + 1) % sides
+    quad = np.concatenate([np.stack([j, k, sides + k], axis=1),
+                           np.stack([j, sides + k, sides + j], axis=1)])
+    triangles = (quad[None, :, :] + (np.arange(count) * 2 * sides)[:, None, None]).reshape(-1, 3)
+    colors = np.tile(np.asarray([int(round(255 * c)) for c in color], dtype=np.uint8),
+                     (len(points), 1))
+    return points, triangles, colors
+
+
+def _ball_arrays(centers, radii, color, resolution=TIP_BALL_RESOLUTION):
+    """Points, triangles and colours for one ball per centre, vectorised."""
+    template = vtk.vtkSphereSource()
+    template.SetRadius(1.0)
+    template.SetThetaResolution(resolution[0])
+    template.SetPhiResolution(resolution[1])
+    template.Update()
+    output = template.GetOutput()
+    unit = numpy_support.vtk_to_numpy(output.GetPoints().GetData()).astype(float)
+    ids = numpy_support.vtk_to_numpy(output.GetPolys().GetConnectivityArray()).reshape(-1, 3)
+    count = len(centers)
+    points = (centers[:, None, :] + unit[None, :, :] * radii[:, None, None]).reshape(-1, 3)
+    triangles = (ids[None, :, :] + (np.arange(count) * len(unit))[:, None, None]).reshape(-1, 3)
+    colors = np.tile(np.asarray([int(round(255 * c)) for c in color], dtype=np.uint8),
+                     (len(points), 1))
+    return points, triangles, colors
+
+
 class Scene:
     """Pure VTK scene: actors, visibility, contacts and picking.
 
@@ -815,6 +869,7 @@ class Scene:
         self.actors: dict[str, vtk.vtkActor] = {}
         self.preview_note = ''
         self.contact_points = np.empty((0, 3))
+        self.tip_count = 0
         self.anchor_points = np.empty((0, 3))
         self.anchor_reasons: list[str] = []
         self.anchor_records: list[dict] = []
@@ -937,7 +992,7 @@ class Scene:
         return [name for name in self.actors if name == role or name.startswith(f'{role}:')]
 
     def _apply_z_clip(self):
-        for role in ('model', 'supports', 'raft'):
+        for role in ('model', 'supports', 'raft', 'tips'):
             for name in self._role_names(role):
                 self._apply_z_clip_to(self.actors[name].GetMapper())
 
@@ -1037,6 +1092,99 @@ class Scene:
         actor.role = 'contacts'
         self.actors['contacts'] = actor
         self.renderer.AddActor(actor)
+
+    def set_tips(self, graph, settings):
+        """The attachment view (``role='tips'``): every tip cone and contact ball.
+
+        One merged polydata for the whole plan. Each ``tip`` edge of ``graph``
+        becomes a frustum from its tip base radius (``tip_base_diameter_mm``,
+        else the pillar radius, with any per-contact override) up to the
+        edge's own radius, which is the contact radius. A ball of the real
+        contact radius sits on every contact node; model-anchor stubs get a
+        ball of their stub radius on both ends, since they touch the model
+        too. Returns the number of cones. ``graph`` None or without tips
+        clears the role.
+        """
+        self.clear('tips')
+        self.tip_count = 0
+        if graph is None or not graph.nodes:
+            return 0
+        where = {node.id: np.asarray(node.position_mm, dtype=float) for node in graph.nodes}
+        kinds = {node.id: node.kind for node in graph.nodes}
+        support = settings['support']
+        base_default = (float(support['tip_base_diameter_mm']) / 2
+                        if support['tip_base_diameter_mm'] else float(support['pillar_diameter_mm']) / 2)
+        local = {row.get('contact'): row.get('parameters') or {}
+                 for row in graph.overrides if row.get('reason') == 'effective_parameters'}
+        starts, ends, bases, tops = [], [], [], []
+        balls, ball_radii = {}, {}
+        for edge in graph.edges:
+            if edge.start not in where or edge.end not in where:
+                continue
+            radius = float(edge.radius_mm)
+            if edge.kind == 'tip':
+                parameters = local.get(edge.end, {})
+                if parameters.get('tip_base_diameter_mm'):
+                    base = float(parameters['tip_base_diameter_mm']) / 2
+                elif parameters.get('pillar_diameter_mm'):
+                    base = float(parameters['pillar_diameter_mm']) / 2
+                else:
+                    base = base_default
+                starts.append(where[edge.start])
+                ends.append(where[edge.end])
+                bases.append(max(base, 1e-3))
+                tops.append(max(radius, 1e-3))
+                balls[edge.end] = where[edge.end]
+                ball_radii[edge.end] = radius
+            else:
+                for node_id in (edge.start, edge.end):
+                    if kinds[node_id] in ('contact', 'model_anchor') and node_id not in ball_radii:
+                        balls[node_id] = where[node_id]
+                        ball_radii[node_id] = radius
+        parts = []
+        if starts:
+            parts.append(_frustum_arrays(np.asarray(starts), np.asarray(ends),
+                                         np.asarray(bases), np.asarray(tops), TIP_CONE_COLOR))
+        if balls:
+            ids = list(balls)
+            parts.append(_ball_arrays(np.asarray([balls[i] for i in ids]),
+                                      np.asarray([ball_radii[i] for i in ids]), TIP_CONTACT_COLOR))
+        if not parts:
+            return 0
+        points = np.concatenate([part[0] for part in parts])
+        colors = np.concatenate([part[2] for part in parts])
+        offset, triangles = 0, []
+        for part in parts:
+            triangles.append(part[1] + offset)
+            offset += len(part[0])
+        triangles = np.concatenate(triangles)
+        data = vtk.vtkPolyData()
+        holder = vtk.vtkPoints()
+        holder.SetData(numpy_support.numpy_to_vtk(np.ascontiguousarray(points, np.float32), deep=True))
+        data.SetPoints(holder)
+        array = vtk.vtkCellArray()
+        array.SetData(
+            numpy_support.numpy_to_vtkIdTypeArray(
+                np.arange(0, 3 * (len(triangles) + 1), 3, dtype=np.int64), deep=True),
+            numpy_support.numpy_to_vtkIdTypeArray(
+                np.ascontiguousarray(triangles, dtype=np.int64).ravel(), deep=True))
+        data.SetPolys(array)
+        scalars = numpy_support.numpy_to_vtk(np.ascontiguousarray(colors, np.uint8), deep=True)
+        scalars.SetName('TipColors')
+        data.GetPointData().SetScalars(scalars)
+        mapper = vtk.vtkPolyDataMapper()
+        mapper.SetInputData(data)
+        mapper.SetScalarModeToUsePointData()
+        mapper.SetColorModeToDirectScalars()
+        actor = vtk.vtkActor()
+        actor.SetMapper(mapper)
+        actor.role = 'tips'
+        actor.PickableOff()
+        self.actors['tips'] = actor
+        self.renderer.AddActor(actor)
+        self._apply_z_clip_to(mapper)
+        self.tip_count = len(starts)
+        return len(starts)
 
     def set_anchor_reasons(self, points, reasons, radius=0.8, records=None):
         """Optional overlay: one coloured ball per model-anchored contact."""

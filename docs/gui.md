@@ -44,9 +44,9 @@ from its own support plan.
 | **Parts** | Add model; Compute attachments; Arrange on plate; Measure STL; Allow part-to-part supports (checkable); Reset all parts to this lift; Support presets submenu (rebuilt each time it opens, so user presets appear) |
 | **Supports** | Add keep-out mesh...; Remove selected keep-out; Island handling submenu (one "Apply <name>" entry per island preset, rebuilt each time it opens); Colour model anchors by reason (checkable, off by default) |
 | **Verification** | Island checks; print checks (islands, enclosed voids, overhangs, suction cups, drainage, Check all, Check some...); Verify GOO/CTB; Show Island Truncations...; Inspect STL; Validate STL |
-| **Configuration** | Profile library; Presets... (the [preset manager](#preset-manager)); Printer / Resin / Support editors; Preferences; Theme; Motion; Shortcuts; Allow warned export |
+| **Configuration** | Profile library; Presets... (the [preset manager](#preset-manager)); Printer / Resin / Support editors; Preferences; Theme (light, dark or system; remembered across sessions); Motion; Shortcuts; Allow warned export |
 | **Tasks** | Printer monitor; Cancel running job; Run operation |
-| **View** | Named camera views, Fit to scene, issue navigation, layout reset (unchanged) |
+| **View** | Named camera views, Fit to scene, Reset layout; **Show Supports** and **Show Base** (checkable; Ctrl+Shift+U and Ctrl+Shift+B); panel toggles; Show issues; issue navigation |
 
 Primary part-to-part supports are disabled by default. The Parts checkbox
 enables model anchors for primary routing only; brace networks always require
@@ -204,6 +204,37 @@ in millimeters. These were previously reachable only as Shift-, Ctrl- and
 Alt-clicks, which meant nothing on screen said they existed; the modifiers
 still work exactly as before whatever tool is selected, and the strip and the
 Setup tab's paint mode are one choice shown in two places.
+
+Tool-strip colours. A checked button is a saturated blue fill (`#2a82da`) with
+white text, a darker blue border (`#1c5fa3`) and rounded corners, so the active
+tool is unmistakable. An unchecked button has a visible outline and normal text
+and lightens on hover. The blue is fixed; the outline, text and hover colours
+follow whether the window is light or dark. The style sheet lives on the strip
+itself and is re-applied by every theme change (Configuration > Theme), so it
+looks right in the light, dark and system themes.
+
+The two toggles at the right end of the strip, after a divider, are not modes
+and are outside the exclusive group; they use the same colours.
+
+- **Supports** on (the default) is the normal view. Off hides the supports and
+  leaves the attachments: every tip is drawn as a magenta cone, from its base
+  radius (the tip base diameter, or the pillar radius when that is 0, with any
+  per-contact override) up to the contact radius, and every contact as a
+  yellow ball of the real contact diameter. Model anchor stubs get a ball of
+  their stub radius at their touch points too. The cones and balls are one
+  merged mesh, so thousands of contacts stay cheap, and the Z clip applies to
+  them like the rest. With the supports shown the tips are part of the
+  supports and the attachment view is hidden.
+- **Base** off hides the raft or base.
+
+Each toggle is one setting with three controls: the strip button, the Setup
+tab's "show supports" / "show raft" checkboxes and the View menu's **Show
+Supports** and **Show Base** (Ctrl+Shift+U, Ctrl+Shift+B). Changing any one
+moves the other two, they are re-applied after every rebuild, and they are
+remembered as `show_supports` and `show_base` in `editor.json`. The contact
+spheres ("show contacts") are separate. Remove point works the same whether the
+supports are shown or hidden, because it matches the clicked spot against the
+contact list and not against the supports mesh.
 
 ## The object panel: Move, Rotate, Scale and Mirror
 
@@ -812,6 +843,10 @@ The `View` menu and matching shortcuts:
 | Home (isometric) | Ctrl+0 | shallower front-right-top |
 | Fit to scene | Ctrl+F | (no direction change) |
 
+The View menu's **Show Supports** (Ctrl+Shift+U) and **Show Base**
+(Ctrl+Shift+B) are checkable actions, not camera views; they can be remapped
+in the shortcuts editor like any other action.
+
 Side views use +Z view-up; top and bottom use ±Y, because a view-up parallel
 to the view direction leaves roll undefined. Selecting a view orients the
 camera, then lets the renderer fit the scene along that direction
@@ -868,6 +903,11 @@ capped at a share of the window so the 3D view never disappears.
 their default order and position, and resizes the window to 1400×900 — the
 way out for a dock that has been dragged somewhere unusable, without hand-
 editing `editor.json`.
+
+The colour theme (Configuration > Theme) and the Supports and Base toggles
+([Model-editing tools](#model-editing-tools)) are remembered in the same
+file as `theme`, `show_supports` and `show_base`, and restored on the next
+launch; an unknown or malformed value falls back to `system` or on.
 
 ## GOO inspection
 

@@ -28,6 +28,7 @@ SNAP_ANGLE_CHOICES = (0.0, 1.0, 2.5, 5.0, 10.0, 15.0, 22.5, 30.0, 45.0, 90.0)
 #: ``MainWindow.motion_mode``.
 DEFAULT_MOTION_MODE = 'relative'
 MOTION_MODE_CHOICES = ('relative', 'absolute')
+THEME_CHOICES = ('system', 'light', 'dark')
 
 #: Millimetres one arrow-key press or one +/- button moves the selected part.
 #: One millimetre is coarse enough to see and fine enough to place against a
@@ -50,6 +51,10 @@ DEFAULTS = {'snap_angle_deg': DEFAULT_SNAP_ANGLE_DEG, 'motion_mode': DEFAULT_MOT
            'window_geometry': None, 'window_state': None,
            # Empty means unset; FreeCAD is only needed for STEP import.
            'freecad_path': '',
+           # Colour theme of the editor (one of window.THEMES) and whether the
+           # supports and the base (raft) are drawn; the Supports and Base
+           # toggles, the Setup checkboxes and the View menu all follow these.
+           'theme': 'system', 'show_supports': True, 'show_base': True,
            # Action name -> QKeySequence.PortableText override. Only rows that
            # differ from the action's built-in default are ever stored; an
            # action name the editor no longer has is dropped on load rather
@@ -139,6 +144,11 @@ def load_preferences() -> dict:
         stored = data.get(key)
         if _valid_base64_text(stored):
             values[key] = stored
+    if data.get('theme') in THEME_CHOICES:
+        values['theme'] = data['theme']
+    for key in ('show_supports', 'show_base'):
+        if isinstance(data.get(key), bool):
+            values[key] = data[key]
     freecad = data.get('freecad_path')
     if isinstance(freecad, str) and freecad:
         values['freecad_path'] = freecad

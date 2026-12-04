@@ -790,6 +790,18 @@ class Document:
         # Retained verbatim as history. It describes the geometry as it was when
         # the project was saved and is not a claim about the current build.
         document.saved_validation = state.get('validation')
+        # VM-149: the saved island truncation plan (seeds and decisions, no
+        # pixels). It is held without a grid so a re-save keeps it, an export
+        # replays it on the new raster, and Show Island Truncations replays it
+        # before drawing. A stored plan that no longer parses is dropped.
+        saved_plan = state.get('island_truncation')
+        if saved_plan is not None:
+            from ..island_truncation import TruncationPlan
+            try:
+                document.derived.truncation = {'plan': TruncationPlan.from_dict(saved_plan),
+                                               'grid': None}
+            except VoxelMillError:
+                document.derived.truncation = None
         # Projects from before the store (or re-saved without it) have none.
         arrays = load_support_store(path, state)
         if arrays is not None and isinstance(state.get('support_store'), dict):

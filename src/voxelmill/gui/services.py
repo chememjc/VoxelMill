@@ -380,6 +380,22 @@ def truncation_view_data(plan, grid, settings, token=None, progress=None, *, sty
             'stats': list(getattr(meshes, 'stats', []) or []), 'totals': plan.totals()}
 
 
+def replay_truncation(document, union, plan, path, token, progress):
+    """Find a saved truncation plan's pixels again on the current assembly.
+
+    Writes ``union`` to ``path`` (a staging file the caller removes), reslices
+    it with ``plan`` replayed by seed, and returns ``{'plan', 'grid', 'view'}``:
+    the live plan, its grid and :func:`truncation_view_data` for them. ``plan``
+    and ``view`` are None when the replay truncated nothing.
+    """
+    report = export_and_validate(document, union, path, token, progress, islands=plan)
+    live, grid = report.truncation_plan, report.truncation_grid
+    if live is None or grid is None or not live.truncated:
+        return {'plan': live, 'grid': grid, 'view': None}
+    return {'plan': live, 'grid': grid,
+            'view': truncation_view_data(live, grid, document.settings, token, progress)}
+
+
 class LayerSlicer:
     """Reuse sorted native indices across scrubs of one immutable assembly.
 
