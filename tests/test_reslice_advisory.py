@@ -21,7 +21,11 @@ ADVISORY_CHECKS = ('support_routes', 'support_slenderness', 'support_coverage',
 
 
 def overrides(layer):
-    return {'process': {'layer_height_mm': layer, 'lift_above_raft_mm': GAP},
+    # A vertical base wall: the advisory this fixture needs (a support-made
+    # bottleneck that is ignored) comes from the grid base's footprint, which the
+    # default -30 degree undercut grows slightly.
+    return {'support': {'base_edge_slope_deg': 0.0},
+            'process': {'layer_height_mm': layer, 'lift_above_raft_mm': GAP},
             'printer': {'pixels': [1000, 800], 'pixel_pitch_mm': [.1, .1],
                         'build_mm': [100., 80., 165.]}}
 

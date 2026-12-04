@@ -575,7 +575,8 @@ def hollow_stl_triangles(triangles, settings, *, budget=None, cancel=None, progr
     """CLI/prepare helper: ingest like boolean ops, then hollow."""
     cancel = cancel or CancellationToken()
     budget = budget or ResourceBudget(**settings['resources'])
-    model = prepare_model(triangles, settings, budget=budget, cancel=cancel, progress=progress)
+    from .repair import prepare_repaired_model
+    model = prepare_repaired_model(triangles, settings, budget=budget, cancel=cancel, progress=progress)
     # Hollowing after optional seal_voids so the cavity is the one we create.
     triangles_out, report = hollow_mesh(
         model.triangles, settings, budget=budget, cancel=cancel, progress=progress,

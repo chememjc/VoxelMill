@@ -338,6 +338,8 @@ def convert_slices(source, output, settings, *, cancel=None, progress=no_progres
     src, dst = source.suffix.lower(), output.suffix.lower()
     if (src, dst) not in (('.goo', '.ctb'), ('.ctb', '.goo')):
         raise VoxelMillError('convert_format', 'Conversion supports .goo to .ctb and .ctb to .goo')
+    from .formats import require_output_format
+    require_output_format(settings, dst)
     cancel = cancel or CancellationToken()
     Writer = FORMATS[dst].writer_class()
     with FORMATS[src].reader(source) as reader:

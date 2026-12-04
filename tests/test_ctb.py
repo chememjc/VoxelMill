@@ -18,7 +18,9 @@ def settings():
         ROOT / 'profiles/mars5-ultra.ptr', ROOT / 'profiles/sunlu-abs-like-gray.res',
         {'printer': {'build_mm': [3.2, 2.4, 10.0], 'pixels': [32, 24],
                      'pixel_pitch_mm': [0.1, 0.1], 'edge_clearance_mm': 0.0,
-                     'image_mirror_x': False, 'image_mirror_y': False},
+                     'image_mirror_x': False, 'image_mirror_y': False,
+                     # A printer that accepts CTB; the shipped Mars 5 Ultra takes GOO only.
+                     'output_formats': ['goo', 'ctb']},
          'process': {'layer_height_mm': 0.1, 'bottom_layers': 1,
                      'transition_layers': 0, 'bottom_exposure_s': 8.0,
                      'normal_exposure_s': 2.0}})
@@ -120,6 +122,28 @@ def test_slice_stl_writes_verified_ctb(tmp_path):
         assert reader.header['version'] == 3
         assert len(reader.layers) == result['layers']
         assert reader.decode(0).max() == 255
+
+
+def test_ctb_export_and_convert_refused_when_printer_lists_only_goo(tmp_path):
+    from voxelmill.goo import slice_stl
+    goo_only = resolve_settings(overrides={'printer': {'output_formats': ['goo']}})
+    config = settings(); goo = tmp_path / 'source.goo'
+    with GooWriter(goo, config, 3) as writer:
+        for index, image in enumerate(frames()): writer.add_layer(image, (index + 1) * .1)
+    restricted = settings(); restricted['printer']['output_formats'] = ['goo']
+    with pytest.raises(VoxelMillError) as caught:
+        convert_slices(goo, tmp_path / 'blocked.ctb', restricted)
+    assert caught.value.code == 'output_format_unsupported'
+    assert not (tmp_path / 'blocked.ctb').exists()
+    import manifold3d as m
+    from voxelmill.geometry import manifold_triangles
+    from voxelmill.mesh import write_stl
+    source = tmp_path / 'cube.stl'
+    write_stl(source, manifold_triangles(m.Manifold.cube([0.8, 0.8, 0.4])))
+    with pytest.raises(VoxelMillError) as caught:
+        slice_stl(source, tmp_path / 'x.ctb', goo_only)
+    assert caught.value.code == 'output_format_unsupported'
+    assert not (tmp_path / 'x.ctb').exists()
 
 
 def test_cli_exposes_ctb_commands_and_acceleration_flags():

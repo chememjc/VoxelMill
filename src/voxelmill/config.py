@@ -169,10 +169,6 @@ DEFAULTS = {
         # the convex hull raft, with a 30 degree outer putty-knife bevel.
         # 'none' is feet only; 'pad' gives each foot its own disc.
         'base_type': 'grid',
-        # Outer-perimeter wall angle of a plate raft, from the plate, so a
-        # putty knife fits under the rim. 0 keeps the old near-vertical wall
-        # with a tiny top chamfer. Other base types use base_edge_slope_deg.
-        'raft_slope_deg': 30.0,
         # Pad diameter and thickness. 0 derives them from the raft values.
         'base_touch_diameter_mm': 0.0, 'base_thickness_mm': 0.0,
         # Skate is a capsule: total length, including its rounded ends. Zero
@@ -180,11 +176,18 @@ DEFAULTS = {
         # an elongation for the CHITUBOX reference that does not specify one.
         'base_skate_length_mm': 0.0, 'base_rotation_deg': 0.0,
         'base_strut_width_mm': 0.0, 'base_cell_size_mm': 6.0,
-        # Wall angle from the plate for the added bases, so the base is widest
-        # where it touches. 0 keeps the vertical wall every base had before.
-        # The taper is quantised to whole printed layers because that is what
-        # the machine can actually make; see docs/algorithms.md.
-        'base_edge_slope_deg': 0.0,
+        # Outer-perimeter wall angle of every added base (plate included),
+        # measured from vertical and signed. Negative undercuts: the top keeps
+        # the footprint and the bottom shrinks by thickness * tan(|angle|), a
+        # pry lip a scraper gets under. Positive is a chamfer, widest at the
+        # plate. 0 is a vertical wall. Quantised to whole printed layers; see
+        # docs/algorithms.md. Valid: -60 to below 90.
+        'base_edge_slope_deg': -30.0,
+        # Narrowest the base may be where it touches the plate, along its
+        # outer perimeter, when an undercut would thin it. 0 derives half the
+        # strut width (or half the pad touch diameter for pad-type bases);
+        # the outer edge grows outward until the foot keeps that width.
+        'base_min_foot_mm': 0.0,
         # Shortest tip cone the router may emit when a contact sits closer to
         # the material below it than a full tip. 0.30 mm is the contact depth
         # from the known-good CHITUBOX configuration recorded in plan2.
@@ -244,6 +247,12 @@ DEFAULTS = {
         'seal_voids': True, 'min_orifice_area_mm2': 1.0,
         'aggressiveness': 'conservative', 'max_deviation_mm': 0.05,
         'remove_tiny_features': False, 'auto_drain_holes': False,
+        # remove_tiny_features: drop shells under this volume (never the largest);
+        # an extent above 0 additionally limits the longest bounding-box side.
+        'tiny_feature_max_volume_mm3': 0.5, 'tiny_feature_max_extent_mm': 0.0,
+        # auto_drain_holes: 0 diameters take hollow.drain/vent_diameter_mm; the
+        # angle is the widest tilt of a hole from straight down (drain) or up (vent).
+        'drain_diameter_mm': 0.0, 'vent_diameter_mm': 0.0, 'drain_max_angle_deg': 75.0,
         'voxel_size_mm': 0.0, 'smooth_iterations': 0, 'min_void_volume_mm3': 0.0,
         # Fill sealed voids up to this volume solid in the sliced file. 0 = off.
         # Never part of a model-class overlay: filling changes the anatomy.
@@ -297,6 +306,10 @@ DEFAULTS = {
         'removed_contacts_as_keepouts': True,
         # Islands still unsupported after correction: truncate | keep | fail.
         'remaining': 'truncate', 'remaining_max_volume_mm3': 2.0,
+        # A keepout island supported despite its keepout that no route reaches
+        # (VM-150): extra guard passes that retry its other birth pixels, then
+        # truncation up to this volume even past remaining_max_volume_mm3.
+        'keepout_fallback_passes': 2, 'keepout_fallback_max_volume_mm3': 4.0,
     },
     'resources': {'memory_gib': 32.0,
                   # 0 derives the count from the machine's physical cores.
@@ -444,15 +457,6 @@ def validate_settings(settings):
     if s['base_type'] in ('plate', 'none') and (s['base_touch_diameter_mm'] or s['base_thickness_mm']):
         _error('support.base_touch_diameter_mm and base_thickness_mm apply to pad, skate, skeleton, grid, '
                'hex, or triangle; the plate raft is sized by raft_expansion_mm and raft_thickness_mm')
-    if s['base_edge_slope_deg'] and not 0 < s['base_edge_slope_deg'] < 90:
-        _error('support.base_edge_slope_deg must be between 0 and 90 exclusive, or 0 for a vertical wall')
-    if s['raft_slope_deg'] and not 0 < s['raft_slope_deg'] < 90:
-        _error('support.raft_slope_deg must be between 0 and 90 exclusive, or 0 for a vertical plate wall')
-    if s['base_type'] in ('none',) and s['base_edge_slope_deg']:
-        _error('support.base_edge_slope_deg applies to pad, skate, skeleton, grid, hex, triangle, or plate; '
-               'bare feet have no base to taper')
-    if s['base_type'] == 'plate' and s['base_edge_slope_deg']:
-        _error('support.base_edge_slope_deg does not apply to plate; use support.raft_slope_deg for the outer rim')
     diameter = s['base_touch_diameter_mm'] or s['pillar_diameter_mm'] + 2 * s['raft_expansion_mm']
     if s['base_type'] not in ('plate', 'none') and diameter <= s['pillar_diameter_mm']:
         _error('support.base_touch_diameter_mm must exceed the pillar diameter')
@@ -478,8 +482,20 @@ def validate_settings(settings):
     if not s['penetration_mm'] < s['min_tip_length_mm'] <= s['tip_length_mm']:
         _error('support.min_tip_length_mm must be longer than penetration and no longer than tip_length_mm')
     r = settings['repair']
-    if r['remove_tiny_features'] or r['auto_drain_holes']:
-        _error('Tiny-feature removal and drilled drains are not implemented; these options must remain false')
+    if r['remove_tiny_features'] and not r['tiny_feature_max_volume_mm3'] > 0:
+        _error('repair.tiny_feature_max_volume_mm3 must be positive when repair.remove_tiny_features is on')
+    if r['auto_drain_holes']:
+        from .repair import drain_diameters
+        orifice = float(r['min_orifice_area_mm2'])
+        for kind, diameter in zip(('drain', 'vent'), drain_diameters(settings)):
+            if orifice > 0 and math.pi * (diameter / 2.0) ** 2 < orifice:
+                _error(f'repair auto-drain {kind} diameter ({diameter:g} mm) opens less than '
+                       f'repair.min_orifice_area_mm2 ({orifice:g} mm2); the drainage check would still fail')
+    from .formats import FORMATS
+    known = {fmt.name for fmt in FORMATS.values()}
+    listed = p['output_formats']
+    if len(set(listed)) != len(listed) or any(name not in known for name in listed):
+        _error(f'printer.output_formats must list each of {sorted(known)} at most once; got {listed!r}')
     hollow = settings['hollow']
     if hollow['min_wall_thickness_mm'] > hollow['wall_thickness_mm']:
         _error('hollow.min_wall_thickness_mm cannot exceed hollow.wall_thickness_mm')

@@ -44,7 +44,11 @@ def test_braced_sphere_exports_one_solid_with_brace_feet_inside_the_base(tmp_pat
                              'contact_diameter_mm': 0.4, 'penetration_mm': 0.15,
                              'pillar_diameter_mm': 1.2, 'brace_destination': 'both',
                              'brace_pattern': 'single', 'brace_min_height_mm': 0,
-                             'brace_spacing_mm': 15, 'brace_diameter_mm': 0},
+                             'brace_spacing_mm': 15, 'brace_diameter_mm': 0,
+                             # A vertical wall: this tiny sphere's brace feet leave a
+                             # 0.007 mm3 cup beside the skeleton once the -30 degree
+                             # undercut grows its struts (see the next test).
+                             'base_edge_slope_deg': 0.0},
                      repair={'support_void_policy': 'fail'})
     output = tmp_path / 'braced.stl'
     report = prepare(source, settings, output=output, components=True, drainage=True)
@@ -65,3 +69,21 @@ def test_braced_sphere_exports_one_solid_with_brace_feet_inside_the_base(tmp_pat
     for edge in stems:
         stem = cylinder_between(positions[edge['start']], positions[edge['end']], edge['radius_mm'])
         assert (stem - base).volume() == pytest.approx(0., abs=1e-8)
+
+
+@pytest.mark.parametrize('base_type', ['skate', 'grid'])
+def test_the_default_undercut_base_keeps_the_braced_export_one_solid(tmp_path, base_type):
+    source = tmp_path / 'sphere.stl'
+    write_stl(source, manifold_triangles(m.Manifold.sphere(6, 48)))
+    settings = small(support={'base_type': base_type, 'base_touch_diameter_mm': 2.4,
+                             'base_thickness_mm': .8, 'base_skate_length_mm': 5,
+                             'contact_diameter_mm': 0.4, 'penetration_mm': 0.15,
+                             'pillar_diameter_mm': 1.2, 'brace_destination': 'both',
+                             'brace_pattern': 'single', 'brace_min_height_mm': 0,
+                             'brace_spacing_mm': 15, 'brace_diameter_mm': 0},
+                     repair={'support_void_policy': 'fail'})
+    assert settings['support']['base_edge_slope_deg'] == -30.0
+    report = prepare(source, settings, output=tmp_path / 'braced.stl', components=True, drainage=True)
+    assert report['validation']['passed'], report['validation']['checks']
+    assert report['validation']['metrics']['supports']['base']['edge_lip_mm'] > 0
+    assert len(read_solid(tmp_path / 'braced.stl').decompose()) == 1

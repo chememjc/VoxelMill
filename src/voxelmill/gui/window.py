@@ -22,6 +22,7 @@ import numpy as np
 import vtkmodules.all as vtk
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from ..raster import layers_for_top
 from ..contracts import VoxelMillError
 from ..config import BASE_TYPES, resolve_settings
 from . import services
@@ -2628,7 +2629,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._apply_role_visibility()
         height = self.document.settings['process']['layer_height_mm']
         top = float(np.asarray(value['union'].bounding_box()).reshape(2, 3)[1, 2])
-        layer_count = max(1, int(np.ceil(top / height)))
+        layer_count = layers_for_top(top, height) or 1
         if self.layers.selected_source == 'union':
             self.layers.set_range(layer_count)
             self.faults.set_range(layer_count)
@@ -3884,7 +3885,7 @@ class MainWindow(QtWidgets.QMainWindow):
             union = self.document.derived.union
             height = self.document.settings['process']['layer_height_mm']
             top = float(np.asarray(union.bounding_box()).reshape(2, 3)[1, 2])
-            layers = max(1, int(np.ceil(top / height)))
+            layers = layers_for_top(top, height) or 1
         else:
             layers = 0
         self.layers.set_range(layers)
@@ -4255,7 +4256,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.document.derived.layer_cache.drop_source('union')
         height = self.document.settings['process']['layer_height_mm']
         top = float(np.asarray(value.bounding_box()).reshape(2, 3)[1, 2])
-        layer_count = max(1, int(np.ceil(top / height)))
+        layer_count = layers_for_top(top, height) or 1
         if self.layers.selected_source == 'union':
             self.layers.set_range(layer_count)
             self.faults.set_range(layer_count)
@@ -4964,6 +4965,12 @@ class MainWindow(QtWidgets.QMainWindow):
         """
         if format_name not in ('stl', 'goo', 'ctb'):
             raise ValueError(f'unknown export format {format_name!r}')
+        if format_name != 'stl':
+            from ..formats import require_output_format
+            try:
+                require_output_format(self.document.settings, format_name)
+            except VoxelMillError as error:
+                return self._report_error(error.to_dict(), 'export')
         self._clear_preview_transforms()
         target = Path(path)
         if self.document.source and target.resolve() == self.document.source.resolve():

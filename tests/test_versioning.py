@@ -62,6 +62,11 @@ def _schema1_settings():
     for key in ('break_point_diameter_mm', 'model_anchor_length_mm', 'model_anchor_diameter_mm',
                 'model_anchor_penetration_mm', 'trunk_diameter_mm', 'join_trunks'):
         del legacy['support'][key]
+    # Schema 1 had a from-plate raft slope, a from-plate edge slope that
+    # defaulted to a vertical wall, and no minimum foot.
+    del legacy['support']['base_min_foot_mm']
+    legacy['support']['base_edge_slope_deg'] = 0.0
+    legacy['support']['raft_slope_deg'] = 30.0
     return legacy
 
 
@@ -101,11 +106,6 @@ def test_a_newer_settings_tree_is_refused():
     assert 'newer VoxelMill' in str(error.value)
     with pytest.raises(VoxelMillError):
         config.validate_settings(newer)
-
-
-def test_the_base_slope_hook_is_identity_for_now():
-    settings = {'schema_version': 1, 'support': {'a': 1}}
-    assert versioning._settings_v1_to_v2_base_slope(settings) is settings
 
 
 def test_a_schema_1_settings_file_loads_through_the_public_entry_point():

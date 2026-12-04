@@ -64,6 +64,7 @@ These are accepted by every command except `info`. The dedicated setting flags (
 | `--peel-analysis` / `--no-peel-analysis` | Enable or skip the uncalibrated downward-surface peel advisory. Skipping reports `not_run`. Thresholds use `--set peel.KEY=VALUE`. |
 | `--seal-voids` / `--no-seal-voids` | Fill enclosed cavities. On by default. |
 | `--fill-voids-max-mm3 MM3` | `repair.fill_voids_max_mm3`. In `slice` and `reslice`, fill each sealed void of at most this volume solid in the written file; larger voids stay. `0` (default) fills nothing. Works on the raster union path and is independent of `--no-seal-voids`. The report lists what was filled under `validation.metrics.void_fill`; see [anatomical-models.md](anatomical-models.md#filling-small-voids). |
+| `--set repair.remove_tiny_features=true`, `--set repair.auto_drain_holes=true` | Drop disconnected shells under `repair.tiny_feature_max_volume_mm3`, and drill a drain and vent into each sealed model chamber. Both off by default; details in [configuration.md](configuration.md). |
 | `--min-orifice-area-mm2` | Drainage bottleneck threshold. Equality passes. `0` disables the check. |
 | `--repair {none,conservative,aggressive}` | Repair strategy. `aggressive` is voxel repair and must be asked for. |
 | `--max-deviation-mm` | Allowed repair deviation, verified in both directions against the original surface. |
@@ -327,7 +328,7 @@ file this tool did not produce, or to recheck one after an external edit.
 
 Validates the prepared STL and writes a GOO file, then reopens it and compares
 every decoded pixel and per-layer timing against a freshly sliced source before
-the final rename. A `.ctb` destination writes unencrypted CTB v3: the GOO is
+the final rename. The destination format must be listed in the printer's `printer.output_formats` (the shipped Mars 5 Ultra lists only `goo`); otherwise the command stops with `output_format_unsupported` before slicing. A `.ctb` destination writes unencrypted CTB v3: the GOO is
 verified first, then converted without resampling, and the GOO staging file is
 deleted. Encrypted CTB and v4/v5 are not written. With `--print-time-s` at the default `0`, the header
 `PrintTime` is filled from an uncalibrated schedule estimate (per-layer
@@ -398,13 +399,18 @@ Island truncation options (see [Island truncation](#island-truncation)):
 | Option | Effect |
 | --- | --- |
 | `--truncation-plan REPORT.json\|PROJECT.voxmil` | Remove the islands a saved plan names instead of deciding them here. The plan is read from a `prepare` report (`islands.truncation.plan`), a `slice` or `reslice` report (`island_truncation.plan`), a project saved by `prepare --project` (manifest `island_truncation`), or a file holding a bare plan. It is replayed by seed pixel, so it must come from this same file at the same layer height and pixel grid. A region the plan does not name is kept and listed with the flag `not_in_saved_plan`; a seed that matches nothing is listed in `unmatched_seeds`. It applies even with `island_handling.mode` off. A file without a plan is `truncation_plan` (exit 3). |
+| `--island-context REPORT.json` | Decide the islands here, afresh, with the keep-out context a `prepare` report records under `islands.context` (blocked paint, mesh keep-outs with their placement matrix, removed contacts, support spacing), under this run's `island_handling` settings. Use it instead of `--truncation-plan` when you want to change the caps or the mode and still keep the keep-out decisions. The input must be that report's prepared STL; keep-out meshes are read again from their recorded paths (a missing file is `invalid_keepout`). A report without a context (mode `off`) is `island_context` (exit 3). Not with `--truncation-plan`. The record carries `keepout_context` and `context_source`. |
 | `--truncation-stl PATH`, `--truncation-stl-style`, `--truncation-stl-per-reason` | As for `prepare`; the record is `island_truncation.stl`. |
 | `--truncated-mesh PATH` | The input STL minus the removed pixel boxes, with the same pixel parity check as `prepare`, under `island_truncation.truncated_mesh`. Written only when the GOO is written. The input must weld into a closed solid; when it does not, `status` is `failed` with the reason and nothing is written. |
 
-Without `--truncation-plan`, an active `island_handling` makes `slice` decide
-the islands itself on the filled raster. An STL carries no paint, keep-outs or
-removed contacts, so no island is classified as `keepout` there; pass the
-`prepare` report or project to print exactly what `prepare` validated.
+Without `--truncation-plan` or `--island-context`, an active `island_handling`
+makes `slice` decide the islands itself on the filled raster. An STL carries no
+paint, keep-outs or removed contacts, so no island is classified as `keepout`
+there, and a keep-out island over the volume cap can be kept where `prepare`
+removed it. When that could matter (an island is kept, failed or truncated as
+`remaining`), `slice` adds the warning `island_context_missing` to the report
+and prints it to stderr; pass the `prepare` report or project to print exactly
+what `prepare` validated.
 `remaining = fail` with an island left raises `islands_remaining` (exit 3)
 unless `--allow-unresolved` is given.
 
@@ -430,7 +436,7 @@ summarises the trees and, with `--exclude-trees`, what was removed.
     voxelmill reslice job.voxmil --layer-height-mm 0.03 -o out.goo
 
 Slices the supports stored in a project again at another layer height and
-writes a GOO, without routing them again. `input` is a `.voxmil` project
+writes a GOO, without routing them again (the printer must list `goo` in `printer.output_formats`). `input` is a `.voxmil` project
 (`invalid_option` for anything else) and `--output` must end in `.goo`
 (`slice_format`). It accepts the settings options and the process aliases;
 `--layer-height-mm` is the usual reason to run it.
@@ -520,7 +526,7 @@ There is no option to change exposures: they are never touched. See
 
 Converts GOO v3 to unencrypted CTB v3, or the reverse, without resampling.
 Source pixels and physical panel size must match the selected printer profile.
-CTB output is unencrypted v3 only. A successful `.ctb` destination is
+The output format must be listed in `printer.output_formats`, as for `slice` (`output_format_unsupported` otherwise; reading any supported input is always allowed). CTB output is unencrypted v3 only. A successful `.ctb` destination is
 deep-checked with `verify_ctb`.
 
 ## `verify`
@@ -975,7 +981,7 @@ Use `--base-type plate|none|pad|skate|skeleton|grid|hex|triangle` or the equival
 `--set support.base_type=...`. The selected base and its measured geometry
 evidence are included in the JSON report. Skate, skeleton, grid and hex also
 honor their `base_*` settings through `--set`, including
-`support.base_edge_slope_deg` for a base that tapers inward from the plate;
+`support.base_edge_slope_deg` (degrees from vertical: negative, the default -30, undercuts a pry lip; positive chamfers; 0 is vertical) and `support.base_min_foot_mm`;
 values are preserved in portable support presets.
 
 Use `--layout part-to-part --part-to-part-supports --part-to-part-avoidance 0`
@@ -1092,8 +1098,9 @@ Where it is decided:
   `raster_connectivity`, the void checks and `raster_volume_mm3` describe the
   pixels that will be printed. The written STL itself is not cut.
 - `slice` writes the GOO. Give it `--truncation-plan` with the `prepare`
-  report or project to remove exactly the islands `prepare` validated;
-  without it, `slice` decides on its own without the keepout context.
+  report or project to remove exactly the islands `prepare` validated, or
+  `--island-context` with the report to decide again with its keepout context;
+  without either, `slice` decides without the keepout context and warns.
 - `reslice` decides again on the new raster with the project's keepout context.
 - The editor validates and exports the same way; see [gui.md](gui.md).
 
@@ -1103,9 +1110,10 @@ What the reports hold:
 | --- | --- |
 | `prepare`: `islands.truncation` | `mode`, `policy` (the resolved `island_handling` values, `in_keepout_resolved`), `totals` (per reason: `count`, `volume_mm3`, `pixels`), `counts` (records per action), `truncated`, `volume_mm3`, `records` (the first 4000; `records_truncated` says whether more exist), `unmatched_seeds`, `plan` (version 1, every record, no pixels), `model_scan` (the guard's scan of the model alone: `roots`, `truncate_class`, `support_class`, `truncation_reasons`), `contacts_withheld` (`count` and up to 64 island births that got no contact because they are truncate-class), `guard` (truncate-class islands of the guard's last scan), `stl` and `truncated_mesh` when asked for. |
 | `prepare`: `islands.handling` | The policy summary, present only when the mode is not `off`. |
-| `slice`, `reslice`: `island_truncation` | `mode`, `policy`, `order` (void fill first, then truncation), `totals`, `counts`, `records`, `records_truncated`, `unmatched_seeds`, `plan`, `stl`, `truncated_mesh`, and `plan_source` with `--truncation-plan`. |
+| `prepare`: `islands.context` | The keepout context `slice --island-context` reads, present only when the mode is not `off`: `version`, `frame` (`plate`), `spacing_mm`, `removal_radius_mm`, `paint`, `removed_contacts`, `keepouts` (`path`, `margin_mm`, `mode`) and the placement `matrix`. |
+| `slice`, `reslice`: `island_truncation` | `mode`, `policy`, `order` (void fill first, then truncation), `totals`, `counts`, `records`, `records_truncated`, `unmatched_seeds`, `plan`, `stl`, `truncated_mesh`, and `plan_source` with `--truncation-plan`, `context_source` with `--island-context`, and `keepout_context` (whether the decisions had a keepout context). |
 | `validation.metrics.island_truncation` | `mode`, `truncated`, `volume_mm3`, `totals`, `counts`, `failed`, `over_volume_cap`, `replayed`. |
-| Diagnostics | `islands_truncated` (warning: the printed part differs from the STL), `islands_remaining` (error: `remaining = fail` left an island; `prepare` withholds its outputs unless `--allow-unresolved`, `slice` raises), `island_over_volume_cap` (warning: a remaining island was kept because removing it would exceed `remaining_max_volume_mm3`), `truncated_mesh_parity` (warning), `truncated_mesh_failed` (warning). |
+| Diagnostics | `islands_truncated` (warning: the printed part differs from the STL), `islands_remaining` (error: `remaining = fail` left an island; `prepare` withholds its outputs unless `--allow-unresolved`, `slice` raises), `island_over_volume_cap` (warning: a remaining island was kept because removing it would exceed `remaining_max_volume_mm3`), `island_keepout_fallback` (warning: a keepout island no route reached was truncated within `keepout_fallback_max_volume_mm3`), `island_keepout_unroutable` (warning: such an island is too large to truncate and was kept; the message names the setting to raise), `island_context_missing` (warning, `slice` only: islands were decided without the keepout context), `truncated_mesh_parity` (warning), `truncated_mesh_failed` (warning). |
 | Project manifest | `island_truncation`: the plan, for `slice --truncation-plan PROJECT.voxmil`. |
 
 Each record describes one island region: `id`, `action` (`truncate`, `keep`

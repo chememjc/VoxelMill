@@ -26,6 +26,7 @@ import numpy as np
 
 from .config import layer_exposure, model_class_overlay, resin_usage
 from .contracts import CancellationToken, VoxelMillError, Diagnostic, no_progress
+from .raster import layers_for_top
 from .timing import estimate_print_time_s
 
 MAGIC = b'\x07\x00\x00\x00DLP\x00'
@@ -974,7 +975,7 @@ def _check_export_bounds(bounds, settings):
     machine_z = float(settings['printer']['build_mm'][2])
     top_mm = float(bounds[1, 2])
     clipped_top = min(top_mm, machine_z) if clipping else top_mm
-    layer_count = int(math.ceil(clipped_top / height))
+    layer_count = layers_for_top(clipped_top, height)
     if not 1 <= layer_count <= MAX_LAYERS:
         raise VoxelMillError('goo_layers', 'Source bounds produce an invalid GOO layer count',
                         {'max_z_mm': top_mm, 'layer_height_mm': height,
@@ -986,7 +987,7 @@ def _check_export_bounds(bounds, settings):
         'overflow_mm': overflow, 'bounds': bounds.tolist(),
         'build_mm': list(settings['printer']['build_mm']),
         'edge_clearance_mm': settings['printer']['edge_clearance_mm'],
-        'clipped_layers': max(0, int(math.ceil(top_mm / height)) - layer_count),
+        'clipped_layers': max(0, layers_for_top(top_mm, height) - layer_count),
         'retained_layers': layer_count,
         'clipped_pixels': 0,   # filled in as layers are rasterized
         'note': 'geometry outside the build volume is not exported; nothing was scaled',
@@ -1043,7 +1044,7 @@ def _measure_clip(triangles, bounds, settings, retained_layers, *, budget, cance
     grid = RasterGrid(width + pad_left + pad_right, height + pad_bottom + pad_top,
                       x0 - pad_left * dx, y0 - pad_bottom * dy, dx, dy)
     layer_height = settings['process']['layer_height_mm']
-    source_layers = max(0, int(math.ceil(float(bounds[1, 2]) / layer_height)))
+    source_layers = layers_for_top(float(bounds[1, 2]), layer_height)
     budget.require(grid.width * grid.height * 3 + len(triangles) * 80 + 192 * 1024 ** 2,
                    'build volume clip measurement')
     raster = _native.Rasterizer(np.asarray(triangles), cancel.check)
@@ -1532,6 +1533,32 @@ def _resolve_islands(islands, settings):
                          'islands must be None, an IslandPolicy, a TruncationPlan or a saved plan dict')
 
 
+def _note_missing_island_context(validation, policy, supplied, plan):
+    """Warn when a slice decided islands without paint, keep-outs or removed contacts (VM-148).
+
+    A plain ``slice`` knows only the prepared STL.  Islands the context would
+    have treated differently (kept for their volume, or truncated as remaining)
+    may differ from what ``prepare`` decided, so the report says so and names
+    the two ways to carry the context in.
+    """
+    if supplied is not None or policy.has_context or not policy.active:
+        return
+    decided = [record for record in plan.records
+               if record['action'] in ('keep', 'fail') or record.get('reason') == 'remaining']
+    validation.metrics['island_context'] = {'supplied': False, 'islands_affected': len(decided)}
+    if not decided:
+        return
+    validation.diagnostics.append(Diagnostic(
+        'island_context_missing',
+        f'{len(decided)} island(s) were decided without the keep-out context (paint, keep-out '
+        'meshes, removed contacts); prepare may have decided them differently. Pass '
+        '--truncation-plan to replay its decisions or --island-context to decide with its context',
+        severity='warning', position_mm=(decided[0].get('birth_positions_mm') or [None])[0],
+        details={'count': len(decided), 'islands': [
+            {'id': r['id'], 'action': r['action'], 'reason': r['reason'],
+             'volume_mm3': r['volume_mm3']} for r in decided[:20]]}))
+
+
 def _island_plan(policy, supplied, base, settings, *, cancel, budget, progress):
     """The plan to write: reuse a computed one, replay a saved one, or compute afresh."""
     from .island_truncation import plan_truncation, replay_plan
@@ -1560,6 +1587,7 @@ def _island_report(plan, policy, *, stl=None):
         'unmatched_seeds': plan.metrics.get('unmatched_seeds', []),
         'plan': plan.to_dict(),
     }
+    report['keepout_context'] = bool(policy.has_context)
     if stl is not None:
         report['stl'] = stl
     return report
@@ -1670,6 +1698,8 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
     suffix = published.suffix.lower()
     if suffix not in ('.goo', '.ctb'):
         raise VoxelMillError('slice_format', 'slice writes .goo or unencrypted CTB v3 (.ctb)')
+    from .formats import require_output_format
+    require_output_format(settings, suffix)
     published.parent.mkdir(parents=True, exist_ok=True)
     output = published
     ctb_goo = None
@@ -1776,6 +1806,8 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
             else:
                 _record_unfilled(validation, settings, track_voids)
                 void_fill = None
+            if island_plan is not None:
+                _note_missing_island_context(validation, island_policy, island_supplied, island_plan)
             validation.diagnostics.extend(stream.diagnostics())
             validation.checks['closed_surface'] = 'fail' if stream.open_rows else 'pass'
             validation.metrics['open_rows'] = stream.open_rows

@@ -47,6 +47,14 @@ mesh's own top bound rather than from the panel: with `clip_to_build_volume`
 on, the top is clamped to the machine height before the layer count is
 computed, so no layer above the reachable height is ever rasterized.
 
+The layer count is `raster.layers_for_top`: layers are rasterized at mid-layer,
+so a part ending in the lower half of its last layer would end on a layer whose
+sample lies above the mesh and lights nothing. The count is the number of
+mid-layer samples at or below the top (a sample exactly on the top is kept, and
+a part with any height has at least one layer). Slice, reslice, prepare's
+reslice, the assembly raster, the island scans and the clip measurement all use
+it, so the GOO layer count, the total height and every scan agree (VM-151).
+
 `goo._measure_clip` reports exactly how many exposed pixels that removes.
 It rasterizes once more, on a grid the same pitch as the printer's own but
 extended past the panel on all four sides by enough padding to cover the
@@ -623,11 +631,8 @@ actual 24-sided bare-foot sections and removes overlap from its measured
 area; `nominal_disc_area_mm2` preserves the ideal pi-sum for comparison.
 `pad` emits circular per-foot pads. `skate` emits a capsule whose total
 length includes its rounded ends; zero length derives a circle of the touch
-diameter. With `base_edge_slope_deg` set, that capsule becomes a frustum
-(circular or elongated): widest at the plate, top inset by
-`thickness / tan(slope)` where slope is the wall angle from the plate, matching
-CHITUBOX's raft-slope definition. Slope `0` keeps the vertical capsule. The
-taper is the same printed-layer staircase every other added base uses.
+diameter. `base_edge_slope_deg` shapes the outer wall of that capsule like
+every other base (see below); slope `0` keeps the vertical capsule.
 `skeleton` emits rounded pads and one deterministic Euclidean
 minimum-spanning tree edge between each pair of connected feet. `grid` adds
 the same tree, orthogonal strips clipped to the expanded rotated foot hull,
@@ -652,24 +657,69 @@ over `grid` changes wall orientation and cell shape, not resin. Prefer `grid`
 when less resin and less suction matter; keep `plate` when a solid slab is
 required.
 
-`plate` keeps the legacy `raft_from_feet` bevel: `raft_thickness_mm` (default
-1 mm) and a fixed top-edge bevel of `min(0.25, thickness/4)` mm (~45° over that
-band). There is no separate raft-slope key, and `base_edge_slope_deg` remains
-invalid on `plate` because that bevel already owns the edge. For a ~1 mm /
-30° putty-knife edge on per-foot feet, use `skate`/`pad`/`grid`/… with
-`raft_thickness_mm` or `base_thickness_mm` ≈ 1 and `base_edge_slope_deg=30`.
+`plate` is the convex `raft_from_feet` slab of `raft_thickness_mm` (default
+1 mm). Its outer rim follows `base_edge_slope_deg` like every other base. At `0`
+the wall is vertical with the legacy top bevel of `min(0.25, thickness/4)` mm,
+bit-for-bit as before. There is no separate raft-slope key (`raft_slope_deg`,
+the plate's old from-plate slope, was merged into `base_edge_slope_deg` in
+schema 2).
 
-`base_edge_slope_deg` tapers the wall of any added base inward from the plate,
-so the base is widest where it touches and the measured contact area is
-unchanged. `0` keeps the vertical wall. The taper is a stack of whole printed
-layers at the resolved `process.layer_height_mm`, not a smooth ramp: a smooth
-cone in the STL would be resampled to those same steps at slice time, so the
-emitted geometry is what the machine can make and `edge_steps`,
-`edge_step_mm` and `edge_setback_mm` say exactly what was emitted. Each band
-is extruded from the plate rather than from its own step, because bands stacked
-face-to-face union into a solid that decomposes into several bodies once they
-are thin; overlap, not contact, is what makes a union connected. A slope that consumes the footprint before reaching the configured
-thickness fails with the height it reached rather than emitting a short base.
+`base_edge_slope_deg` is one signed angle measured from vertical that shapes
+the outer perimeter of every added base, `plate` included (`none` has no base,
+so the key is unused there):
+
+- **Negative (default -30): an undercut pry lip.** The top keeps the footprint
+  the settings define and the bottom shrinks, so a scraper gets under the base
+  to pry the print off the plate. The lip is `thickness * tan(|angle|)`: 0.577
+  mm on a 1 mm base at -30. Only the *outer perimeter* is undercut: the outside
+  contour of each connected piece (a pad, a skate, the plate hull, the lattice
+  rim, a skeleton's struts). The openings of a lattice and the inner sides of its
+  struts stay vertical; the hole outlines are identical on every printed layer.
+  Layer `i` of `n` carries the outer contour pulled in by
+  `lip * (n - 1 - i) / (n - 1)`, so the first layer is `lip` inside the top
+  layer's outline and the top layer is the footprint itself.
+- **Positive: a chamfer**, widest at the plate. The whole footprint is inset by
+  `index * step * tan(angle)` on layer `index`; this is the old from-plate
+  slope `theta` converted as `90 - theta`, with identical geometry.
+- **0: a vertical wall.**
+
+The slope is quantised to whole printed layers at the resolved
+`process.layer_height_mm`, not a smooth ramp: a smooth cone in the STL would be
+resampled to those same steps at slice time, so the emitted geometry is what
+the machine can make and `edge_steps`, `edge_step_mm`, `edge_lip_mm` (or
+`edge_setback_mm` for a chamfer) say exactly what was emitted. Positive-slope
+bands are each extruded from the plate rather than from their own step, because
+bands stacked face-to-face union into a solid that decomposes into several
+bodies once they are thin; overlap, not contact, is what makes a union
+connected. Undercut layers are slabs one layer thick that run 10% of a layer
+(`SLAB_OVERLAP`) into the wider layer above, for the same reason. A base one layer
+thick has no room for either shape and records `edge_note`. A chamfer that
+consumes the footprint before reaching the configured thickness, or an undercut
+that removes it, fails with the height it reached rather than emitting a short
+base. The valid range is `-60 <= angle < 90`.
+
+**Minimum foot.** An undercut thins the perimeter where it touches the plate. If
+a perimeter strut or pad would end up narrower than `support.base_min_foot_mm`
+there, the outer edge is grown outward (the *top* gets bigger) until the foot
+keeps that width. `base_min_foot_mm = 0` derives it: half the strut width for
+`skeleton`, `grid`, `hex` and `triangle`, half the pad touch diameter for `pad`,
+`skate` and `plate`. The growth is the nominal width rule from
+`geometry.foot_growth_mm`: a lattice rim (undercut on one side) grows by
+`minimum + lip - width`, skeleton struts and pads (undercut on both sides) by
+`(minimum + 2 * lip - width) / 2`, measured across polygon flats. The record
+carries `min_foot_mm`, `min_foot_basis`, `min_foot_expansion_mm`,
+`min_foot_satisfied` (false only when the plate edge stopped the growth) and
+`top_area_mm2`. `contact_area_mm2` is the plate contact (the smaller bottom
+outline). Two neighbouring pads that merge can leave a neck narrower than the
+minimum; the rule governs struts and pads, not necks.
+
+**Plate fit.** Edge clearance, `_fit_pad` and `_autofit_to_envelope` act on the
+widest outline, the top. A pad is cut flat at the limit before extrusion, and an
+undercut outline (grown by the minimum foot, if that applied) is cut back to the
+limit in 2D *before* the layers are stacked, so the lip survives on the cut
+side. `_reserve` adds the nominal growth so the placement reserve still covers
+the base. The brace base feet build their pads through the same `build_base`
+call with the same settings.
 
 Every strategy records the emitted footprint area, convex envelope, open area
 and open fraction, connected components, volume and removal description.
@@ -750,6 +800,14 @@ set is 1-Lipschitz, so a triangle's center distance plus its covering radius
 bounds every point on it. Passing requires every covering bound within the
 configured limit. Failure to certify rejects the repair; the pitch and the
 deviation limit are never relaxed to make a mesh work.
+
+### Removing tiny shells and draining chambers
+
+Two opt-in steps (VM-152) run after the repair above, in `repair.prepare_repaired_model`, on the model in print orientation and before hollowing and support planning. Both work on connected shells found by welding exact vertex coordinates; a shell's signed volume (sum of `v0 . (v1 x v2) / 6`) is positive for an outer surface and negative for a chamber's inward-facing surface.
+
+**Tiny shells** (`repair.remove_tiny_features`). Positive shells other than the largest are dropped when their volume is below `repair.tiny_feature_max_volume_mm3` and, when `repair.tiny_feature_max_extent_mm` is positive, their longest bounding-box side is within it. The solid is rebuilt from what is left, and each removal (centroid, volume, extent, triangle count) goes into the report.
+
+**Drain and vent holes** (`repair.auto_drain_holes`). Each negative shell is a sealed chamber. The drain starts at the chamber's lowest point (the mean of its vertices at minimum z) and the vent at its highest. For each, candidate directions fan out from straight down (or up) in 15 degree rings of eight azimuths up to `repair.drain_max_angle_deg`; downward drains therefore never run level or uphill, so no resin pools under the hole. A Moller-Trumbore ray cast against the model finds, for each candidate, the wall length to the first exit through an outer shell, and notes any other chamber crossed on the way. Candidates are ranked by: blocked (a keep-out region on the path, or blocked paint within two hole diameters of the exit), crosses another chamber, shortest wall length, smallest angle. The best one is cut with a cylinder through Manifold. A drain is accepted only if re-analysis shows one chamber fewer; otherwise the next candidate is tried. If every candidate is blocked, the best blocked one is used and the hole is marked `blocked_fallback`. No viable path raises `auto_drain_failed`. Drilling runs before hollowing, so a hollow-created cavity is drained by hollowing's own holes and nothing is drilled twice, and before supports are planned, so supports are routed against the drilled surface. Without an exact solid (`repair.aggressiveness = none`, or a rejected conversion) the step builds one from the triangles and fails with a structured error if it cannot, rather than skipping silently.
 
 ## What none of this establishes
 
@@ -1052,7 +1110,12 @@ one of its births is.
 `final` applies to a region still classed `support` after correction:
 `remaining = truncate` removes it (reason `remaining`) unless its volume
 exceeds `remaining_max_volume_mm3`, in which case it is kept with the flag
-`over_volume_cap`; `keep` keeps it; `fail` marks it `fail`.
+`over_volume_cap`; `keep` keeps it; `fail` marks it `fail`. A region that was an
+override (supported despite its keepout) and still has no route is truncated up
+to `keepout_fallback_max_volume_mm3` with the flag `keepout_fallback`; past that
+it is kept with `over_volume_cap` and `keepout_unroutable`. Before the final
+decision the guard spends up to `keepout_fallback_passes` extra full-scan passes
+giving such a region contacts at its other birth positions (VM-150).
 
 ### Guard integration
 

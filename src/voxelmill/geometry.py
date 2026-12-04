@@ -253,23 +253,79 @@ def placement_or_overflow(triangles, settings, rotation_deg=(0, 0, 0), center_of
     return placement, False, overflow
 
 
+#: Sides of the disc a pad is cut from (``bases._foot_pads``): 24 for pad, 32 otherwise.
+PAD_SEGMENTS = {'pad': 24}
+DEFAULT_PAD_SEGMENTS = 32
+
+
+def pad_flat_width_mm(kind, diameter):
+    """Width of a pad measured across flats: its narrowest section at the plate."""
+    return diameter * math.cos(math.pi / PAD_SEGMENTS.get(kind, DEFAULT_PAD_SEGMENTS))
+
+
+def foot_growth_mm(kind, lip, strut, pad, configured=0.0):
+    """Outward growth of an undercut base's outer edge, and the minimum foot it keeps.
+
+    The bottom of an undercut base is pulled in by ``lip`` on every outer
+    side. A perimeter strut (lattice rim: one outer side; skeleton struts: two)
+    or a pad (two) narrower than the minimum foot at the plate is widened by
+    growing the top outline outward until it is not. ``configured`` is
+    ``support.base_min_foot_mm``; 0 derives half the strut width for the
+    strut-bearing bases and half the pad touch diameter for pad, skate and
+    plate. Returns ``(growth_mm, minimum_mm, basis)``.
+    """
+    if kind in ('grid', 'hex', 'triangle', 'skeleton'):
+        minimum = configured or strut / 2
+        # A lattice's perimeter is its rim, undercut on one side (the strut
+        # tree runs inside it); skeleton struts are outline on both sides.
+        rim = (minimum + lip - strut if kind != 'skeleton' else
+               (minimum + 2 * lip - strut * math.cos(math.pi / DEFAULT_PAD_SEGMENTS)) / 2)
+        # A pad narrower than the strut is hidden inside the strut's outline.
+        pads = (minimum + 2 * lip - pad_flat_width_mm(kind, pad)) / 2 if pad > strut else 0.0
+        return max(0.0, rim, pads), minimum, ('support.base_min_foot_mm' if configured
+                                                      else 'half the strut width')
+    minimum = configured or pad / 2
+    pad = pad_flat_width_mm(kind, pad)
+    return (max(0.0, (minimum + 2 * lip - pad) / 2), minimum,
+            'support.base_min_foot_mm' if configured else 'half the pad touch diameter')
+
+
+def undercut_growth_mm(settings):
+    """``foot_growth_mm`` for a settings tree, so the placement reserve covers the growth."""
+    support = settings.get('support', {})
+    kind = support.get('base_type', 'plate')
+    slope = float(support.get('base_edge_slope_deg', 0.0))
+    if kind == 'none' or slope >= 0:
+        return 0.0
+    pillar_r = support.get('pillar_diameter_mm', 1.2) / 2
+    thickness = (support.get('raft_thickness_mm', 1.0) if kind == 'plate'
+                 else support.get('base_thickness_mm') or support.get('raft_thickness_mm', 1.0))
+    pad = 2 * (pillar_r + support.get('raft_expansion_mm', 2.))
+    if kind != 'plate':
+        pad = support.get('base_touch_diameter_mm', 0.) or pad
+    strut = support.get('base_strut_width_mm', 0.) or 2 * pillar_r
+    return foot_growth_mm(kind, thickness * math.tan(math.radians(-slope)), strut, pad,
+                          float(support.get('base_min_foot_mm', 0.) or 0.))[0]
+
+
 def _reserve(settings):
     support = settings.get('support', {})
     pillar_r = support.get('pillar_diameter_mm', 1.2) / 2
     legacy = pillar_r + support.get('raft_expansion_mm', 2.)
     kind = support.get('base_type', 'plate')
+    growth = undercut_growth_mm(settings)
     if kind == 'plate':
-        return legacy
+        return legacy + growth
     if kind == 'none':
         return max(pillar_r, support.get('tip_base_diameter_mm', 0.) / 2)
     radius = support.get('base_touch_diameter_mm', 0.) / 2 or legacy
     if kind == 'skate':
         # Bounding circle covers every configured skate rotation. Final assembly
         # envelope checks remain authoritative after branches choose their feet.
-        return max(radius, support.get('base_skate_length_mm', 0.) / 2)
+        return max(radius, support.get('base_skate_length_mm', 0.) / 2) + growth
     if kind in ('grid', 'skeleton', 'hex'):
-        return max(radius, support.get('base_strut_width_mm', 0.) / 2 or pillar_r)
-    return radius
+        return max(radius, support.get('base_strut_width_mm', 0.) / 2 or pillar_r) + growth
+    return radius + growth
 
 
 def raft_top_mm(settings):
@@ -791,14 +847,16 @@ def cylinder_between(start, end, radius_start, radius_end=None, segments=24):
 
 
 def raft_from_feet(feet_xy, pillar_radius=.6, expansion_mm=2., thickness_mm=1.,
-                   bevel_mm=.25, slope_deg=30.0):
-    """Connected convex raft with an outer putty-knife bevel, no hidden cavities.
+                   bevel_mm=.25, slope_deg=-30.0):
+    """Connected convex raft with a sloped outer wall, no hidden cavities.
 
-    ``slope_deg`` is the wall angle from the plate on the outer perimeter only:
-    the plate contact is the full hull, the top is inset by
-    ``thickness / tan(slope)``. ``0`` keeps a near-vertical wall with a tiny
-    top chamfer (``bevel_mm``). Circular foot polygons are inscribed so plate
-    reserve remains conservative up to 1/cos(pi/32).
+    ``slope_deg`` is the outer-perimeter wall angle from vertical, like
+    ``support.base_edge_slope_deg``. Positive is a chamfer: the plate contact
+    is the full hull and the top is inset by ``thickness * tan(slope)``.
+    Negative undercuts: the top is the full hull and the plate contact is
+    inset by ``thickness * tan(|slope|)``. ``0`` keeps a vertical wall with a
+    tiny top chamfer (``bevel_mm``). Circular foot polygons are inscribed so
+    plate reserve remains conservative up to 1/cos(pi/32).
     """
     import math
     feet = np.asarray(feet_xy, dtype=float)
@@ -812,15 +870,16 @@ def raft_from_feet(feet_xy, pillar_radius=.6, expansion_mm=2., thickness_mm=1.,
     unit = np.column_stack((np.cos(angles), np.sin(angles)))
     outer = (feet[:, None, :] + unit[None] * reserve).reshape(-1, 2)
     if slope_deg:
-        if not 0 < slope_deg < 90:
-            raise VoxelMillError('invalid_raft', 'Raft slope must be between 0 and 90 exclusive, or 0')
-        inset = thickness_mm / math.tan(math.radians(float(slope_deg)))
+        if not -90 < slope_deg < 90:
+            raise VoxelMillError('invalid_raft', 'Raft slope must be between -90 and 90 exclusive degrees from vertical')
+        inset = thickness_mm * math.tan(math.radians(abs(float(slope_deg))))
         if inset >= reserve:
             raise VoxelMillError('invalid_raft',
                             'Raft slope eats the plate contact before reaching the configured thickness',
                             {'inset_mm': inset, 'reserve_mm': reserve, 'thickness_mm': thickness_mm})
-        top = (feet[:, None, :] + unit[None] * (reserve - inset)).reshape(-1, 2)
-        points = np.concatenate((np.column_stack((outer, np.zeros(len(outer)))),
+        inner = (feet[:, None, :] + unit[None] * (reserve - inset)).reshape(-1, 2)
+        bottom, top = (inner, outer) if slope_deg < 0 else (outer, inner)
+        points = np.concatenate((np.column_stack((bottom, np.zeros(len(bottom)))),
                                  np.column_stack((top, np.full(len(top), thickness_mm)))))
     else:
         if not 0 <= bevel_mm < min(thickness_mm, reserve):

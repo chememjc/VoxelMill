@@ -31,7 +31,7 @@ from .assembly import UnionLayerStream, assemble
 from .contact_parameters import contact_key
 from .contracts import CancellationToken, Canceled, ResourceBudget, no_progress
 from .island_truncation import Decision, IslandPolicy, IslandTracker, _record
-from .raster import RasterGrid
+from .raster import RasterGrid, layers_for_top
 from .validation import analyze_layers, occupancy_mask
 
 # Floor on the XY padding around new pillars. A crop tight enough to shave a
@@ -324,7 +324,7 @@ def scan_model_islands(model, settings, policy, *, screen=None, budget=None, can
     bounds = np.asarray(union.bounds, dtype=float).reshape(2, 3)
     grid = RasterGrid.for_bounds(bounds, settings)
     layer_height = float(settings['process']['layer_height_mm'])
-    layer_count = max(1, math.ceil(bounds[1][2] / layer_height))
+    layer_count = max(1, layers_for_top(bounds[1][2], layer_height))
     first = min(layer_count - 1, max(0, int(math.floor(bounds[0][2] / layer_height)) - 1))
     stream = UnionLayerStream(union.groups, bounds, settings, grid=grid,
                               layer_range=(first, layer_count - 1), budget=budget, cancel=cancel,
@@ -610,29 +610,37 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     totals = {'mode': 'incremental' if extend is not None else 'full', 'full_routings': 0,
               'incremental_routings': 0, 'fallbacks': [], 'contacts_added': 0,
               'supports_moved': 0, 'removed_superfluous': 0, 'cascade_depth': 0, 'seconds': 0.0}
-    for attempt in range(1, max_passes + 1):
-        cancel.check()
+
+    def reroute():
+        """Route ``extra`` and rebuild the assembly; the pass record of that routing, or None."""
+        nonlocal plan, raft, union, planned_for
         # Routing is deterministic in its contacts, so a pass that added no
         # contact would route and assemble exactly the plate it already has.
+        if planned_for == extra:
+            return None
         routing = None
-        if planned_for != extra:
-            started = time.monotonic()
-            if extend is not None and planned_for is not None and extra[:len(planned_for)] == planned_for:
-                routing = _extend_plan(extend, extra[len(planned_for):], totals)
-                if not routing.get('fallback'):
-                    plan, raft = routing.pop('plan'), routing.pop('raft')
-            if routing is None or routing.get('fallback'):
-                plan, raft = replan(extra)
-                routing = {**(routing or {}), 'mode': 'full'}
-                totals['full_routings'] += 1
-            # Scans read only the raster groups; the exact union is built
-            # once, below, for the plan that is actually returned.
-            union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel, exact=False)
-            planned_for = list(extra)
-            routing['seconds'] = round(time.monotonic() - started, 4)
-            totals['seconds'] = round(totals['seconds'] + routing['seconds'], 4)
+        started = time.monotonic()
+        if extend is not None and planned_for is not None and extra[:len(planned_for)] == planned_for:
+            routing = _extend_plan(extend, extra[len(planned_for):], totals)
+            if not routing.get('fallback'):
+                plan, raft = routing.pop('plan'), routing.pop('raft')
+        if routing is None or routing.get('fallback'):
+            plan, raft = replan(extra)
+            routing = {**(routing or {}), 'mode': 'full'}
+            totals['full_routings'] += 1
+        # Scans read only the raster groups; the exact union is built
+        # once, below, for the plan that is actually returned.
+        union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel, exact=False)
+        planned_for = list(extra)
+        routing['seconds'] = round(time.monotonic() - started, 4)
+        totals['seconds'] = round(totals['seconds'] + routing['seconds'], 4)
+        return routing
+
+    for attempt in range(1, max_passes + 1):
+        cancel.check()
+        routing = reroute()
         bounds = np.asarray(union.bounds, dtype=float).reshape(2, 3)
-        layer_count = max(0, math.ceil(bounds[1][2] / layer_height))
+        layer_count = layers_for_top(bounds[1][2], layer_height)
         window = (None, None)
         # The first pass has nothing to compare against and the last pass is the
         # verdict, so both scan everything. A middle pass crops only when the
@@ -691,6 +699,42 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
         confirm['stopped'] = 'confirmation'
         passes.append(confirm)
         record = confirm
+    fallback = None
+    retries = int(policy.handling.get('keepout_fallback_passes', 0) or 0) if screen is not None else 0
+    if retries and record is not None and record['scan'] == 'full':
+        fallback = {'passes': 0, 'contacts_added': 0, 'islands_before': int(record['islands'])}
+        for _ in range(retries):
+            cancel.check()
+            wanted = [item for item in (record.get('_classified') or {}).get('remaining', ())
+                      if item.get('override')]
+            known = {contact_key(point) for point in extra}
+            fresh = []
+            for item in wanted:
+                # VM-150: the override contact found no route at the island's
+                # first birth; try the island's other birth pixels.
+                for point in item.get('birth_positions_mm') or ():
+                    key = contact_key(point)
+                    if key not in known:
+                        known.add(key)
+                        fresh.append(tuple(float(v) for v in point))
+            if not fresh:
+                break
+            extra.extend(fresh)
+            routing = reroute()
+            retry = scan_assembly_islands(union, settings, budget=budget, cancel=cancel,
+                                          progress=progress, **scan_options)
+            for item in retry.get('island_details', ()):
+                sizes[contact_key(item['position_mm'])] = item
+            retry['pass'] = len(passes) + 1
+            retry['contacts_added'] = len(fresh)
+            retry['stopped'] = 'keepout_fallback'
+            if routing is not None:
+                retry['routing'] = routing
+            passes.append(retry)
+            record = retry
+            fallback['passes'] += 1
+            fallback['contacts_added'] += len(fresh)
+        fallback['islands_after'] = int(record['islands'])
     if plan is not None:
         union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel)
     remaining = int(record['islands']) if record is not None else 0
@@ -724,6 +768,7 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
             'island_policy': policy,
             'island_handling': {
                 'mode': policy.mode,
+                'keepout_fallback': fallback,
                 'model_scan': model_scan,
                 # Births contact selection gave no contact because they are truncate-class.
                 'contacts_withheld': sized(metrics.get('islands_truncated')),

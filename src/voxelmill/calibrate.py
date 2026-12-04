@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from .contracts import VoxelMillError, no_progress
+from .formats import require_output_format
 from .goo import GooWriter
 
 
@@ -166,6 +167,7 @@ def write_calibration(kind: str, settings, output, *, range_mm=None, steps: int,
             entry['tolerance_offset_mm'] = value
         report_cells.append(entry)
 
+    require_output_format(settings, 'goo')
     with GooWriter(destination, settings, layers,
                    previews={'small': np.zeros((116, 116, 3), np.uint8),
                              'big': np.zeros((290, 290, 3), np.uint8)},
@@ -330,6 +332,7 @@ def _write_pattern(settings, output, builder, *, progress=no_progress):
     base, full, tab_mm, layer_height, count = builder(width, height, dx, dy)
     frames = {}
     destination = Path(output)
+    require_output_format(settings, 'goo')
     with GooWriter(destination, settings, count,
                    previews={'small': np.zeros((116, 116, 3), np.uint8),
                              'big': np.zeros((290, 290, 3), np.uint8)},

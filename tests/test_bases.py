@@ -18,7 +18,10 @@ FEET = np.array([[-10, -10], [-10, 10], [10, -10], [10, 10]], dtype=float)
 
 
 def settings_for(kind, **parameters):
-    return resolve_settings(overrides={'support': {'base_type': kind, **parameters}})
+    # Vertical walls unless a test asks otherwise: the default is a -30 degree
+    # undercut, which tests/test_undercut_base.py covers.
+    return resolve_settings(overrides={'support': {'base_type': kind, 'base_edge_slope_deg': 0.0,
+                                                   **parameters}})
 
 
 def base(kind, feet=FEET, **parameters):
@@ -135,16 +138,17 @@ def test_bare_feet_count_overlap_once_and_use_the_actual_short_pillar_radius():
 
 def test_original_plate_geometry_stays_bit_identical():
     expected = raft_from_feet(FEET, .6, 2, 1, .25, slope_deg=0)
-    actual = base('plate', raft_slope_deg=0)['solid']
+    actual = base('plate')['solid']
     np.testing.assert_array_equal(manifold_triangles(actual), manifold_triangles(expected))
 
 
 def test_plate_outer_bevel_keeps_plate_contact_and_insets_the_top():
-    vertical = base('plate', raft_slope_deg=0)
-    sloped = base('plate', raft_slope_deg=30)
+    vertical = base('plate')
+    sloped = base('plate', base_edge_slope_deg=60)
     assert vertical['record']['contact_area_mm2'] == pytest.approx(sloped['record']['contact_area_mm2'])
     assert sloped['solid'].volume() < vertical['solid'].volume()
-    assert sloped['record']['raft_slope_deg'] == 30
+    assert sloped['record']['edge_slope_deg'] == 60
+    assert sloped['record']['edge_setback_mm'] == pytest.approx(math.tan(math.radians(60)))
     assert sloped['solid'].slice(0.95).area() < vertical['solid'].slice(0.95).area()
 
 
@@ -281,11 +285,11 @@ def test_a_sloped_base_keeps_its_plate_contact_and_loses_only_volume(kind):
     common = dict(base_touch_diameter_mm=2.4, base_thickness_mm=.8, base_strut_width_mm=.8,
                   base_cell_size_mm=6, base_skate_length_mm=6)
     upright = base(kind, **common)
-    sloped = base(kind, base_edge_slope_deg=70, **common)
+    sloped = base(kind, base_edge_slope_deg=20, **common)
     assert sloped['record']['contact_area_mm2'] == pytest.approx(upright['record']['contact_area_mm2'])
     assert sloped['record']['volume_mm3'] < upright['record']['volume_mm3']
-    assert sloped['record']['edge_slope_deg'] == 70
-    assert sloped['record']['edge_setback_mm'] == pytest.approx(.8 / math.tan(math.radians(70)))
+    assert sloped['record']['edge_slope_deg'] == 20
+    assert sloped['record']['edge_setback_mm'] == pytest.approx(.8 * math.tan(math.radians(20)))
     # One printed layer per step at the resolved layer height, and the same
     # overall envelope: the taper takes material off the top, not the plate.
     assert sloped['record']['edge_steps'] == round(.8 / resolve_settings()['process']['layer_height_mm'])
@@ -296,22 +300,22 @@ def test_a_sloped_base_keeps_its_plate_contact_and_loses_only_volume(kind):
 
 
 def test_skate_at_thirty_degrees_keeps_plate_contact_and_insets_the_top():
-    """CHITUBOX grayed raft Slope 30° maps onto base_edge_slope_deg from the plate."""
+    """A 60 degree-from-vertical chamfer (an old 30 degree from-plate slope) keeps the plate contact."""
     common = dict(feet=[[0, 0]], base_touch_diameter_mm=10, base_thickness_mm=.8,
                   base_skate_length_mm=0)
     upright = base('skate', **common)
-    sloped = base('skate', base_edge_slope_deg=30, **common)
+    sloped = base('skate', base_edge_slope_deg=60, **common)
     assert upright['record']['skate_length_mm'] == 10
     assert 'edge_slope_deg' not in upright['record']
     assert sloped['record']['contact_area_mm2'] == pytest.approx(upright['record']['contact_area_mm2'])
     assert sloped['record']['volume_mm3'] < upright['record']['volume_mm3']
-    assert sloped['record']['edge_slope_deg'] == 30
-    setback = .8 / math.tan(math.radians(30))
+    assert sloped['record']['edge_slope_deg'] == 60
+    setback = .8 * math.tan(math.radians(60))
     assert sloped['record']['edge_setback_mm'] == pytest.approx(setback)
     bottom, top = sloped['solid'].slice(1e-6), sloped['solid'].slice(.8 - 1e-6)
     assert bottom.area() == pytest.approx(sloped['record']['contact_area_mm2'], rel=1e-9)
     # Last band is inset by one printed step less than the full setback.
-    expected = bottom.offset(-setback + sloped['record']['edge_step_mm'] / math.tan(math.radians(30)),
+    expected = bottom.offset(-setback + sloped['record']['edge_step_mm'] * math.tan(math.radians(60)),
                              circular_segments=32)
     assert top.area() == pytest.approx(float(expected.area()), rel=1e-6)
     assert top.area() < bottom.area()
@@ -322,14 +326,14 @@ def test_skate_at_thirty_degrees_keeps_plate_contact_and_insets_the_top():
 
 def test_the_taper_insets_by_the_slope_and_stays_one_solid():
     result = base('skeleton', base_touch_diameter_mm=4, base_thickness_mm=.8,
-                  base_strut_width_mm=2, base_edge_slope_deg=70)
+                  base_strut_width_mm=2, base_edge_slope_deg=20)
     solid, record = result['solid'], result['record']
     assert len(solid.decompose()) == record['connected_components'] == 1
     setback = record['edge_setback_mm']
     bottom, top = solid.slice(1e-6), solid.slice(.8 - 1e-6)
     assert bottom.area() == pytest.approx(record['contact_area_mm2'], rel=1e-9)
     # The last band is inset by one step less than the full setback.
-    expected = bottom.offset(-setback + record['edge_step_mm'] / math.tan(math.radians(70)),
+    expected = bottom.offset(-setback + record['edge_step_mm'] * math.tan(math.radians(20)),
                              circular_segments=32)
     assert top.area() == pytest.approx(float(expected.area()), rel=1e-6)
 
@@ -337,7 +341,7 @@ def test_the_taper_insets_by_the_slope_and_stays_one_solid():
 def test_a_slope_that_consumes_the_base_fails_with_the_height_it_reached():
     with pytest.raises(VoxelMillError) as raised:
         base('skeleton', base_touch_diameter_mm=2.4, base_thickness_mm=.8,
-             base_strut_width_mm=.5, base_edge_slope_deg=20)
+             base_strut_width_mm=.5, base_edge_slope_deg=70)
     assert 'consumes the base' in str(raised.value)
     details = raised.value.details
     assert 0 < details['height_reached_mm'] < details['thickness_mm']
@@ -349,9 +353,9 @@ def test_slope_and_hex_reach_the_cli_the_editor_and_the_placement_reserve(tmp_pa
     assert _reserve(settings_for('hex', base_strut_width_mm=8, base_cell_size_mm=12)) == 4
     assert main(['support-example', '--base-type', 'hex', '--output', str(tmp_path / 'hex.stl'),
                  '--set', 'support.spacing_mm=8', '--set', 'support.base_touch_diameter_mm=2.4',
-                 '--set', 'support.base_edge_slope_deg=75']) == 0
+                 '--set', 'support.base_edge_slope_deg=15']) == 0
     record = json.loads(capsys.readouterr().out)['metrics']['base']
-    assert record['type'] == 'hex' and record['edge_slope_deg'] == 75
+    assert record['type'] == 'hex' and record['edge_slope_deg'] == 15
     assert record['hex_candidate_cells'] > 0
 
 

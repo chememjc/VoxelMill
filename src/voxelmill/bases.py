@@ -12,7 +12,7 @@ import math
 import numpy as np
 
 from .contracts import CancellationToken, VoxelMillError
-from .geometry import raft_from_feet
+from .geometry import foot_growth_mm, raft_from_feet
 
 CIRCLE_SEGMENTS = 32
 MAX_BASE_FEET = 8192
@@ -182,30 +182,191 @@ def _hexagons(footprint, pitch, width, angle, cancel):
     return ((frame - _union(shapes)) + rim).rotate(angle), cells
 
 
-def _extrude(footprint, thickness, slope, step, record, cancel):
-    """Extrude a footprint, tapering the wall inward from the plate if asked.
+#: Areas below this are clipper rounding, not a real difference between outlines.
+MIN_FOOT_RESIDUE_MM2 = 1e-3
+#: Fraction of a layer each undercut slab reaches into the layer above.
+SLAB_OVERLAP = 0.1
 
-    The taper is a stack of whole printed layers rather than a smooth ramp,
-    because a printed layer band is what the machine makes; a smooth cone in
-    the STL would only be resampled to the same steps at slice time. The
-    footprint at the plate is the untouched one, so the measured contact area
-    is still the contact area.
+
+def _polygon_area(polygon):
+    x, y = np.asarray(polygon, dtype=float).T
+    return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))) / 2
+
+
+def _outer_regions(footprint):
+    """Split a footprint into its outer contours and its holes.
+
+    Returns ``(simple, holey)``: ``simple`` is the union of components without
+    holes (or None); ``holey`` lists ``(filled outer contour, holes)`` per
+    component that has holes. Only the outer contour is ever undercut, so a
+    lattice keeps its openings and the inner sides of its struts vertical.
     """
-    if not slope:
-        return footprint.extrude(thickness)
     import manifold3d as m
-    setback = 1 / math.tan(math.radians(slope))
+    plain, holey = [], []
+    for part in footprint.decompose():
+        polygons = part.to_polygons()
+        if len(polygons) == 1:
+            plain.append(part)
+            continue
+        outer = max(polygons, key=lambda polygon: abs(_polygon_area(polygon)))
+        if _polygon_area(outer) < 0:
+            outer = outer[::-1]
+        region = m.CrossSection([outer.tolist()])
+        holey.append((region, region - part))
+    return (_union(plain) if plain else None), holey
+
+
+def _outline_section(regions, growth, clip, inset):
+    """The footprint with its outer contour grown by ``growth`` and then pulled in by ``inset``.
+
+    Inner holes are subtracted afterwards, so they never move. ``clip`` is the
+    usable-plate rectangle the grown outline is cut back to, or None.
+    """
+    simple, holey = regions
+    parts = []
+    for outer, holes in ([(simple, None)] if simple is not None else []) + list(holey):
+        if growth > 0:
+            outer = outer.offset(growth, circular_segments=CIRCLE_SEGMENTS)
+        if clip is not None:
+            outer = outer ^ clip
+        if inset > 0:
+            outer = outer.offset(-inset, circular_segments=CIRCLE_SEGMENTS)
+        parts.append(outer if holes is None else outer - holes)
+    return _union(parts)
+
+
+def _nominal_foot_growth(c, lip):
+    """``(growth, minimum, basis)`` from the nominal strut and pad widths of this base."""
+    support = c.support
+    strut = float(support['base_strut_width_mm']) or 2 * c.pillar_radius
+    pad = float(support['base_touch_diameter_mm']) or 2 * (
+        c.pillar_radius + float(support['raft_expansion_mm']))
+    return foot_growth_mm(c.kind, lip, strut, pad, float(support.get('base_min_foot_mm', 0.0)))
+
+
+def _plate_rect(c):
+    """The usable-plate rectangle an undercut outline is cut back to, or None.
+
+    None when autofit is off or a foot itself lies past the limit: nothing is
+    cut then, and the plate-fit check reports the base as it is.
+    """
+    import manifold3d as m
+    if not c.support.get('raft_autofit', True):
+        return None
+    limit = _envelope_limit(c)
+    safe = limit - AUTOFIT_INSET_MM
+    radii = (np.full(len(c.feet), c.pillar_radius) if c.foot_radii is None
+             else np.asarray(c.foot_radii, dtype=float))
+    if (np.abs(c.feet) + radii[:, None] > safe).any():
+        return None
+    if c.kind in ('pad', 'skate'):
+        # Like _fit_pad: a pad wider than the usable plate is a configuration
+        # error for the plate-fit check to refuse, not something to cut down.
+        diameter = float(c.support['base_touch_diameter_mm']) or 2 * (
+            c.pillar_radius + float(c.support['raft_expansion_mm']))
+        if diameter > 2 * limit.min():
+            return None
+    x, y = safe
+    return m.CrossSection([[(-x, -y), (x, -y), (x, y), (-x, y)]])
+
+
+def _note_plate_cut(c, bounds):
+    """Record that the top outline was cut back at the plate limit, like a trimmed pad."""
+    limit = _envelope_limit(c)
+    x0, y0, x1, y1 = bounds
+    over = {'x_min': max(0.0, -limit[0] - x0), 'x_max': max(0.0, x1 - limit[0]),
+            'y_min': max(0.0, -limit[1] - y0), 'y_max': max(0.0, y1 - limit[1])}
+    if max(over.values()) <= AUTOFIT_TOLERANCE_MM:
+        return
+    fit = c.record.setdefault('_pad_fit', {'trimmed': 0, 'lost': [], 'shrink': dict.fromkeys(over, 0.0)})
+    for side, value in over.items():
+        fit['shrink'][side] = max(fit['shrink'][side], value)
+    fit['trimmed'] += 1
+    fit['basis'] = 'outer outline cut back per side at the edge-clearance limit before the undercut; foot pads kept'
+
+
+def _undercut(c, footprint, thickness, steps, height):
+    """Stack ``steps`` layer bands whose outer outline widens toward the top.
+
+    The top band keeps the footprint (grown only where the minimum foot needs
+    it) and the bottom band is pulled in by ``thickness * tan(|slope|)``; holes
+    stay put. Each layer is a slab that runs a sliver into the next layer:
+    slabs stacked exactly face to face are split apart by ``decompose``, as in
+    the chamfer case, and the next layer's wider outline hides the sliver.
+    Returns the solid and the footprint at the plate.
+    """
+    import manifold3d as m
+    slope = float(c.support['base_edge_slope_deg'])
+    lip = thickness * math.tan(math.radians(-slope))
+    regions = _outer_regions(footprint)
+    clip = _plate_rect(c)
+    growth, minimum, basis = _nominal_foot_growth(c, lip) if steps > 1 else (0.0, 0.0, 'none')
+    if clip is not None:
+        _note_plate_cut(c, _outline_section(regions, growth, None, 0.0).bounds())
+    top = _outline_section(regions, growth, clip, 0.0)
+    # The plate edge can stop the growth: then the foot is below its minimum.
+    satisfied = growth <= 0 or abs(float(top.area()) - float(
+        _outline_section(regions, growth, None, 0.0).area())) < MIN_FOOT_RESIDUE_MM2
+    bands, plate = [], None
+    for index in range(steps):
+        c.cancel.check()
+        inset = lip * (steps - 1 - index) / (steps - 1) if steps > 1 else 0.0
+        section = top if not inset else _outline_section(regions, growth, clip, inset)
+        if section.is_empty() or section.area() <= 0:
+            raise VoxelMillError('invalid_support',
+                                 'support.base_edge_slope_deg undercuts the base away before its thickness; '
+                                 'use a smaller angle, a thinner base, or wider base geometry',
+                                 {'steps': steps, 'exhausted_at_step': index,
+                                  'height_reached_mm': index * height, 'thickness_mm': thickness})
+        if plate is None:
+            plate = section
+        # One layer thick, plus a sliver into the next layer (whose outline
+        # is wider, so it swallows the sliver) so the slabs overlap in volume.
+        slab = height * (1 + SLAB_OVERLAP) if index < steps - 1 else height
+        bands.append(section.extrude(slab).translate((0, 0, index * height)))
+    c.record.update(edge_slope_deg=slope, edge_steps=steps, edge_step_mm=height,
+                    edge_lip_mm=lip if steps > 1 else 0.0, edge_undercut=steps > 1,
+                    edge_basis='undercut quantised to whole printed layers: the top keeps the footprint, '
+                               'the outer perimeter at the plate is pulled in by thickness * tan(|angle|); '
+                               'holes and inner strut sides stay vertical',
+                    min_foot_mm=minimum, min_foot_basis=basis, min_foot_expansion_mm=growth,
+                    min_foot_satisfied=bool(satisfied), top_area_mm2=float(top.area()))
+    if steps <= 1:
+        c.record['edge_note'] = 'base is one layer thick: no room for the undercut'
+    return m.Manifold.batch_boolean(bands, m.OpType.Add), plate
+
+
+def _extruded(c, footprint, thickness):
+    """Extrude a footprint into the base solid; returns ``(solid, footprint_at_the_plate)``.
+
+    ``support.base_edge_slope_deg`` is measured from vertical. 0 is a straight
+    wall. Positive tapers the whole footprint inward toward the top; the
+    footprint at the plate is the untouched one. Negative undercuts the outer
+    perimeter only, so the top is the footprint and the plate contact is
+    smaller. Both are stacks of whole printed layers, because a layer band is
+    what the machine makes and a smooth cone in the STL would only be
+    resampled to the same steps at slice time.
+    """
+    c.cancel.check()
+    slope = float(c.support['base_edge_slope_deg'])
+    if not slope:
+        return footprint.extrude(thickness), footprint
+    import manifold3d as m
+    step = float(c.settings['process']['layer_height_mm'])
     steps = max(1, round(thickness / step))
     height = thickness / steps
+    if slope < 0:
+        return _undercut(c, footprint, thickness, steps, height)
+    setback = math.tan(math.radians(slope))
     bands = []
     for index in range(steps):
-        cancel.check()
+        c.cancel.check()
         section = footprint if not index else footprint.offset(
             -index * height * setback, circular_segments=CIRCLE_SEGMENTS)
         if section.is_empty() or section.area() <= 0:
             raise VoxelMillError('invalid_support',
                             'support.base_edge_slope_deg consumes the base before its thickness; '
-                            'use a steeper slope, a thinner base, or wider base geometry',
+                            'use a smaller angle, a thinner base, or wider base geometry',
                             {'steps': steps, 'exhausted_at_step': index,
                              'height_reached_mm': index * height, 'thickness_mm': thickness})
         # Each band starts at the plate, not at its own step, so successive
@@ -213,10 +374,10 @@ def _extrude(footprint, thickness, slope, step, record, cancel):
         # into a solid decompose() splits into several bodies once the bands
         # are thin, which the caller's connectivity gate then rejects.
         bands.append(section.extrude((index + 1) * height))
-    record.update(edge_slope_deg=slope, edge_steps=steps, edge_step_mm=height,
-                  edge_setback_mm=thickness * setback,
-                  edge_basis='taper quantised to whole printed layers, widest at the plate')
-    return m.Manifold.batch_boolean(bands, m.OpType.Add)
+    c.record.update(edge_slope_deg=slope, edge_steps=steps, edge_step_mm=height,
+                    edge_setback_mm=thickness * setback,
+                    edge_basis='chamfer quantised to whole printed layers, widest at the plate')
+    return m.Manifold.batch_boolean(bands, m.OpType.Add), footprint
 
 
 def build_base(feet, settings, pillar_radius, *, foot_radii=None, cancel=None):
@@ -227,7 +388,7 @@ def build_base(feet, settings, pillar_radius, *, foot_radii=None, cancel=None):
 
     - ``none``: no added solid; the record measures bare 24-sided foot sections.
     - ``plate``: one convex slab over every foot (``raft_from_feet``), expanded
-      by ``raft_expansion_mm``, outer rim sloped at ``raft_slope_deg``.
+      by ``raft_expansion_mm``, outer rim at ``base_edge_slope_deg``.
     - ``pad`` / ``skate``: a disc or capsule under each unique foot.
     - ``skeleton``: pads joined by a Euclidean minimum spanning tree.
     - ``grid`` / ``hex``: the skeleton plus a clipped square or honeycomb
@@ -235,9 +396,13 @@ def build_base(feet, settings, pillar_radius, *, foot_radii=None, cancel=None):
     - ``triangle``: pads joined by Delaunay edges and a rim; degenerate foot
       sets fall back to the spanning tree.
 
-    Every added base except ``plate`` tapers inward by ``base_edge_slope_deg``,
-    quantised to whole layers. The record states what the geometry
-    establishes and, explicitly, what it does not (adhesion, removal force).
+    Every added base, plate included, shapes its outer wall by
+    ``base_edge_slope_deg`` (degrees from vertical), quantised to whole layers:
+    negative undercuts the outer perimeter so a scraper gets under the base
+    (the top keeps the footprint, the plate contact shrinks), positive is a
+    chamfer widest at the plate, 0 is vertical. The record states what the
+    geometry establishes and, explicitly, what it does not (adhesion, removal
+    force).
 
     ``foot_radii`` carries actual plate-touch radii, including short-pillar
     classes and cones that start at the plate. It only affects bare-foot area;
@@ -326,8 +491,8 @@ def _autofit_to_envelope(solid, footprint, c):
                   'shrink_mm': {k: round(v, 6) for k, v in fit['shrink'].items()},
                   'pads_trimmed': fit['trimmed'],
                   'max_shrink_mm': round(max(fit['shrink'].values()), 6),
-                  'basis': 'each overshooting pad cut flat at the edge-clearance limit; '
-                           'pillar foot circles kept'}
+                  'basis': fit.get('basis', 'each overshooting pad cut flat at the edge-clearance '
+                                            'limit; pillar foot circles kept')}
         if fit['lost']:
             result.update(lost_foot_count=len(fit['lost']), lost_feet=fit['lost'][:8])
         record['raft_autofit'] = result
@@ -402,15 +567,32 @@ def _base_none(c):
 
 
 def _base_plate(c):
-    """One convex slab over every foot, rim sloped at raft_slope_deg."""
+    """One convex slab over every foot; its outer rim follows base_edge_slope_deg."""
+    import manifold3d as m
     thickness = float(c.support['raft_thickness_mm'])
-    slope = float(c.support.get('raft_slope_deg', 30.0))
-    solid = raft_from_feet(c.feet, c.pillar_radius, float(c.support['raft_expansion_mm']),
-                           thickness, min(.25, thickness / 4), slope)
-    c.record.update(thickness_mm=thickness, expansion_mm=float(c.support['raft_expansion_mm']),
-                    raft_slope_deg=slope,
-                    removal='one connected convex slab covering every foot; outer rim sloped for a putty knife')
-    return solid, solid.project()
+    expansion = float(c.support['raft_expansion_mm'])
+    slope = float(c.support['base_edge_slope_deg'])
+    if slope >= 0:
+        solid = raft_from_feet(c.feet, c.pillar_radius, expansion, thickness,
+                               min(.25, thickness / 4), slope)
+        footprint = solid.project()
+        if slope:
+            c.record.update(edge_slope_deg=slope, edge_setback_mm=thickness * math.tan(math.radians(slope)),
+                            edge_basis='chamfer on the outer rim, widest at the plate')
+    else:
+        # A stack of whole layers whose hull outline widens toward the top, so
+        # the raster shows a clean staircase and the min-foot rule can act.
+        reserve = c.pillar_radius + expansion
+        angles = np.arange(32) * (2 * np.pi / 32)
+        unit = np.column_stack((np.cos(angles), np.sin(angles)))
+        outline = m.CrossSection.hull_points(
+            (c.feet[:, None, :] + unit[None] * reserve).reshape(-1, 2).tolist())
+        solid, footprint = _extruded(c, outline, thickness)
+    c.record.update(thickness_mm=thickness, expansion_mm=expansion,
+                    removal='one connected convex slab covering every foot; outer rim '
+                            + ('undercut' if slope < 0 else 'chamfered' if slope else 'vertical')
+                            + ' for a scraper')
+    return solid, footprint
 
 
 def _envelope_limit(c):
@@ -481,12 +663,6 @@ def _foot_pads(c):
     return thickness, shapes
 
 
-def _extruded(c, footprint, thickness):
-    c.cancel.check()
-    return _extrude(footprint, thickness, float(c.support['base_edge_slope_deg']),
-                    float(c.settings['process']['layer_height_mm']), c.record, c.cancel)
-
-
 def _base_pads(c):
     """``pad``: round pads; ``skate``: capsule feet. Overlapping feet merge."""
     thickness, shapes = _foot_pads(c)
@@ -502,7 +678,7 @@ def _base_pads(c):
                         removal='individual skate feet; overlapping feet merge',
                         note='circular or elongated frustum when sloped, vertical capsule when not; '
                              'CHITUBOX elongation is not known')
-    return _extruded(c, footprint, thickness), footprint
+    return _extruded(c, footprint, thickness)
 
 
 def _base_network(c):
@@ -553,7 +729,7 @@ def _base_network(c):
     elif kind == 'skeleton':
         record.update(removal='connected foot tree; open space between its branches')
     footprint = _union([*shapes, *tethers])
-    return _extruded(c, footprint, thickness), footprint
+    return _extruded(c, footprint, thickness)
 
 
 #: One builder per ``support.base_type``. A builder returns ``(solid, footprint)``

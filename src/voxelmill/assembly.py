@@ -12,7 +12,7 @@ import numpy as np
 
 from . import geometry
 from .contracts import CancellationToken, VoxelMillError, Diagnostic, Layer, ResourceBudget, no_progress
-from .raster import (RasterGrid, antialias_factor, require_supersample_buffer,
+from .raster import (RasterGrid, layers_for_top, antialias_factor, require_supersample_buffer,
                      resolve_layer_range, slice_coverage)
 from .repair import voxel_repair
 
@@ -231,7 +231,7 @@ class UnionLayerStream:
         self.settings = settings
         self.grid = grid if grid is not None else RasterGrid.for_bounds(bounds, settings)
         self.layer_height = settings['process']['layer_height_mm']
-        self.layer_count = (max(0, math.ceil(bounds[1][2] / self.layer_height))
+        self.layer_count = (layers_for_top(bounds[1][2], self.layer_height)
                             if layer_count is None else layer_count)
         self.first_index, self.last_index = resolve_layer_range(layer_range, self.layer_count)
         self.scan_count = max(0, self.last_index - self.first_index + 1)

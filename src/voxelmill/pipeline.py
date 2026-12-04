@@ -34,7 +34,7 @@ from .mesh import open_stl, write_stl
 from .support_export import (assign_trees, exclude_trees, tree_shells,
                              write_graph_json)
 from .union_cleanup import clean_union
-from .raster import MeshLayerStream
+from .raster import MeshLayerStream, layers_for_top
 from .assembly import prepare_model, assemble, RasterParity, volume_tap
 from .validation_profile import apply_validation_profile
 from .supports import plan_supports, build_column_field, apply_support_validation
@@ -383,6 +383,33 @@ def apply_truncation_evidence(report, plan):
             f'{len(failed)} island(s) remain unsupported and island_handling.remaining is fail',
             severity='error', position_mm=_first_position(failed),
             details={'count': len(failed), 'islands': [dict(record) for record in failed[:20]]}))
+    fallback = [record for record in truncated
+                if 'keepout_fallback' in (record.get('flags') or ())]
+    if fallback:
+        report.diagnostics.append(Diagnostic(
+            'island_keepout_fallback',
+            f'{len(fallback)} keepout island(s) found no route after the retries and were truncated '
+            'within island_handling.keepout_fallback_max_volume_mm3 '
+            f'({sum(r["volume_mm3"] for r in fallback):.4g} mm3)',
+            severity='warning', position_mm=_first_position(fallback),
+            details={'count': len(fallback),
+                     'islands': [{'id': r['id'], 'volume_mm3': r['volume_mm3'],
+                                  'birth_positions_mm': (r.get('birth_positions_mm') or [])[:1]}
+                                 for r in fallback[:20]]}))
+    unroutable = [record for record in capped if 'keepout_unroutable' in (record.get('flags') or ())]
+    if unroutable:
+        report.diagnostics.append(Diagnostic(
+            'island_keepout_unroutable',
+            f'{len(unroutable)} keepout island(s) found no route, even after retrying at their other '
+            'birth pixels, and are too large to truncate: raise '
+            'island_handling.keepout_fallback_max_volume_mm3 (largest '
+            f'{max(r["volume_mm3"] for r in unroutable):.4g} mm3) to remove them, or support them '
+            'by hand with an added contact', severity='warning',
+            position_mm=_first_position(unroutable),
+            details={'count': len(unroutable),
+                     'islands': [{'id': r['id'], 'volume_mm3': r['volume_mm3'],
+                                  'birth_positions_mm': (r.get('birth_positions_mm') or [])[:1]}
+                                 for r in unroutable[:20]]}))
     if capped:
         report.diagnostics.append(Diagnostic(
             'island_over_volume_cap',
@@ -762,8 +789,15 @@ def _build_model(run):
             np.asarray(part['placement']['matrix'], dtype=float) for part in run.extra_parts])
     signed_volume = _signed_volume(run.placed, cancel)
     with run.timer.stage('repair'):
-        model = prepare_model(run.placed, settings, budget=run.budget, cancel=cancel,
-                              progress=run.progress, source_volume=signed_volume)
+        drain_keepouts = None
+        if settings['repair']['auto_drain_holes'] and run.keepouts:
+            from .keepout import KeepOuts
+            drain_keepouts = KeepOuts.load(run.keepouts, np.asarray(run.placement.matrix, dtype=float),
+                                           budget=run.budget, cancel=cancel)
+        from .repair import prepare_repaired_model
+        model = prepare_repaired_model(run.placed, settings, budget=run.budget, cancel=cancel,
+                                       progress=run.progress, source_volume=signed_volume,
+                                       keepouts=drain_keepouts, paint=run.paint)
         report['stages']['repair'] = model.repair
     if settings['hollow']['enabled']:
         from .hollow import apply_hollow
@@ -952,6 +986,11 @@ def _write_and_reslice(run, track_voids):
         policy = island_policy(settings, paint=run.paint, keepouts=run.keepout_set,
                                removed_contacts=run.removed_contacts)
     run.island_policy = policy
+    if policy.active:
+        # What `slice --island-context` needs to decide these islands again.
+        from .island_truncation import context_dict
+        run.report.setdefault('islands', {})['context'] = context_dict(
+            policy, run.keepouts, np.asarray(run.placement.matrix, dtype=float))
     with run.timer.stage('reslice'):
         # An inactive policy is not passed at all, so mode off validates
         # exactly as it always has.
@@ -1625,8 +1664,8 @@ def measure_stl(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift
                             float(settings['printer']['build_mm'][1]
                                   - 2 * settings['printer']['edge_clearance_mm']),
                             float(settings['printer']['build_mm'][2])],
-        'layers_at_current_height': int(math.ceil(placed_bounds[1][2]
-                                                  / settings['process']['layer_height_mm'])),
+        'layers_at_current_height': layers_for_top(placed_bounds[1][2],
+                                                       settings['process']['layer_height_mm']),
         'establishes': 'the size and plate fit of this pose',
         'does_not_establish': 'printability; run prepare and validate for that',
     }

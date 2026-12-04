@@ -36,7 +36,7 @@ ISLAND_FALLBACK_KEYS = (
     'mode', 'truncate_small', 'small_max_depth_mm', 'small_max_area_mm2',
     'small_max_width_mm', 'in_keepout', 'keepout_max_depth_mm',
     'keepout_override_tip', 'keepout_override_anchors', 'removed_contacts_as_keepouts', 'remaining',
-    'remaining_max_volume_mm3')
+    'remaining_max_volume_mm3', 'keepout_fallback_passes', 'keepout_fallback_max_volume_mm3')
 FORBIDDEN_OVERLAY_SECTIONS = frozenset({'printer', 'resin', 'resources'})
 FORBIDDEN_OVERLAY_KEYS = frozenset({'assembly.model_class'})
 USER, PROJECT, BUILTIN = 'user', 'project', 'builtin'

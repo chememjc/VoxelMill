@@ -54,10 +54,11 @@ _BUILTIN_SUPPORT = {
     # plan2.md summary line said "including base = none", meaning the raft.
     #
     # Grayed raft defaults include Thickness 1.00 mm and Slope 30°. With the
-    # raft disabled those values do not apply as a slab, but the 30° putty-knife
-    # taper maps onto base_edge_slope_deg (angle from the plate, matching
-    # CHITUBOX's raft-slope definition). Elongation is still unknown, so
-    # base_skate_length_mm stays 0 and the foot is a circular frustum.
+    # raft disabled those values do not apply as a slab. VoxelMill's own
+    # base_edge_slope_deg is signed and measured from vertical, and its default
+    # -30 (an undercut pry lip) is kept here rather than mapping CHITUBOX's
+    # from-plate chamfer onto it. Elongation is still unknown, so
+    # base_skate_length_mm stays 0 and the foot is a circular pad.
     'chitubox-mars5': {
         'penetration_mm': 0.30,          # Top / Contact Depth
         'contact_diameter_mm': 0.30,     # Top / Tip Upper Diameter
@@ -105,7 +106,7 @@ _BUILTIN_SUPPORT = {
         'base_touch_diameter_mm': 10.0,  # Bottom / Touch Diameter
         'base_thickness_mm': 0.80,       # Bottom / Thickness
         'base_skate_length_mm': 0.0,     # unknown elongation: circular foot
-        'base_edge_slope_deg': 30.0,     # grayed Raft / Slope (from the plate)
+        'base_edge_slope_deg': -30.0,    # VoxelMill pry lip; CHITUBOX's grayed Raft / Slope 30 is not mapped
     },
 }
 

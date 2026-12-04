@@ -105,9 +105,11 @@ not a claim of equivalent geometry or print results. `presets.CHITUBOX_UNSET`
 lists the missing measurements; portable `notes` explain them and the explicit
 derivations. Its base is `skate` with a 10 mm touch diameter, 0.80 mm thickness,
 `base_skate_length_mm=0` (circular until elongation is measured), and
-`base_edge_slope_deg=30` so each foot is a frustum widest at the plate — the
-grayed CHITUBOX raft Slope of 30° from the platform, applied per foot because
-Raft Shape is None. Grid remains available for less resin and suction; `plate`
+`base_edge_slope_deg=-30`, VoxelMill's default undercut pry lip, so each foot
+is narrower at the plate than at the top. The grayed CHITUBOX raft Slope of 30°
+(from the platform) is not mapped: it described a chamfer widest at the plate,
+and the preset now follows the single signed `base_edge_slope_deg` that every
+base uses. Grid remains available for less resin and suction; `plate`
 remains the solid-slab option.
 
 The parameter meanings were checked against the
@@ -126,7 +128,7 @@ The remaining reference rows are accounted for as follows:
 | Bottom: model depth 0.20 mm | `model_anchor_penetration_mm=0.20`, independent of the top depth. |
 | Bottom: no contact shape, diameter 0.40 mm | No added bead. The diameter is still unmapped: the new bottom connector needs a transition length the reference does not supply. Its default remains a direct attachment with derived diameter. |
 | Bottom: one contact point | One lower model contact per routed support; no multi-point bottom is inferred. |
-| Raft: None | No spanning slab. Grayed raft Thickness/Slope feed the per-foot skate (`0.80` mm already from Bottom; Slope 30° → `base_edge_slope_deg`). |
+| Raft: None | No spanning slab. Grayed raft Thickness feeds the per-foot skate (`0.80` mm already from Bottom). The grayed Slope 30° is not mapped; `base_edge_slope_deg=-30` is VoxelMill's own pry-lip default. |
 | Cross: diameter 0.80 mm, initial crossing height 3.00 mm, min Z spacing 2.00 mm, not bidirectional | `brace_diameter_mm=0.80`; `brace_spacing_mm=7`, `brace_max_distance_mm=6`, `brace_min_height_mm=6` and `brace_pattern=x` give 2.3 to 2.5 cross joints per pillar per 10 mm with branching on, at lifts from 10 to 25 mm, against Light's 1.89, with the first cross near Light's height (see [the comparison](#measured-against-chitubox-light-2026-11-29)). The 2 mm minimum spacing is not used directly: Light places far fewer crosses than one per 2 mm. |
 | Missing spacing, skate elongation, small-pillar max length | Default spacing, circular skate (`base_skate_length_mm=0`), and disabled small-pillar selection are stated, not measured equivalents. |
 
@@ -165,14 +167,16 @@ settings; they remain invalid for `plate` and `none`. `base_skate_length_mm=0`
 derives a round skate, `base_rotation_deg` rotates skate/grid geometry,
 `base_strut_width_mm=0` derives nominal pillar width,
 `base_cell_size_mm` is lattice pitch center-to-center for both `grid` and
-`hex`, and `base_edge_slope_deg` tapers the base wall inward from the plate
-(`0` keeps it vertical). Presets retain all these
+`hex`, `base_edge_slope_deg` is the signed outer-wall angle from vertical for
+every base including `plate` (negative undercuts, the default -30; positive
+chamfers; `0` is vertical), and `base_min_foot_mm` is the narrowest plate
+contact the undercut may leave (`0` derives it). Presets retain all these
 keys even when the current base type does not use them, so switching modes does
 not silently erase a user's values. The one consequence to know: switching back
-to `plate` or `none` while `base_touch_diameter_mm`, `base_thickness_mm` or
-`base_edge_slope_deg` is still set is refused with `invalid_profile`, because
-those bases cannot express them. Zero those fields rather than expecting them
-to be ignored. The generated base report measures actual
+to `plate` or `none` while `base_touch_diameter_mm` or `base_thickness_mm` is
+still set is refused with `invalid_profile`, because those bases cannot express
+them. Zero those fields rather than expecting them to be ignored.
+`base_edge_slope_deg` is accepted by every base type, so it never blocks a switch. The generated base report measures actual
 footprint area, openings, volume and connectivity; it does not establish
 adhesion or strength.
 

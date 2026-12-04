@@ -134,7 +134,7 @@ def test_ctb_convert_round_trip_from_a_supported_part(tmp_path):
     post = m.Manifold.cube((4.0, 8.0, 16.0)).translate((0.0, -4.0, 0.0))
     arm = m.Manifold.cube((18.0, 8.0, 3.0)).translate((4.0, -4.0, 13.0))
     path = write_shape(tmp_path / 'bracket.stl', post + arm)
-    settings = small()
+    settings = small(printer={'output_formats': ['goo', 'ctb']})
     prepared = tmp_path / 'prepared.stl'
     report = prepare(path, settings, output=prepared, allow_unresolved=True)
     assert report['validation']['passed'], report['validation']['checks']

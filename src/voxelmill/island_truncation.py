@@ -48,6 +48,8 @@ DEFAULTS = {
     'removed_contacts_as_keepouts': True,
     'remaining': 'truncate',
     'remaining_max_volume_mm3': 2.0,
+    'keepout_fallback_passes': 2,
+    'keepout_fallback_max_volume_mm3': 4.0,
 }
 
 #: Birth positions listed per record; the count is never capped.
@@ -58,7 +60,30 @@ RUN_BYTES = 20
 
 PLAN_VERSION = 1
 
+#: Version of the keepout context ``prepare`` records for ``slice`` (VM-148).
+CONTEXT_VERSION = 1
+
 _TOLERANCE = 1e-9
+
+
+def context_dict(policy, keepout_specs=(), matrix=None):
+    """The keepout context of ``policy`` as plain data, for ``report['islands']['context']``.
+
+    Paint, removed contacts and spacing are plate coordinates of the prepared
+    STL; mesh keep-outs are the given ``{'path', 'margin_mm', 'mode'}`` specs
+    with the placement ``matrix`` that moved them onto the plate, so
+    :meth:`IslandPolicy.from_context` can load them again.
+    """
+    from .paint import normalize_paint
+    return {
+        'version': CONTEXT_VERSION, 'frame': 'plate',
+        'spacing_mm': policy.spacing_mm, 'removal_radius_mm': policy.removal_radius_mm,
+        'paint': normalize_paint(policy.paint),
+        'removed_contacts': [[float(v) for v in point] for point in policy.removed_contacts],
+        'keepouts': [{'path': str(spec['path']), 'margin_mm': float(spec.get('margin_mm', 0.5)),
+                      'mode': spec.get('mode', 'both')} for spec in keepout_specs or ()],
+        'matrix': None if matrix is None else np.asarray(matrix, dtype=float).tolist(),
+    }
 
 
 def island_settings(settings):
@@ -549,6 +574,11 @@ class IslandPolicy:
             raise VoxelMillError('island_handling', 'island_handling.mode must be off, physical or keepout')
         self.paint = paint
         self.keepouts = keepouts
+        #: Whether the caller supplied the keepout context at all (VM-148). A
+        #: policy built from settings alone decides without paint, keep-outs or
+        #: removed contacts and says so in the report.
+        self.has_context = (paint is not None or keepouts is not None
+                            or removed_contacts is not None)
         removed = np.asarray(list(removed_contacts) if removed_contacts is not None else (),
                              dtype=float).reshape(-1, 3)
         self.removed_contacts = removed
@@ -565,6 +595,28 @@ class IslandPolicy:
         return cls(island_settings(settings), paint=paint, keepouts=keepouts,
                    removed_contacts=removed_contacts, spacing_mm=spacing_mm,
                    removal_radius_mm=removal_radius_mm, base_z_mm=base_z_mm)
+
+    @classmethod
+    def from_context(cls, settings, context, *, budget=None, cancel=None):
+        """The policy of a saved keepout context (see :func:`context_dict`).
+
+        Re-reads the mesh keep-outs with the stored placement matrix, so the
+        decisions are those of the ``prepare`` run that wrote the context, under
+        this call's ``island_handling`` settings.
+        """
+        from .keepout import KeepOuts
+        from .paint import normalize_paint
+        if not isinstance(context, dict) or context.get('version') != CONTEXT_VERSION:
+            raise VoxelMillError('island_context', 'The island context is missing or of an unknown version')
+        specs = [dict(spec) for spec in context.get('keepouts') or ()]
+        matrix = context.get('matrix')
+        keepouts = (KeepOuts.load(specs, np.asarray(matrix, dtype=float), budget=budget, cancel=cancel)
+                    if specs else None)
+        return cls.from_settings(
+            settings, paint=normalize_paint(context.get('paint')), keepouts=keepouts,
+            removed_contacts=[tuple(point) for point in context.get('removed_contacts') or ()],
+            spacing_mm=context.get('spacing_mm'),
+            removal_radius_mm=context.get('removal_radius_mm'))
 
     @property
     def active(self):
@@ -594,6 +646,10 @@ class IslandPolicy:
         depth_limit = self.max_truncation_depth_mm() + _TOLERANCE
         remaining = final and self.handling['remaining'] == 'truncate'
         cap = float(self.handling['remaining_max_volume_mm3'])
+        fallback = float(self.handling['keepout_fallback_max_volume_mm3'])
+        if cap > 0 and fallback > cap:
+            # An override island may still be truncated up to the fallback volume.
+            cap = fallback
 
         def check(depth, volume):
             if depth <= depth_limit:
@@ -663,6 +719,15 @@ class IslandPolicy:
         if remaining == 'truncate':
             cap = float(self.handling['remaining_max_volume_mm3'])
             if cap > 0 and root.volume_mm3 > cap * (1 + _TOLERANCE):
+                if decision.override_keepout:
+                    # VM-150: a keepout island that no route reached, past the
+                    # ordinary cap. It is truncated up to its own, larger cap and
+                    # otherwise kept with a flag that names what to change.
+                    limit = float(self.handling['keepout_fallback_max_volume_mm3'])
+                    if limit > 0 and root.volume_mm3 <= limit * (1 + _TOLERANCE):
+                        return Decision('truncate', 'remaining', flags=('keepout_fallback',))
+                    return dataclasses.replace(decision, action='keep',
+                                               flags=('over_volume_cap', 'keepout_unroutable'))
                 return dataclasses.replace(decision, action='keep', flags=('over_volume_cap',))
             return Decision('truncate', 'remaining')
         if remaining == 'fail':

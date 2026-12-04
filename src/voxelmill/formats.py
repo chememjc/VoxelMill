@@ -177,3 +177,29 @@ def for_path(path):
         known = ', '.join(sorted(FORMATS))
         raise VoxelMillError('slice_format', f'Unsupported printer file {suffix or "(no suffix)"}; '
                              f'expected one of {known}', {'path': str(path)}) from None
+
+
+def output_formats(settings):
+    """The format names ``printer.output_formats`` allows this printer to receive."""
+    return [str(name) for name in settings['printer']['output_formats']]
+
+
+def require_output_format(settings, target):
+    """Refuse an export the printer profile does not list.
+
+    ``target`` is a path, a suffix (``.ctb``) or a format name (``ctb``). Reading
+    a file in an unlisted format stays allowed; only writing one is refused.
+    Raises ``output_format_unsupported`` naming the printer and what it accepts.
+    """
+    text = str(target)
+    name = (text if '.' not in text else (Path(text).suffix or text)).lower().lstrip('.')
+    allowed = output_formats(settings)
+    if name in allowed:
+        return name
+    printer = settings['printer']
+    raise VoxelMillError(
+        'output_format_unsupported',
+        f'Printer {printer.get("name") or printer.get("id")!r} does not accept .{name} files; '
+        f'printer.output_formats allows: {", ".join(allowed)}. Choose one of those, or add '
+        f'"{name}" to printer.output_formats in a printer profile that supports it',
+        {'printer': printer.get('id'), 'format': name, 'allowed': allowed})

@@ -240,8 +240,12 @@ strategies use 51% to 70% less resin than the slab. `hex` and `grid` land 1.4%
 apart because at equal pitch and wall width the two lattices open the same
 fraction by construction; pick between them on wall shape, not on resin.
 
-Adding `--set support.base_edge_slope_deg=70` tapers the wall inward from the
-plate in whole printed layers. The contact area does not move — 565.46 mm² for
+These numbers were measured with a vertical wall (`--set support.base_edge_slope_deg=0`);
+the default since 0.7.0 is a -30 degree undercut, which keeps each top outline
+but shrinks the plate contact area by the pry lip (0.577 mm on a 1 mm base) on
+every outer side. Adding `--set support.base_edge_slope_deg=20` chamfers the
+wall inward from the plate (the same shape `70` meant before 0.7.0, when the angle was
+measured from the plate) in whole printed layers. The contact area does not move — 565.46 mm² for
 the grid with and without it — while base volume falls to 391.07 mm³ for the
 grid and 396.35 mm³ for the honeycomb, another 14%.
 

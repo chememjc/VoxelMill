@@ -613,13 +613,40 @@ def _truncation_plan(path):
     return plan
 
 
+def _island_context(path, settings):
+    """An ``IslandPolicy`` from the ``islands.context`` of a prepare report (VM-148)."""
+    from .island_truncation import IslandPolicy
+    path = Path(path)
+    try:
+        if path.stat().st_size > MAX_PLAN_REPORT_BYTES:
+            raise ValueError(f'the report exceeds {MAX_PLAN_REPORT_BYTES // 1024 // 1024} MiB')
+        data = json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        raise VoxelMillError('island_context', f'Cannot read {path}: {exc}') from exc
+    context = ((data.get('islands') or {}).get('context') if isinstance(data, dict) else None)
+    if context is None and isinstance(data, dict) and 'frame' in data and 'version' in data:
+        context = data
+    if not isinstance(context, dict):
+        raise VoxelMillError('island_context',
+                             f'{path.name} holds no island context (islands.context); it is written '
+                             'by prepare with island_handling.mode physical or keepout')
+    return IslandPolicy.from_context(settings, context, budget=_budget(settings),
+                                     cancel=CancellationToken())
+
+
 def cmd_slice(args):
     from .goo import slice_stl
     _require_no_tree_exclusion(args, 'slice')
     from .hooks import run_post_slice_hook
     from .resources import execution_limits
     settings = _settings(args)
+    if args.truncation_plan and args.island_context:
+        raise VoxelMillError('invalid_option',
+                             '--truncation-plan replays decisions and --island-context makes new ones; '
+                             'give only one')
     plan = _truncation_plan(args.truncation_plan) if args.truncation_plan else None
+    if args.island_context:
+        plan = _island_context(args.island_context, settings)
     outputs = _truncation_outputs(args)
     with execution_limits(_budget(settings), hard_memory=not args.no_memory_limit):
         report = slice_stl(args.input, args.output, settings,
@@ -637,8 +664,14 @@ def cmd_slice(args):
                                        cancel=CancellationToken(),
                                        progress=_progress(args.progress))
         record_unused_truncation_outputs(report, outputs)
-        if plan is not None and 'island_truncation' in report:
+        if args.truncation_plan and 'island_truncation' in report:
             report['island_truncation']['plan_source'] = str(args.truncation_plan)
+        if args.island_context and 'island_truncation' in report:
+            report['island_truncation']['context_source'] = str(args.island_context)
+        missing = [d for d in (report.get('validation') or {}).get('diagnostics') or ()
+                   if d.get('code') == 'island_context_missing']
+        if missing:
+            print(f"WARNING: {missing[0]['message']}", file=sys.stderr)
     # slice_stl already runs the hook after a successful publish.  When that
     # path did not (older callers / non-written results), still record one here
     # so the CLI exit code and report stay honest about a configured hook.
@@ -1526,6 +1559,14 @@ def build_parser():
                              'come from this same file at the same layer height and pixel grid; '
                              'islands it does not name are kept and listed. Applies even with '
                              'island_handling.mode off')
+    sliced.add_argument('--island-context', metavar='REPORT.json',
+                        help='decide islands here with the keep-out context of a prepare report '
+                             '(its islands.context: paint, keep-out meshes, removed contacts), '
+                             'under the island_handling settings of this run, instead of '
+                             'replaying prepare\'s decisions. The input must be that report\'s '
+                             'prepared STL; keep-out meshes are read again from their recorded '
+                             'paths. Without it or --truncation-plan, slice decides without a '
+                             'keep-out context and warns when that matters (island_context_missing)')
     truncation_outputs(sliced, 'write the input STL minus the removed pixel boxes as an STL, '
                                'checked against the truncated raster pixel by pixel; written only '
                                'when the GOO is written. The input must weld into a closed solid')

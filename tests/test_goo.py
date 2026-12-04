@@ -102,7 +102,7 @@ def test_slice_stl_is_atomic_and_exact_after_mirroring(tmp_path):
     assert result['validation']['checks']['drainage_bottlenecks'] == 'pass'
     with GooReader(output) as reader:
         assert reader.header['mirror_x'] == 1 and reader.header['mirror_y'] == 1
-        assert len(reader.layers) == result['layers'] == 5
+        assert len(reader.layers) == result['layers'] == 4  # the 5th was blank (VM-151)
         assert reader.decode(1).max() == 255
 
     output.write_bytes(b'previous-good-output')

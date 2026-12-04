@@ -44,6 +44,22 @@ class RasterGrid:
         return cls(c1-c0,r1-r0,x0+c0*dx,y0+r0*dy,dx,dy,c0,r0)
 
 
+def layers_for_top(top_mm, layer_height_mm):
+    """Layers a part with its top at ``top_mm`` needs when sampled at mid-layer.
+
+    Layer ``i`` is rasterised at ``(i + 0.5) * h``, so a layer whose sample lies
+    above the mesh top is blank.  The count is therefore the number of samples
+    at or below the top (a sample exactly on the top is kept), and never less
+    than one for a part with any height.  The same rule serves slice, reslice,
+    assembly, island decisions and the clip measurement, so they agree on the
+    layer count (VM-151).
+    """
+    top_mm = float(top_mm)
+    if top_mm <= 0:
+        return 0
+    return max(1, int(math.ceil(top_mm / float(layer_height_mm) - 0.5 + 1e-9)))
+
+
 def resolve_layer_range(layer_range, layer_count):
     """Clamp an inclusive absolute ``(first, last)`` request to the build.
 
@@ -165,7 +181,7 @@ class MeshLayerStream:
         self.settings = settings
         self.grid = RasterGrid.for_bounds(bounds,settings,crop)
         self.layer_height = settings['process']['layer_height_mm']
-        self.layer_count = max(0, math.ceil(bounds[1][2]/self.layer_height))
+        self.layer_count = layers_for_top(bounds[1][2], self.layer_height)
         self.first_index, self.last_index = resolve_layer_range(layer_range, self.layer_count)
         self.scan_count = max(0, self.last_index - self.first_index + 1)
         self.rule = rule

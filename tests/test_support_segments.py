@@ -182,7 +182,8 @@ def test_every_base_strategy_builds_what_it_says_and_measures_itself():
         # Pin the pre-CHITUBOX-Light pillar diameter: the bare-feet contact-area
         # formula below assumes the old 1.2mm/0.6mm-radius pillar.
         plan, raft = plan_for(solid, settings_with(base_type=kind, auto_bracing=False,
-                                                    pillar_diameter_mm=1.2, **extra))
+                                                    pillar_diameter_mm=1.2,
+                                                    base_edge_slope_deg=0.0, **extra))
         results[kind] = (plan.metrics['base'], raft)
 
     plate, plate_raft = results['plate']
@@ -225,10 +226,12 @@ def test_pad_dimensions_are_refused_on_a_base_that_cannot_use_them():
     for kind in ('plate', 'none'):
         with pytest.raises(VoxelMillError, match='base_touch_diameter_mm and base_thickness_mm apply to'):
             settings_with(base_type=kind, base_touch_diameter_mm=10.0)
-    with pytest.raises(VoxelMillError, match='bare feet have no base to taper'):
-        settings_with(base_type='none', base_edge_slope_deg=45.0)
+    # The signed edge slope is accepted on every base type; 'none' simply has no base to shape.
+    for kind in ('none', 'plate', 'pad', 'grid'):
+        assert settings_with(base_type=kind, base_edge_slope_deg=45.0)['support']['base_edge_slope_deg'] == 45.0
+        assert settings_with(base_type=kind, base_edge_slope_deg=-45.0)['support']['base_edge_slope_deg'] == -45.0
     with pytest.raises(VoxelMillError, match='raft_slope_deg'):
-        settings_with(base_type='plate', base_edge_slope_deg=45.0)
+        settings_with(base_type='plate', raft_slope_deg=30.0)
     with pytest.raises(VoxelMillError, match='base_type must be one of'):
         settings_with(base_type='unknown')
 
@@ -260,7 +263,7 @@ def test_the_chitubox_preset_resolves_to_the_recorded_table():
     assert resolved['base_touch_diameter_mm'] == 10.0  # Bottom / Touch Diameter
     assert resolved['base_thickness_mm'] == 0.80       # Bottom / Thickness
     assert resolved['base_skate_length_mm'] == 0.0     # elongation still unknown
-    assert resolved['base_edge_slope_deg'] == 30.0     # grayed Raft / Slope
+    assert resolved['base_edge_slope_deg'] == -30.0    # VoxelMill pry lip, not CHITUBOX's from-plate 30
     # Raft Shape = None plus Platform Touch Shape = Skate.
     assert resolved['base_type'] == 'skate'
 
@@ -272,7 +275,7 @@ def test_the_chitubox_preset_leaves_undetermined_values_out_and_says_why():
     assert set(CHITUBOX_UNSET) == {'small_pillar_max_length_mm', 'spacing_mm',
                                  'base_skate_length_mm', 'model_anchor_diameter_mm'}
     assert resolved['base_type'] == 'skate'
-    assert resolved['base_edge_slope_deg'] == 30.0
+    assert resolved['base_edge_slope_deg'] == -30.0
     assert resolved['base_touch_diameter_mm'] == 10.0
     assert resolved['base_thickness_mm'] == 0.80
     assert resolved['base_skate_length_mm'] == 0.0  # circular; elongation unknown
@@ -298,7 +301,7 @@ def test_the_chitubox_preset_plans_and_assembles_a_real_part():
     assert plan.metrics['contacts_routed'] > 0
     assert plan.metrics['base']['type'] == 'skate'
     assert plan.metrics['base']['pad_diameter_mm'] == 10.0
-    assert plan.metrics['base']['edge_slope_deg'] == 30.0
+    assert plan.metrics['base']['edge_slope_deg'] == -30.0
     assert plan.metrics['tip_base_diameter_mm'] == 0.80
     assert plan.metrics['pillar_angle_deg'] == 20.0
     assert assemble(solid, plan, raft).status() == m.Error.NoError
@@ -346,7 +349,7 @@ def test_the_preset_is_reachable_from_the_cli_by_name(tmp_path, capsys):
     shown = json.loads(capsys.readouterr().out)
     assert shown['name'] == 'chitubox-mars5'
     assert shown['support']['base_type'] == 'skate'
-    assert shown['support']['base_edge_slope_deg'] == 30.0
+    assert shown['support']['base_edge_slope_deg'] == -30.0
     assert main(['preset', 'list']) == 0
     assert 'chitubox-mars5' in json.loads(capsys.readouterr().out)['presets']
 
@@ -420,7 +423,7 @@ def test_applying_the_chitubox_preset_in_the_editor_changes_the_base():
     window.apply_support_preset('chitubox-mars5')
     support = window.document.settings['support']
     assert support['base_type'] == 'skate' and support['pillar_angle_deg'] == 20.0
-    assert support['base_edge_slope_deg'] == 30.0
+    assert support['base_edge_slope_deg'] == -30.0
     assert support['base_touch_diameter_mm'] == 10.0
     assert support['base_thickness_mm'] == 0.80
     assert window.base_type.currentText() == 'skate'

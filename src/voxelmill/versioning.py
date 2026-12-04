@@ -50,6 +50,9 @@ _LEGACY_SUPPORT_OFF = {
     'model_anchor_penetration_mm': 0.0,
     # Trees used to stand on a trunk as thick as their thickest branch.
     'trunk_diameter_mm': 0.0,
+    # The base wall used to be vertical unless a slope was stored. Filling the
+    # current -30 degree undercut would change the geometry of every old file.
+    'base_edge_slope_deg': 0.0,
 }
 
 
@@ -96,6 +99,17 @@ def fill_settings_v1_gaps(settings):
         repair.setdefault('weld_tolerance_mm', deepcopy(DEFAULTS['repair']['weld_tolerance_mm']))
         # Older releases never filled voids.
         repair.setdefault('fill_voids_max_mm3', 0.0)
+        # 0.7.0 tuning keys of steps that stay off unless their switch is on
+        # (remove_tiny_features, auto_drain_holes), so the defaults are inert.
+        for key in ('tiny_feature_max_volume_mm3', 'tiny_feature_max_extent_mm',
+                    'drain_diameter_mm', 'vent_diameter_mm', 'drain_max_angle_deg'):
+            repair.setdefault(key, deepcopy(DEFAULTS['repair'][key]))
+    handling = settings.get('island_handling')
+    if isinstance(handling, dict):
+        # 0.7.0 keep-out fallback (VM-150). Older releases had none, so an
+        # older file keeps its decisions: no retry passes, no fallback cut.
+        handling.setdefault('keepout_fallback_passes', 0)
+        handling.setdefault('keepout_fallback_max_volume_mm3', 0.0)
     process = settings.get('process')
     if isinstance(process, dict):
         for key in ('antialias_levels', 'antialias_supports'):
@@ -103,12 +117,42 @@ def fill_settings_v1_gaps(settings):
     return settings
 
 
-def _settings_v1_to_v2_base_slope(settings):
-    """Convert the base edge slope to schema 2's sign and convention.
+#: What the plate raft's slope (degrees from the plate) was when a v1 file did not store it.
+_V1_RAFT_SLOPE_DEG = 30.0
 
-    Identity for now: the base-geometry change fills this in when it changes
-    what the stored slope values mean.
+
+def _settings_v1_to_v2_base_slope(settings):
+    """Convert the base edge slope to schema 2's sign and convention, in place.
+
+    Schema 1 measured two slopes from the plate: ``base_edge_slope_deg`` (0 =
+    vertical, positive = taper inward) for every added base but ``plate``, and
+    ``raft_slope_deg`` (default 30) for the plate only. Schema 2 has one signed
+    ``base_edge_slope_deg`` measured from vertical, so a wall at theta degrees
+    from the plate is 90 - theta, a vertical wall stays 0, and the plate's
+    raft slope becomes its base edge slope. ``raft_slope_deg`` is dropped and
+    ``base_min_foot_mm`` is added as 0 (derived). Run it on a tree that
+    ``fill_settings_v1_gaps`` has already completed: an absent edge slope was
+    filled with the old default 0, an absent raft slope is the old default 30.
     """
+    support = settings.get('support') if isinstance(settings, dict) else None
+    if not isinstance(support, dict):
+        return settings
+    from .config import DEFAULTS
+    raft = support.pop('raft_slope_deg', _V1_RAFT_SLOPE_DEG)
+    edge = support.get('base_edge_slope_deg', 0.0)
+    kind = support.get('base_type', DEFAULTS['support']['base_type'])
+    old = raft if kind == 'plate' else edge
+    # A schema-1 slope is 0 or in (0, 90) from the plate. Anything else cannot
+    # have come from a schema-1 writer (a negative edge slope is already the new
+    # convention, e.g. a tree built from the current defaults), so it is left for
+    # validation rather than converted into nonsense.
+    if isinstance(edge, (int, float)) and not isinstance(edge, bool) and edge < 0:
+        old = None
+    if isinstance(old, (int, float)) and not isinstance(old, bool):
+        support['base_edge_slope_deg'] = 90.0 - float(old) if 0 < old < 90 else float(old)
+    elif old is not None:
+        support['base_edge_slope_deg'] = old
+    support.setdefault('base_min_foot_mm', 0.0)
     return settings
 
 

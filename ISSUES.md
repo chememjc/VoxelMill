@@ -87,10 +87,12 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-145 | Islands that cannot print stay in the file: support or truncate each one | Feature | 2 | 5 | 10 | done |
 | VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
 | VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
-| VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | open |
+| VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | done |
 | VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | done |
-| VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | open |
-| VM-151 | A reslice can end with an empty layer | Bug | 4 | 1 | 4 | open |
+| VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | done |
+| VM-151 | A reslice can end with an empty layer | Bug | 4 | 1 | 4 | done |
+| VM-152 | Implement the reserved repair settings and enforce output_formats | Feature | 3 | 4 | 12 | done |
+| VM-153 | Base undercut pry lip: one signed `base_edge_slope_deg`, default -30 | Feature | 3 | 4 | 12 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -526,7 +528,7 @@ Ease 2 · Benefit 5 · Confidence: sure · Status: done
 
 **Progress (2026-09-23).** `voxelmill/versioning.py` now owns every version decision. `CURRENT_VERSIONS` lists profile, settings, preset and project; `MIGRATIONS[kind][n]` upgrades one step; `REFUSED` records why a version is not migrated (project schema 1); and `upgrade(kind, data, code=...)` is the one check, used by the profile reader, settings validation, preset loader and project loader. Files from a newer build are refused as newer. Open: `fill_legacy_settings` still fills pre-stable schema-1 gaps outside the registry. Retire it at 1.0 (VM-049), or turn it into a real migration if the settings schema is bumped with VM-040.
 
-**Progress (2026-12-03).** `fill_legacy_settings` is retired into the registry. Settings are now schema version 2, and `MIGRATIONS['settings'][1]` (`versioning._settings_v1_to_v2`) fills what older files omit with the values those releases had (absent `peel`/`assembly` tables from defaults, break-point and model-anchor keys as historical zeros, no voids filled, no union cleanup), followed by the named hook `_settings_v1_to_v2_base_slope`, currently the identity, where the base-geometry change adds its convention conversion. Project load, `validate_settings`, profile resolution and the CLI project paths (`prepare`, `reslice`) all go through `versioning.upgrade`; `config.upgrade_settings` is the public entry point for the editor. A profile file's own `schema_version` no longer leaks into the resolved settings tree. `config.fill_legacy_settings` remains as a deprecated wrapper for callers that fill a bare dictionary and is deleted when pre-1.0 versions are reset. Policy is in `docs/stability.md`: pre-1.0 versions may be reset at 1.0; from 1.0 every bump needs a migration step and a test. Tests: `tests/test_versioning.py`.
+**Progress (2026-12-03).** `fill_legacy_settings` is retired into the registry. Settings are now schema version 2, and `MIGRATIONS['settings'][1]` (`versioning._settings_v1_to_v2`) fills what older files omit with the values those releases had (absent `peel`/`assembly` tables from defaults, break-point and model-anchor keys as historical zeros, no voids filled, no union cleanup), followed by the named hook `_settings_v1_to_v2_base_slope`, which now converts the base slopes (VM-153). Project load, `validate_settings`, profile resolution and the CLI project paths (`prepare`, `reslice`) all go through `versioning.upgrade`; `config.upgrade_settings` is the public entry point for the editor. A profile file's own `schema_version` no longer leaks into the resolved settings tree. `config.fill_legacy_settings` remains as a deprecated wrapper for callers that fill a bare dictionary and is deleted when pre-1.0 versions are reset. Policy is in `docs/stability.md`: pre-1.0 versions may be reset at 1.0; from 1.0 every bump needs a migration step and a test. Tests: `tests/test_versioning.py`.
 
 ### VM-042 — Split `gui/window.py` (3,874 lines) into controllers
 
@@ -1441,13 +1443,17 @@ Ease 3 · Benefit 4 · Confidence: sure · Status: done (0.6.6)
 
 ### VM-148 — Plain `slice` decides islands without the keep-out context
 
-Ease 3 · Benefit 2 · Confidence: sure · Status: open
+Ease 3 · Benefit 2 · Confidence: sure · Status: done
 
 **Problem.** `slice` of a prepared STL has no paint, keep-outs or removed contacts, so it classifies keep-out islands as ordinary ones; a keep-out island over the volume cap can be kept where `prepare` removed it.
 
 **Workaround.** `slice --truncation-plan REPORT|PROJECT` replays prepare's decisions, and `reslice` of the project decides with the full context.
 
 **Next.** Carry the keep-out context in the prepare report, or warn when `slice` runs an active policy without a plan.
+
+**Fix.** `prepare` records its keep-out context in the report (`islands.context`: blocked paint, mesh keep-outs with the placement matrix, removed contacts, spacing). `slice --island-context REPORT.json` decides with it under the run's `island_handling` settings (`IslandPolicy.from_context`). A plain `slice` with an active policy and no plan or context now adds the warning `island_context_missing` (report and stderr) when an island was kept, failed or truncated as `remaining`, and the record carries `keepout_context`. `--truncation-plan` and `--island-context` are exclusive.
+
+**Progress (2026-12-03).** Done. Tests: `tests/test_slice_island_context.py`.
 
 ### VM-149 — The editor does not restore a project's truncation plan on open
 
@@ -1461,7 +1467,7 @@ Ease 4 · Benefit 2 · Confidence: sure · Status: done
 
 ### VM-150 — A keep-out override contact that finds no route has no fallback besides the volume cap
 
-Ease 2 · Benefit 3 · Confidence: likely · Status: open
+Ease 2 · Benefit 3 · Confidence: likely · Status: done
 
 **Problem.** On half_postop_L (0.6.6, anatomical class), a 3.58 mm³ keep-out island 3.9 mm tall (z 36.1 to 39.9 mm, midline cut) got a fine-tip override contact. Every one of the 10 passes failed to route it (`branch_exhausted`). It then fell to `remaining`. Being over the 2 mm³ cap, it was kept, and `verify` failed the file. Raising `island_handling.remaining_max_volume_mm3` to 4 removed it. The ear slab shows the same case under 0.6.6 defaults: a painted keep-out island 2.1 mm deep, 2.09 mm³, kept as `over_volume_cap`.
 
@@ -1469,15 +1475,47 @@ Ease 2 · Benefit 3 · Confidence: likely · Status: open
 
 **Where.** `src/voxelmill/island_guard.py`, `src/voxelmill/supports.py`.
 
+**Fix.** Two settings, `island_handling.keepout_fallback_passes` (2) and `keepout_fallback_max_volume_mm3` (4.0, the value approved for half_postop_L). After the island passes, the guard gives each override island that is still there contacts at its other birth positions, up to `keepout_fallback_passes` extra full-scan passes. A still-unrouted override island is then truncated when its volume is at most `keepout_fallback_max_volume_mm3` (flag `keepout_fallback`, warning `island_keepout_fallback`), even past `remaining_max_volume_mm3`; a larger one is kept with `over_volume_cap` and `keepout_unroutable`, and the warning `island_keepout_unroutable` names the setting to raise. Settings that forbid a route are respected: `keepout_override_anchors=false` and `model_anchor_policy` are never overridden, and an ordinary remaining island is untouched. With the defaults, both cases in the Problem (3.58 mm3 and 2.09 mm3) are truncated instead of kept.
+
+**Progress (2026-12-03).** Done on a synthetic two-prong case (anchors refused, one birth below `island_min_area_mm2`); not rerun on half_postop_L. The retry helps only islands with more than one birth that the passes did not use; the truncation within the limit is what resolves the case in the Problem. Tests: `tests/test_keepout_fallback.py`.
+
 ### VM-151 — A reslice can end with an empty layer
 
-Ease 4 · Benefit 1 · Confidence: sure · Status: open
+Ease 4 · Benefit 1 · Confidence: sure · Status: done
 
 **Problem.** The half skulls resliced to 0.03 mm have 2498 layers, and the last one (z 74.94 mm) has no lit pixels. CHITUBOX, slicing the same supported STL, writes 2497. The layer count comes from the mesh top rounded up to whole layers, but the raster is sampled at mid-layer, which lies above the mesh top. The printer exposes one blank layer at the end; nothing prints wrong.
 
 **Ideas.** Drop trailing layers with no lit pixels before writing, and report the count.
 
 **Where.** `src/voxelmill/goo.py` (layer count in `slice_stl`), `src/voxelmill/reslice.py`.
+
+**Fix.** `raster.layers_for_top` counts the mid-layer samples at or below the mesh top (a sample on the top is kept, at least one layer for a part with height) and replaces `ceil(top / h)` in the raster stream, the assembly raster, `goo._check_export_bounds` and the clip measurement, the island scans and prepare's `layers_at_current_height`. A slice, reslice or prepare therefore ends on its last lit layer, and the GOO layer count and total height follow. The raft snap in `reslice.snap_to_grid` is unchanged (a raft top is rounded up on purpose).
+
+**Progress (2026-12-03).** Done. Failing first: a 0.43 mm part at 0.1 mm layers wrote 5 layers, the last blank (`tests/test_slice_last_layer.py`); the `tests/test_goo.py` cube (0.4 mm) now writes 4 layers instead of 5. Not rerun on the half skulls (2498 to 2497 expected). The editor's layer slider and `gui/services.py` still count with `ceil` (preview only).
+
+### VM-152 — Implement the reserved repair settings and enforce output_formats
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** Three settings were declared but did nothing. `repair.remove_tiny_features` and `repair.auto_drain_holes` were reserved: settings validation rejected `true`. `printer.output_formats` was stored and documented but never read, so a printer profile could not stop an export in a format it does not take. Before 1.0 no setting may be half-implemented.
+
+**Fix.** `printer.output_formats` is validated against the known formats (`goo`, `ctb`, no duplicates) and enforced by `formats.require_output_format` in `slice_stl` (so `slice`, `reslice` and batch), `convert_slices` (`convert`) and the editor's export: an unlisted format stops with `output_format_unsupported`, naming the printer and the allowed formats, before any work or output file. The shipped Mars 5 Ultra stays `["goo"]`: its own format is GOO and the only reference files are GOO; a printer that takes CTB lists it. `repair.remove_tiny_features` drops shells below `repair.tiny_feature_max_volume_mm3` (default 0.5 mm3; optional `tiny_feature_max_extent_mm`), never the largest, and reports each removal. `repair.auto_drain_holes` drills a drain at the lowest and a vent at the highest point of every sealed model chamber along the shortest wall path within `drain_max_angle_deg`, avoiding keep-outs and blocked paint when possible, with diameters from `repair.drain_diameter_mm` / `vent_diameter_mm` (0 = the `hollow` values); every hole is reported. Both run in `repair.prepare_repaired_model` after repair and before hollowing and support planning (pipeline `_build_model`, the editor's model build, the `hollow` command).
+
+**Where.** `src/voxelmill/repair.py`, `src/voxelmill/formats.py`, `src/voxelmill/config.py`, `src/voxelmill/settings_schema.py`, `src/voxelmill/goo.py`, `src/voxelmill/ctb.py`, `src/voxelmill/pipeline.py`, `src/voxelmill/gui/services.py`, `src/voxelmill/gui/window.py`; docs in `docs/configuration.md`, `docs/algorithms.md`, `docs/cli.md`.
+
+**Progress (2026-12-03).** Implemented with tests in `tests/test_repair_steps.py` (tiny shells on and off with a report check, drain and vent positions at the cavity's lowest and highest points on a cube and a sphere, void check fail then pass, slanted shortest path, blocked-paint and keep-out avoidance and fallback, `seal_voids` interplay, hollow afterwards, end-to-end `prepare`, CLI and editor format refusal); the CTB tests now use a printer that lists `ctb`. Limits: the drain direction search is a fixed 15 degree fan, not a global shortest path; `calibrate` still writes GOO without consulting `output_formats`.
+
+### VM-153 — Base undercut pry lip: one signed `base_edge_slope_deg`, default -30
+
+Ease 3 · Benefit 4 · Confidence: sure · Status: done
+
+**Problem.** A print's base could not be pried off the plate with a scraper: the default walls were vertical, the optional taper widened the base toward the plate, and the plate raft had its own separate from-plate `raft_slope_deg` that other bases refused.
+
+**Fix.** One signed `support.base_edge_slope_deg`, measured from vertical, shapes the outer perimeter of every added base including `plate`. Negative (default -30) undercuts: the top keeps the footprint and the plate contact shrinks by `thickness * tan(|angle|)` (0.577 mm on a 1 mm base); positive chamfers as before; 0 is vertical. Only the outer contour is undercut, so lattice openings and the inner sides of struts stay vertical. `support.raft_slope_deg` is removed. `support.base_min_foot_mm` (0 derives half the strut width or half the pad touch diameter) grows the top outward where the undercut would leave a perimeter strut or pad too narrow at the plate, and the base record reports it. Edge clearance, `_fit_pad`, `_autofit_to_envelope` and the placement reserve act on the widest outline. Schema 1 files migrate through `versioning._settings_v1_to_v2_base_slope` (old from-plate theta becomes `90 - theta`; absent keys keep the old vertical wall or 30 degree plate bevel), so old projects rebuild identical geometry.
+
+**Where.** `src/voxelmill/bases.py`, `src/voxelmill/geometry.py` (`raft_from_feet`, `foot_growth_mm`, `_reserve`), `src/voxelmill/versioning.py`, `src/voxelmill/config.py`, `src/voxelmill/settings_schema.py`, `src/voxelmill/presets.py`
+
+**Progress (2026-12-03).** Implemented with tests in `tests/test_undercut_base.py` (every base type at -30, +30 and 0; lip size; holes identical on every layer; minimum foot; edge trimming; a prepare-and-slice run on `cube.stl` checking the validation verdicts match a vertical wall and the layer-0 outline sits 0.577 mm (plus or minus one pixel) inside the last base layer) and `tests/test_base_slope_migration.py` (volumes of migrated schema-1 bases equal the pre-change code's). Brace feet build through the same `build_base`, so they follow the setting. An undercut base costs about 20 to 30 ms per `build_base` call against under 1 ms for a vertical one; a brace search that tries many base feet pays for it.
 
 ### VM-138 — `last_resort` leaves contacts unroutable that `allow` anchors
 

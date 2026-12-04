@@ -11,6 +11,7 @@ import tempfile
 
 import numpy as np
 
+from ..raster import layers_for_top
 from .. import geometry
 from ..config import resin_usage_from_metrics
 from ..contracts import VoxelMillError, Diagnostic, ResourceBudget
@@ -93,8 +94,12 @@ def load_and_place(document, token, progress):
 
 def build_model(document, placed, placement, token, progress):
     """Repair policy and cavity sealing, exactly as ``prepare`` applies them."""
-    model = prepare_model(placed, document.settings, budget=budget_for(document),
-                          cancel=token, progress=progress)
+    from ..repair import prepare_repaired_model
+    drain = document.settings['repair']['auto_drain_holes']
+    model = prepare_repaired_model(placed, document.settings, budget=budget_for(document),
+                                   cancel=token, progress=progress,
+                                   keepouts=load_keepouts(document, budget_for(document), token) if drain else None,
+                                   paint=_plate_paint(document) if drain else None)
     report = {**model.repair}
     if model.cavity_fill is not None:
         report['cavity_fill'] = model.cavity_fill
@@ -420,7 +425,7 @@ class LayerSlicer:
             token.check()
             bounds = self.union.bounds
             height = self.settings['process']['layer_height_mm']
-            if index < 0 or index >= max(0, int(np.ceil(bounds[1, 2] / height))):
+            if index < 0 or index >= layers_for_top(bounds[1, 2], height):
                 raise VoxelMillError('invalid_layer', 'Layer index outside assembly')
             if self._rasters is None:
                 grid = RasterGrid.for_bounds(bounds, self.settings, crop=True)

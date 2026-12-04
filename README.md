@@ -64,7 +64,7 @@ model-gap example action.
 Supports land on a selectable base —
 default porous `grid`, the original convex `plate`, bare `none` feet, per-foot
 `pad` or `skate` shapes, a spanning-tree `skeleton`, or a `hex` lattice,
-optionally tapered inward from the plate — and each reports its own measured
+with an undercut pry lip on the outer edge by default (`support.base_edge_slope_deg`, -30 degrees from vertical; positive chamfers, 0 is vertical) — and each reports its own measured
 contact area, open area and resin volume. Tree supports can stand on a trunk
 thicker than their branches (`support.trunk_diameter_mm`, 1.2 mm by default).
 The `prepare` report splits cured resin into model, supports and total, in mL,

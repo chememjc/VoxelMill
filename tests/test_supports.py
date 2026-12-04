@@ -245,7 +245,9 @@ def test_plate_touch_footprint_matches_the_configured_raft():
     this printer uses no raft at all, so the shape and its dimensions have to
     be pinned before a base strategy can replace them.
     """
-    settings = resolve_settings()
+    # A vertical wall: the default -30 degree undercut grows the rim outward by
+    # the minimum foot (tests/test_undercut_base.py covers that case).
+    settings = resolve_settings(overrides={'support': {'base_edge_slope_deg': 0.0}})
     support = settings['support']
     pillar_r = support['pillar_diameter_mm'] / 2
     reach = pillar_r + support['raft_expansion_mm']
