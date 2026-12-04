@@ -101,6 +101,9 @@ def _decode(data):
     except (ValueError, UnicodeError, RecursionError) as exc:
         raise VoxelMillError('invalid_project', f'Invalid JSON manifest: {exc}') from exc
     manifest = upgrade('project', manifest, code='invalid_project')
+    if isinstance(manifest.get('settings'), dict):
+        # The embedded tree has its own schema version, migrated like any file.
+        manifest['settings'] = upgrade('settings', manifest['settings'], code='invalid_project')
     # Also rejects exponent overflows (e.g. 1e999), which parse_constant misses.
     _encode(manifest)
     return manifest

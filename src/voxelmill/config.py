@@ -310,66 +310,28 @@ DEFAULTS = {
 }
 
 
-# Omitted from older archives, these used to mean "off". Filling the current
-# nonzero DEFAULTS would sprout break-point balls and bottom connectors on
-# projects that never stored those keys. Explicit zeros in a saved table are
-# kept as zeros; only an absent key takes the historical off values.
-_LEGACY_SUPPORT_OFF = {
-    'break_point_diameter_mm': 0.0,
-    'model_anchor_length_mm': 0.0,
-    'model_anchor_diameter_mm': 0.0,
-    'model_anchor_penetration_mm': 0.0,
-    # Trees used to stand on a trunk as thick as their thickest branch.
-    'trunk_diameter_mm': 0.0,
-}
-
-
 def fill_legacy_settings(settings):
-    """Fill sections and support keys that older schema-1 archives omit.
+    """Deprecated: use :func:`upgrade_settings` or ``versioning.upgrade``.
 
-    An absent ``peel`` or ``assembly`` table is filled from defaults. A present
-    but incomplete table of either is left untouched so ``validate_settings``
-    still rejects it. Keys added later to the already-universal ``support``
-    table cannot be distinguished from omissions, so missing support keys take
-    their current defaults — except the point-to-point ball/anchor keys, which
-    fill historical zeros. Unknown keys are not invented and still fail.
+    Applies the schema 1 -> 2 gap filling to ``settings`` in place whatever its
+    ``schema_version`` says, finishes the migration when the stamp is older than
+    current, and returns it. Kept for callers that fill a bare dictionary.
     """
-    if not isinstance(settings, dict):
-        return settings
-    for section in ('assembly', 'peel', 'hollow', 'validation', 'island_handling'):
-        settings.setdefault(section, deepcopy(DEFAULTS[section]))
-    # Keys added to tables that older archives did cover. Each default
-    # reproduces what the older release did, so an absent key is unambiguous.
-    for section, key in (('assembly', 'model_class'), ('printer', 'goo_reader_header_mirror'),
-                         ('printer', 'goo_motion_mode'), ('printer', 'transition_curve'),
-                         ('process', 'transition_curve'), ('process', 'lift_above_raft_mm')):
-        table = settings.get(section)
-        if isinstance(table, dict):
-            table.setdefault(key, deepcopy(DEFAULTS[section][key]))
-    # Older releases never cleaned the union.
-    if isinstance(settings.get('assembly'), dict):
-        settings['assembly'].setdefault('union_cleanup_max_faces', 0)
-        settings['assembly'].setdefault('exact_union_max_faces', 0)
-    support = settings.get('support')
-    if isinstance(support, dict):
-        for key, value in DEFAULTS['support'].items():
-            if key in support:
-                continue
-            support[key] = deepcopy(_LEGACY_SUPPORT_OFF.get(key, value))
-    resources = settings.get('resources')
-    if isinstance(resources, dict):
-        for key in ('acceleration', 'cuda_device'):
-            resources.setdefault(key, deepcopy(DEFAULTS['resources'][key]))
-    repair = settings.get('repair')
-    if isinstance(repair, dict):
-        repair.setdefault('weld_tolerance_mm', deepcopy(DEFAULTS['repair']['weld_tolerance_mm']))
-        # Older releases never filled voids.
-        repair.setdefault('fill_voids_max_mm3', 0.0)
-    process = settings.get('process')
-    if isinstance(process, dict):
-        for key in ('antialias_levels', 'antialias_supports'):
-            process.setdefault(key, deepcopy(DEFAULTS['process'][key]))
+    from .versioning import fill_settings_v1_gaps
+    fill_settings_v1_gaps(settings)
+    if isinstance(settings, dict) and type(settings.get('schema_version')) is int \
+            and settings['schema_version'] < CURRENT_VERSIONS['settings']:
+        upgrade('settings', settings, code='invalid_profile')
     return settings
+
+
+def upgrade_settings(settings, *, code='invalid_profile'):
+    """Return a copy of a stored settings tree at the current schema version.
+
+    The single entry point for settings read from a project, a file or the
+    editor. A newer-than-known or unmigratable version raises ``code``.
+    """
+    return upgrade('settings', deepcopy(settings), code=code)
 
 
 def _error(message) -> NoReturn:
@@ -421,9 +383,10 @@ def validate_settings(settings):
     :data:`settings_schema.FIELDS`; the rules below relate fields to each other.
     """
     _keys(settings, DEFAULTS, 'settings')
-    if set(settings) != set(DEFAULTS):
-        _error('Resolved settings require all sections and schema_version 1')
+    # An older tree is migrated in place first; a newer one is refused.
     upgrade('settings', settings, code='invalid_profile')
+    if set(settings) != set(DEFAULTS):
+        _error(f"Resolved settings require all sections and schema_version {CURRENT_VERSIONS['settings']}")
     for section in ('printer', 'resin', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow',
                     'validation', 'island_handling'):
         _keys(settings[section], DEFAULTS[section], section)
@@ -660,7 +623,9 @@ def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
         _keys(data, ('schema_version', 'printer', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow'), 'printer profile')
         if 'printer' not in data:
             _error('Printer profile requires a printer table')
-        _merge(settings, data, 'settings')
+        # The file's schema_version is the profile's, not the settings tree's.
+        _merge(settings, {key: value for key, value in data.items() if key != 'schema_version'},
+               'settings')
         # A hook is arbitrary code; printer files must not carry one.
         settings['resources']['post_slice_hook'] = None
     if resin_path is not None:

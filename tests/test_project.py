@@ -182,7 +182,7 @@ def test_a_manifest_past_16_mib_saves_and_reopens(tmp_path):
     stl = tmp_path / 'part.stl'
     stl.write_bytes(b'solid x\nendsolid x\n')
     # About 18 MiB of compact support evidence, as a CT-derived plate carries.
-    manifest = {'schema_version': project.SCHEMA_VERSION, 'settings': {},
+    manifest = {'schema_version': project.SCHEMA_VERSION, 
                 'support_graph': {'nodes': [[float(i), 0.5, 1.25] for i in range(900_000)]}}
     target = tmp_path / 'big.voxmil'
     project.save_project(target, manifest, stl)

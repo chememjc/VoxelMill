@@ -412,8 +412,8 @@ def save_printer_profile(path, settings, *, name=None, hardware_only=False) -> d
         else:
             reloaded = resolve_settings(temporary, None, None)
         if hardware_only:
-            expected = {'schema_version': 1, 'printer': expected['printer']}
-            reloaded = {'schema_version': 1, 'printer': reloaded['printer']}
+            expected = {'schema_version': CURRENT_VERSIONS['settings'], 'printer': expected['printer']}
+            reloaded = {'schema_version': CURRENT_VERSIONS['settings'], 'printer': reloaded['printer']}
         else:
             # ``resin`` is metadata only and is intentionally not serialized in a
             # printer profile.  Compare exactly the sections the writer emits.
@@ -565,7 +565,7 @@ def save_resin_profile(path, settings, *, name=None) -> dict:
             printer_handle.flush()
             os.fsync(printer_handle.fileno())
         reloaded = resolve_settings(printer_temporary, temporary, None)
-        compared = {'schema_version': 1,
+        compared = {'schema_version': CURRENT_VERSIONS['settings'],
                     'printer': reloaded['printer'],
                     'resin': reloaded['resin'],
                     'process': reloaded['process'],

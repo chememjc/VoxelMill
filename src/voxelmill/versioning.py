@@ -9,9 +9,14 @@ the reason recorded in :data:`REFUSED`.
 To change a format: bump its entry in :data:`CURRENT_VERSIONS` and register
 ``MIGRATIONS[kind][old] = function`` taking the old document and returning the
 next version's. Loaders never compare version numbers themselves.
+
+Policy: before 1.0 a version may be reset (the final pre-1.0 format becomes
+version 1 and older steps are deleted). From 1.0 every bump needs a migration
+step here and a test that loads a file of the previous version.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Callable
 
 from .contracts import VoxelMillError
@@ -19,7 +24,7 @@ from .contracts import VoxelMillError
 #: The version this build reads and writes, per kind.
 CURRENT_VERSIONS = {
     'profile': 1,    # printer .ptr and resin .res TOML
-    'settings': 1,   # a resolved settings tree (also embedded in projects)
+    'settings': 2,   # a resolved settings tree (also embedded in projects)
     'preset': 1,     # portable support/process preset JSON
     'project': 2,    # .voxmil archive manifest
 }
@@ -33,6 +38,87 @@ REFUSED = {
                     'record per object; a schema-1 mark cannot be attributed to a part after '
                     'the fact, so it is refused rather than reinterpreted',
 }
+
+# Omitted from older archives, these used to mean "off". Filling the current
+# nonzero DEFAULTS would sprout break-point balls and bottom connectors on
+# projects that never stored those keys. Explicit zeros in a saved table are
+# kept as zeros; only an absent key takes the historical off values.
+_LEGACY_SUPPORT_OFF = {
+    'break_point_diameter_mm': 0.0,
+    'model_anchor_length_mm': 0.0,
+    'model_anchor_diameter_mm': 0.0,
+    'model_anchor_penetration_mm': 0.0,
+    # Trees used to stand on a trunk as thick as their thickest branch.
+    'trunk_diameter_mm': 0.0,
+}
+
+
+def fill_settings_v1_gaps(settings):
+    """Fill sections and keys that schema-1 settings omit, in place.
+
+    An absent ``peel`` or ``assembly`` table is filled from defaults. A present
+    but incomplete table of either is left untouched so ``validate_settings``
+    still rejects it. Keys added later to the already-universal ``support``
+    table cannot be distinguished from omissions, so missing support keys take
+    their current defaults, except the keys in ``_LEGACY_SUPPORT_OFF``, which
+    fill their historical off values. Unknown keys are not invented and still
+    fail.
+    """
+    from .config import DEFAULTS
+    if not isinstance(settings, dict):
+        return settings
+    for section in ('assembly', 'peel', 'hollow', 'validation', 'island_handling'):
+        settings.setdefault(section, deepcopy(DEFAULTS[section]))
+    # Keys added to tables that older archives did cover. Each default
+    # reproduces what the older release did, so an absent key is unambiguous.
+    for section, key in (('assembly', 'model_class'), ('printer', 'goo_reader_header_mirror'),
+                         ('printer', 'goo_motion_mode'), ('printer', 'transition_curve'),
+                         ('process', 'transition_curve'), ('process', 'lift_above_raft_mm')):
+        table = settings.get(section)
+        if isinstance(table, dict):
+            table.setdefault(key, deepcopy(DEFAULTS[section][key]))
+    # Older releases never cleaned the union.
+    if isinstance(settings.get('assembly'), dict):
+        settings['assembly'].setdefault('union_cleanup_max_faces', 0)
+        settings['assembly'].setdefault('exact_union_max_faces', 0)
+    support = settings.get('support')
+    if isinstance(support, dict):
+        for key, value in DEFAULTS['support'].items():
+            if key in support:
+                continue
+            support[key] = deepcopy(_LEGACY_SUPPORT_OFF.get(key, value))
+    resources = settings.get('resources')
+    if isinstance(resources, dict):
+        for key in ('acceleration', 'cuda_device'):
+            resources.setdefault(key, deepcopy(DEFAULTS['resources'][key]))
+    repair = settings.get('repair')
+    if isinstance(repair, dict):
+        repair.setdefault('weld_tolerance_mm', deepcopy(DEFAULTS['repair']['weld_tolerance_mm']))
+        # Older releases never filled voids.
+        repair.setdefault('fill_voids_max_mm3', 0.0)
+    process = settings.get('process')
+    if isinstance(process, dict):
+        for key in ('antialias_levels', 'antialias_supports'):
+            process.setdefault(key, deepcopy(DEFAULTS['process'][key]))
+    return settings
+
+
+def _settings_v1_to_v2_base_slope(settings):
+    """Convert the base edge slope to schema 2's sign and convention.
+
+    Identity for now: the base-geometry change fills this in when it changes
+    what the stored slope values mean.
+    """
+    return settings
+
+
+def _settings_v1_to_v2(settings):
+    """Schema 1 -> 2: fill the keys older files omit, then convert conventions."""
+    settings = fill_settings_v1_gaps(settings)
+    return _settings_v1_to_v2_base_slope(settings)
+
+
+MIGRATIONS['settings'][1] = _settings_v1_to_v2
 
 _LABELS = {'profile': 'Profile', 'settings': 'Resolved settings', 'preset': 'Preset',
            'project': 'Project'}

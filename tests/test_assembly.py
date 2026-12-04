@@ -241,6 +241,7 @@ def test_old_schema_one_project_inherits_only_missing_assembly_defaults(tmp_path
     from voxelmill.project import SCHEMA_VERSION, save_project
     s = settings()
     legacy = settings(); del legacy['assembly']
+    legacy['schema_version'] = 1  # a schema-1 tree; the 1 -> 2 migration fills the gap
     path = tmp_path / 'legacy.voxmil'
     save_project(path, {'schema_version': SCHEMA_VERSION, 'settings': legacy})
     assert Document.load(path).settings == s

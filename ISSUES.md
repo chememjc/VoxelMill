@@ -88,7 +88,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
 | VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
 | VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | open |
-| VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | open |
+| VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | done |
 | VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | open |
 | VM-151 | A reslice can end with an empty layer | Bug | 4 | 1 | 4 | open |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
@@ -107,7 +107,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | A7 | GUI profile manager: dirty-state save/discard | Feature | 3 | 4 | 12 | done |
 | E7 | TSMC: define, validate and document all 18 motion fields | Feature | 3 | 4 | 12 | partial |
 | VM-014 | Retry/hollow benchmark fixture and CI perf gate | Perf | 3 | 4 | 12 | deferred (post-beta) |
-| VM-049 | Public-contract freeze checklist for 1.0 | Arch | 3 | 4 | 12 | partial |
+| VM-049 | Public-contract freeze checklist for 1.0 | Arch | 3 | 4 | 12 | partial (tag only) |
 | VM-094 | Edge-case test matrix | Test/CI | 3 | 4 | 12 | done |
 | VM-103 | Tree-support trunk thicker than its branches | Feature | 4 | 3 | 12 | done |
 | VM-106 | Island correction honours removals, paint and thresholds | Feature | 3 | 4 | 12 | done |
@@ -119,7 +119,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | A8 | Presets embedded in profiles | Feature | 5 | 2 | 10 | deferred (post-beta) |
 | VM-023 | Cheap boolean pre-checks for added models | Perf | 5 | 2 | 10 | done |
 | VM-064 | Goldens for the invalid-mesh fixtures | Test/CI | 5 | 2 | 10 | done |
-| VM-041 | One versioned envelope and migration registry for every file format | Arch | 2 | 5 | 10 | partial |
+| VM-041 | One versioned envelope and migration registry for every file format | Arch | 2 | 5 | 10 | done |
 | VM-092 | CHITUBOX-style cross bracing | Feature | 2 | 5 | 10 | done |
 | VM-105 | Plate-first support routing and model-anchor policy | Feature | 2 | 5 | 10 | done |
 | VM-114 | Process flag aliases | Feature | 5 | 2 | 10 | done |
@@ -178,7 +178,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-048 | Consistent dtype contract at the pybind boundary | Arch | 5 | 1 | 5 | done |
 | VM-062 | Shared `tests/conftest.py` | Test/CI | 5 | 1 | 5 | done |
 | VM-070 | Docstrings for the largest undocumented functions | Docs | 5 | 1 | 5 | done |
-| VM-040 | Typed settings model as the single source of truth | Arch | 1 | 5 | 5 | partial |
+| VM-040 | Typed settings model as the single source of truth | Arch | 1 | 5 | 5 | done (typed access deferred) |
 | VM-096 | Exact-union exports can hold zero-volume folds | Bug | 2 | 2 | 4 | partial |
 | VM-097 | A tip can touch a neighbouring model anchor's foot | Bug | 3 | 2 | 6 | done |
 | VM-012 | Stop re-sampling downward faces for the overhang check | Perf | 4 | 1 | 4 | won't fix (measured) |
@@ -502,7 +502,7 @@ Ease 3 · Benefit 1 · Confidence: sure · Status: won't fix (measured)
 
 ### VM-040 — Typed settings model as the single source of truth
 
-Ease 1 · Benefit 5 · Confidence: sure · Status: partial
+Ease 1 · Benefit 5 · Confidence: sure · Status: done (typed access deferred)
 
 **Problem.** Settings are a nested dict. Defaults live in `config.DEFAULTS`, and rules live in a 249-line procedural `validate_settings`. There are 157 `settings['section']['key']` accesses and separate descriptor tables for GUI help, CLI flags and legacy fill. Adding a setting touches 3–5 places, and nothing checks key names statically.
 
@@ -512,9 +512,11 @@ Ease 1 · Benefit 5 · Confidence: sure · Status: partial
 
 **Progress (2026-09-23).** `voxelmill/settings_schema.py` declares all 130 settings once: validation rule, presentation (tier, risk, unit, range, label), CLI flag and help. `validate_settings` checks every field through `check_field` and keeps only the rules that relate fields to each other. The editor's descriptors and help read the same table. Old and new validators agree on 5,289 mutated inputs, except that a whitespace-only `scratch_dir` is now refused, and error precedence changed when two rules fail at once. Consolidating exposed real drift: the editor offered `assembly.union=raster` and `hollow.mode=outer` (both rejected by validation) and lacked `hollow.infill=hex`, and 57 generated controls allowed values validation refused. All are fixed, and tests keep the table, `DEFAULTS`, the editor ranges and the CLI flags consistent. Every dedicated flag (44) is now declared on its field, and `cli._overrides` maps flags to settings by looping over `FIELDS`; a test drives each one. Still open: the argparse definitions themselves (types, help wording, boolean pairs) remain in `build_parser`, and code reads settings as nested dicts rather than typed objects. Typed access would touch every one of the 157 `settings['section']['key']` sites for little safety beyond what validation already gives, so it is deferred until a real bug calls for it.
 
+**Progress (2026-12-03).** Done: the dedicated setting options on the command line are now generated from `settings_schema.FIELDS` by `cli._add_setting_flags`: type (int or float), choices, help text and the `--x`/`--no-x` pair of a boolean come from the field, so `--help`, the editor and validation read one declaration (`Field.flag_kind` marks the two flags that differ from the value type: `--workers` takes text because it accepts `auto`, `--model-class` takes any name because user classes exist; `Field.flag_note` adds command-line-only help). The surface is unchanged: `tests/test_cli_surface.py` passes against an unmodified `tests/data/cli_surface.json`. Visible differences: option help now uses the settings table wording, and `--fill-voids-max-mm3` no longer shows the `MM3` metavar. Still deferred, deliberately: reading settings as typed objects instead of nested dicts. It would touch all 157 `settings[section][key]` sites for little safety beyond what validation gives; reopen it if a real bug calls for it.
+
 ### VM-041 — One versioned envelope and migration registry for every file format
 
-Ease 2 · Benefit 5 · Confidence: sure · Status: partial
+Ease 2 · Benefit 5 · Confidence: sure · Status: done
 
 **Problem.** Profiles, presets, projects and reports each carry their own `schema_version` handling (`1` literals in `profiles.py`, `PRESET_SCHEMA_VERSION`, project `SCHEMA_VERSION`) and ad-hoc legacy shims (`fill_legacy_settings`). After the first stable release, every mismatch here becomes a compatibility promise.
 
@@ -523,6 +525,8 @@ Ease 2 · Benefit 5 · Confidence: sure · Status: partial
 **Where.** `src/voxelmill/config.py:219-250`, `src/voxelmill/presets.py:20`, `src/voxelmill/profiles.py:245`, `src/voxelmill/project.py`
 
 **Progress (2026-09-23).** `voxelmill/versioning.py` now owns every version decision. `CURRENT_VERSIONS` lists profile, settings, preset and project; `MIGRATIONS[kind][n]` upgrades one step; `REFUSED` records why a version is not migrated (project schema 1); and `upgrade(kind, data, code=...)` is the one check, used by the profile reader, settings validation, preset loader and project loader. Files from a newer build are refused as newer. Open: `fill_legacy_settings` still fills pre-stable schema-1 gaps outside the registry. Retire it at 1.0 (VM-049), or turn it into a real migration if the settings schema is bumped with VM-040.
+
+**Progress (2026-12-03).** `fill_legacy_settings` is retired into the registry. Settings are now schema version 2, and `MIGRATIONS['settings'][1]` (`versioning._settings_v1_to_v2`) fills what older files omit with the values those releases had (absent `peel`/`assembly` tables from defaults, break-point and model-anchor keys as historical zeros, no voids filled, no union cleanup), followed by the named hook `_settings_v1_to_v2_base_slope`, currently the identity, where the base-geometry change adds its convention conversion. Project load, `validate_settings`, profile resolution and the CLI project paths (`prepare`, `reslice`) all go through `versioning.upgrade`; `config.upgrade_settings` is the public entry point for the editor. A profile file's own `schema_version` no longer leaks into the resolved settings tree. `config.fill_legacy_settings` remains as a deprecated wrapper for callers that fill a bare dictionary and is deleted when pre-1.0 versions are reset. Policy is in `docs/stability.md`: pre-1.0 versions may be reset at 1.0; from 1.0 every bump needs a migration step and a test. Tests: `tests/test_versioning.py`.
 
 ### VM-042 — Split `gui/window.py` (3,874 lines) into controllers
 
@@ -604,7 +608,7 @@ Ease 5 · Benefit 1 · Confidence: sure · Status: done
 
 ### VM-049 — Public-contract freeze checklist for 1.0
 
-Ease 3 · Benefit 4 · Confidence: sure · Status: partial
+Ease 3 · Benefit 4 · Confidence: sure · Status: partial (tag only)
 
 **Problem.** Pre-stable, anything can change. At stable, the CLI flags and exit codes, report schema, project and profile formats and the `--set` key paths become promises. Pinning `manifold3d==3.3.2` and `tomli==2.2.1` exactly will also block downstream packagers.
 
@@ -613,6 +617,8 @@ Ease 3 · Benefit 4 · Confidence: sure · Status: partial
 **Where.** `pyproject.toml:11`, `schemas/`, `docs/cli.md`
 
 **Progress (2026-09-23).** Done: `docs/stability.md` states what is promised from 1.0 and what guards each promise. Usage errors now exit 64 instead of argparse's 2, which read as "validation failed". `thickness` no longer returns an undocumented 1. `tests/test_cli_surface.py` fails when a recorded command or option disappears. `manifold3d` and `tomli` are pinned to compatible ranges. Left for the 1.0 tag itself: finish VM-040 renames first, freeze the report schema at v1, retire `fill_legacy_settings` (VM-041), and promote the golden CI job to blocking.
+
+**Progress (2026-12-03).** The report schema is frozen at version 1: `schemas/voxelmill-report.schema.json` pins `schema_version` to 1 under a stable `$id` and now describes every top-level field that `prepare`, `inspect`, `slice`, `validate`, `islands` and `verify` write. `tests/test_report_schema.py` validates real reports from the cube fixture and fails when a report writes an undescribed field. The golden equivalence job in `.github/workflows/ci.yml` is blocking (no `continue-on-error`). Remaining for the 1.0 tag itself: the tag, and deciding whether to reset pre-1.0 file versions (settings 2 and project 2 become 1, the older migration steps and `fill_legacy_settings` are deleted). Known gap: the `info` report (`goo.py`) has no `schema_version`, so it does not satisfy the envelope; the file formats agent should add it before the tag.
 
 ## Testing, CI and tooling
 
@@ -1445,11 +1451,13 @@ Ease 3 · Benefit 2 · Confidence: sure · Status: open
 
 ### VM-149 — The editor does not restore a project's truncation plan on open
 
-Ease 4 · Benefit 2 · Confidence: sure · Status: open
+Ease 4 · Benefit 2 · Confidence: sure · Status: done
 
 **Problem.** A project saved after validation stores `island_truncation`, but `Document.load` does not restore it, so Show Island Truncations... stays disabled until the next Validate, and a re-save before validating drops the stored plan.
 
 **Where.** `src/voxelmill/gui/document.py`.
+
+**Progress (2026-12-03).** `Document.load` now parses the stored plan (seeds and decisions) into `derived.truncation` with no grid; an unreadable plan is dropped. `open_project` refreshes the menu action and the summary line, so Show Island Truncations... is enabled on open, a re-save keeps the plan, and exports and reslices pass it to the existing replay path. Because a stored plan has no pixels, Show Island Truncations... first replays it by seed on the rebuilt assembly (`services.replay_truncation`, one export-and-reslice job) and then draws it. Any edit still drops the plan. Tests: `tests/test_gui_view_toggles.py`.
 
 ### VM-150 — A keep-out override contact that finds no route has no fallback besides the volume cap
 

@@ -750,12 +750,9 @@ class Document:
             owned_extract = tempfile.TemporaryDirectory(prefix='voxelmill-project-', dir=scratch_dir)
             extract_dir = owned_extract.name
         state = load_project(path, extract_dir)
+        # load_project already upgraded the settings to the current schema
+        # through the versioning registry (older archives are migrated there).
         settings = deepcopy(state.get('settings'))
-        if settings is not None:
-            # Older schema-1 archives omit later sections and support keys.
-            # Present but incomplete peel/assembly tables remain errors.
-            from ..config import fill_legacy_settings
-            fill_legacy_settings(settings)
         document = cls(settings)
         document.project_extract_dir = owned_extract
         source = state.get('source', {})

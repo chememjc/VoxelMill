@@ -15,7 +15,7 @@ settings = resolve_settings(
 print(layer_exposure(settings, 4))  # first intermediate layer; indices start at zero
 ```
 
-Resolved settings contain `schema_version`, `printer`, `resin`, `process`, `support`, `repair`, `assembly`, `validation`, `island_handling`, and `resources`. `validate_settings` checks a complete resolved dictionary. The profile files show the complete printer and resin process syntax. A printer profile can additionally provide `[process]`, `[support]`, `[repair]`, `[assembly]`, and `[resources]` defaults. CLI overrides use the same section and key names.
+Resolved settings contain `schema_version` (2; older trees are upgraded on load, newer ones refused), `printer`, `resin`, `process`, `support`, `repair`, `assembly`, `validation`, `island_handling`, and `resources`. `validate_settings` checks a complete resolved dictionary. The profile files show the complete printer and resin process syntax. A printer profile can additionally provide `[process]`, `[support]`, `[repair]`, `[assembly]`, and `[resources]` defaults. CLI overrides use the same section and key names.
 
 | Section | Keys and defaults |
 | --- | --- |
@@ -186,9 +186,11 @@ endpoint and junction coordinates. On a cone the configured diameter is at
 the buried endpoint, not at the model's surface plane. Whole small model
 pillars use their own depth/shape settings instead of these bottom settings.
 
-Older schema-1 archives that omit the break-point / model-anchor keys still
-fill historical zeros through `fill_legacy_settings` / `_LEGACY_SUPPORT_OFF`
-rather than sprouting the new nonzero defaults. Explicit zeros already stored
+Settings are at schema version 2. Older schema-1 trees (in `.voxmil` projects
+and any stored settings) are migrated on load by the step registered in
+`voxelmill/versioning.py`, which fills the keys they omit; the break-point /
+model-anchor keys fill historical zeros rather than sprouting the new nonzero
+defaults. Explicit zeros already stored
 in a project are kept as zeros.
 
 **Brace controls (0.5.4):** Downward braces begin at the full-width shoulder

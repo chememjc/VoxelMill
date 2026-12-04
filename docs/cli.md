@@ -24,7 +24,7 @@ unanswered. These codes are part of the stable interface.
 
 ## Settings options
 
-These are accepted by every command except `info`.
+These are accepted by every command except `info`. The dedicated setting flags (types, choices, help text and the `--x`/`--no-x` pairs of the boolean ones) are generated from the settings table in `voxelmill/settings_schema.py`, so `--help` and the editor describe a setting the same way.
 
 | Option | Effect |
 | --- | --- |

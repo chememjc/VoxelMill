@@ -22,12 +22,9 @@ import time
 import numpy as np
 
 from .contracts import CancellationToken, VoxelMillError, ResourceBudget
-from .config import (BASE_TYPES, EXAMPLE_LAYOUTS as LAYOUTS, MODEL_ANCHOR_POLICIES,
-                     MODEL_ANCHOR_SHAPES, SMALL_PILLAR_MODES,
-                     SMALL_PILLAR_SHAPES, SUPPORT_VOID_POLICIES, TIP_SHAPES, _merge,
-                     apply_model_class_overlay, fill_legacy_settings, layer_exposure,
-                     resin_usage, resolve_settings, validate_settings)
-from .settings_schema import VALIDATION_PROFILES
+from .config import (EXAMPLE_LAYOUTS as LAYOUTS, _merge,
+                     apply_model_class_overlay, layer_exposure,
+                     resin_usage, resolve_settings, upgrade_settings, validate_settings)
 
 SECTIONS = ('printer', 'resin', 'process', 'support', 'peel', 'repair', 'assembly', 'resources', 'hollow',
             'validation', 'island_handling')
@@ -195,7 +192,7 @@ def _settings(args, stored=None):
         printer, resin = _profile_paths(args)
         return resolve_settings(printer, resin, _overrides(args),
                                 support_preset=support_preset, island_preset=island_preset)
-    settings = fill_legacy_settings(deepcopy(stored))
+    settings = upgrade_settings(stored, code='invalid_project')
     if support_preset is not None:
         from .config import _support_overlay_from_preset
         _merge(settings['support'],
@@ -373,7 +370,7 @@ def cmd_prepare(args):
                 raise VoxelMillError('invalid_project', '.voxmil input has no embedded source STL')
             stored_settings = state.get('settings')
             if isinstance(stored_settings, dict):
-                stored_settings = fill_legacy_settings(deepcopy(stored_settings))
+                stored_settings = upgrade_settings(stored_settings, code='invalid_project')
             report = run(source, _settings(args, stored_settings), state)
             report['project_input'] = {'path': str(input_path),
                                        'embedded_source_sha256': source_info.get('sha256'),
@@ -676,7 +673,7 @@ def cmd_reslice(args):
         raise VoxelMillError('slice_format', 'reslice writes a .goo file')
     stored = load_project(input_path).get('settings')
     if isinstance(stored, dict):
-        stored = fill_legacy_settings(deepcopy(stored))
+        stored = upgrade_settings(stored, code='invalid_project')
     settings = _settings(args, stored)
     with execution_limits(_budget(settings), hard_memory=not args.no_memory_limit):
         report = reslice(input_path, settings, output=args.output,
@@ -714,6 +711,7 @@ def cmd_info(args):
     """Header and layer count of a GOO or classic CTB v3 file (``goo-info``/``ctb-info``)."""
     from .formats import for_path
     payload = for_path(args.input).info(args.input, decode_all=args.verify)
+    payload = {'schema_version': 1, 'command': 'info', **payload}
     _emit(payload, args.report)
     return 0
 
@@ -1011,7 +1009,14 @@ def cmd_import_step(args):
     if Path(args.input).resolve() == Path(args.output).resolve():
         raise VoxelMillError('step_import', 'STEP input and STL output must be different paths')
     settings = _settings(args)
-    report = tessellate_step(args.input, settings, args.output, cancel=CancellationToken())
+    import warnings
+    from .importers import FreeCADVersionWarning
+    with warnings.catch_warnings():
+        # The report carries the same warnings; print each once, plainly.
+        warnings.simplefilter('ignore', FreeCADVersionWarning)
+        report = tessellate_step(args.input, settings, args.output, cancel=CancellationToken())
+    for item in report.get('warnings') or ():
+        print(f"WARNING: {item['message']}", file=sys.stderr)
     _emit({'schema_version': 1, 'command': 'import-step', **report}, args.report)
     return 0
 
@@ -1334,6 +1339,36 @@ class _Parser(argparse.ArgumentParser):
         self.exit(EXIT_USAGE, f'{self.prog}: error: {message}\n')
 
 
+def _add_setting_flags(parser):
+    """Add every dedicated setting option, generated from ``settings_schema.FIELDS``.
+
+    A field that declares a ``flag`` gets its type, choices, help and (for a
+    boolean) the ``--x``/``--no-x`` pair from its declaration, so the editor,
+    validation and the command line cannot drift apart. The value defaults to
+    None, meaning "not given", and ``_overrides`` maps it back to its setting.
+    """
+    from .settings_schema import FIELDS
+    for field in FIELDS.values():
+        if field.flag is None:
+            continue
+        help_text = (field.help or '').replace('\u2013', '-').replace('%', '%%')
+        if field.flag_note:
+            help_text = f'{help_text} {field.flag_note}'
+        options = {'help': help_text, 'default': None}
+        if field.kind == 'bool':
+            options['action'] = argparse.BooleanOptionalAction
+        elif field.flag_kind == 'text' or field.kind in ('text', 'optional_text'):
+            pass
+        elif field.kind == 'choice':
+            if field.flag_kind != 'open':
+                options['choices'] = field.choices
+        elif field.kind == 'int' or field.integer:
+            options['type'] = int
+        else:
+            options['type'] = float
+        parser.add_argument(field.flag, **options)
+
+
 def build_parser():
     parser = _Parser(prog='voxelmill', description=__doc__.splitlines()[0])
     parser.add_argument('--version', action='version', version=_version())
@@ -1352,163 +1387,7 @@ def build_parser():
                              '`voxelmill preset list --kind process`')
     common.add_argument('--set', action='append', metavar='SECTION.KEY=VALUE',
                         help='override any resolved setting; VALUE is parsed as JSON when possible')
-    common.add_argument('--support-spacing-mm', type=float,
-                        help='nominal distance between automatic support contacts; also the '
-                             'default derivation for max_contact_gap_mm')
-    common.add_argument('--auto-supports', action=argparse.BooleanOptionalAction, default=None,
-                        help='automatic contacts; disable for manual contacts only')
-    common.add_argument('--auto-bracing', action=argparse.BooleanOptionalAction, default=None,
-                        help='downward branches between grounded supports; independent '
-                             'of --auto-supports')
-    common.add_argument('--brace-spacing-mm', type=float,
-                        help='vertical spacing between downward brace origins, measured from '
-                             'each support shoulder; default 5 mm')
-    common.add_argument('--brace-diameter-mm', type=float,
-                        help='cross-brace diameter; 0 derives it from the thinner of the '
-                             'two connected pillars')
-    common.add_argument('--brace-max-distance-mm', type=float,
-                        help='farthest a pillar neighbour may be and still be braced; '
-                             '0 derives 1.5 * spacing_mm')
-    common.add_argument('--brace-max-length-mm', type=float,
-                        help='maximum complete downward brace length, including its diagonal '
-                             'connection; default 30 mm')
-    common.add_argument('--brace-destination', choices=('supports', 'base', 'both'),
-                        help='brace destinations: grounded supports (default), new base feet, or both')
-    common.add_argument('--brace-pattern', choices=('single', 'alternating', 'x'),
-                        help='single diagonals, alternating directions by level, or paired X diagonals between shafts')
-    common.add_argument('--brace-branches-per-node', type=int,
-                        help='maximum connections per support spacing interval, 1 to 8; an X pair counts once')
-    common.add_argument('--brace-angle-deg', type=float, help='downward angle from horizontal, between 0 and 90; default 45')
-    common.add_argument('--brace-min-height-mm', type=float,
-                        help='minimum brace origin height above the plate, or, with '
-                             '--brace-model-pillars, above a model pillar\'s own foot; default 3 mm')
-    common.add_argument('--brace-azimuth-deg', type=float, help='rotation of base fans and alternating directions; default 0')
-    common.add_argument('--brace-model-pillars', action=argparse.BooleanOptionalAction, default=None,
-                        help='allow braces to join pillars that stand on the model, grounded from the '
-                             'top of their own bottom connector; default off')
-    common.add_argument('--part-to-part-supports', action=argparse.BooleanOptionalAction, default=None,
-                        help='allow primary supports to anchor on model material; braces still need a '
-                             'grounded support-network destination unless --brace-model-pillars is also set')
-    common.add_argument('--part-to-part-avoidance', type=float,
-                        help='0 scores routes equally by length; 1 always prefers an available plate '
-                             'route; intermediate values require proportionally shorter model routes')
-    common.add_argument('--model-anchor-policy', choices=MODEL_ANCHOR_POLICIES,
-                        help='when a support may stand on the model: allow (default), '
-                             'last_resort (only when the plate and support network cannot be '
-                             'reached), or forbid')
-    common.add_argument('--model-class',
-                        help='mechanical (default) changes nothing; anatomical applies the '
-                             'support, island and validation values for organic display models; '
-                             'any user or project class from `voxelmill preset list --kind '
-                             'model-class` also works. Values you give explicitly still win')
-    common.add_argument('--validation-profile', choices=VALIDATION_PROFILES,
-                        help='strict (default) fails on every finding; display_model downgrades '
-                             'the findings a display piece can live with to warnings')
-    common.add_argument('--lift-above-raft-mm', type=float,
-                        help='height of the lowest model point above the plate when the supports '
-                             'end in a raft or base; unset keeps the placement lift')
-    common.add_argument('--exposure-s', type=float,
-                        help='normal-layer exposure in seconds (process.normal_exposure_s)')
-    common.add_argument('--bottom-exposure-s', type=float,
-                        help='bottom-layer exposure in seconds (process.bottom_exposure_s)')
-    common.add_argument('--bottom-layers', type=int,
-                        help='number of bottom layers (process.bottom_layers)')
-    common.add_argument('--transition-layers', type=int,
-                        help='layers ramping from bottom to normal exposure (process.transition_layers)')
-    common.add_argument('--rest-s', type=float,
-                        help='rest after each normal exposure in seconds '
-                             '(process.normal_rest_after_exposure_s)')
-    common.add_argument('--overhang-angle-deg', type=float,
-                        help='face angle from horizontal below which a downward face is treated '
-                             'as an overhang needing support')
-    common.add_argument('--pillar-angle-deg', type=float,
-                        help='angle from horizontal an angled support branch runs at; steeper '
-                             'buys stiffness and costs sideways reach')
-    common.add_argument('--base-type', choices=BASE_TYPES,
-                        help='support base: solid plate, bare feet (none), round pads, '
-                             'elongated skate feet, skeleton tree, grid, hex, or triangle connections')
-    common.add_argument('--model-anchor-shape', choices=MODEL_ANCHOR_SHAPES,
-                        help='bottom connector shape; set support.model_anchor_length_mm to enable')
-    common.add_argument('--small-pillar-mode', choices=SMALL_PILLAR_MODES,
-                        help='thin middle segment or whole model-to-model connector; '
-                             'set diameter and maximum length with --set')
-    common.add_argument('--small-pillar-shape', choices=SMALL_PILLAR_SHAPES,
-                        help='buried end shape for whole model-to-model small pillars')
-    common.add_argument('--tip-shape', choices=TIP_SHAPES,
-                        help='top contact shape: cone tapers from tip-base to contact diameter; '
-                             'cylinder keeps the contact diameter')
-    common.add_argument('--break-point-diameter-mm', type=float,
-                        help='optional ball at the top contact for controlled removal; '
-                             '0 disables it and it must fit in the tip length plus penetration')
-    common.add_argument('--drop-attached-unroutable', action=argparse.BooleanOptionalAction,
-                        default=None,
-                        help='drop unroutable contacts that already have material one layer below; '
-                             'island and manual contacts are never dropped')
-    common.add_argument('--tree-supports', action=argparse.BooleanOptionalAction, default=None,
-                        help='cluster nearby vertical plate supports onto one trunk with branches')
-    common.add_argument('--trunk-diameter-mm', type=float,
-                        help='tree trunk diameter (default 1.2); a value below the pillar diameter '
-                             'is raised to it, so 0 matches the branches')
-    common.add_argument('--contour-supports', action=argparse.BooleanOptionalAction, default=None,
-                        help='also sample the outer perimeter of downward-face clusters')
-    common.add_argument('--boundary-supports', action=argparse.BooleanOptionalAction, default=None,
-                        help='also sample open mesh boundary edges (crop cuts); closed solids add none')
-    common.add_argument('--support-void-policy', choices=SUPPORT_VOID_POLICIES,
-                        help='ignore (default) reports support-class voids as warnings while '
-                             'model cavities still fail; fail keeps every enclosed void as an export '
-                             'failure; fill seals enclosed support shells on the exact path')
-    common.add_argument('--peel-analysis', dest='peel_analysis', action=argparse.BooleanOptionalAction,
-                        default=None, help='enable advisory peel analysis (uncalibrated thresholds)')
-    common.add_argument('--min-orifice-area-mm2', type=float,
-                        help='smallest drain opening a trapped void may have and still pass the '
-                             'drainage check; a curved bore measures under its nominal area')
-    common.add_argument('--max-deviation-mm', type=float,
-                        help='allowed surface deviation for aggressive voxel repair; the voxel '
-                             'pitch is derived from it unless --repair-voxel-mm is given')
-    common.add_argument('--repair-voxel-mm', type=float,
-                        help='explicit voxel pitch for aggressive repair (0 derives it from max deviation)')
-    common.add_argument('--repair', choices=('none', 'conservative', 'aggressive'),
-                        help='none uses the mesh exactly as authored and goes straight to the '
-                             'raster union; conservative tries the exact solid first; aggressive '
-                             'adds voxel repair')
-    common.add_argument('--clip-to-build-volume', action=argparse.BooleanOptionalAction, default=None,
-                        help='place and export a part that does not fit, discarding geometry the '
-                             'printer cannot reach and recording exactly how much; off by default, '
-                             'where an oversized part is refused instead. Nothing is ever scaled')
-    common.add_argument('--layer-height-mm', type=float,
-                        help='slice thickness; must lie inside the printer profile range')
-    common.add_argument('--elephant-foot-mm', type=float,
-                        help='shrink the exported bottom layers by this radius in mm, '
-                             'ramping linearly to zero; 0 disables it')
-    common.add_argument('--elephant-foot-layers', type=int,
-                        help='how many bottom layers the compensation ramps over '
-                             '(0 derives it from process.bottom_layers)')
-    common.add_argument('--memory-gib', type=float,
-                        help='address-space ceiling for this run; exceeding it raises '
-                             'memory_budget rather than inviting the OOM killer')
-    common.add_argument('--workers',
-                        help='CPU workers, 1 to 32, or auto for one per physical core')
-    common.add_argument('--worker-policy',
-                        choices=('performance', 'efficiency', 'all'),
-                        help='which cores to pin workers to; performance keeps foreground '
-                             'runs off the efficiency cores, efficiency leaves the fast '
-                             'cores free for an interactive session, all declines to pin')
-    common.add_argument('--scratch-dir',
-                        help='directory for placed-triangle memmaps and staged exports; '
-                             'defaults to the system temporary directory')
-    common.add_argument('--acceleration', choices=('auto', 'cpu', 'cuda'),
-                        help='raster acceleration backend; auto uses CUDA when available')
-    common.add_argument('--cuda-device', type=int,
-                        help='zero-based CUDA device selected when acceleration uses CUDA')
-    common.add_argument('--seal-voids', dest='seal_voids', action='store_true', default=None,
-                        help='fill enclosed cavities; needs the exact path, and reports not_run '
-                             'on the raster union path rather than pretending to have run')
-    common.add_argument('--no-seal-voids', dest='seal_voids', action='store_false',
-                        help='leave enclosed cavities alone; the layer analysis still reports them')
-    common.add_argument('--fill-voids-max-mm3', type=float, metavar='MM3',
-                        help='in slice and reslice, fill each sealed void of at most this volume '
-                             'solid in the written file and report what was filled; larger voids '
-                             'stay. 0 (default) fills nothing')
+    _add_setting_flags(common)
     common.add_argument('--report', help='write the JSON report here instead of stdout')
     common.add_argument('--progress', action='store_true', help='print progress to stderr')
     common.add_argument('--timing', action='store_true',

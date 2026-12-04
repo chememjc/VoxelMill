@@ -78,6 +78,7 @@ def test_legacy_project_settings_acquire_defaults_in_editor_and_cli(tmp_path):
     from voxelmill.project import save_project
     from voxelmill.cli import _settings
     legacy = resolve_settings(overrides={'support': {'spacing_mm': 7.0}})
+    legacy['schema_version'] = 1
     legacy.pop('peel')
     project = tmp_path / 'legacy.voxmil'
     save_project(project, {'settings': legacy})
@@ -101,6 +102,7 @@ def test_legacy_support_keys_are_filled_but_unknown_keys_still_fail(tmp_path):
     from voxelmill.cli import _settings
     from voxelmill.config import DEFAULTS, fill_legacy_settings
     legacy = resolve_settings(overrides={'support': {'spacing_mm': 7.0}})
+    legacy['schema_version'] = 1
     legacy['support'].pop('tip_shape')
     legacy['support'].pop('break_point_diameter_mm')
     legacy['support'].pop('model_anchor_length_mm')
