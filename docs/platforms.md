@@ -55,7 +55,7 @@ notarization remain follow-up work; until then macOS users need
 | **Wheels (numpy / scipy / manifold3d / PySide6 / VTK)** (PySide6 is capped `<6.12` in `pyproject.toml`: 6.12.0 corrupts the heap on any `Signal.emit`, so the editor cannot run on it on any platform; the cap lifts when a fixed release ships) | Manylinux wheels; AppImage copies import trees | macOS x86_64 wheels generally available for pinned ranges | arm64 wheels required; manifold3d and VTK need confirmed arm64 artifacts for the pinned versions | Win_amd64 wheels; VTK and PySide6 pull large DLL trees that the packager must stage |
 | **GUI / OpenGL** | Host X11/Wayland + GL; AppImage does not bundle them. Tests use `xvfb-run` | Cocoa + Metal/OpenGL layer; Qt platform `cocoa`. VTK + QVTK must be validated on a real display; no Xvfb | Same; Apple Silicon GL/Metal quirks | ANGLE / desktop OpenGL / Qt `windows` plugin. VTK DLLs and Qt platform plugins must sit next to the exe or on PATH |
 | **Distributor format** | AppImage (`output/appimage/VoxelMill-x86_64.AppImage`) | Signed `.app` inside a notarized DMG (or zip). Hardened runtime, entitlements, staple | Same | Portable zip with embedded Python, or Inno/MSI. Code signing recommended for SmartScreen |
-| **STEP / FreeCAD** | Headless FreeCAD via PATH / AppImage discovery in `importers.resolve_freecad`; override `VOXELMILL_FREECAD` / `FREECAD` | `interpret_freecad_path` expands `FreeCAD.app` to `Contents/MacOS/FreeCADCmd` (else `FreeCAD`); also searches `/Applications` and `~/Applications` | Same; arm64 FreeCAD build | `FreeCAD*/bin/FreeCADCmd.exe` under Program Files, or an `.exe` path; argv and `QT_QPA_PLATFORM=offscreen` still apply for the helper |
+| **STEP / FreeCAD** | Headless FreeCAD 26.3+ (minimum, tested) via PATH / AppImage discovery in `importers.resolve_freecad`; override `VOXELMILL_FREECAD` / `FREECAD`. An AppImage runs as `AppImage freecadcmd -c script` with `FREECAD_QT_QPA_PLATFORM=offscreen` (it ignores `QT_QPA_PLATFORM`); the path is kept as given, symlinks unresolved | `interpret_freecad_path` expands `FreeCAD.app` to `Contents/MacOS/FreeCADCmd` (else `FreeCAD`); also searches `/Applications` and `~/Applications` | Same; arm64 FreeCAD build | `FreeCAD*/bin/FreeCADCmd.exe` under Program Files, or an `.exe` path; argv and `QT_QPA_PLATFORM=offscreen` still apply for the helper; `FreeCADCmd.exe` is preferred over `FreeCAD.exe` |
 | **SDCP printer** | UDP discovery + WebSocket (`websocket-client`); LAN broadcast | Same sockets stack; local-network permission prompts on recent macOS may apply | Same | Same; Windows Firewall may prompt on first broadcast/listen |
 | **Tests** | Full suite on Linux; GUI real-render gated on `xvfb-run` | Affinity tests skip (`sched_setaffinity` absent). Need a Cocoa/offscreen strategy instead of Xvfb | Same | Affinity and `RLIMIT_AS` tests skip or need Windows doubles. No `xvfb-run`; use Qt offscreen / OSMesa / skipped real-render |
 
@@ -89,7 +89,9 @@ line so the image does not carry the CUDA Toolkit EULA.
 - **Codesign and notarization dominate calendar time.** A PySide6+VTK `.app`
   that loads unsigned native code will fail Gatekeeper; Apple's notarization
   pipeline (ticket staple, hardened runtime) is the long pole, not CMake.
-- **FreeCAD** is an external subprocess today. `find_freecad` accepts a
+- **FreeCAD** 26.3 is the minimum supported and tested version; an older or
+  unreadable version only produces a warning (import report and stderr). It is
+  an external subprocess today. `find_freecad` accepts a
   `FreeCAD.app` bundle (resolved to `Contents/MacOS/FreeCADCmd`) as well as
   `VOXELMILL_FREECAD`; do not assume the Linux AppImage candidates exist.
 - **Wheels.** Confirm `manifold3d==3.3.2` and `vtk>=9.3,<10` publish macOS

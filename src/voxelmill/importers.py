@@ -11,18 +11,24 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import threading
 import time
 from typing import Any, Iterable
+import warnings
 
 import numpy as np
 
 from .contracts import Canceled, CancellationToken, VoxelMillError
 
 ANGULAR_DEFLECTION_DEG = 15.0
+#: Oldest FreeCAD VoxelMill is tested against. FreeCAD moved from 1.x to
+#: year-based numbering (26.3 follows 1.1.3), so versions compare as integer
+#: tuples, never as strings. Older or unknown versions only warn.
+MIN_FREECAD_VERSION = (26, 3)
 REPORT_PREFIX = 'VOXELMILL_STEP_REPORT '
 _PATH_NAMES = ('freecad', 'FreeCAD', 'freecadcmd', 'FreeCADCmd')
 _APPIMAGE_GLOBS = ('tools/FreeCAD*.AppImage', 'FreeCAD*.AppImage')
@@ -35,12 +41,76 @@ FREECAD_FILE_FILTER = (
 )
 
 
+class FreeCADVersionWarning(UserWarning):
+    """The FreeCAD in use is older than :data:`MIN_FREECAD_VERSION` or unreadable."""
+
+
+def is_appimage(path: str | Path) -> bool:
+    """True for a FreeCAD AppImage (the name ends in ``.AppImage``, any case)."""
+    return Path(path).name.lower().endswith('.appimage')
+
+
+def freecad_command(freecad: str | Path) -> list[str]:
+    """Argv prefix that starts FreeCAD's console interpreter.
+
+    An AppImage's AppRun launches ``usr/bin/<first argument>`` when that names a
+    bundled binary, so ``AppImage freecadcmd`` is the real headless binary.
+    Other executables (PATH ``freecadcmd``, a macOS bundle's ``FreeCADCmd``,
+    Windows ``FreeCADCmd.exe``) are started directly.
+    """
+    if is_appimage(freecad):
+        return [str(freecad), 'freecadcmd']
+    return [str(freecad)]
+
+
+def parse_freecad_version(raw: Any) -> tuple[int, ...] | None:
+    """Turn ``FreeCAD.Version()`` (``['26', '3', '0', ...]``) into ``(26, 3, 0)``.
+
+    Returns ``None`` when the major or minor part is missing or not numeric.
+    """
+    if isinstance(raw, (str, bytes)) or not isinstance(raw, (list, tuple)) or len(raw) < 2:
+        return None
+    numbers: list[int] = []
+    for part in list(raw)[:3]:
+        match = re.match(r'\s*(\d+)', str(part))
+        if match is None:
+            break
+        numbers.append(int(match.group(1)))
+    if len(numbers) < 2:
+        return None
+    return tuple(numbers)
+
+
+def format_freecad_version(version: tuple[int, ...] | None) -> str | None:
+    return None if version is None else '.'.join(str(v) for v in version)
+
+
+def freecad_version_warnings(raw: Any) -> list[dict[str, str]]:
+    """Structured warnings for a FreeCAD older than the supported minimum."""
+    minimum = '.'.join(str(v) for v in MIN_FREECAD_VERSION)
+    version = parse_freecad_version(raw)
+    if version is None:
+        return [{
+            'code': 'freecad_version_unknown',
+            'message': f'could not read the FreeCAD version; VoxelMill is tested '
+                       f'with FreeCAD {minimum} and later',
+        }]
+    if version[:len(MIN_FREECAD_VERSION)] < MIN_FREECAD_VERSION:
+        return [{
+            'code': 'freecad_version_old',
+            'message': f'FreeCAD {format_freecad_version(version)} is older than '
+                       f'the supported minimum {minimum}; STEP import may fail '
+                       f'or give different results',
+        }]
+    return []
+
+
 def helper_script() -> Path:
     return Path(__file__).resolve().parent / 'data' / 'step_tessellate.py'
 
 
 def _repo_root() -> Path:
-    # src/voxelmill/importers.py → parents[2] is the repository root.
+    # src/voxelmill/importers.py -> parents[2] is the repository root.
     return Path(__file__).resolve().parents[2]
 
 
@@ -61,13 +131,34 @@ def _binaries_in(folder: Path, extra_names: tuple[str, ...] = ()) -> Iterable[Pa
         yield folder / name
 
 
+def _absolute(path: Path) -> Path:
+    """Absolute but not symlink-resolved: ``FreeCAD.AppImage`` stays that name.
+
+    A symlink such as ``FreeCAD.AppImage -> FreeCAD_26.3-...AppImage`` lets the
+    user upgrade by repointing it; the stored path must not pin the target.
+    """
+    return Path(os.path.abspath(path))
+
+
+def _prefer_cmd_sibling(path: Path) -> Path:
+    """Swap a GUI binary for the console binary next to it when one exists."""
+    names = {'freecad': ('FreeCADCmd', 'freecadcmd'), 'freecad.exe': ('FreeCADCmd.exe', 'freecadcmd.exe')}
+    for sibling in names.get(path.name.lower(), ()):
+        candidate = path.with_name(sibling)
+        if candidate != path and _is_runnable_file(candidate):
+            return candidate
+    return path
+
+
 def interpret_freecad_path(path: str | Path | None) -> Path | None:
     """Turn a user path (binary, ``.app`` bundle, or install dir) into an executable.
 
     ``FreeCAD.app`` is a directory on macOS; the binary lives at
     ``Contents/MacOS/FreeCADCmd`` (preferred, headless) or ``FreeCAD``.
     Windows installers put ``FreeCADCmd.exe`` under ``bin``. A regular
-    executable file is returned as-is.
+    executable file is returned as-is (made absolute, symlinks kept), except
+    that a GUI ``FreeCAD`` / ``FreeCAD.exe`` is swapped for the console binary
+    beside it when there is one.
     """
     if path in (None, ''):
         return None
@@ -75,7 +166,7 @@ def interpret_freecad_path(path: str | Path | None) -> Path | None:
     if not candidate.exists():
         return None
     if _is_runnable_file(candidate):
-        return candidate.resolve()
+        return _prefer_cmd_sibling(_absolute(candidate))
     if not candidate.is_dir():
         return None
     extra_names: tuple[str, ...] = ()
@@ -92,13 +183,13 @@ def interpret_freecad_path(path: str | Path | None) -> Path | None:
         seen.add(folder)
         for binary in _binaries_in(folder, extra_names):
             if _is_runnable_file(binary):
-                return binary.resolve()
+                return _absolute(binary)
         if folder.name == 'MacOS':
             for extra in sorted(folder.iterdir()):
                 if extra.name.startswith('.') or extra.suffix.lower() == '.dylib':
                     continue
                 if _is_runnable_file(extra):
-                    return extra.resolve()
+                    return _absolute(extra)
     return None
 
 
@@ -170,7 +261,7 @@ def resolve_freecad(preferred: str | Path | None = None) -> Path:
     """Return an executable FreeCAD binary, or raise ``VoxelMillError('step_import')``.
 
     Search order: ``VOXELMILL_FREECAD`` / ``FREECAD`` (if set, an invalid path
-    still errors — CI contract), then ``preferred`` (editor prefs path, which
+    still errors -- CI contract), then ``preferred`` (editor prefs path, which
     may be a ``.app`` bundle), then PATH (``freecad`` / ``FreeCAD`` /
     ``freecadcmd`` / ``FreeCADCmd``), then platform install locations
     (``/Applications/FreeCAD*.app``, Windows ``FreeCAD*`` under Program Files),
@@ -237,12 +328,18 @@ def run_freecad_helper(argv: list[str], *, cancel: CancellationToken | None = No
 
     env = os.environ.copy()
     env['FC_SCRIPT_ARGS'] = _pack_args(argv)
-    # AppImages inherit a display and can try to spin a GUI on some hosts.
-    env.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    # Hosts without a display must not make FreeCAD try to open one. FreeCAD
+    # AppImages ignore QT_QPA_PLATFORM and warn about it; they read
+    # FREECAD_QT_QPA_PLATFORM instead.
+    if is_appimage(freecad):
+        env.pop('QT_QPA_PLATFORM', None)
+        env.setdefault('FREECAD_QT_QPA_PLATFORM', 'offscreen')
+    else:
+        env.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
     try:
         proc = subprocess.Popen(
-            [str(freecad), '-c', str(script)],
+            [*freecad_command(freecad), '-c', str(script)],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -373,8 +470,12 @@ def tessellate_step(path: str | Path, settings: dict, output_stl: str | Path,
     Linear deflection comes from ``settings['repair']['step_linear_deflection_mm']``
     (default 0.1 mm). Angular deflection is fixed at 15 degrees. When
     ``repair.weld_tolerance_mm`` is positive, near-duplicate vertices are welded
-    before the STL is finalized. Returns a report with engine path, FreeCAD
-    version when available, deflection, weld tolerance, triangle count and
+    before the STL is finalized. Returns a report with engine path (as given,
+    symlinks kept), FreeCAD version (``freecad_version`` as FreeCAD reports it,
+    ``freecad_version_string`` such as ``26.3.0``), ``warnings`` (structured
+    dicts, non-empty when FreeCAD is older than :data:`MIN_FREECAD_VERSION` or
+    its version is unreadable; also raised as :class:`FreeCADVersionWarning`
+    so the CLI shows them on stderr), deflection, weld tolerance, triangle count and
     axis-aligned bounds in millimeters. ``preferred`` is forwarded to
     :func:`resolve_freecad` (editor ``freecad_path``).
     """
@@ -417,11 +518,19 @@ def tessellate_step(path: str | Path, settings: dict, output_stl: str | Path,
     if weld_tol > 0:
         triangle_count = int(apply_step_weld(destination, weld_tol, cancel=cancel)['triangle_count'])
 
+    version = parse_freecad_version(raw.get('freecad_version'))
+    version_warnings = freecad_version_warnings(raw.get('freecad_version'))
+    for item in version_warnings:
+        warnings.warn(item['message'], FreeCADVersionWarning, stacklevel=2)
+
     return {
         'input': str(source.resolve()),
         'output': str(destination),
         'engine': raw['engine'],
         'freecad_version': raw.get('freecad_version'),
+        'freecad_version_string': format_freecad_version(version),
+        'freecad_python_version': raw.get('python_version'),
+        'warnings': version_warnings,
         'linear_deflection_mm': float(raw.get('linear_deflection_mm', linear)),
         'angular_deflection_deg': float(raw.get('angular_deflection_deg', ANGULAR_DEFLECTION_DEG)),
         'weld_tolerance_mm': weld_tol,

@@ -3,12 +3,13 @@
 Invoked only via FreeCAD ``-c`` (see ``voxelmill.importers``). Arguments arrive
 through ``FC_SCRIPT_ARGS`` (0x1F-joined); stdin is closed by the caller.
 
-Under ``-c``, ``__name__`` is the script basename — there is no
+Under ``-c``, ``__name__`` is the script basename -- there is no
 ``if __name__ == "__main__"`` guard. ``sys.exit`` is swallowed; use ``os._exit``.
 """
 import json
 import math
 import os
+import sys
 import traceback
 
 
@@ -30,7 +31,7 @@ def fail(msg, code=1):
 def parse_args():
     raw = os.environ.get("FC_SCRIPT_ARGS")
     if raw is None:
-        fail("FC_SCRIPT_ARGS not set — run through voxelmill.importers, not FreeCAD directly")
+        fail("FC_SCRIPT_ARGS not set -- run through voxelmill.importers, not FreeCAD directly")
     argv = [a for a in raw.split("\x1f") if a != ""]
     import argparse
     ap = argparse.ArgumentParser(prog="step_tessellate")
@@ -106,6 +107,7 @@ def tessellate(step_path, stl_path, linear_mm, angular_deg):
         "input": str(step_path),
         "output": str(stl_path),
         "freecad_version": version,
+        "python_version": "%d.%d.%d" % tuple(sys.version_info[:3]),
         "linear_deflection_mm": float(linear_mm),
         "angular_deflection_deg": float(angular_deg),
         "triangle_count": int(mesh.CountFacets),

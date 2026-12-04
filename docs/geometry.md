@@ -80,9 +80,12 @@ This grid is a ranking aid, not a validation result. It samples one slice per ce
 mesh by shelling out to FreeCAD headlessly (`MeshPart.meshFromShape`). The
 public function is the seam a native reader can replace later. Linear
 deflection is `repair.step_linear_deflection_mm` (default `0.1` mm); angular
-deflection is fixed at 15 degrees. Tessellation fidelity is a slicing input —
+deflection is fixed at 15 degrees. Tessellation fidelity is a slicing input:
 the CLI report records engine path, version, deflection, triangle count and
-bounds. Coordinates remain millimeters. `repair.weld_tolerance_mm` (default
+bounds. FreeCAD 26.3 is the minimum supported and tested version (FreeCAD
+numbers by year now, so 1.1.3 is older than 26.3); an older or unreadable
+version adds a structured warning to the report and a warning on stderr, and
+the import still runs. Coordinates remain millimeters. `repair.weld_tolerance_mm` (default
 `0`, cap `0.05` mm) optionally welds near-duplicate tessellation vertices
 through a spatial hash before the STL is finalized. `inspect_mesh` stays
 exact-coordinate; only this explicit weld uses the tolerance.

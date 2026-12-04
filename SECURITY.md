@@ -27,7 +27,8 @@ VoxelMill is a desktop tool, not a service. It listens on no port. The
 attack surface that matters is **file parsing**, because the files come from
 elsewhere:
 
-- STL (binary and ASCII), and STEP by way of FreeCAD,
+- STL (binary and ASCII), and STEP by way of FreeCAD (a separate process run
+  as `freecadcmd`; the user supplies it, 26.3 or later is supported),
 - GOO and CTB, both written and re-opened for verification,
 - `.voxmil` projects, and TOML printer/resin profiles,
 - settings and reports as JSON.

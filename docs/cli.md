@@ -92,13 +92,22 @@ combination actually does.
       --set repair.step_linear_deflection_mm=0.1 --report output/step.json
 
 Tessellates a STEP (`.step` / `.stp`) solid to STL through headless FreeCAD.
-VoxelMill shells out to the AppImage; it never imports FreeCAD into the
-process. Linear deflection comes from
+VoxelMill shells out to FreeCAD; it never imports FreeCAD into the
+process. For an AppImage it runs the bundled console binary
+(`FreeCAD.AppImage freecadcmd -c helper.py`) with `FREECAD_QT_QPA_PLATFORM=offscreen`
+(AppImages ignore `QT_QPA_PLATFORM` and warn about it, so it is not set for them);
+other executables run directly with `QT_QPA_PLATFORM=offscreen`. Linear deflection comes from
 `repair.step_linear_deflection_mm` (default `0.1` mm). Angular deflection is
-fixed at 15 degrees. The JSON report records the engine path, FreeCAD version
-when available, both deflections, triangle count and axis-aligned bounds in
-millimeters. Failures raise `VoxelMillError` with code `step_import`. Requires a
-local FreeCAD AppImage (see `gotchas.md`).
+fixed at 15 degrees. The JSON report records the engine path (as given:
+symlinks such as `FreeCAD.AppImage` are not resolved), the version FreeCAD
+reports (`freecad_version`, `freecad_version_string` such as `26.3.0`,
+`freecad_python_version`), both deflections, triangle count and axis-aligned
+bounds in millimeters. FreeCAD **26.3 is the minimum supported (and tested)
+version**. An older or unreadable version never blocks the import: the report's
+`warnings` list gets an entry (`freecad_version_old` / `freecad_version_unknown`)
+and the same text is printed on stderr as a `FreeCADVersionWarning`. Failures
+raise `VoxelMillError` with code `step_import`. Requires a local FreeCAD (see
+`gotchas.md`).
 
 ## `inspect`
 

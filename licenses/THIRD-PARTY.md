@@ -119,7 +119,7 @@ obligation. Neither is bundled or redistributed.
 
 | Tool | License | How it is used |
 |---|---|---|
-| FreeCAD | LGPL-2.1-or-later | STEP import: `voxelmill.importers` runs the FreeCAD AppImage with `-c` and a script (`src/voxelmill/data/step_tessellate.py`). The user supplies FreeCAD. |
+| FreeCAD | LGPL-2.1-or-later | STEP import: `voxelmill.importers` runs FreeCAD (an AppImage as `AppImage freecadcmd -c script`; 26.3 or later is the supported minimum) with a script (`src/voxelmill/data/step_tessellate.py`). The user supplies FreeCAD. |
 | appimagetool (AppImageKit) | MIT | `scripts/build_appimage.py --tool`. The user supplies it; it is not committed (`.gitignore`). |
 
 ## AppImage distribution obligations

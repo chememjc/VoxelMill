@@ -1001,13 +1001,26 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - **STEP import shells out to FreeCAD, not the system Python.** Resolve via
   `VOXELMILL_FREECAD` / `FREECAD`, then PATH (`freecad`, `FreeCAD`,
   `freecadcmd`), then `tools/FreeCAD*.AppImage` / `FreeCAD*.AppImage` under
-  the repo root or cwd, then `~/FreeCAD*.AppImage`. Prefer FreeCAD 1.1.3 when
-  choosing an AppImage. Tessellation API matches 1.1.1 on a 10×20×30 mm box
-  (12 triangles, identical bounds), so 1.1.3 is the N5 pin. Headless traps
-  still apply: close stdin, pass args via `FC_SCRIPT_ARGS` (0x1F-joined), no
+  the repo root or cwd, then `~/FreeCAD*.AppImage`. FreeCAD 26.3 is the
+  minimum supported and tested version (FreeCAD went from 1.1.x to year-based
+  numbers: `FreeCAD.Version()` gives `['26','3','0',...]`, Python 3.13.18; an
+  older or unreadable version only warns, never refuses; compare as integer
+  tuples). The 26.3 AppImage's AppRun runs `usr/bin/$1` when the first argument
+  names a bundled binary, so VoxelMill launches `AppImage freecadcmd -c script`
+  (the real headless binary, ~0.4 s for a box, ~0.7 s for the iMM-6 STEP, and
+  the script runs once, not twice). The AppImage ignores `QT_QPA_PLATFORM` and
+  warns "has no effect on FreeCAD AppImages. Use $FREECAD_QT_QPA_PLATFORM", so
+  AppImages get `FREECAD_QT_QPA_PLATFORM=offscreen` and `QT_QPA_PLATFORM` is
+  removed from the child env (pytest sets it); other binaries still get
+  `QT_QPA_PLATFORM`. The chosen path is made absolute but NOT symlink-resolved,
+  so `FreeCAD.AppImage -> FreeCAD_26.3-...AppImage` survives an upgrade.
+  `MeshPart.meshFromShape(Shape=, LinearDeflection=, AngularDeflection=)`,
+  `Part.Shape().read` and `exportStep` are unchanged in 26.3; a harmless
+  "User path has changed to .../v26-3" notice appears on stderr the first
+  time. Headless traps still apply: close stdin, pass args via `FC_SCRIPT_ARGS` (0x1F-joined), no
   `if __name__ == "__main__"` in the `-c` helper, `os._exit` instead of
   `sys.exit`, and log through both `FreeCAD.Console` and `print`. The helper
-  can run twice per launch — treat writes as idempotent and take the last
+  may run twice per launch on older builds (once under 26.3 freecadcmd) -- treat writes as idempotent and take the last
   `VOXELMILL_STEP_REPORT` line.
 
 - **A package rename is not done until the editable install is rebuilt.**

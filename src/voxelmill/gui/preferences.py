@@ -90,11 +90,14 @@ class PreferencesDialog(QtWidgets.QDialog):
         self.freecad_path = QtWidgets.QLineEdit()
         self.freecad_path.setObjectName('freecad_path')
         self.freecad_path.setText(self.editor_preferences.get('freecad_path') or '')
-        self.freecad_path.setPlaceholderText('optional — only for STEP import')
+        self.freecad_path.setPlaceholderText('optional -- only for STEP import')
         self.freecad_path.setToolTip(
             'Path to a FreeCAD binary, AppImage, or macOS FreeCAD.app bundle. Only '
             'needed for STEP (.step/.stp) import; STL, Prepare, and slice do not '
-            'use it. Editor preference: not stored in a profile or a project.')
+            'use it. FreeCAD 26.3 or later is supported; an older version still '
+            'imports but VoxelMill warns. A symlink such as FreeCAD.AppImage is '
+            'kept as given, so repointing it upgrades FreeCAD. Editor '
+            'preference: not stored in a profile or a project.')
         browse = QtWidgets.QPushButton('Browse…')
         browse.setObjectName('freecad_path_browse')
         browse.clicked.connect(self._browse_freecad)
