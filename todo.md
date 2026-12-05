@@ -17,9 +17,7 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.7.0 beta (started 2026-12-03). Everything is committed and pushed to master (`9039394`): waves 1-4 code, docs, goldens and the version bump. The user's iMM-6 project was resliced at -30 deg in place; the originals are kept as `*.pre070.bak`.
-- Now: the release battery. `workflow_dispatch` run 47456523221, then the Linux AppImage, iMac DMG and Win11 zip batteries (scratchpad `verify070/`).
-- Next: write `reports/releases/v0.7.0.md`, commit and push it, then tag `v0.7.0` (the user approved push and tag after local tests), check the published pre-release, and power off the VM.
+- Nothing. 0.7.0 beta was published on 2026-12-05 (tag `v0.7.0` on `4422010`, release run 47469291218); see `reports/releases/v0.7.0.md`. The user's iMM-6 originals are kept as `*.pre070.bak`.
 
 ## Deferred past beta
 
