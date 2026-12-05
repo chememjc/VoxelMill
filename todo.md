@@ -17,12 +17,9 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.7.0 beta round (started 2026-12-03). Work happens in this checkout on master; no worktree.
-  - Wave 1 (done, committed): FreeCAD 26.3, GUI toggles and contrast with VM-149, settings schema 2 with the migration chain (VM-040, VM-041, VM-049).
-  - Wave 2 (done, committed f830e1d): base undercut (signed `base_edge_slope_deg` from vertical, default -30, `raft_slope_deg` merged in, `base_min_foot_mm`), VM-148/150/151, and the three reserved settings (`output_formats`, `remove_tiny_features`, `auto_drain_holes`).
-  - Wave 3 (done, committed 73afec9, 4812ca0, 363d85e): VM-144 raster phase, VM-143 deferred bracing, VM-096 union cleanup rewrite (still partial), VM-120 unfence on by default (anatomical keeps it off), and the ASCII sweep plus guard.
-  - Wave 4 (in progress): docs, goldens, version bump, iMM-6 project reslice (back it up first), battery, `workflow_dispatch`, push, tag `v0.7.0` (ask before tagging). Docs and CHANGELOG (with the missing 0.6.6 section) are written; the rest is open.
-- 0.6.6 was released 2026-12-01: `v0.6.6` on `72a7222`, verification record `reports/releases/v0.6.6.md`.
+- 0.7.0 beta (started 2026-12-03). Everything is committed and pushed to master (`9039394`): waves 1-4 code, docs, goldens and the version bump. The user's iMM-6 project was resliced at -30 deg in place; the originals are kept as `*.pre070.bak`.
+- Now: the release battery. `workflow_dispatch` run 47456523221, then the Linux AppImage, iMac DMG and Win11 zip batteries (scratchpad `verify070/`).
+- Next: write `reports/releases/v0.7.0.md`, commit and push it, then tag `v0.7.0` (the user approved push and tag after local tests), check the published pre-release, and power off the VM.
 
 ## Deferred past beta
 

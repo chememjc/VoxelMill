@@ -38,12 +38,13 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lis
 - Brace searches against the base reuse one built base per foot radius: a cube `prepare` takes 2.0 s instead of 4.3 s and the overhang bracket 23 s instead of 74 s, with identical output.
 - STEP import runs a FreeCAD AppImage through its headless `freecadcmd`, and the report adds the FreeCAD version and `warnings`.
 - The report JSON schema is frozen at version 1, and the help of every setting flag is generated from the settings table.
+- `voxelmill verify` on a CTB file no longer stops with an error after writing its report.
 - `scripts/goo_diff.py --images` reports the position of one GOO against another.
 
 ## Known limitations
 
 - Projects saved by 0.6.2 or later hold extra members (stored supports, keep-out meshes), and 0.6.1 refuses to open them.
-- The overhang bracket's union still keeps 7 crossing pairs, and two bodies that touch along an edge after the float32 snap stay a non-manifold edge (VM-096). The layer images are unaffected.
+- The union cleanup does not always remove every fold, and two bodies that touch along an edge after the float32 snap stay a non-manifold edge (VM-096). The exact union differs slightly between platforms, as it did in 0.6.6, and the cleanup now repairs it locally instead of evening it out. So the exported STL's triangle count can differ by a few between Linux, macOS and Windows: the overhang bracket exports fold-free on Linux and with 9 crossing triangles on macOS and Windows, with a `union_folds_left` warning. The layer images are unaffected; one pixel of one layer of a 600-layer test print differs on macOS.
 - On enclosed anatomy most model anchors have no plate route past the part. Few routes found by the coarse plate search pass the full-resolution check (VM-139). A 23.9 M-triangle half skull needs a 32 GiB machine.
 - The header mirror flags and gray-level output still need a calibration print to confirm them on hardware.
 

@@ -55,12 +55,16 @@ User-facing changes in each beta release, newest first. The release page of each
 
 ### Union cleanup
 
-- **Rewritten (VM-096, still partial).** An exact scan finds zero-area triangles, bad edges and crossing triangles, and local repairs fix them. It runs at any union size (`assembly.union_cleanup_max_faces` is now 100 M) and takes about 3 s on the overhang bracket. New `assembly.union_cleanup_max_collapse_mm` (0.05) and `union_cleanup_max_seconds` (600; 0 is no limit). The torus exports without folds, and the overhang bracket went from 349 crossing pairs to 7. `prepare` warns `union_folds_left` when folds remain; the layer images are unaffected.
+- **Rewritten (VM-096, still partial).** An exact scan finds zero-area triangles, bad edges and crossing triangles, and local repairs fix them. It runs at any union size (`assembly.union_cleanup_max_faces` is now 100 M) and takes about 3 s on the overhang bracket. New `assembly.union_cleanup_max_collapse_mm` (0.05) and `union_cleanup_max_seconds` (600; 0 is no limit). The torus exports without folds, and the overhang bracket went from 349 crossing pairs to 7. `prepare` warns `union_folds_left` when folds remain; the layer images are unaffected. The exact union differs slightly between platforms (it did in 0.6.6 too, where the old cleanup evened it out), so an exported STL's triangle count can differ by a few between Linux, macOS and Windows.
 - `reslice` now honours `union_cleanup_max_faces`.
 
 ### Text
 
 - Code comments are ASCII and the docs use `--` and `...`. `scripts/check_ascii.py` and `tests/test_ascii_source.py` guard it.
+
+### Fixes
+
+- `voxelmill verify` on a CTB file wrote its report, then stopped with an error (it expected a GOO-only field).
 
 ## 0.6.6
 
