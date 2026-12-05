@@ -3137,7 +3137,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.rebuild()
 
     def undo(self):
-        if self.document.undo():
+        command = self.document.undo()
+        if command:
+            if command.label.startswith(('paint ', 'clear paint', 'clear blocked paint',
+                                         'clear enforced paint')):
+                self._paint_changed()
             # The controls have to follow the document, not only the pipeline.
             # Without this an undone settings edit left every Setup field, and
             # every modified marker, showing the value that was just reverted.
@@ -3146,7 +3150,11 @@ class MainWindow(QtWidgets.QMainWindow):
             self.rebuild()
 
     def redo(self):
-        if self.document.redo():
+        command = self.document.redo()
+        if command:
+            if command.label.startswith(('paint ', 'clear paint', 'clear blocked paint',
+                                         'clear enforced paint')):
+                self._paint_changed()
             self._sync_widgets_from_document()
             self._refresh_undo()
             self.rebuild()
@@ -4475,6 +4483,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.paint_mode.blockSignals(False)
         if self.viewport is not None:
             self.viewport.paint_enabled = mode in ('block', 'enforce')
+            self.viewport.add_enabled = tool == 'add'
         hints = {name: tip for name, _label, tip in TOOLS}
         self.statusBar().showMessage(hints[tool], 8000)
 
@@ -4615,8 +4624,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self._refresh_undo()
         if self.document.derived.model_triangles is not None:
             self._redisplay_models()
+        self._paint_changed()
         self.rebuild()
         return True
+
+    def _paint_changed(self):
+        """Paint edited: routed attachments no longer match, like a keep-out edit."""
+        if self.attachment_state == 'routed':
+            self.set_attachment_state('stale')
+            self.statusBar().showMessage(
+                'paint changed: Compute attachments to apply it', 8000)
 
     def _clear_paint(self, kind):
         """Clear this kind on the selected part, not across the whole plate."""
@@ -4624,6 +4641,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._refresh_undo()
         if self.document.derived.model_triangles is not None:
             self._redisplay_models()
+        self._paint_changed()
         self.rebuild()
 
     def _clear_all_paint(self):
@@ -4632,6 +4650,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._refresh_undo()
         if self.document.derived.model_triangles is not None:
             self._redisplay_models()
+        self._paint_changed()
         self.rebuild()
 
     def add_extra_model_dialog(self):

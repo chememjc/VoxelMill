@@ -439,54 +439,71 @@ class Document:
         """Add marks to one object, in that object's own frame."""
         if kind not in ('blocked', 'enforced'):
             raise VoxelMillError('invalid_paint', 'Paint kind must be blocked or enforced')
-        from ..paint import normalize_object_paint, paint_key
+        from ..paint import paint_key
         index = int(object_index)
         if not 0 <= index <= len(self.extra_models):
             raise VoxelMillError('invalid_paint', 'Paint object index is out of range',
                                  {'index': index})
-        before = deepcopy(self.normalized_paint())
-        after = deepcopy(before)
-        seen = {paint_key(point) for point in after[index][kind]}
+        records = self.normalized_paint()
+        seen = {paint_key(point) for point in records[index][kind]}
+        added = []
         for point in points:
             key = paint_key(point)
             if key in seen:
                 continue
             seen.add(key)
-            after[index][kind].append([float(v) for v in key])
-        after = normalize_object_paint(after, len(self.extra_models) + 1)
+            added.append([float(v) for v in key])
 
-        def assign(state):
-            def apply(document):
-                document.paint = deepcopy(state)
-                document.derived.invalidate_from('supports')
-            return apply
-        return self.run(Command(f'paint {kind}', assign(after), assign(before)))
+        # The undo record holds only the marks this stroke added, not a copy of
+        # every mark on the plate.  Marks are unique and appended in order, and
+        # a later edit is always undone first, so removing exactly these marks
+        # restores the earlier list byte for byte.
+        def apply(document):
+            state = document.normalized_paint()
+            state[index][kind].extend([list(mark) for mark in added])
+            document.paint = state
+            document.derived.invalidate_from('supports')
+
+        def revert(document):
+            state = document.normalized_paint()
+            gone = {tuple(mark) for mark in added}
+            state[index][kind] = [mark for mark in state[index][kind] if tuple(mark) not in gone]
+            document.paint = state
+            document.derived.invalidate_from('supports')
+        return self.run(Command(f'paint {kind}', apply, revert))
 
     def clear_paint(self, kind=None, object_index=None):
         """Clear one kind, one object, or everything painted on the plate."""
         if kind not in (None, 'blocked', 'enforced'):
             raise VoxelMillError('invalid_paint', 'Paint kind must be blocked, enforced, or omitted')
-        from ..paint import empty_paint, normalize_object_paint
-        before = deepcopy(self.normalized_paint())
-        after = deepcopy(before)
-        targets = (range(len(after)) if object_index is None
+        records = self.normalized_paint()
+        targets = (range(len(records)) if object_index is None
                    else [int(object_index)])
+        kinds = ('blocked', 'enforced') if kind is None else (kind,)
+        # Only the marks that are actually removed are kept for undo.
+        removed = {}
         for index in targets:
-            if not 0 <= index < len(after):
+            if not 0 <= index < len(records):
                 continue
-            if kind is None:
-                after[index] = empty_paint()
-            else:
-                after[index][kind] = []
-        after = normalize_object_paint(after, len(self.extra_models) + 1)
+            for name in kinds:
+                if records[index][name]:
+                    removed[(index, name)] = [list(mark) for mark in records[index][name]]
 
-        def assign(state):
-            def apply(document):
-                document.paint = deepcopy(state)
-                document.derived.invalidate_from('supports')
-            return apply
+        def apply(document):
+            state = document.normalized_paint()
+            for index, name in removed:
+                state[index][name] = []
+            document.paint = state
+            document.derived.invalidate_from('supports')
+
+        def revert(document):
+            state = document.normalized_paint()
+            for (index, name), marks in removed.items():
+                state[index][name] = [list(mark) for mark in marks]
+            document.paint = state
+            document.derived.invalidate_from('supports')
         return self.run(Command('clear paint' if kind is None else f'clear {kind} paint',
-                                assign(after), assign(before)))
+                                apply, revert))
 
     def add_extra_model(self, spec):
         spec = self._normalize_extra_model(spec)

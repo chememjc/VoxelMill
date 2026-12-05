@@ -72,6 +72,17 @@ class _VTKInteractor(QVTKRenderWindowInteractor):
         self._render_timer.setInterval(self.render_interval_ms)
         self._render_timer.timeout.connect(self._flush_deferred_paint)
 
+    #: ``callable(left_button_down)`` run after VTK handled a mouse move.  A press
+    #: the trackball style accepted grabs the interactor's focus, so later moves
+    #: never reach the viewport's own observers; this is how a paint drag that
+    #: began off the part still notices when it crosses it.
+    after_move = None
+
+    def mouseMoveEvent(self, ev):
+        super().mouseMoveEvent(ev)
+        if self.after_move is not None:
+            self.after_move(bool(ev.buttons() & QtCore.Qt.LeftButton))
+
     def paintEvent(self, ev):
         if not self.defer_renders:
             return QVTKRenderWindowInteractor.paintEvent(self, ev)
@@ -889,6 +900,11 @@ class Scene:
         self.anchor_records: list[dict] = []
         self.picker = vtk.vtkCellPicker()
         self.picker.SetTolerance(0.002)
+        #: Picks only the model actors, so supports, the raft and contact balls
+        #: in front of a part never swallow a paint stroke or an Add point.
+        self.model_picker = vtk.vtkCellPicker()
+        self.model_picker.SetTolerance(0.002)
+        self.model_picker.PickFromListOn()
         self.out_of_bounds: dict[str, int] = {}
         #: Build-volume edges, red and green, as two flat-coloured actors.
         self._plate: list = []
@@ -985,6 +1001,7 @@ class Scene:
         self.actors[key] = actor
         self.renderer.AddActor(actor)
         self._apply_z_clip_to(mapper)
+        self._sync_model_picker()
 
     def set_z_clip(self, zmin, zmax):
         """Clip model/supports/raft between ``zmin`` and ``zmax`` (mm).
@@ -1292,6 +1309,14 @@ class Scene:
             self.out_of_bounds.pop(name, None)
             if actor is not None:
                 self.renderer.RemoveActor(actor)
+        self._sync_model_picker()
+
+    def _sync_model_picker(self):
+        """Keep the model picker's list equal to the current model actors."""
+        self.model_picker.InitializePickList()
+        for actor in self.actors.values():
+            if getattr(actor, 'role', '') == 'model':
+                self.model_picker.AddPickList(actor)
 
     def set_visible(self, role, visible):
         for name in self._role_names(role):
@@ -1308,13 +1333,20 @@ class Scene:
         index = int(np.argmin(distances))
         return self.contact_points[index] if distances[index] <= radius else None
 
-    def pick_at(self, x, y):
-        """Pick in display coordinates; returns ``(position, role)`` or None."""
-        if not self.picker.Pick(x, y, 0, self.renderer):
+    def pick_at(self, x, y, model_only=False):
+        """Pick in display coordinates; returns ``(position, role)`` or None.
+
+        ``model_only`` looks through supports, the raft and contact balls and
+        hits only visible model actors (paint and Add point need the part).
+        """
+        picker = self.model_picker if model_only else self.picker
+        if not picker.Pick(x, y, 0, self.renderer):
             return None
-        actor = self.picker.GetActor()
+        actor = picker.GetActor()
+        if model_only and not actor.GetVisibility():
+            return None
         self.picked_object = getattr(actor, 'object_index', None)
-        return np.asarray(self.picker.GetPickPosition(), dtype=float), getattr(actor, 'role', '')
+        return np.asarray(picker.GetPickPosition(), dtype=float), getattr(actor, 'role', '')
 
 
 class Viewport(QtWidgets.QWidget):
@@ -1346,6 +1378,7 @@ class Viewport(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.interactor = make_vtk_interactor(self)
+        self.interactor.after_move = self._after_move
         layout.addWidget(self.interactor)
         self.scene = Scene()
         self.interactor.GetRenderWindow().AddRenderer(self.scene.renderer)
@@ -1362,7 +1395,12 @@ class Viewport(QtWidgets.QWidget):
         self._pending_name = None
         self._pending_final = None
         self.paint_enabled = False
+        #: True while the Add point tool is active (set by the window).
+        self.add_enabled = False
         self._paint_active = False
+        #: A paint-tool press that missed the part; the stroke starts when the
+        #: drag first crosses it.
+        self._paint_armed = False
         self.gizmo = TransformGizmo(self.interactor, self.scene.renderer)
         self.gizmo.preview.connect(self.object_preview_transformed)
         self.gizmo.committed.connect(self.object_transformed)
@@ -1640,16 +1678,25 @@ class Viewport(QtWidgets.QWidget):
             self._gizmo_dragging = True
             self._abort_event(self._click_observer_id)
             return
-        hit = self.scene.pick_at(x, y)
+        model_only = self._model_pick_wanted(interactor)
+        hit = self.scene.pick_at(x, y, model_only=model_only)
         if self.gizmo.attached_index is not None and (hit is None or hit[1] != 'model'):
             # Clicked neither the gizmo nor a model actor: FreeCAD-style, that
             # dismisses the selection rather than leaving stale handles up.
             self.gizmo.dismiss()
+        self._paint_armed = False
         if hit is None:
+            if self.paint_enabled:
+                # Missed the part: orbit as usual, but start painting if the
+                # drag later crosses it.
+                self._paint_armed = True
             return
         if self.paint_enabled and hit[1] == 'model':
             self._paint_active = True
+            self._paint_armed = False
             self.painted.emit(hit[0], int(self.scene.picked_object or 0))
+            # A stroke must not also orbit the camera.
+            self._abort_event(self._click_observer_id)
             return
         if hit[1] == 'model' and self.scene.picked_object is not None:
             self.object_selected.emit(self.scene.picked_object)
@@ -1680,11 +1727,52 @@ class Viewport(QtWidgets.QWidget):
         if self.gizmo.attached_index is not None and self.gizmo.hover(x, y):
             self.render()
         self.hover_anchor(x, y)
-        if not self._paint_active:
+        # An armed (not yet started) drag is handled by _after_move: the camera
+        # style holds the focus then, and a lone observer cannot see the button.
+        if self._paint_active:
+            hit = self.scene.pick_at(x, y, model_only=True)
+            if hit is not None:
+                self.painted.emit(hit[0], int(self.scene.picked_object or 0))
+        if self._paint_active:
+            self._abort_event(self._move_observer_id)
+
+    def _begin_stroke_at(self, x, y):
+        """Start a stroke where an armed drag first crosses the part.
+
+        The press missed the part, so the camera style is mid-orbit; end that
+        orbit, otherwise the stroke would also spin the view.
+        """
+        hit = self.scene.pick_at(x, y, model_only=True)
+        if hit is None:
+            return False
+        style = self.interactor.GetInteractorStyle()
+        if style is not None:
+            style.OnLeftButtonUp()
+        self._paint_active = True
+        self._paint_armed = False
+        self.painted.emit(hit[0], int(self.scene.picked_object or 0))
+        return True
+
+    def _after_move(self, left_down=True):
+        """Qt-level move hook; see ``_VTKInteractor.after_move``."""
+        if not self._paint_armed or self._paint_active:
             return
-        hit = self.scene.pick_at(x, y)
-        if hit is not None and hit[1] == 'model':
-            self.painted.emit(hit[0], int(self.scene.picked_object or 0))
+        if not (left_down and self.paint_enabled):
+            # The release went to the camera style, which held the focus.
+            self._paint_armed = False
+            return
+        x, y = self.interactor.GetEventPosition()
+        self._begin_stroke_at(x, y)
+
+    def _model_pick_wanted(self, interactor):
+        """True when a press must see only the model, never supports or contacts.
+
+        Paint and Add point (or Shift-click add) act on the part's surface.
+        Ctrl and Alt edit existing contacts and keep the general picker.
+        """
+        if interactor.GetControlKey() or interactor.GetAltKey():
+            return False
+        return bool(self.paint_enabled or self.add_enabled or interactor.GetShiftKey())
 
     #: Seconds between hover lookups; the lookup is cheap, this only bounds a fast sweep.
     hover_interval = 0.03
@@ -1729,6 +1817,7 @@ class Viewport(QtWidgets.QWidget):
             self.render()
             self._abort_event(self._release_observer_id)
             return
+        self._paint_armed = False
         if not self._paint_active:
             return
         self._paint_active = False

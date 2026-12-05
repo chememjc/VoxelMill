@@ -264,7 +264,7 @@ class _NullScene:
     picked_object = None
     actors: dict = {}
 
-    def pick_at(self, x, y):
+    def pick_at(self, x, y, model_only=False):
         return None
 
 
@@ -288,6 +288,8 @@ class _FakeViewport:
         self._gizmo_dragging = False
         self._paint_active = False
         self.paint_enabled = False
+        self.add_enabled = False
+        self._paint_armed = False
         self._hover_clock = 0.0
         self._hover_record = None
         self.hover_interval = Viewport.hover_interval
@@ -305,7 +307,7 @@ class _FakeViewport:
 
 
 for _name in ('_on_click', '_on_move', '_on_release', '_on_right_press',
-              '_on_key_press', '_abort_event', 'hover_anchor', '_hide_anchor_tip'):
+              '_on_key_press', '_abort_event', '_model_pick_wanted', 'hover_anchor', '_hide_anchor_tip'):
     setattr(_FakeViewport, _name, getattr(Viewport, _name))
 del _name
 
