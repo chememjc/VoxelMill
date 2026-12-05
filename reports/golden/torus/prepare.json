@@ -254,6 +254,9 @@
           "workers": 1
         },
         "raster_islands": 1,
+        "removed_contacts": 0,
+        "removed_contacts_involved": 0,
+        "removed_contacts_mm": [],
         "routing": {
           "branched": 0,
           "model_anchor": 0,
@@ -307,8 +310,14 @@
             "pillars": 90
           }
         },
+        "uncovered_area_explained_by_removals_mm2": 0.0,
+        "uncovered_area_mm2": 0.0,
         "uncovered_fraction": 0.0,
+        "uncovered_regions": [],
+        "uncovered_regions_total": 0,
+        "uncovered_regions_truncated": false,
         "uncovered_samples": 0,
+        "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {}
       },
@@ -1200,6 +1209,9 @@
               "workers": 1
             },
             "raster_islands": 1,
+            "removed_contacts": 0,
+            "removed_contacts_involved": 0,
+            "removed_contacts_mm": [],
             "routing": {
               "branched": 0,
               "model_anchor": 0,
@@ -1253,8 +1265,14 @@
                 "pillars": 90
               }
             },
+            "uncovered_area_explained_by_removals_mm2": 0.0,
+            "uncovered_area_mm2": 0.0,
             "uncovered_fraction": 0.0,
+            "uncovered_regions": [],
+            "uncovered_regions_total": 0,
+            "uncovered_regions_truncated": false,
             "uncovered_samples": 0,
+            "uncovered_samples_explained_by_removals": 0,
             "unroutable_positions": [],
             "unroutable_reasons": {}
           },
@@ -1342,7 +1360,7 @@
   "settings": {
     "assembly": {
       "clip_to_build_volume": false,
-      "exact_union_max_faces": 0,
+      "exact_union_max_faces": "auto",
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -1476,7 +1494,8 @@
       "remove_tiny_features": false,
       "seal_voids": true,
       "smooth_iterations": 0,
-      "step_linear_deflection_mm": 0.1,
+      "step_angular_deflection_deg": 15.0,
+      "step_linear_deflection_mm": "auto",
       "support_void_policy": "ignore",
       "tiny_feature_max_extent_mm": 0.0,
       "tiny_feature_max_volume_mm3": 0.5,
@@ -1491,7 +1510,7 @@
       "id": "sunlu-abs-like-gray",
       "name": "Sunlu ABS-like gray"
     },
-    "schema_version": 2,
+    "schema_version": 3,
     "support": {
       "allow_part_to_part": true,
       "auto_bracing": true,
@@ -7256,6 +7275,9 @@
           "workers": 1
         },
         "raster_islands": 1,
+        "removed_contacts": 0,
+        "removed_contacts_involved": 0,
+        "removed_contacts_mm": [],
         "routing": {
           "branched": 0,
           "model_anchor": 0,
@@ -7309,8 +7331,14 @@
             "pillars": 90
           }
         },
+        "uncovered_area_explained_by_removals_mm2": 0.0,
+        "uncovered_area_mm2": 0.0,
         "uncovered_fraction": 0.0,
+        "uncovered_regions": [],
+        "uncovered_regions_total": 0,
+        "uncovered_regions_truncated": false,
         "uncovered_samples": 0,
+        "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {}
       },
@@ -7329,13 +7357,16 @@
         "max_gap_mm": 1.7896327706275466,
         "on_plate_count": 0,
         "overhang_angle_deg": 45.0,
+        "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+        "removed_contacts_considered": 0,
         "sample_count": 18336,
         "samples": [],
         "samples_truncated": false,
         "spacing_mm": 3.0,
         "status": "complete",
         "unsupported_count": 0,
-        "unsupported_fraction": 0.0
+        "unsupported_fraction": 0.0,
+        "unsupported_near_removed_count": 0
       }
     },
     "passed": true,

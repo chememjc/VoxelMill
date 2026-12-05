@@ -651,6 +651,9 @@
           "workers": 1
         },
         "raster_islands": 1,
+        "removed_contacts": 0,
+        "removed_contacts_involved": 0,
+        "removed_contacts_mm": [],
         "routing": {
           "branched": 35,
           "model_anchor": 17,
@@ -708,8 +711,14 @@
             "pillars": 165
           }
         },
+        "uncovered_area_explained_by_removals_mm2": 0.0,
+        "uncovered_area_mm2": 0.0,
         "uncovered_fraction": 0.0,
+        "uncovered_regions": [],
+        "uncovered_regions_total": 0,
+        "uncovered_regions_truncated": false,
         "uncovered_samples": 0,
+        "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {
           "branch_exhausted": 2,
@@ -1717,6 +1726,9 @@
               "workers": 1
             },
             "raster_islands": 1,
+            "removed_contacts": 0,
+            "removed_contacts_involved": 0,
+            "removed_contacts_mm": [],
             "routing": {
               "branched": 35,
               "model_anchor": 17,
@@ -1774,8 +1786,14 @@
                 "pillars": 165
               }
             },
+            "uncovered_area_explained_by_removals_mm2": 0.0,
+            "uncovered_area_mm2": 0.0,
             "uncovered_fraction": 0.0,
+            "uncovered_regions": [],
+            "uncovered_regions_total": 0,
+            "uncovered_regions_truncated": false,
             "uncovered_samples": 0,
+            "uncovered_samples_explained_by_removals": 0,
             "unroutable_positions": [],
             "unroutable_reasons": {
               "branch_exhausted": 2,
@@ -1866,7 +1884,7 @@
   "settings": {
     "assembly": {
       "clip_to_build_volume": false,
-      "exact_union_max_faces": 0,
+      "exact_union_max_faces": "auto",
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -2000,7 +2018,8 @@
       "remove_tiny_features": false,
       "seal_voids": true,
       "smooth_iterations": 0,
-      "step_linear_deflection_mm": 0.1,
+      "step_angular_deflection_deg": 15.0,
+      "step_linear_deflection_mm": "auto",
       "support_void_policy": "ignore",
       "tiny_feature_max_extent_mm": 0.0,
       "tiny_feature_max_volume_mm3": 0.5,
@@ -2015,7 +2034,7 @@
       "id": "sunlu-abs-like-gray",
       "name": "Sunlu ABS-like gray"
     },
-    "schema_version": 2,
+    "schema_version": 3,
     "support": {
       "allow_part_to_part": true,
       "auto_bracing": true,
@@ -18132,10 +18151,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.2059819576067485,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 12368,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 3
+          "unsupported_count": 3,
+          "unsupported_near_removed_count": 0
         },
         "layer": 700,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -18150,10 +18172,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.2059819576067485,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 12368,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 3
+          "unsupported_count": 3,
+          "unsupported_near_removed_count": 0
         },
         "layer": 700,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -18168,10 +18193,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.0014644862966477,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 12368,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 3
+          "unsupported_count": 3,
+          "unsupported_near_removed_count": 0
         },
         "layer": 700,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -20361,6 +20389,9 @@
           "workers": 1
         },
         "raster_islands": 1,
+        "removed_contacts": 0,
+        "removed_contacts_involved": 0,
+        "removed_contacts_mm": [],
         "routing": {
           "branched": 35,
           "model_anchor": 17,
@@ -20418,8 +20449,14 @@
             "pillars": 165
           }
         },
+        "uncovered_area_explained_by_removals_mm2": 0.0,
+        "uncovered_area_mm2": 0.0,
         "uncovered_fraction": 0.0,
+        "uncovered_regions": [],
+        "uncovered_regions_total": 0,
+        "uncovered_regions_truncated": false,
         "uncovered_samples": 0,
+        "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {
           "branch_exhausted": 2,
@@ -20441,11 +20478,14 @@
         "max_gap_mm": 3.2059819576067485,
         "on_plate_count": 0,
         "overhang_angle_deg": 45.0,
+        "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+        "removed_contacts_considered": 0,
         "sample_count": 12368,
         "samples": [
           {
             "gap_mm": 3.2059819576067485,
             "layer": 700,
+            "near_removed_contact": false,
             "position_mm": [
               -10.0,
               10.0,
@@ -20455,6 +20495,7 @@
           {
             "gap_mm": 3.2059819576067485,
             "layer": 700,
+            "near_removed_contact": false,
             "position_mm": [
               -10.0,
               10.0,
@@ -20464,6 +20505,7 @@
           {
             "gap_mm": 3.0014644862966477,
             "layer": 700,
+            "near_removed_contact": false,
             "position_mm": [
               -10.0,
               9.6875,
@@ -20475,7 +20517,8 @@
         "spacing_mm": 3.0,
         "status": "complete",
         "unsupported_count": 3,
-        "unsupported_fraction": 0.0002425614489003881
+        "unsupported_fraction": 0.0002425614489003881,
+        "unsupported_near_removed_count": 0
       }
     },
     "passed": true,

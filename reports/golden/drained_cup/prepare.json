@@ -858,6 +858,9 @@
           "workers": 1
         },
         "raster_islands": 1,
+        "removed_contacts": 0,
+        "removed_contacts_involved": 0,
+        "removed_contacts_mm": [],
         "routing": {
           "branched": 0,
           "model_anchor": 26,
@@ -915,8 +918,14 @@
             "pillars": 73
           }
         },
+        "uncovered_area_explained_by_removals_mm2": 0.0,
+        "uncovered_area_mm2": 0.0,
         "uncovered_fraction": 0.0,
+        "uncovered_regions": [],
+        "uncovered_regions_total": 0,
+        "uncovered_regions_truncated": false,
         "uncovered_samples": 0,
+        "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {
           "anchor_rejected:connector_blocked": 13,
@@ -2305,6 +2314,9 @@
               "workers": 1
             },
             "raster_islands": 1,
+            "removed_contacts": 0,
+            "removed_contacts_involved": 0,
+            "removed_contacts_mm": [],
             "routing": {
               "branched": 0,
               "model_anchor": 26,
@@ -2362,8 +2374,14 @@
                 "pillars": 73
               }
             },
+            "uncovered_area_explained_by_removals_mm2": 0.0,
+            "uncovered_area_mm2": 0.0,
             "uncovered_fraction": 0.0,
+            "uncovered_regions": [],
+            "uncovered_regions_total": 0,
+            "uncovered_regions_truncated": false,
             "uncovered_samples": 0,
+            "uncovered_samples_explained_by_removals": 0,
             "unroutable_positions": [],
             "unroutable_reasons": {
               "anchor_rejected:connector_blocked": 13,
@@ -2454,7 +2472,7 @@
   "settings": {
     "assembly": {
       "clip_to_build_volume": false,
-      "exact_union_max_faces": 0,
+      "exact_union_max_faces": "auto",
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -2588,7 +2606,8 @@
       "remove_tiny_features": false,
       "seal_voids": true,
       "smooth_iterations": 0,
-      "step_linear_deflection_mm": 0.1,
+      "step_angular_deflection_deg": 15.0,
+      "step_linear_deflection_mm": "auto",
       "support_void_policy": "ignore",
       "tiny_feature_max_extent_mm": 0.0,
       "tiny_feature_max_volume_mm3": 0.5,
@@ -2603,7 +2622,7 @@
       "id": "sunlu-abs-like-gray",
       "name": "Sunlu ABS-like gray"
     },
-    "schema_version": 2,
+    "schema_version": 3,
     "support": {
       "allow_part_to_part": true,
       "auto_bracing": true,
@@ -8034,10 +8053,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.0639904790102666,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8052,10 +8074,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.055648910228813,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8070,10 +8095,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.045391583650781,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8088,10 +8116,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.0404471511777675,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8106,10 +8137,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.035285701290855,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8124,10 +8158,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.025332403783532,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8142,10 +8179,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.025332403783532,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8160,10 +8200,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.025332403783532,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8178,10 +8221,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.016944161097141,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8196,10 +8242,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.014146624087459,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8214,10 +8263,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 4.003079951394911,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8232,10 +8284,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.993482220972282,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8250,10 +8305,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9921333762427214,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8268,10 +8326,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9813078892527787,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8286,10 +8347,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9706044808323395,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8304,10 +8368,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9700620585840283,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8322,10 +8389,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9635876471654434,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8340,10 +8410,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9600241408669903,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8358,10 +8431,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.951898333875399,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8376,10 +8452,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.951898333875399,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8394,10 +8473,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.951898333875399,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8412,10 +8494,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.949567858406403,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8430,10 +8515,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9492454289045646,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8448,10 +8536,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9466844176767704,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8466,10 +8557,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.939562062175294,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8484,10 +8578,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9392366213428502,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8502,10 +8599,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9341152927778995,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8520,10 +8620,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.931910068810506,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8538,10 +8641,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9298767395682717,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8556,10 +8662,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.929031416082647,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8574,10 +8683,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.927324595439211,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8592,10 +8704,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9261320044455825,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8610,10 +8725,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.925723564999015,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 659,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8628,10 +8746,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9239187783988383,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8646,10 +8767,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9233500583550067,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8664,10 +8788,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8682,10 +8809,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8700,10 +8830,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8718,10 +8851,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8736,10 +8872,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8754,10 +8893,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8772,10 +8914,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8790,10 +8935,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8808,10 +8956,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8826,10 +8977,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8844,10 +8998,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8862,10 +9019,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9216560403272744,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8880,10 +9040,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9189532272105883,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8898,10 +9061,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9160013583994857,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8916,10 +9082,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.915186860153662,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8934,10 +9103,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9090030371474835,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8952,10 +9124,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9082413555086104,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8970,10 +9145,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9081582577680014,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -8988,10 +9166,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.903149786731896,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9006,10 +9187,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9030545967250037,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9024,10 +9208,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.900389924839799,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9042,10 +9229,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.9000597574900397,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9060,10 +9250,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8991818258009343,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9078,10 +9271,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.895281152621651,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9096,10 +9292,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8926968072380634,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9114,10 +9313,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8912143093355596,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9132,10 +9334,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8894905702094773,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9150,10 +9355,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8850793517802225,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9168,10 +9376,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.88277998266969,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9186,10 +9397,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.88001384840009,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9204,10 +9418,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8799302441802612,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9222,10 +9439,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8793813656893286,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9240,10 +9460,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.877538004383021,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9258,10 +9481,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.876814309137043,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9276,10 +9502,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.876709651196535,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9294,10 +9523,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.87074229321208,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9312,10 +9544,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8705018179203887,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9330,10 +9565,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8700732099662245,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9348,10 +9586,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8676518968884213,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9366,10 +9607,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8640537137550393,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9384,10 +9628,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8626854123549736,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9402,10 +9649,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8612062576621655,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9420,10 +9670,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8591724213735623,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9438,10 +9691,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.859164370700909,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9456,10 +9712,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8570104164511645,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9474,10 +9733,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8560268471989185,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9492,10 +9754,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8553750541807936,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9510,10 +9775,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.853614524962718,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9528,10 +9796,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8520445252823827,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9546,10 +9817,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.851512469764567,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9564,10 +9838,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.848142576781322,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9582,10 +9859,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8480745868692763,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9600,10 +9880,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8445071638508206,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9618,10 +9901,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8430175779159,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9636,10 +9922,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.840988420098768,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9654,10 +9943,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8390870432413835,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9672,10 +9964,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8382703567458107,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 659,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9690,10 +9985,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8374528850680787,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9708,10 +10006,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8341263675637114,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9726,10 +10027,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8340449725485866,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9744,10 +10048,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8339130225771285,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9762,10 +10069,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8330937968237784,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9780,10 +10090,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8304612346837508,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9798,10 +10111,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8273112801175166,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9816,10 +10132,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8269168210581945,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9834,10 +10153,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8267785623523993,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9852,10 +10174,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8253718406957624,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9870,10 +10195,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.82178769862545,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9888,10 +10216,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.820000250676407,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9906,10 +10237,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.81765359815444,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9924,10 +10258,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8174196575336024,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9942,10 +10279,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8167549378487715,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9960,10 +10300,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.814588159138547,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9978,10 +10321,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8131637447525764,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -9996,10 +10342,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.811181308435198,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10014,10 +10363,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.811118203429726,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10032,10 +10384,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8105898240624,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10050,10 +10405,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8099421058265115,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10068,10 +10426,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.80848352062571,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10086,10 +10447,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.808276593219296,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10104,10 +10468,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.807355286516314,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10122,10 +10489,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.806407734686493,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10140,10 +10510,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.8025169692276473,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10158,10 +10531,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.801796543406911,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10176,10 +10552,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.800678435750391,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10194,10 +10573,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.7999377342523686,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10212,10 +10594,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.799804577743829,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10230,10 +10615,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.7997326498485187,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10248,10 +10636,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.7995011300035473,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10266,10 +10657,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.797423718934218,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10284,10 +10678,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.7932627980581377,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10302,10 +10699,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.7931389174701375,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -10320,10 +10720,13 @@
         "code": "unsupported_overhang",
         "details": {
           "gap_mm": 3.7917392812259916,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 123572,
           "samples_truncated": true,
           "spacing_mm": 3.0,
-          "unsupported_count": 2020
+          "unsupported_count": 2020,
+          "unsupported_near_removed_count": 0
         },
         "layer": 660,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
@@ -11548,6 +11951,9 @@
           "workers": 1
         },
         "raster_islands": 1,
+        "removed_contacts": 0,
+        "removed_contacts_involved": 0,
+        "removed_contacts_mm": [],
         "routing": {
           "branched": 0,
           "model_anchor": 26,
@@ -11605,8 +12011,14 @@
             "pillars": 73
           }
         },
+        "uncovered_area_explained_by_removals_mm2": 0.0,
+        "uncovered_area_mm2": 0.0,
         "uncovered_fraction": 0.0,
+        "uncovered_regions": [],
+        "uncovered_regions_total": 0,
+        "uncovered_regions_truncated": false,
         "uncovered_samples": 0,
+        "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {
           "anchor_rejected:connector_blocked": 13,
@@ -11628,11 +12040,14 @@
         "max_gap_mm": 4.0639904790102666,
         "on_plate_count": 0,
         "overhang_angle_deg": 45.0,
+        "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+        "removed_contacts_considered": 0,
         "sample_count": 123572,
         "samples": [
           {
             "gap_mm": 4.0639904790102666,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.435856125571512,
               6.28463736447421,
@@ -11642,6 +12057,7 @@
           {
             "gap_mm": 4.055648910228813,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.417882399125533,
               6.304468328302557,
@@ -11651,6 +12067,7 @@
           {
             "gap_mm": 4.045391583650781,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.399908672679555,
               6.324299292130904,
@@ -11660,6 +12077,7 @@
           {
             "gap_mm": 4.0404471511777675,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.45382985201749,
               6.264806400645863,
@@ -11669,6 +12087,7 @@
           {
             "gap_mm": 4.035285701290855,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.381934946233576,
               6.344130255959251,
@@ -11678,6 +12097,7 @@
           {
             "gap_mm": 4.025332403783532,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.363961219787598,
               6.363961219787598,
@@ -11687,6 +12107,7 @@
           {
             "gap_mm": 4.025332403783532,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.363961219787598,
               6.363961219787598,
@@ -11696,6 +12117,7 @@
           {
             "gap_mm": 4.025332403783532,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.363961219787598,
               6.363961219787598,
@@ -11705,6 +12127,7 @@
           {
             "gap_mm": 4.016944161097141,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.471803578463468,
               6.2449754368175165,
@@ -11714,6 +12137,7 @@
           {
             "gap_mm": 4.014146624087459,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.345782836278279,
               6.380437135696411,
@@ -11723,6 +12147,7 @@
           {
             "gap_mm": 4.003079951394911,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.327604452768962,
               6.396913051605225,
@@ -11732,6 +12157,7 @@
           {
             "gap_mm": 3.993482220972282,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.489777304909445,
               6.225144472989168,
@@ -11741,6 +12167,7 @@
           {
             "gap_mm": 3.9921333762427214,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.3094260692596436,
               6.413388967514038,
@@ -11750,6 +12177,7 @@
           {
             "gap_mm": 3.9813078892527787,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.291247685750324,
               6.429864883422851,
@@ -11759,6 +12187,7 @@
           {
             "gap_mm": 3.9706044808323395,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.273069302241009,
               6.446340799331666,
@@ -11768,6 +12197,7 @@
           {
             "gap_mm": 3.9700620585840283,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.507751031355424,
               6.205313509160821,
@@ -11777,6 +12207,7 @@
           {
             "gap_mm": 3.9635876471654434,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.381406307220459,
               6.34471351960126,
@@ -11786,6 +12217,7 @@
           {
             "gap_mm": 3.9600241408669903,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.2548909187316895,
               6.4628167152404785,
@@ -11795,6 +12227,7 @@
           {
             "gap_mm": 3.951898333875399,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.363961219787598,
               6.363961219787598,
@@ -11804,6 +12237,7 @@
           {
             "gap_mm": 3.951898333875399,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.363961219787598,
               6.363961219787598,
@@ -11813,6 +12247,7 @@
           {
             "gap_mm": 3.951898333875399,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.363961219787598,
               6.363961219787598,
@@ -11822,6 +12257,7 @@
           {
             "gap_mm": 3.949567858406403,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.236712535222371,
               6.479292631149292,
@@ -11831,6 +12267,7 @@
           {
             "gap_mm": 3.9492454289045646,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.39885139465332,
               6.325465819414924,
@@ -11840,6 +12277,7 @@
           {
             "gap_mm": 3.9466844176767704,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.525724757801403,
               6.1854825453324755,
@@ -11849,6 +12287,7 @@
           {
             "gap_mm": 3.939562062175294,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.346739593305086,
               6.379569982227527,
@@ -11858,6 +12297,7 @@
           {
             "gap_mm": 3.9392366213428502,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.218534151713054,
               6.4957685470581055,
@@ -11867,6 +12307,7 @@
           {
             "gap_mm": 3.9341152927778995,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.8104990086656936,
               8.813369223412048,
@@ -11876,6 +12317,7 @@
           {
             "gap_mm": 3.931910068810506,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.828727717095233,
               8.808803172821694,
@@ -11885,6 +12327,7 @@
           {
             "gap_mm": 3.9298767395682717,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7922703002361542,
               8.8179352740024,
@@ -11894,6 +12337,7 @@
           {
             "gap_mm": 3.929031416082647,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.200355768203735,
               6.512244462966919,
@@ -11903,6 +12347,7 @@
           {
             "gap_mm": 3.927324595439211,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.329517966822574,
               6.395178744667454,
@@ -11912,6 +12357,7 @@
           {
             "gap_mm": 3.9261320044455825,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.416296482086182,
               6.306218119228587,
@@ -11921,6 +12367,7 @@
           {
             "gap_mm": 3.925723564999015,
             "layer": 659,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7740415918066146,
               8.822501324592753,
@@ -11930,6 +12377,7 @@
           {
             "gap_mm": 3.9239187783988383,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.8469564255247723,
               8.804237122231342,
@@ -11939,6 +12387,7 @@
           {
             "gap_mm": 3.9233500583550067,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.543698484247382,
               6.165651581504129,
@@ -11948,6 +12397,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -11957,6 +12407,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -11966,6 +12417,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -11975,6 +12427,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -11984,6 +12437,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -11993,6 +12447,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -12002,6 +12457,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -12011,6 +12467,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -12020,6 +12477,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -12029,6 +12487,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -12038,6 +12497,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -12047,6 +12507,7 @@
           {
             "gap_mm": 3.9216560403272744,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7558128833770752,
               8.827067375183105,
@@ -12056,6 +12517,7 @@
           {
             "gap_mm": 3.9189532272105883,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.182177384694417,
               6.528720378875732,
@@ -12065,6 +12527,7 @@
           {
             "gap_mm": 3.9160013583994857,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.865185133954312,
               8.799671071640988,
@@ -12074,6 +12537,7 @@
           {
             "gap_mm": 3.915186860153662,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.312296340340062,
               6.410787507107383,
@@ -12083,6 +12547,7 @@
           {
             "gap_mm": 3.9090030371474835,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.1639990011851,
               6.545196294784546,
@@ -12092,6 +12557,7 @@
           {
             "gap_mm": 3.9082413555086104,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.7121299535036085,
               8.833547115325928,
@@ -12101,6 +12567,7 @@
           {
             "gap_mm": 3.9081582577680014,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.8834138423838513,
               8.795105021050636,
@@ -12110,6 +12577,7 @@
           {
             "gap_mm": 3.903149786731896,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.2950747138575505,
               6.426396269547312,
@@ -12119,6 +12587,7 @@
           {
             "gap_mm": 3.9030545967250037,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.433741569519043,
               6.286970419042251,
@@ -12128,6 +12597,7 @@
           {
             "gap_mm": 3.900389924839799,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.9016425508133907,
               8.790538970460283,
@@ -12137,6 +12607,7 @@
           {
             "gap_mm": 3.9000597574900397,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.561672210693359,
               6.145820617675781,
@@ -12146,6 +12617,7 @@
           {
             "gap_mm": 3.8991818258009343,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.145820617675781,
               6.561672210693359,
@@ -12155,6 +12627,7 @@
           {
             "gap_mm": 3.895281152621651,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.6684470236301423,
               8.84002685546875,
@@ -12164,6 +12637,7 @@
           {
             "gap_mm": 3.8926968072380634,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.9198712592429301,
               8.785972919869929,
@@ -12173,6 +12647,7 @@
           {
             "gap_mm": 3.8912143093355596,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.277853087375039,
               6.44200503198724,
@@ -12182,6 +12657,7 @@
           {
             "gap_mm": 3.8894905702094773,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.127642234166462,
               6.578148126602172,
@@ -12191,6 +12667,7 @@
           {
             "gap_mm": 3.8850793517802225,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.9380999676724697,
               8.781406869279577,
@@ -12200,6 +12677,7 @@
           {
             "gap_mm": 3.88277998266969,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.6247640937566756,
               8.846506595611572,
@@ -12209,6 +12687,7 @@
           {
             "gap_mm": 3.88001384840009,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.451186656951904,
               6.2677227188559135,
@@ -12218,6 +12697,7 @@
           {
             "gap_mm": 3.8799302441802612,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.1094638506571455,
               6.594624042510986,
@@ -12227,6 +12707,7 @@
           {
             "gap_mm": 3.8793813656893286,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.260631460892527,
               6.457613794427169,
@@ -12236,6 +12717,7 @@
           {
             "gap_mm": 3.877538004383021,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.9563286761020091,
               8.776840818689225,
@@ -12245,6 +12727,7 @@
           {
             "gap_mm": 3.876814309137043,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.579645937139338,
               6.125989653847434,
@@ -12254,6 +12737,7 @@
           {
             "gap_mm": 3.876709651196535,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.3094260692596436,
               6.059835566414726,
@@ -12263,6 +12747,7 @@
           {
             "gap_mm": 3.87074229321208,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.5810811638832094,
               8.852986335754395,
@@ -12272,6 +12757,7 @@
           {
             "gap_mm": 3.8705018179203887,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.091285467147827,
               6.6110999584198,
@@ -12281,6 +12767,7 @@
           {
             "gap_mm": 3.8700732099662245,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.9745573845315485,
               8.772274768098871,
@@ -12290,6 +12777,7 @@
           {
             "gap_mm": 3.8676518968884213,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.243409834410015,
               6.473222556867098,
@@ -12299,6 +12787,7 @@
           {
             "gap_mm": 3.8640537137550393,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.291247685750326,
               6.076311482323541,
@@ -12308,6 +12797,7 @@
           {
             "gap_mm": 3.8626854123549736,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.9927860929610883,
               8.767708717508519,
@@ -12317,6 +12807,7 @@
           {
             "gap_mm": 3.8612062576621655,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.07310708363851,
               6.627575874328613,
@@ -12326,6 +12817,7 @@
           {
             "gap_mm": 3.8591724213735623,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.5373982340097427,
               8.859466075897217,
@@ -12335,6 +12827,7 @@
           {
             "gap_mm": 3.859164370700909,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.327604452768962,
               6.043359650505913,
@@ -12344,6 +12837,7 @@
           {
             "gap_mm": 3.8570104164511645,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.468631744384766,
               6.248475018669577,
@@ -12353,6 +12847,7 @@
           {
             "gap_mm": 3.8560268471989185,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.226188207927503,
               6.488831319307026,
@@ -12362,6 +12857,7 @@
           {
             "gap_mm": 3.8553750541807936,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.0110148013906275,
               8.763142666918167,
@@ -12371,6 +12867,7 @@
           {
             "gap_mm": 3.853614524962718,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.597619663585316,
               6.106158690019088,
@@ -12380,6 +12877,7 @@
           {
             "gap_mm": 3.8520445252823827,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.0549287001291905,
               6.644051790237427,
@@ -12389,6 +12887,7 @@
           {
             "gap_mm": 3.851512469764567,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.273069302241009,
               6.092787398232354,
@@ -12398,6 +12897,7 @@
           {
             "gap_mm": 3.848142576781322,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.029243509820167,
               8.758576616327813,
@@ -12407,6 +12907,7 @@
           {
             "gap_mm": 3.8480745868692763,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.493715304136276,
               8.865945816040039,
@@ -12416,6 +12917,7 @@
           {
             "gap_mm": 3.8445071638508206,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.208966581444992,
               6.504440081746955,
@@ -12425,6 +12927,7 @@
           {
             "gap_mm": 3.8430175779159,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.036750316619873,
               6.66052770614624,
@@ -12434,6 +12937,7 @@
           {
             "gap_mm": 3.840988420098768,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.0474722182497063,
               8.75401056573746,
@@ -12443,6 +12947,7 @@
           {
             "gap_mm": 3.8390870432413835,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.2548909187316895,
               6.109263314141167,
@@ -12452,6 +12957,7 @@
           {
             "gap_mm": 3.8382703567458107,
             "layer": 659,
+            "near_removed_contact": false,
             "position_mm": [
               -6.34578283627828,
               6.0268837345971,
@@ -12461,6 +12967,7 @@
           {
             "gap_mm": 3.8374528850680787,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.4500323742628098,
               8.872425556182861,
@@ -12470,6 +12977,7 @@
           {
             "gap_mm": 3.8341263675637114,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.018571933110556,
               6.677003622055054,
@@ -12479,6 +12987,7 @@
           {
             "gap_mm": 3.8340449725485866,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.486076831817626,
               6.22922731848324,
@@ -12488,6 +12997,7 @@
           {
             "gap_mm": 3.8339130225771285,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.065700926679246,
               8.749444515147108,
@@ -12497,6 +13007,7 @@
           {
             "gap_mm": 3.8330937968237784,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.191744954962479,
               6.520048844186883,
@@ -12506,6 +13017,7 @@
           {
             "gap_mm": 3.8304612346837508,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.615593390031295,
               6.08632772619074,
@@ -12515,6 +13027,7 @@
           {
             "gap_mm": 3.8273112801175166,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.4063494443893432,
               8.878905296325684,
@@ -12524,6 +13037,7 @@
           {
             "gap_mm": 3.8269168210581945,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.0839296351087855,
               8.744878464556756,
@@ -12533,6 +13047,7 @@
           {
             "gap_mm": 3.8267785623523993,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.236712535222372,
               6.125739230049981,
@@ -12542,6 +13057,7 @@
           {
             "gap_mm": 3.8253718406957624,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.000393549601236,
               6.693479537963867,
@@ -12551,6 +13067,7 @@
           {
             "gap_mm": 3.82178769862545,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.174523328479967,
               6.5356576066268115,
@@ -12560,6 +13077,7 @@
           {
             "gap_mm": 3.820000250676407,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.1021583435383246,
               8.740312413966402,
@@ -12569,6 +13087,7 @@
           {
             "gap_mm": 3.81765359815444,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.362666514515877,
               8.885385036468506,
@@ -12578,6 +13097,7 @@
           {
             "gap_mm": 3.8174196575336024,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.363961219787598,
               6.010407818688286,
@@ -12587,6 +13107,7 @@
           {
             "gap_mm": 3.8167549378487715,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -5.982215166091919,
               6.709955453872681,
@@ -12596,6 +13117,7 @@
           {
             "gap_mm": 3.814588159138547,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.218534151713054,
               6.142215145958794,
@@ -12605,6 +13127,7 @@
           {
             "gap_mm": 3.8131637447525764,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.1203870519678643,
               8.73574636337605,
@@ -12614,6 +13137,7 @@
           {
             "gap_mm": 3.811181308435198,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.381406307220459,
               6.008858259986429,
@@ -12623,6 +13147,7 @@
           {
             "gap_mm": 3.811118203429726,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.503521919250488,
               6.209979618296904,
@@ -12632,6 +13157,7 @@
           {
             "gap_mm": 3.8105898240624,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.157301701997455,
               6.55126636906674,
@@ -12641,6 +13167,7 @@
           {
             "gap_mm": 3.8099421058265115,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               1.295992568919533,
               8.895275166160182,
@@ -12650,6 +13177,7 @@
           {
             "gap_mm": 3.80848352062571,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.3189835846424103,
               8.891864776611328,
@@ -12659,6 +13187,7 @@
           {
             "gap_mm": 3.808276593219296,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -5.9640367825826015,
               6.726431369781495,
@@ -12668,6 +13197,7 @@
           {
             "gap_mm": 3.807355286516314,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.6335671164772725,
               6.066496762362393,
@@ -12677,6 +13207,7 @@
           {
             "gap_mm": 3.806407734686493,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.138615760397404,
               8.731180312785696,
@@ -12686,6 +13217,7 @@
           {
             "gap_mm": 3.8025169692276473,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.200355768203735,
               6.158691061867607,
@@ -12695,6 +13227,7 @@
           {
             "gap_mm": 3.801796543406911,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               1.2500105374737789,
               8.902095945257889,
@@ -12704,6 +13237,7 @@
           {
             "gap_mm": 3.800678435750391,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.381934946233576,
               5.998097564234878,
@@ -12713,6 +13247,7 @@
           {
             "gap_mm": 3.7999377342523686,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -5.945858399073282,
               6.742907285690307,
@@ -12722,6 +13257,7 @@
           {
             "gap_mm": 3.799804577743829,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -1.2753006547689438,
               8.89834451675415,
@@ -12731,6 +13267,7 @@
           {
             "gap_mm": 3.7997326498485187,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.1568444688269435,
               8.726614262195344,
@@ -12740,6 +13277,7 @@
           {
             "gap_mm": 3.7995011300035473,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               6.140080075514944,
               6.566875131506669,
@@ -12749,6 +13287,7 @@
           {
             "gap_mm": 3.797423718934218,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -6.363961219787598,
               5.9896105598000915,
@@ -12758,6 +13297,7 @@
           {
             "gap_mm": 3.7932627980581377,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               1.2040285060280247,
               8.908916724355596,
@@ -12767,6 +13307,7 @@
           {
             "gap_mm": 3.7931389174701375,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -2.1750731772564826,
               8.72204821160499,
@@ -12776,6 +13317,7 @@
           {
             "gap_mm": 3.7917392812259916,
             "layer": 660,
+            "near_removed_contact": false,
             "position_mm": [
               -5.927680015563965,
               6.759383201599121,
@@ -12787,7 +13329,8 @@
         "spacing_mm": 3.0,
         "status": "complete",
         "unsupported_count": 2020,
-        "unsupported_fraction": 0.016346745217363158
+        "unsupported_fraction": 0.016346745217363158,
+        "unsupported_near_removed_count": 0
       }
     },
     "passed": true,
