@@ -4941,6 +4941,10 @@ class MainWindow(QtWidgets.QMainWindow):
         counts = [report['triangle_count'] for report in reports if report]
         first = next((report for report in reports if report), None)
         self._place_models(resolved, context['opening'])
+        for report in reports:
+            for item in (report or {}).get('warnings') or ():
+                self.notify(f"STEP import: {item['message']}",
+                            category=item.get('code') or 'step_import', level='warning')
         if first is not None:
             self.statusBar().showMessage(
                 f'STEP import: {sum(counts)} triangles, linear deflection '

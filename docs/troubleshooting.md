@@ -485,6 +485,19 @@ The command line also reads the editor's FreeCAD path (`freecad_path` in
 `FREECAD`, that path, `PATH`, the install directories, then a `FreeCAD*.AppImage`
 search.
 
+## `step_invalid_faces` after a STEP import
+
+FreeCAD found faces in the STEP file that fail its shape check, most often a
+trim curve that crosses itself in the CAD export. Such a face still
+tessellates, but its triangles can bridge the trimmed-away region, so the mesh
+leaves the CAD surface there (the warning gives the face number, its surface
+type and how far its triangles stray) and the part usually reports
+self-intersections, which send `prepare` to the raster union. No deflection
+setting fixes it, and FreeCAD's own shape fixing does not either. Repair the
+face in the CAD program (re-trim or rebuild the feature) and export the STEP
+again. `step_invalid_shape` is the same check failing for the solid as a whole
+(a shell or orientation problem) while every face passes on its own.
+
 ## `raster_phase_mismatch`
 
 Not a diagnostic but a metric in `island_truncation` when a saved truncation

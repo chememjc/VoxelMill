@@ -320,3 +320,25 @@ def test_apply_to_project_settings_stores_the_choice(loaded, application, fake_s
     repair = loaded.document.settings['repair']
     assert repair['step_linear_deflection_mm'] == 0.02
     assert repair['step_angular_deflection_deg'] == 10.0
+
+
+def test_step_import_warnings_are_shown(loaded, application, fake_step, monkeypatch):
+    step, _calls, _threads = fake_step
+    original = MainWindow._tessellate_step_to_temp
+
+    def with_report(self, path, *args, **kwargs):
+        out = original(self, path, *args, **kwargs)
+        self.step_reports[str(path)] = {
+            'triangle_count': 10, 'linear_deflection_mm': 0.009, 'linear_deflection_source': 'auto',
+            'angular_deflection_deg': 15.0,
+            'warnings': [{'code': 'step_invalid_faces', 'message': 'face 16 (Cylinder) is invalid'}]}
+        return out
+    monkeypatch.setattr(MainWindow, '_tessellate_step_to_temp', with_report)
+    seen = []
+    monkeypatch.setattr(MainWindow, 'notify',
+                        lambda self, message, **kwargs: seen.append((message, kwargs)))
+    assert loaded.import_step(step) is not None
+    settle(loaded, application, lambda: len(loaded.document.extra_models) == 1)
+    drain(loaded, application)
+    assert ('STEP import: face 16 (Cylinder) is invalid',
+            {'category': 'step_invalid_faces', 'level': 'warning'}) in seen

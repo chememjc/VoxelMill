@@ -77,6 +77,46 @@ def write_cylinder(path, size):
     }, sort_keys=True))
 
 
+def invalid_faces(shape, linear_mm, angular_deg, limit=20):
+    """Faces that fail FreeCAD's shape check, with how far their triangles stray.
+
+    A face with a self-intersecting trim wire (a defect of the CAD export)
+    still tessellates, but its triangles can bridge the trimmed-away region.
+    Each such face is meshed alone with the same limits, and the largest
+    distance from a triangle's centroid to the face is recorded, so the import
+    can say where the mesh leaves the surface and by how much.
+    """
+    import FreeCAD
+    import MeshPart
+    import Part
+
+    found = []
+    for index, face in enumerate(shape.Faces):
+        if face.isValid():
+            continue
+        entry = {"face": index, "surface": type(face.Surface).__name__,
+                 "area_mm2": float(face.Area), "max_deviation_mm": None}
+        try:
+            mesh = MeshPart.meshFromShape(Shape=face, LinearDeflection=float(linear_mm),
+                                          AngularDeflection=math.radians(float(angular_deg)))
+            worst = 0.0
+            for facet in mesh.Facets:
+                a, b, c = (FreeCAD.Vector(*v) for v in facet.Points)
+                centroid = (a + b + c) * (1.0 / 3.0)
+                worst = max(worst, float(face.distToShape(Part.Vertex(centroid))[0]))
+            entry["max_deviation_mm"] = worst
+        except Exception as exc:
+            entry["error"] = str(exc)[:200]
+        found.append(entry)
+        if len(found) >= limit:
+            break
+    if not found:
+        # The solid fails the check but every face passes on its own (a shell
+        # or orientation problem); record that without a face.
+        found.append({"face": None, "surface": None, "area_mm2": None, "max_deviation_mm": None})
+    return found
+
+
 def tessellate(step_path, stl_path, linear_mm, angular_deg):
     import FreeCAD
     import MeshPart
@@ -110,6 +150,8 @@ def tessellate(step_path, stl_path, linear_mm, angular_deg):
     if not os.path.isfile(stl_path) or os.path.getsize(stl_path) <= 0:
         fail("STL was not written: %s" % stl_path)
 
+    invalid = invalid_faces(shape, linear_mm, angular_deg) if not shape.isValid() else []
+
     bb = mesh.BoundBox
     version = None
     try:
@@ -126,6 +168,8 @@ def tessellate(step_path, stl_path, linear_mm, angular_deg):
         "linear_deflection_mm": float(linear_mm),
         "angular_deflection_deg": float(angular_deg),
         "triangle_count": int(mesh.CountFacets),
+        "shape_valid": not invalid,
+        "invalid_faces": invalid,
         "bounds": [
             [float(bb.XMin), float(bb.YMin), float(bb.ZMin)],
             [float(bb.XMax), float(bb.YMax), float(bb.ZMax)],

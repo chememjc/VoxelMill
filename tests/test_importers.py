@@ -15,8 +15,8 @@ from voxelmill.contracts import VoxelMillError
 from voxelmill.importers import (
     FreeCADVersionWarning, apply_step_weld, find_freecad, format_freecad_version,
     freecad_command, freecad_version_warnings, interpret_freecad_path,
-    parse_freecad_version, resolve_freecad, run_freecad_helper, tessellate_step,
-    write_box_step,
+    parse_freecad_version, resolve_freecad, run_freecad_helper, step_geometry_warnings,
+    tessellate_step, write_box_step,
 )
 from voxelmill.mesh import open_stl, inspect_mesh, write_stl
 
@@ -595,6 +595,8 @@ def test_auto_deflection_keeps_a_cylinder_within_half_a_pixel(tmp_path, monkeypa
     fine = tessellate_step(step, settings, tmp_path / 'fine.stl')
     assert fine['linear_deflection_mm'] == pytest.approx(half_pixel)
     assert _chord_deviation_of_cylinder(tmp_path / 'fine.stl', 6.0) <= half_pixel * 1.001 + 1e-6
+    assert fine['shape_valid'] is True and fine['invalid_faces'] == []
+    assert not [w for w in fine['warnings'] if w['code'].startswith('step_invalid')]
     # The old default (0.1 mm) is far coarser than half a pixel on this printer.
     coarse = tessellate_step(step, settings, tmp_path / 'coarse.stl',
                              linear_deflection_mm=0.1)
@@ -618,3 +620,48 @@ def test_cli_import_step_deflection_flags_and_report(tmp_path, monkeypatch):
     assert payload['linear_deflection_source'] == 'explicit'
     assert payload['angular_deflection_deg'] == 30.0
     assert payload['pixel_pitch_mm'] > 0 and payload['triangle_count'] == 12
+
+
+def test_step_geometry_warnings_name_invalid_faces_and_their_deviation():
+    assert step_geometry_warnings({}, 0.009) == []
+    assert step_geometry_warnings({'shape_valid': True, 'invalid_faces': []}, 0.009) == []
+    raw = {'shape_valid': False, 'invalid_faces': [
+        {'face': 16, 'surface': 'Cylinder', 'area_mm2': 299.5, 'max_deviation_mm': 3.3}]}
+    (warning,) = step_geometry_warnings(raw, 0.009)
+    assert warning['code'] == 'step_invalid_faces'
+    assert 'face 16 (Cylinder)' in warning['message']
+    assert '3.3 mm' in warning['message'] and 'Repair the model in CAD' in warning['message']
+    # Within the limit: still invalid, but no deviation claim.
+    raw['invalid_faces'][0]['max_deviation_mm'] = 0.001
+    (warning,) = step_geometry_warnings(raw, 0.009)
+    assert 'stray' not in warning['message']
+    many = {'shape_valid': False, 'invalid_faces': [
+        {'face': k, 'surface': 'Plane', 'max_deviation_mm': None} for k in range(7)]}
+    assert 'and 2 more' in step_geometry_warnings(many, 0.1)[0]['message']
+    (shell,) = step_geometry_warnings({'shape_valid': False, 'invalid_faces': [
+        {'face': None, 'surface': None, 'area_mm2': None, 'max_deviation_mm': None}]}, 0.1)
+    assert shell['code'] == 'step_invalid_shape'
+
+
+def test_step_report_warnings_reach_the_cli(tmp_path, monkeypatch, capsys):
+    import voxelmill.importers as importers
+    from voxelmill.cli import main
+    step = tmp_path / 'part.step'
+    step.write_text('ISO-10303-21;')
+
+    def fake_helper(args, cancel=None, preferred=None):
+        Path(args[1]).write_bytes(b'solid x\nendsolid x\n')
+        return {'mode': 'tessellate', 'engine': 'freecad', 'freecad_version': ['26', '3', '0'],
+                'python_version': '3.13.18', 'linear_deflection_mm': 0.009,
+                'angular_deflection_deg': 15.0, 'triangle_count': 1,
+                'bounds': [[0, 0, 0], [1, 1, 1]], 'shape_valid': False,
+                'invalid_faces': [{'face': 3, 'surface': 'Cylinder', 'area_mm2': 1.0,
+                                   'max_deviation_mm': 2.0}]}
+    monkeypatch.setattr(importers, 'run_freecad_helper', fake_helper)
+    report_path = tmp_path / 'r.json'
+    assert main(['import-step', str(step), '--output', str(tmp_path / 'o.stl'),
+                 '--report', str(report_path)]) == 0
+    payload = json.loads(report_path.read_text())
+    assert payload['shape_valid'] is False
+    assert [w['code'] for w in payload['warnings']] == ['step_invalid_faces']
+    assert 'face 3 (Cylinder)' in capsys.readouterr().err

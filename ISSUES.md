@@ -68,6 +68,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-132 | Saving a project fails on Windows | Bug | 5 | 4 | 20 | done |
 | VM-133 | GOO layer z is half a layer low | Bug | 5 | 4 | 20 | done |
 | VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
+| VM-166 | Built-in printer defaults disagree with the verified Mars 5 Ultra profile | Bug | 4 | 4 | 16 | open (decision) |
 | B3 | Printer database beyond the Mars 5 Ultra | Feature | 4 | 4 | 16 | deferred (post-beta) |
 | VM-011 | Release builds ship without TBB (confirmed) | Perf | 4 | 4 | 16 | done |
 | VM-098 | STEP import replaces the plate; Open/Import take one file | Bug | 4 | 4 | 16 | done |
@@ -124,6 +125,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-105 | Plate-first support routing and model-anchor policy | Feature | 2 | 5 | 10 | done |
 | VM-114 | Process flag aliases | Feature | 5 | 2 | 10 | done |
 | VM-160 | Settings table: auto-or-number fields edited as text | Bug | 5 | 2 | 10 | done |
+| VM-165 | STEP import passes invalid CAD faces through silently | Bug | 5 | 2 | 10 | done |
 | VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | done |
 | VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | done |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
@@ -1823,6 +1825,26 @@ Ease 3 | Benefit 3 | Confidence: sure | Status: done (0.7.1)
 **Resolution (0.7.1).** `native/supports_kernels.cpp` holds `brace_clear_scan` (the cell scan of `_brace_clear`), `cone_candidates` (the `drain` candidate loop), `cone_crossing` (the reciprocal and landing-foot crossing loops) and `owners_disjoint` (`near_other`); all release the GIL and are compiled with `-ffp-contract=off` (MSVC `/fp:precise`). `src/voxelmill/kernels.py` keeps the numpy/Python reference of each, selected with `VOXELMILL_PURE_PYTHON_KERNELS=1`, and `SegmentStore` mirrors the brace segment list in arrays. `tests/test_support_kernels.py` compares both paths bit for bit. Measured (3 runs each): `island_guard` 30.8 to 12.9 s on the float valve and 410 to 200 s on the 0.4 mm CT half skull; whole `prepare` about 1.42x faster on both; peak RSS unchanged. The supported STL, component STLs, graph, report and resliced GOO are byte-identical to the Python path. A* (under 5% of the stage) and `segment_distances` (an `einsum` whose rounding cannot be reproduced) stay in Python. The rest of a CT `prepare` is VM-164.
 
 **Where.** `src/voxelmill/supports.py`, `src/voxelmill/kernels.py`, `native/supports_kernels.cpp`
+
+### VM-165 -- STEP import passes invalid CAD faces through silently
+
+Ease 5 | Benefit 2 | Confidence: sure | Status: done (0.7.1)
+
+**Problem.** Found measuring the chord error of the iMM-6 adaptor STEP (29,892 triangles at 0.009 mm). 99% of facet sample points lie within 0.0085 mm of the CAD surface, but face 16 (a trimmed cylinder) has a self-intersecting trim wire (`Part.Shape.check`: "Self-intersecting wire"); FreeCAD's `fix()` and `removeSplitter()` do not repair it, and its triangles bridge the trimmed-away region up to 2.2 mm (centroid) to 3.3 mm (per face) off the surface at any deflection (0.1 mm did the same). That face is where the user's project mesh got its 58 self-intersecting pairs, which forced the raster union. The import said nothing.
+
+**Fix.** `data/step_tessellate.py` checks `shape.isValid()`; for each invalid face it meshes the face alone with the same limits and records the largest centroid distance to the face (`invalid_faces`, `shape_valid` in the report). `importers.step_geometry_warnings` turns that into a `step_invalid_faces` (or `step_invalid_shape`) warning naming the faces and the deviation and asking for a CAD repair; the CLI prints it and the editor shows it as a notification. Costs nothing on a valid shape; 0.05 s on the adaptor.
+
+**Where.** `src/voxelmill/data/step_tessellate.py`, `src/voxelmill/importers.py`, `src/voxelmill/gui/window.py`
+
+### VM-166 -- Built-in printer defaults disagree with the verified Mars 5 Ultra profile
+
+Ease 4 | Benefit 4 | Confidence: sure | Status: open (decision)
+
+**Problem.** `config.DEFAULTS['printer']` is named "Elegoo Mars 5 Ultra" but differs from the shipped, hardware-verified `data/mars5-ultra.ptr` (N12): `goo_header_mirror_x/y` `auto/auto` (header bytes 0/0, copied from the image flags) instead of `on/off` (1/0, what CHITUBOX writes), `goo_reader_header_mirror` `auto` instead of `ignore`, `image_mirror_verified` false (every export warns `goo_orientation_unverified`) and `transition_curve` `linear` instead of `chitubox`. The CLI without `--printer`, and an editor session that skipped the first-run wizard, use the defaults; the user's iMM-6 project stores them. Pixels are identical either way; the header bytes and the transition exposure ramp differ.
+
+**Fix.** Decide whether the defaults should equal the profile. If so, change `DEFAULTS`, re-record goldens (GOO header bytes and exposure ramps change), and note that projects keep their stored values (a project can take the profile with `--printer`). Needs the user's decision: it changes printed exposures for anyone on the defaults.
+
+**Where.** `src/voxelmill/config.py`, `src/voxelmill/data/mars5-ultra.ptr`, `reports/golden/`
 
 ### VM-164 -- Collision audit and drainage EDT lead the rest of a CT `prepare`
 

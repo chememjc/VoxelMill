@@ -123,7 +123,11 @@ the flag, the setting or `auto`), `pixel_pitch_mm`, `elapsed_s`, triangle count
 and axis-aligned bounds in millimeters. FreeCAD **26.3 is the minimum supported (and tested)
 version**. An older or unreadable version never blocks the import: the report's
 `warnings` list gets an entry (`freecad_version_old` / `freecad_version_unknown`)
-and the same text is printed on stderr as a `FreeCADVersionWarning`. Failures
+and the same text is printed on stderr as a `FreeCADVersionWarning`. When FreeCAD finds the
+solid invalid, `shape_valid` is false, `invalid_faces` lists each failing face (index, surface
+type, area, and `max_deviation_mm`, the farthest a triangle of that face lies from it) and
+`warnings` gets `step_invalid_faces` (or `step_invalid_shape`); see
+[troubleshooting](troubleshooting.md). Failures
 raise `VoxelMillError` with code `step_import`. Requires a local FreeCAD (see
 `gotchas.md`).
 

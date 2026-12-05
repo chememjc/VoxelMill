@@ -13,6 +13,7 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lis
 
 - **STEP import works from the Linux AppImage again.** 0.7.0 failed with `GLIBCXX_3.4.31 not found` because the AppImage's own libraries reached FreeCAD. FreeCAD and post-slice hooks now get your shell's environment.
 - **OBJ and PLY** (ASCII and binary) open wherever an STL does: command inputs, Open, Add model, drop, and the keep-out, measure, inspect and validate dialogs. 3MF is not supported yet.
+- **A STEP file with a broken face is named.** When FreeCAD finds invalid faces (usually a self-intersecting trim curve from the CAD export), the import warns with the face and how far its triangles stray from the surface, instead of passing a self-intersecting mesh on silently.
 - `import-step` takes `--linear-deflection-mm` and `--angular-deflection-deg`, and reports both values, where they came from, the pixel pitch and the time taken. The command line also uses the FreeCAD path set in the editor.
 
 ### Editor

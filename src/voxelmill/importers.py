@@ -110,6 +110,38 @@ def freecad_version_warnings(raw: Any) -> list[dict[str, str]]:
     return []
 
 
+def step_geometry_warnings(raw: dict, linear_mm: float) -> list[dict[str, str]]:
+    """A warning when FreeCAD finds the STEP solid invalid.
+
+    ``raw`` is the helper's report: ``shape_valid`` and ``invalid_faces``
+    (face index, surface type, area, and the largest distance from a
+    triangle of that face to the face). Missing keys (an older helper) mean
+    nothing to report.
+    """
+    if raw.get('shape_valid', True) is not False:
+        return []
+    faces = [face for face in raw.get('invalid_faces') or () if face.get('face') is not None]
+    if not faces:
+        return [{
+            'code': 'step_invalid_shape',
+            'message': 'FreeCAD reports the STEP solid as invalid (its faces pass the check on '
+                       'their own); the mesh may have holes or self-intersections. Check the '
+                       'model in CAD and export it again',
+        }]
+    worst = max((face.get('max_deviation_mm') or 0.0 for face in faces), default=0.0)
+    names = ', '.join(f"{face['face']} ({face.get('surface') or 'surface'})" for face in faces[:5])
+    if len(faces) > 5:
+        names += f' and {len(faces) - 5} more'
+    stray = (f'; triangles there stray up to {worst:.3g} mm from the CAD surface '
+             f'(limit {linear_mm:.3g} mm)' if worst > linear_mm else '')
+    return [{
+        'code': 'step_invalid_faces',
+        'message': f'FreeCAD reports {len(faces)} invalid face(s) in the STEP file, face '
+                   f'{names}, usually a self-intersecting trim curve from the CAD export{stray}. '
+                   f'The mesh may self-intersect there. Repair the model in CAD and export again',
+    }]
+
+
 def helper_script() -> Path:
     return Path(__file__).resolve().parent / 'data' / 'step_tessellate.py'
 
@@ -613,6 +645,7 @@ def tessellate_step(path: str | Path, settings: dict, output_stl: str | Path,
     version_warnings = freecad_version_warnings(raw.get('freecad_version'))
     for item in version_warnings:
         warnings.warn(item['message'], FreeCADVersionWarning, stacklevel=2)
+    geometry_warnings = step_geometry_warnings(raw, linear)
 
     return {
         'input': str(source.resolve()),
@@ -621,7 +654,9 @@ def tessellate_step(path: str | Path, settings: dict, output_stl: str | Path,
         'freecad_version': raw.get('freecad_version'),
         'freecad_version_string': format_freecad_version(version),
         'freecad_python_version': raw.get('python_version'),
-        'warnings': version_warnings,
+        'warnings': version_warnings + geometry_warnings,
+        'shape_valid': raw.get('shape_valid'),
+        'invalid_faces': raw.get('invalid_faces') or [],
         'linear_deflection_mm': float(raw.get('linear_deflection_mm', linear)),
         'linear_deflection_source': limits['linear_source'],
         'angular_deflection_deg': float(raw.get('angular_deflection_deg', angular)),

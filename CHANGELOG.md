@@ -38,6 +38,7 @@ User-facing changes in each beta release, newest first. The release page of each
 ### Fixes
 
 - PySide6 6.12.1 and later are allowed again; only 6.12.0 is excluded (VM-126).
+- STEP import warns (`step_invalid_faces`) when FreeCAD finds invalid faces in the file, with how far their triangles stray from the CAD surface, in the report, on the command line and in the editor (VM-165).
 - `support_coverage` no longer fails a project only because of contacts the user removed (see Validation).
 
 ## 0.7.0
