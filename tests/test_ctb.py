@@ -173,3 +173,18 @@ def test_ctb_verify_applies_the_validation_profile(tmp_path):
     report = verify_ctb(path, relaxed, track_voids=True)['report']
     assert report['checks']['enclosed_voids'] == 'warn'
     assert report['metrics']['validation_profile']['checks']['enclosed_voids']['result'] == 'warn'
+
+
+def test_cli_verify_reads_a_ctb(tmp_path, capsys):
+    import json
+    from voxelmill.cli import main
+    path = write_ctb(tmp_path / 'cli.ctb')
+    report = tmp_path / 'verify.json'
+    code = main(['verify', str(path), '--printer', str(ROOT / 'profiles/mars5-ultra.ptr'),
+                 '--resin', str(ROOT / 'profiles/sunlu-abs-like-gray.res'),
+                 '--set', 'printer.build_mm=[3.2,2.4,10.0]', '--set', 'printer.pixels=[32,24]',
+                 '--set', 'printer.pixel_pitch_mm=[0.1,0.1]', '--set', 'printer.edge_clearance_mm=0',
+                 '--set', 'printer.image_mirror_x=false', '--set', 'printer.image_mirror_y=false',
+                 '--set', 'printer.output_formats=["goo","ctb"]', '--report', str(report)])
+    payload = json.loads(report.read_text())
+    assert code == (0 if payload['report']['passed'] else 2)

@@ -768,8 +768,8 @@ def cmd_verify(args):
                                           track_voids=not args.no_void_analysis,
                                           full_panel=args.full_panel)
     _emit(payload, args.report)
-    if payload['settings_mismatches']:
-        print('WARNING: the GOO describes a different machine or process than the selected '
+    if payload.get('settings_mismatches'):
+        print('WARNING: the file describes a different machine or process than the selected '
               'profile; the file was used. See settings_mismatches.', file=sys.stderr)
     return 0 if payload['report']['passed'] else 2
 
