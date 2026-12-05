@@ -1,30 +1,50 @@
-Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lists only the changes since 0.6.5; earlier releases are in [CHANGELOG.md](https://github.com/chememjc/VoxelMill/blob/master/CHANGELOG.md).
+Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lists only the changes since 0.6.6; earlier releases are in [CHANGELOG.md](https://github.com/chememjc/VoxelMill/blob/master/CHANGELOG.md).
 
-## New in 0.6.6
+## New in 0.7.0
 
-### Island support or truncation
+### Behaviour changes
 
-An island, a patch of a layer with nothing under it, cannot print in resin. 0.6.6 decides for each island whether to support it or remove it (truncate it), and shows what was removed.
+- **Undercut base by default.** `support.base_edge_slope_deg` is one signed angle from vertical for every base, `plate` included. The default `-30` pulls the bottom in by thickness × tan 30° (0.577 mm on a 1 mm base) so a scraper gets under the base; the top keeps its footprint. Positive values chamfer and `0` is a vertical wall. `support.raft_slope_deg` is removed, and older files convert on load with the same geometry. The new `support.base_min_foot_mm` widens the outer edge where the undercut would make a perimeter foot too thin.
+- **CTB export needs a profile that lists `ctb`.** `printer.output_formats` is enforced by `slice`, `reslice`, `convert`, calibration files and the editor. The Mars 5 Ultra profile lists `goo` only; use `--set printer.output_formats='["goo","ctb"]'` for CTB.
+- **Unfencing is on by default.** `support.unfence_plate_routes` moves up to three blocking routes so a plate route can pass, leaving fewer model anchors. The `anatomical` class keeps it off.
+- **CHITUBOX pixel placement.** Layer images land on the pixels CHITUBOX lights (`printer.raster_phase_px`, default `[-0.5, 0.5]`). A 20 × 12.3 mm box lit 1112 × 684 pixels before and now lights 1111 × 683, as CHITUBOX does. `[0, 0]` reproduces 0.6.6, and older projects keep it.
+- **One layer shorter at times.** A slice or reslice no longer ends with a blank last layer, so a GOO can have one layer fewer.
+- **Settings schema 2.** Older projects, profiles and settings upgrade automatically on load; files from a newer VoxelMill are refused.
+- **FreeCAD 26.3 or later for STEP import.** An older or unreadable FreeCAD warns and still imports.
 
-- **`island_handling` settings.** `mode` is `off` (support only, as before), `physical` (support every island it can reach, even in keep-outs) or `keepout`. In `keepout` mode an island that joins the part within `small_max_depth_mm` (0.2 mm) is removed instead of supported, with optional area and width caps (`small_max_area_mm2`, `small_max_width_mm`, off by default). An island in a keep-out is removed if it is at most `keepout_max_depth_mm` (0.5 mm) deep; a deeper one is supported anyway with the finest tip, and with `keepout_override_anchors` its support may anchor on painted surfaces. Removed contacts count as keep-outs (`removed_contacts_as_keepouts`). Islands still unsupported after correction are removed, kept or fail the job (`remaining`), and an island larger than `remaining_max_volume_mm3` (2 mm³) is never removed.
-- **Model class default.** The `anatomical` class selects `keepout`; `mechanical` stays `off`, so mechanical parts and their goldens are unchanged.
-- **What was removed.** `--truncation-stl` writes the removed volume as exact pixel blocks (or `--truncation-stl-style smoothed`), `--truncation-stl-per-reason` one file per reason, and `--truncated-mesh` a copy of the supported mesh with the removed volume cut out. Reports list every island with its reason, depth, volume and width. `slice --truncation-plan` replays a prepare report or project exactly; `reslice` decides again on its own layer height.
-- **Editor.** Verification > Show Island Truncations... opens a 3D view of the removed volumes on the build plate, coloured by reason, over the original part (75 % transparent by default, adjustable). It is enabled after Validate or Export. The Setup dock has an Islands group.
-- **Half skull.** On a CT half skull at 0.05 mm with its job's paint and removed contacts, the anatomical defaults removed 910 islands (11.97 mm³: 661 under the depth threshold, 231 in keep-outs, 18 left after correction, the largest 1.6 mm³), supported the deeper keep-out islands, and left no island in the file, against 33 in 0.6.5. Model anchors fell from 1018 to 897, and `prepare` passed every check.
+### Editor
 
-### Presets
+- The tool strip is high contrast: the active tool is solid blue with white text, in the light, dark and system themes.
+- **Supports** and **Base** toggles at the right of the strip (View > Show Supports, Ctrl+Shift+U, and Show Base, Ctrl+Shift+B). With supports off, only the attachments show: tip cones, contact balls at the real contact diameter and model-anchor touch points. The theme and both toggles are remembered.
+- Reopening a project restores its island truncation plan, and Show Island Truncations replays it.
 
-- **A preset store for every kind.** Support, process and island presets and model classes are listed, created, edited, duplicated, renamed, deleted and reset from `voxelmill preset ... --kind` and from Configuration > Presets... in the editor. User presets live in `~/.config/voxelmill/presets/<kind>/` and override built-ins of the same name; deleting the copy restores the built-in. `--island-preset` selects an island preset, and `--model-class` accepts user classes. A project embeds the user model class it uses.
+### Repair
 
-### Fixes
+- `repair.remove_tiny_features` drops disconnected shells below `repair.tiny_feature_max_volume_mm3` (0.5 mm³), keeping the largest.
+- `repair.auto_drain_holes` drills a drain at the lowest point and a vent at the highest point of each sealed model chamber, avoiding keep-outs and blocked paint. Both report every change.
 
-- An edited user copy of the `fine` process preset kept the printer's layer height instead of its own.
+### Islands and slicing
+
+- `prepare` records the keep-out context; `slice --island-context REPORT.json` decides islands with it, and a plain `slice` warns `island_context_missing`.
+- A keep-out island with no route is retried at its other birth pixels, then truncated if it is at most 4 mm³ (`island_handling.keepout_fallback_max_volume_mm3`), or kept and reported as `island_keepout_unroutable`.
+- Island passes skip cross bracing and brace the plate once before the final scan, with the same output.
+
+### Union cleanup
+
+- The exported-STL fold cleanup is rewritten: an exact scan and local repairs, run at any size and about 3 s on the overhang bracket. The torus exports fold-free and the overhang bracket went from 349 crossing pairs to 7. `prepare` warns `union_folds_left` when folds remain; layer images are unaffected.
+
+### Other
+
+- Brace searches against the base reuse one built base per foot radius: a cube `prepare` takes 2.0 s instead of 4.3 s and the overhang bracket 23 s instead of 74 s, with identical output.
+- STEP import runs a FreeCAD AppImage through its headless `freecadcmd`, and the report adds the FreeCAD version and `warnings`.
+- The report JSON schema is frozen at version 1, and the help of every setting flag is generated from the settings table.
+- `scripts/goo_diff.py --images` reports the position of one GOO against another.
 
 ## Known limitations
 
 - Projects saved by 0.6.2 or later hold extra members (stored supports, keep-out meshes), and 0.6.1 refuses to open them.
-- On enclosed anatomy most model anchors have no plate route past the part; plate-first routing removes only some of them. Few routes found by the coarse plate search pass the full-resolution check (VM-139).
-- Each island pass still braces the whole plate again (VM-143). A 23.9 M-triangle half skull needs a 32 GiB machine.
+- The overhang bracket's union still keeps 7 crossing pairs, and two bodies that touch along an edge after the float32 snap stay a non-manifold edge (VM-096). The layer images are unaffected.
+- On enclosed anatomy most model anchors have no plate route past the part. Few routes found by the coarse plate search pass the full-resolution check (VM-139). A 23.9 M-triangle half skull needs a 32 GiB machine.
 - The header mirror flags and gray-level output still need a calibration print to confirm them on hardware.
 
 This is a beta. The GUI editor, CLI (`prepare`, `slice`, ...), and CPU-only native kernels are bundled. CUDA is not. Qt is used via PySide6 under LGPL v3; see `licenses/THIRD-PARTY.md`. Physical print strength has not been validated.

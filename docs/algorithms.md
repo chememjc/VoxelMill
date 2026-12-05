@@ -1357,8 +1357,8 @@ routing level `trunk_join`.
 
 ### Unfencing
 
-With `support.unfence_plate_routes` (off by default, and not set by the
-anatomical class), a deferred contact whose search and trunk link failed with
+With `support.unfence_plate_routes` (on by default since 0.7.0; the
+anatomical class sets it off), a deferred contact whose search and trunk link failed with
 `collides_supports`, `too_many_bends` or `too_long` is searched once more on a
 second free map built with the lattice: the same nodes with every vertical and
 single-elbow shaft taken out, at four times the cost through those shafts so the

@@ -55,6 +55,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | --- | --- | --- | ---: | ---: | ---: | --- |
 | VM-109 | Island loop capped at 128 islands per pass | Bug | 5 | 5 | 25 | done |
 | VM-116 | PySide6 6.12 corrupts the heap on `Signal.emit` | Bug | 5 | 5 | 25 | done |
+| VM-142 | GOO files bind the plate: per-layer motion with 0.05 mm placeholders | Bug | 5 | 5 | 25 | done |
 | VM-095 | Default settings fail validation on simple shapes | Bug | 4 | 5 | 20 | done |
 | VM-001 | `hollow.infill = "hex"` crashes | Bug | 5 | 4 | 20 | done |
 | VM-002 | Editor job pool runs one job at a time by default | Bug | 5 | 4 | 20 | done |
@@ -62,6 +63,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | N12 | Resolve GOO mirroring against both references | Feature | 4 | 5 | 20 | done |
 | VM-060 | CI workflow that runs the tests | Test/CI | 4 | 5 | 20 | done |
 | VM-099 | Gizmo rotation snaps back to the import pose | Bug | 4 | 5 | 20 | done |
+| VM-132 | Saving a project fails on Windows | Bug | 5 | 4 | 20 | done |
+| VM-133 | GOO layer z is half a layer low | Bug | 5 | 4 | 20 | done |
+| VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
 | B3 | Printer database beyond the Mars 5 Ultra | Feature | 4 | 4 | 16 | deferred (post-beta) |
 | VM-011 | Release builds ship without TBB (confirmed) | Perf | 4 | 4 | 16 | done |
 | VM-098 | STEP import replaces the plate; Open/Import take one file | Bug | 4 | 4 | 16 | done |
@@ -70,29 +74,11 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-110 | Display-model validation profile | Feature | 4 | 4 | 16 | done |
 | VM-128 | Plate routes whose pillars cross the edge clearance fail the plate fit | Bug | 4 | 4 | 16 | done |
 | VM-129 | Plate routes landing on a diagonal push the union below the plate | Bug | 4 | 4 | 16 | done |
-| VM-132 | Saving a project fails on Windows | Bug | 5 | 4 | 20 | done |
-| VM-133 | GOO layer z is half a layer low | Bug | 5 | 4 | 20 | done |
 | VM-134 | display_model thresholds agreed for CT parts | Feature | 4 | 4 | 16 | done |
-| VM-135 | Fill small enclosed voids | Feature | 3 | 4 | 12 | done |
 | VM-131 | Clear paint from the command line and across the whole plate | Feature | 4 | 4 | 16 | done |
 | VM-136 | Bracing sparser than CHITUBOX Light; resin selects its support preset | Feature | 4 | 4 | 16 | done |
 | VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | done |
 | VM-138 | `last_resort` leaves contacts unroutable that `allow` anchors | Bug | 3 | 5 | 15 | done |
-| VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | done |
-| VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | done |
-| VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | partial |
-| VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
-| VM-142 | GOO files bind the plate: per-layer motion with 0.05 mm placeholders | Bug | 5 | 5 | 25 | done |
-| VM-144 | Raster edges sit half a pixel off CHITUBOX | Bug | 4 | 2 | 8 | done |
-| VM-145 | Islands that cannot print stay in the file: support or truncate each one | Feature | 2 | 5 | 10 | done |
-| VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
-| VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
-| VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | done |
-| VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | done |
-| VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | done |
-| VM-151 | A reslice can end with an empty layer | Bug | 4 | 1 | 4 | done |
-| VM-152 | Implement the reserved repair settings and enforce output_formats | Feature | 3 | 4 | 12 | done |
-| VM-153 | Base undercut pry lip: one signed `base_edge_slope_deg`, default -30 | Feature | 3 | 4 | 12 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
 | VM-010 | Vectorize `hollow._bottom_open` | Perf | 5 | 3 | 15 | done |
@@ -103,6 +89,11 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-093 | `release.yml` platform selector | Release | 5 | 3 | 15 | done |
 | VM-101 | Sloped-edge islands on a STEP part cannot be routed | Bug | 3 | 5 | 15 | done |
 | VM-126 | Lift the PySide6 `<6.12` cap | Release | 5 | 3 | 15 | open |
+| VM-135 | Fill small enclosed voids | Feature | 3 | 4 | 12 | done |
+| VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
+| VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
+| VM-152 | Implement the reserved repair settings and enforce output_formats | Feature | 3 | 4 | 12 | done |
+| VM-153 | Base undercut pry lip: one signed `base_edge_slope_deg`, default -30 | Feature | 3 | 4 | 12 | done |
 | D4 | Raft adhesion / removal-force calibration | Feature | 4 | 3 | 12 | open (hardware) |
 | G2 | Fuzzy, mode-aware settings search | Feature | 4 | 3 | 12 | done |
 | VM-061 | Lint and type-check configuration | Test/CI | 4 | 3 | 12 | done |
@@ -118,6 +109,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-111 | GOO reader mirror key | Feature | 4 | 3 | 12 | done |
 | VM-112 | `reslice` at another layer height | Feature | 3 | 4 | 12 | done |
 | VM-115 | Calibration patterns: mirror glyph and anti-aliasing wedge | Feature | 4 | 3 | 12 | done |
+| VM-145 | Islands that cannot print stay in the file: support or truncate each one | Feature | 2 | 5 | 10 | done |
 | A8 | Presets embedded in profiles | Feature | 5 | 2 | 10 | deferred (post-beta) |
 | VM-023 | Cheap boolean pre-checks for added models | Perf | 5 | 2 | 10 | done |
 | VM-064 | Goldens for the invalid-mesh fixtures | Test/CI | 5 | 2 | 10 | done |
@@ -125,6 +117,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-092 | CHITUBOX-style cross bracing | Feature | 2 | 5 | 10 | done |
 | VM-105 | Plate-first support routing and model-anchor policy | Feature | 2 | 5 | 10 | done |
 | VM-114 | Process flag aliases | Feature | 5 | 2 | 10 | done |
+| VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | done |
 | VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | done |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | A5 | Profile compatibility conditions | Feature | 3 | 3 | 9 | deferred (post-beta) |
@@ -146,6 +139,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-100 | Dock resizing is slow on the Intel Mac | Perf | 3 | 3 | 9 | done |
 | VM-113 | Support tree export and exclusion | Feature | 3 | 3 | 9 | done |
 | VM-123 | A GUI re-save drops the supports store | Bug | 3 | 3 | 9 | done |
+| VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | done |
+| VM-144 | Raster edges sit half a pixel off CHITUBOX | Bug | 4 | 2 | 8 | done |
+| VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | done |
 | G8 | Keyboard shortcut editor (theme shipped) | Feature | 4 | 2 | 8 | done |
 | I3 | Print-time auto-calibration from measured prints | Feature | 4 | 2 | 8 | open (hardware) |
 | VM-020 | Cache the support KD-tree across island passes | Perf | 4 | 2 | 8 | won't fix (measured) |
@@ -154,6 +150,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | C8 | Cap non-planar open cuts | Feature | 2 | 4 | 8 | deferred (post-beta) |
 | G3 | Typed settings pages replace the raw JSON box | Feature | 2 | 4 | 8 | partial |
 | VM-124 | `reslice` skips the advisory checks `prepare` runs | Bug | 4 | 2 | 8 | done |
+| VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | partial |
+| VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | done |
+| VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | done |
 | E2 | Per-Z-band / per-object slice overrides | Feature | 3 | 2 | 6 | deferred (post-beta) |
 | E3 | Cross-sectional-area-driven exposure | Feature | 3 | 2 | 6 | deferred (post-beta) |
 | E6 | LED uniformity mask compensation | Feature | 3 | 2 | 6 | deferred (post-beta) |
@@ -171,9 +170,10 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-043 | Break up the god functions in routing and orchestration | Arch | 2 | 3 | 6 | deferred (post-beta) |
 | VM-045 | Strategy registry for bases, tips and anchors | Arch | 2 | 3 | 6 | done |
 | VM-082 | macOS signing and notarization | Release | 2 | 3 | 6 | deferred (post-beta) |
-| VM-120 | Simple routes fence openings, leaving `collides_supports` anchors | Bug | 2 | 3 | 6 | open |
+| VM-120 | Simple routes fence openings, leaving `collides_supports` anchors | Bug | 2 | 3 | 6 | done |
 | VM-122 | The exact union of a 20 M face part needs 23 GiB | Perf | 2 | 3 | 6 | done |
 | VM-127 | `plate_reachable_but_anchored` is always 0 | Bug | 3 | 2 | 6 | done |
+| VM-097 | A tip can touch a neighbouring model anchor's foot | Bug | 3 | 2 | 6 | done |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
 | VM-047 | Deduplicate voxel-size bisection | Arch | 5 | 1 | 5 | done |
@@ -181,8 +181,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-062 | Shared `tests/conftest.py` | Test/CI | 5 | 1 | 5 | done |
 | VM-070 | Docstrings for the largest undocumented functions | Docs | 5 | 1 | 5 | done |
 | VM-040 | Typed settings model as the single source of truth | Arch | 1 | 5 | 5 | done (typed access deferred) |
+| VM-151 | A reslice can end with an empty layer | Bug | 4 | 1 | 4 | done |
 | VM-096 | Exact-union exports can hold zero-volume folds | Bug | 2 | 2 | 4 | partial |
-| VM-097 | A tip can touch a neighbouring model anchor's foot | Bug | 3 | 2 | 6 | done |
 | VM-012 | Stop re-sampling downward faces for the overhang check | Perf | 4 | 1 | 4 | won't fix (measured) |
 | VM-071 | Section-aware help for repeated field names | Docs | 4 | 1 | 4 | done |
 | VM-084 | Windows topology on real hybrid hardware | Release | 4 | 1 | 4 | open |
@@ -993,9 +993,8 @@ near-tangent geometry (a brace grazing a shoulder rim) that 10 nm collapsing can
 tolerance to 100 nm or 1 µm leaves more folds, not fewer. The cleanup costs two to four times the union on
 multi-million-face solids (61 s on a 16 s union at 10 M faces, 12.2 GiB), so unions above
 `assembly.union_cleanup_max_faces` (default 3 000 000; 0 never cleans) skip it and
-`stages.union_cleanup` says so; a skipped union can still hold folds. Status: partial. The cleanup is
-done up to that limit; the geometry-side fix (keep brace ends off shoulders) and a cheaper cleanup for
-large unions are still open.
+`stages.union_cleanup` says so; a skipped union can still hold folds. Status: partial. (Since the
+2026-12-03 rewrite below the limit is 100 M faces and the cleanup is fast enough to run at any size.)
 
 **Progress (2026-12-03).** `clean_union` was rewritten. It no longer calls `Manifold.simplify` (4.5 microseconds
 and about 1 GiB per 10 M faces over the union; was 61 s and 12.2 GiB at 10 M), so
@@ -1011,6 +1010,8 @@ grazing cylinder become 0. Not done: bodies that touch along an edge after the s
 example two pads 3 nm and -4 nm off the same face) and the one bracket site where a tilted sheet crosses a
 sloped face stay reported as `status: partial`; the geometry-side fix (keep brace ends off shoulders) was not
 attempted again. Tests: `tests/test_union_cleanup.py`.
+
+**Remaining (still partial).** The overhang bracket keeps 7 crossing pairs (down from 349), and two bodies that touch along an edge after the float32 snap stay a non-manifold edge. `prepare` warns `union_folds_left` when any fold is left; the layer images are unaffected. A follow-up commit (`assembly.union_cleanup_max_seconds`, 16k-triangle tiles on a thread pool) cut the bracket cleanup to about 3 s and bounds it at 600 s by default (status `partial`, reason `time_budget`, when it runs out).
 
 **Where.** `src/voxelmill/assembly.py` (`assemble`), `src/voxelmill/supports.py` (`_brace`, tip segments),
 `src/voxelmill/union_cleanup.py`
@@ -1274,7 +1275,7 @@ Ease 1 | Benefit 4 | Confidence: sure | Status: open (hardware)
 
 ### VM-120 -- Simple routes fence openings, leaving `collides_supports` anchors
 
-Ease 2 | Benefit 3 | Confidence: sure | Status: open
+Ease 2 | Benefit 3 | Confidence: sure | Status: done
 
 **Problem.** Simple routes are placed before deferred ones. Single-elbow pillars about 3 mm apart can fence an opening that a plate route would have used, so some contacts end as `collides_supports` model anchors under `last_resort` (82 of 791 anchors on a CT-derived temporal-bone job).
 
@@ -1285,6 +1286,8 @@ The search resolution is not the limit. Routing the same 2295 cached contacts wi
 **Measured (0.6.4).** `support.unfence_plate_routes` (advanced, off by default, not in the anatomical overlay) adds local rip-up and reroute: a fenced deferred contact is searched again with every vertical and single-elbow shaft taken out of the lattice (at four times their cost); if the route crosses at most three such routes, they are taken out, the route is checked at full resolution, and each neighbour is routed again (vertical, elbow, then a lattice route). The swap is kept only if every neighbour still reaches the plate; otherwise everything is restored. It is sequential and does not depend on the worker count. On the 2295-contact slab cache, on top of VM-138, it made 129 attempts and kept 4 (1 anchor and 3 unroutable contacts recovered, 6 neighbours moved, 4 of them onto multi-segment routes): anchors 787 → 788 and unroutable 454 → 451, since a moved neighbour changes what later contacts find; 45 s more routing on a quiet machine, 175 to 250 s on a loaded one. 68 attempts failed the full-resolution check and 36 found no route even through the shafts, so the fences are rarely the only obstacle. The support-overlap audit finds 21 overlaps with it and 23 without; a moved island contact's vertical is checked against the new route, which the main loop does not do for islands. The setting stays: it is off by default and changes nothing then. The issue stays open. Tests in `tests/test_plate_routing.py`.
 
 **Progress (2026-12-03).** Measured `unfence_plate_routes` off/on (`chitubox-mars5`, `last_resort`, `join_trunks`, mechanical, 4 workers, shared machine so times are rough): open-sided dome 36 x 16 x 16 mm (147 contacts): model anchors 37 -> 29, `collides_supports` 4 -> 0, trunk joins 9 -> 16, 5 of 6 attempts kept, 20.9 -> 25.3 s, unroutable 2 -> 2, validation passes both. Dome 30 x 20 x 24 (165 contacts): anchors 5 -> 4 (`collides_supports` stays 2, `too_many_bends` 3 -> 2), 14 attempts, 1 kept, 70.9 -> 81.5 s, unroutable 21, passes both. `overhang_bracket`: anchors 1 -> 0 (`too_many_bends`), 119 -> 153 s, 1 of 1 kept, validation fails both ways. Dome 20 x 16 x 30, `drained_cup`, `torus`: no anchor to recover, 6, 0 and 0 attempts, 0 kept, +1 s. No fixture got worse; routed counts and unroutable are unchanged everywhere. The setting stays off; the decision to turn it on is the maintainers'.
+
+**Progress (2026-12-03, 0.7.0).** Done: `support.unfence_plate_routes` is now on by default, since the measurements above show no fixture got worse and anchors fell where a fence was the cause. The anatomical model class keeps it off (`config.py` model-class overlay), because on CT parts it rarely helps and costs routing time (129 attempts, 4 kept on the slab). A file that stored the key keeps its value (a 0.6.4 or later project stores it as off); a file with no stored key takes the new default. Tests in `tests/test_plate_routing.py`.
 
 **Where.** `src/voxelmill/supports.py` (`route_contacts`), `src/voxelmill/support_routing.py`
 

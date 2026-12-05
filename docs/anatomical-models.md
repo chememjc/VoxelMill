@@ -99,7 +99,7 @@ before the deferred ones and a plate route cannot reopen the fence. It is a
 known limitation, tracked in [ISSUES.md](../ISSUES.md) (VM-120).
 `support.unfence_plate_routes` moves up to three of the fencing routes when that
 lets the contact reach the plate; on the slab below it recovered 4 contacts in
-129 attempts and added about 45 s, so it is off by default.
+129 attempts and added about 45 s, so the anatomical class keeps it off (it is on by default for other parts since 0.7.0).
 
 What to expect: on a CT-derived temporal-bone slab (about 2200 contacts),
 `--model-class anatomical` gave 739 vertical, 100 elbow, 30 multi-segment and

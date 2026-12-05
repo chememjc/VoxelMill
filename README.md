@@ -2,7 +2,7 @@
 
 A staged Linux application for single-part resin-print preparation. Open work before the first stable release (bugs, performance, architecture and the feature backlog) is tracked in [ISSUES.md](ISSUES.md).
 
-v0.6.6 (beta) keeps a Python CLI and optional GUI, with hot geometry and raster
+v0.7.0 (beta) keeps a Python CLI and optional GUI, with hot geometry and raster
 work in the C++ `_native` kernels. Portable builds: Linux x86_64 AppImage, two
 thin macOS DMGs (Intel and Apple Silicon), and a Windows x64 zip. See
 [docs/packaging.md](docs/packaging.md) and [docs/platforms.md](docs/platforms.md).
@@ -22,21 +22,21 @@ Verification > Show Island Truncations.... See
 ## Install (beta binaries)
 
 Download the matching asset from the [GitHub Releases](https://github.com/chememjc/VoxelMill/releases) page.
-The [0.6.6 verification record](reports/releases/v0.6.6.md) documents artifact
+The latest [verification record](reports/releases/v0.6.6.md) (0.6.6) documents artifact
 provenance, per-platform acceptance and coverage limits; earlier releases are
 under [reports/releases/](reports/releases/).
 
 **Linux x86_64**
 
 ```sh
-chmod +x VoxelMill-0.6.6-linux-x86_64.AppImage
-./VoxelMill-0.6.6-linux-x86_64.AppImage --help
-./VoxelMill-0.6.6-linux-x86_64.AppImage gui
+chmod +x VoxelMill-0.7.0-linux-x86_64.AppImage
+./VoxelMill-0.7.0-linux-x86_64.AppImage --help
+./VoxelMill-0.7.0-linux-x86_64.AppImage gui
 ```
 
 The editor needs host OpenGL and X11 or Wayland.
 
-**macOS** -- Intel (`VoxelMill-0.6.6-macos-x86_64.dmg`) or Apple Silicon (`VoxelMill-0.6.6-macos-arm64.dmg`). Copy `VoxelMill.app` to Applications. The build is unsigned, so clear quarantine once:
+**macOS** -- Intel (`VoxelMill-0.7.0-macos-x86_64.dmg`) or Apple Silicon (`VoxelMill-0.7.0-macos-arm64.dmg`). Copy `VoxelMill.app` to Applications. The build is unsigned, so clear quarantine once:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/VoxelMill.app
@@ -45,7 +45,7 @@ open /Applications/VoxelMill.app
 
 If macOS still blocks it: System Settings → Privacy & Security → Open Anyway.
 
-**Windows x64** -- unzip `VoxelMill-0.6.6-windows-x64.zip` and run `VoxelMill\VoxelMill.exe` (CLI subcommands work from that same exe). SmartScreen may warn; Open anyway.
+**Windows x64** -- unzip `VoxelMill-0.7.0-windows-x64.zip` and run `VoxelMill\VoxelMill.exe` (CLI subcommands work from that same exe). SmartScreen may warn; Open anyway.
 
 The editor's **Configuration** menu includes dedicated **Printer**, **Resin**,
 and **Support** editors with portable configuration saves. The support editor
@@ -64,11 +64,24 @@ model-gap example action.
 Supports land on a selectable base --
 default porous `grid`, the original convex `plate`, bare `none` feet, per-foot
 `pad` or `skate` shapes, a spanning-tree `skeleton`, or a `hex` lattice,
-with an undercut pry lip on the outer edge by default (`support.base_edge_slope_deg`, -30 degrees from vertical; positive chamfers, 0 is vertical) -- and each reports its own measured
+with an undercut pry lip on the outer edge by default (`support.base_edge_slope_deg`, a signed angle from vertical for every base including `plate`: -30 by default, so the top keeps its footprint and the bottom is pulled in; positive chamfers, 0 is vertical; `support.base_min_foot_mm` keeps thin perimeter feet) -- and each reports its own measured
 contact area, open area and resin volume. Tree supports can stand on a trunk
 thicker than their branches (`support.trunk_diameter_mm`, 1.2 mm by default).
 The `prepare` report splits cured resin into model, supports and total, in mL,
 and in grams when the resin profile sets a density (`slice` gives the total).
+The tool strip has **Supports** and **Base** toggles (also View > Show Supports,
+Ctrl+Shift+U, and Show Base, Ctrl+Shift+B); with supports hidden, the view shows
+only the attachments: tip cones, contact balls at the real contact diameter and
+model-anchor touch points. The active tool is a solid blue button, in the light,
+dark and system themes, and the theme and both toggles are remembered.
+Layer images land on the same pixels as CHITUBOX (`printer.raster_phase_px`;
+`[0, 0]` reproduces 0.6.6), and the last layer of a slice is always lit.
+`printer.output_formats` is enforced: CTB export needs a printer profile that
+lists `ctb`, and the Mars 5 Ultra profile lists `goo` only. STEP import
+(`import-step`, File > Import STEP) needs FreeCAD 26.3 or later.
+`repair.remove_tiny_features` and `repair.auto_drain_holes` drop stray shells
+and drill a drain and vent into each sealed chamber of the model. Settings
+files are schema version 2 and older files upgrade on load.
 All settings and file operations are also available from the CLI;
 `voxelmill support-example --output example.stl` exports the same illustrative
 array. See [GUI workflows](docs/gui.md) and
@@ -145,7 +158,7 @@ None of them exports anything, changes a setting or contacts a printer.
 | `scripts/routing_probe.py` | Why `route_contacts` rejected each contact, and what a candidate fix would recover. Takes an STL or a `.voxmil` project. |
 | `scripts/resize_benchmark.py` | How long a dock-separator drag takes in the real editor and how many VTK renders it costs; see [performance.md](docs/performance.md#dock-separator-drags-2026-09-28). |
 | `scripts/ingestion_probe.py` | Tier 0 ingestion prerequisites on a real part, with no repair or export. |
-| `scripts/goo_diff.py` | Categorised, streaming diff of two GOO files: header, records, blobs, optional image IoU. |
+| `scripts/goo_diff.py` | Categorised, streaming diff of two GOO files: header, records, blobs, optional image IoU; `--images` also reports the pixel position of one file against the other. |
 | `scripts/goo_orientation_check.py` | Which axis flip of our own raster matches a reference GOO's stored pixels. |
 | `scripts/inventory.py`, `scripts/sample_placements.py` | Mesh inventory and placement results over the immutable originals. |
 

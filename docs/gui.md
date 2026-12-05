@@ -11,7 +11,7 @@ command line when their settings should be the starting point:
 **File → Open GOO or CTB for inspection...** loads a finished `.goo` or
 unencrypted CTB v3 into the Layers tab so the decoded pixels can be scrubbed
 without a source mesh. **File → Export CTB v3...** slices through the same
-verified GOO path and converts. Encrypted CTB and v4/v5 are refused.
+verified GOO path and converts. The export is refused, with `output_format_unsupported`, when the printer profile's `printer.output_formats` does not list `ctb` (the Mars 5 Ultra profile lists `goo` only). Encrypted CTB and v4/v5 are refused.
 
 **File → Open project...**, **Save project** / **Save project...**, and
 **Save project as...** read and write `.voxmil` archives; no other project
@@ -447,10 +447,14 @@ uses a deterministic minimum-spanning tree; triangle instead connects the
 feet with a Delaunay triangulation and a perimeter rim, leaving open
 triangular bays; grid adds rotated orthogonal strips, a perimeter rim, and
 foot tethers; hex adds a honeycomb on the same pitch.
-**Base edge slope** tapers the base inward from the plate so it is widest where
-it touches, in whole printed layers, and `0` keeps the vertical wall. The
-editor keeps mode-specific values when changing modes, while validation still
-rejects touch diameter, thickness or edge slope on `plate` and `none`. New fields show their exact `support.*` keys and derivation rules in
+**Base edge slope** is one signed angle from vertical for the outer perimeter
+of every base, `plate` included (unused for `none`). The default `-30` undercuts
+a pry lip: the top keeps its footprint and the bottom is pulled in. A positive
+value chamfers (widest at the plate) and `0` keeps the vertical wall; the slope
+is quantised to whole printed layers. **Minimum foot** (`base_min_foot_mm`)
+widens the outer edge where the undercut would leave a perimeter foot too thin.
+The editor keeps mode-specific values when changing modes, while validation
+still rejects touch diameter and thickness on `plate` and `none`. New fields show their exact `support.*` keys and derivation rules in
 tooltips; geometry measurements do not claim print strength.
 The fixture accepts support spacing from 1–30 mm to bound preview work; other
 valid project spacing remains editable and saveable, with the unavailable

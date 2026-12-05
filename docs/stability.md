@@ -10,7 +10,7 @@ warns about it.
 | --- | --- | --- |
 | Command line | Command names, option names and their meaning | `tests/test_cli_surface.py` fails when a recorded command or option disappears; `tests/data/cli_surface.json` is the record |
 | Exit codes | `0` success, `2` answered no (report written), `3` structured error, `64` usage error, `130` canceled ([cli.md](cli.md#exit-codes)) | Command tests |
-| Report JSON | Report schema version 1, frozen in `schemas/voxelmill-report.schema.json`: every top-level field the commands write is described there and keeps its name, type and meaning; fields may be added | `tests/test_report_schema.py` validates real `prepare`, `inspect`, `slice`, `validate`, `islands` and `verify` reports and fails when one writes an undescribed field |
+| Report JSON | Report schema version 1, frozen in `schemas/voxelmill-report.schema.json`: every top-level field the commands write is described there and keeps its name, type and meaning; fields may be added | `tests/test_report_schema.py` validates real `prepare`, `inspect`, `slice`, `validate`, `islands`, `verify` and `info` reports and fails when one writes an undescribed field |
 | Files VoxelMill writes and reads | Printer (`.ptr`) and resin (`.res`) profiles, presets, resolved settings (also inside `.voxmil` projects), `.voxmil` projects | `voxelmill/versioning.py`: a new schema version needs a migration from the previous one, or an entry in `REFUSED` saying why not; `tests/test_versioning.py` |
 | Settings keys | `section.key` paths accepted by `--set` and profiles | Settings validation rejects unknown keys, so a rename breaks visibly |
 | Printer output | GOO v3 and classic CTB v3 bytes for a given input and settings | `reports/golden/` via `scripts/equivalence.py`; layer digests in slice reports |
@@ -19,9 +19,16 @@ warns about it.
 
 Every persisted kind carries an integer `schema_version`, and
 `voxelmill.versioning.upgrade` is the only place that reads it. Today:
-profiles 1, presets 1, resolved settings 2, projects 2. A file from a newer
-build is refused as newer; an older one is migrated one step at a time through
-`MIGRATIONS[kind][n]`.
+profiles 1, presets 1, resolved settings 2, projects 2, and the report JSON
+schema 1 (`schemas/voxelmill-report.schema.json`; every report carries
+`schema_version`, `info` included). A file from a newer build is refused as
+newer; an older one is migrated one step at a time through
+`MIGRATIONS[kind][n]`. Settings schema 1 (0.6.6 and earlier) upgrades to 2 on
+load, from the command line, projects and the editor alike: the step converts
+the base slopes (`raft_slope_deg` is gone) and fills the keys that 0.7.0 added
+with the values that keep the old behaviour. Project schema 1 is refused, with
+the reason in the message, and a settings tree without a `schema_version` is
+refused inside a project manifest.
 
 - Before 1.0 the formats may still change and a version may be reset: the
   final pre-1.0 format can become version 1 at 1.0, with the older migration

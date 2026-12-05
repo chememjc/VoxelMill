@@ -30,7 +30,12 @@ VoxelMill is a Linux single-part resin 3D-print preparation tool that transforms
 | `src/voxelmill/project.py` | Project file I/O and metadata persistence |
 | `src/voxelmill/printer.py` | Printer discovery, connection, status/attributes telemetry, print history and time-lapse downloads, camera URL access, upload and printer state machine |
 | `src/voxelmill/versioning.py` | Schema versions of every persisted kind (profile, settings, preset, project), one-step migrations and documented refusals; `upgrade()` is the only version check. See [stability.md](stability.md) |
-| `src/voxelmill/formats.py` | Printer file format registry: `for_path(path)` returns the `SliceFormat` (GOO, CTB v3) that reads, summarizes, displays and verifies that file; add a format by adding one subclass to `FORMATS` |
+| `src/voxelmill/formats.py` | Printer file format registry: `for_path(path)` returns the `SliceFormat` (GOO, CTB v3) that reads, summarizes, displays and verifies that file; add a format by adding one subclass to `FORMATS`; `require_output_format(settings, target)` enforces `printer.output_formats` and raises `output_format_unsupported` |
+| `src/voxelmill/settings_schema.py` | Every setting declared once (`FIELDS`: validation rule, tier, risk, unit, range, CLI flag and help); validation, the generated setting flags and the editor's descriptors read it |
+| `src/voxelmill/union_cleanup.py` | `clean_union`: exact scan for zero-area triangles, bad edges and crossing triangles in the exported union, with local repairs bounded by `assembly.union_cleanup_max_collapse_mm` and `union_cleanup_max_seconds` (VM-096) |
+| `src/voxelmill/island_truncation.py` | Island truncation: follows each island upward, classifies it with `IslandPolicy`, builds and replays the plan (`plan_truncation`, `replay_plan`, keep-out context and fallback) |
+| `src/voxelmill/importers.py` | STEP import through headless FreeCAD (AppImage run as `freecadcmd`), version check against `MIN_FREECAD_VERSION` (26.3) and its warnings |
+| `src/voxelmill/bases.py` | Support base strategies (`plate`, `pad`, `skate`, `skeleton`, `grid`, `hex`, `triangle`) built from planar footprints, including the signed-slope undercut and `base_min_foot_mm` |
 | `src/voxelmill/goo.py` | GOO format layer encoding/decoding and file operations |
 | `src/voxelmill/arrange.py` | Deterministic bottom-left shelf packer: `arrange_footprints(footprints, envelope, *, clearance_mm=0.0, fixed=())` returns one plate-center offset per footprint, refusing rather than returning an overlapping layout when something does not fit. Pure XY geometry; no mesh handling |
 | `src/voxelmill/gui/` | Optional GUI: window, viewport, layer view, document state, job queue |

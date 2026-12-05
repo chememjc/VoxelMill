@@ -323,7 +323,7 @@ the anchor point, the `reason` and what each routing level failed on.
 | --- | --- | --- |
 | `policy_allow` | `model_anchor_policy = allow` anchors by choice, where the model is the shorter route. | `--model-anchor-policy last_resort`, or `--model-class anatomical` |
 | `blocked_by_model` | No plate route past the model exists, or the contact's own tip was blocked before any plate route was tried. | Rotate the part, or lift it with `--lift-above-raft-mm` to leave the router room under it |
-| `collides_supports` | A route exists but crosses supports already placed. Simple routes are placed first and can fence an opening; this is a known limitation (VM-120). | `join_trunks`, `unfence_plate_routes`, `spacing_mm`, or accept it |
+| `collides_supports` | A route exists but crosses supports already placed. Simple routes are placed first and can fence an opening; `unfence_plate_routes` (on by default, off in the anatomical class) moves up to three fencing routes (VM-120). | `join_trunks`, `unfence_plate_routes`, `spacing_mm`, or accept it |
 | `too_long` | The route is longer than `max_route_length_factor` times the vertical drop. | `max_route_length_factor` |
 | `too_many_bends` | More than `max_route_bends` bends after simplification. | `max_route_bends` |
 | `out_of_lcd` | The route would leave the printable area. | Move the part with `--center-offset`, or shrink the base |
@@ -412,6 +412,72 @@ missing support than a speck, so the cap stops it. Look at the island (the
 record's `bbox_mm` and `birth_positions_mm`); support it, or raise the cap
 (`--set island_handling.remaining_max_volume_mm3=5`, or `0` for no cap) if the
 material really should go.
+
+## `island_keepout_fallback` and `island_keepout_unroutable`
+
+Both are warnings about an island supported despite its keep-out (a
+keep-out override) whose contact found no route.
+
+- `island_keepout_fallback`: the island was retried at its other birth pixels
+  and still found no route, so it was truncated. That is allowed only when its
+  volume is at most `island_handling.keepout_fallback_max_volume_mm3` (4 mm3 by
+  default). `details.islands` lists each id, volume and birth position.
+- `island_keepout_unroutable`: the same retries failed and the island is larger
+  than that cap, so it is kept and still prints unsupported. Raise
+  `keepout_fallback_max_volume_mm3` (the message names the largest volume) to
+  remove it, or add a contact by hand. `keepout_fallback_passes` (default 2) is
+  the number of retries; `0` turns the fallback off, which older project files
+  get.
+
+## `island_context_missing`
+
+A warning from `slice` or `reslice` with island handling active: some islands
+were kept, failed or truncated as `remaining` without the keep-out context
+(blocked paint, keep-out meshes, removed contacts) that `prepare` had, so
+`prepare` may have decided them differently. An STL carries none of that.
+Pass `--truncation-plan REPORT.json` to replay the `prepare` decisions exactly,
+or `--island-context REPORT.json` to decide again with the same context under
+new `island_handling` settings. A report without a context (mode `off`) fails
+`--island-context` with the error `island_context` (exit 3).
+
+## `union_folds_left`
+
+A warning from `prepare`: the union cleanup could not repair every fold
+(crossing triangles, zero-area triangles or bad edges) in the exported STL, so
+a strict importer may read it as non-manifold. The layer images and the GOO are
+unaffected. `details` gives the cleanup `status` (`partial`, `unresolved` or
+`rejected`) and the folds left. The overhang bracket still leaves 7 crossing
+pairs (VM-096). Raise `assembly.union_cleanup_max_collapse_mm` (0.05) or
+`union_cleanup_max_seconds` (600; the status is `partial` with reason
+`time_budget` when it runs out), or repair the STL in another tool.
+
+## `output_format_unsupported`
+
+An error (exit 3) from `slice`, `reslice`, `convert`, calibration files and the
+editor's export, raised before any work or output file: the printer profile
+does not list the requested format in `printer.output_formats`. The message
+names the printer and the allowed formats. The Mars 5 Ultra profile lists
+`goo` only, so a `.ctb` output needs a profile that lists `ctb` or
+`--set printer.output_formats='["goo","ctb"]'`. Reading, `info` and `verify`
+are not affected.
+
+## `freecad_version_old` and `freecad_version_unknown`
+
+Warnings in the `import-step` report (`warnings`) and on stderr as a plain
+`WARNING` line. VoxelMill supports FreeCAD 26.3 and later. `freecad_version_old`
+means the FreeCAD found is older, `freecad_version_unknown` that its version
+could not be read. The import still runs and may fail or give different
+results. Point `--freecad` at a 26.3 AppImage (the path is kept as given, so
+repointing a `FreeCAD.AppImage` symlink upgrades it).
+
+## `raster_phase_mismatch`
+
+Not a diagnostic but a metric in `island_truncation` when a saved truncation
+plan is replayed (`slice --truncation-plan`, or the editor): the plan was saved
+with a different `printer.raster_phase_px` than the one in use. Plans from
+before 0.7.0 are on `[0, 0]`. Seeds can move by a pixel, so check
+`unmatched_seeds`; `raster_phase_note` says which phase to restore with
+`--set printer.raster_phase_px='[0,0]'` to replay the plan exactly.
 
 ## `truncated_mesh_parity` and `truncated_mesh_failed`
 

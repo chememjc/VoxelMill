@@ -2,6 +2,86 @@
 
 User-facing changes in each beta release, newest first. The release page of each version shows only that version's changes; this file keeps the history. Releases before 0.6.2 are described in `reports/releases/`.
 
+## 0.7.0
+
+### Behaviour changes to know about
+
+- **Bases carry an undercut pry lip by default.** `support.base_edge_slope_deg` is now one signed angle from vertical, `-30` by default, for every base type including `plate`. The top keeps the configured footprint and the bottom is pulled in by thickness × tan 30° (0.577 mm on a 1 mm base), so a scraper gets under the base. Positive values chamfer (widest at the plate), `0` is a vertical wall. `support.raft_slope_deg` is removed. Plate contact area is smaller and the top slightly larger, so output differs from 0.6.6. To get the old shape, set `support.base_edge_slope_deg` to `0` (the old vertical wall of every base but `plate`) or `60` (the old 30° plate bevel from the plate).
+- **CTB export needs a printer profile that lists `ctb`.** `printer.output_formats` is now enforced. `slice`, `reslice`, `convert`, calibration files and the editor's export refuse a format the printer does not list, with `output_format_unsupported`, before any work. The Mars 5 Ultra profile lists `goo` only. Use `--set printer.output_formats='["goo","ctb"]'` or a profile that lists both. Reading, `info` and `verify` are unaffected.
+- **`support.unfence_plate_routes` is on by default.** A deferred contact whose plate route is blocked only by simple routes may move up to three of them, so fewer contacts end as model anchors. The `anatomical` model class keeps it off.
+- **Layer images land on CHITUBOX's pixels.** `printer.raster_phase_px` defaults to `[-0.5, 0.5]`. A 20 × 12.3 mm box now lights 1111 × 683 pixels, as CHITUBOX does, where 0.6.6 lit 1112 × 684. Set it to `[0, 0]` to reproduce 0.6.6. Projects and settings saved before 0.7.0 keep `[0, 0]`, so they reslice on the same pixels, and a truncation plan replayed on another phase says so.
+- **A GOO can be one layer shorter.** The layer count is now the number of mid-layer samples within the part, so a slice no longer ends on a blank layer (VM-151). `reslice` and the editor use the same count.
+- **Settings schema 2.** Older projects, profiles and settings upgrade automatically on load; the upgrade keeps their geometry, including converting stored base slopes. Files written by a newer VoxelMill are refused. Project schema 1 is still refused. See [docs/stability.md](docs/stability.md).
+- **FreeCAD 26.3 is the minimum for STEP import.** An older or unreadable FreeCAD only warns.
+
+### Base
+
+- **Pry lip.** Only the outer perimeter is undercut; lattice openings and the inner sides of struts stay vertical.
+- **`support.base_min_foot_mm`.** Where the undercut would leave a perimeter foot too thin at the plate, the outer edge grows outward until the foot keeps its width. `0` derives half the strut width, or half the pad touch diameter. The default grid grows 0.127 mm per side.
+- **Faster brace search.** Brace feet searched against the base reuse one built base per foot radius. A cube `prepare` took 2.0 s instead of 4.3 s and the overhang bracket 23 s instead of 74 s, with identical output.
+
+### Editor
+
+- **High-contrast tool strip.** The active tool is a solid blue button with white text, and other buttons have an outline and a hover state, in the light, dark and system themes.
+- **Supports and Base toggles.** Two toggles at the right of the tool strip, also View > Show Supports (Ctrl+Shift+U) and View > Show Base (Ctrl+Shift+B), stay in step with the Setup checkboxes. With supports off, the view shows only the attachments: magenta tip cones, yellow contact balls at the real contact diameter, and model-anchor touch points.
+- **Remembered choices.** The theme and both toggles are saved in `editor.json`.
+- **Truncation plan restored on open (VM-149).** Reopening a project restores its island truncation plan. Show Island Truncations replays it before drawing, and re-save, export and reslice keep it.
+
+### STEP import
+
+- **FreeCAD 26.3.** An AppImage is run through its bundled `freecadcmd` with `FREECAD_QT_QPA_PLATFORM=offscreen`, so the "QT_QPA_PLATFORM has no effect" warning is gone. The FreeCAD path is kept as given (symlinks are not resolved), so repointing a `FreeCAD.AppImage` symlink upgrades FreeCAD. The import report adds `freecad_version_string`, `freecad_python_version` and `warnings` (`freecad_version_old`, `freecad_version_unknown`), also printed as a plain `WARNING` line.
+
+### Settings and files
+
+- **Migration chain.** Every persisted kind carries a schema version and upgrades one step at a time. Resolved settings no longer pick up a profile file's own version number.
+- **Generated help.** The help of every setting flag comes from the settings table, so the command line, the editor and validation read one declaration. No option was added, removed or renamed.
+- **Report schema frozen at version 1.** It describes every top-level field the commands write, and the `info` report now carries `schema_version` and `command`.
+
+### Repair
+
+- **`repair.remove_tiny_features`.** Drops disconnected shells below `repair.tiny_feature_max_volume_mm3` (0.5 mm³ by default, optionally also `tiny_feature_max_extent_mm`). The largest shell is always kept, and every removal is reported.
+- **`repair.auto_drain_holes`.** Drills a drain at the lowest point and a vent at the highest point of each sealed model chamber, along the shortest wall path that avoids keep-outs and blocked paint (`drain_diameter_mm`, `vent_diameter_mm`, `drain_max_angle_deg`). It runs before hollowing and supports, and every hole is reported.
+
+### Islands and slicing
+
+- **Keep-out context for `slice` (VM-148).** `prepare` records `islands.context`. `slice --island-context REPORT.json` decides islands with it under the current `island_handling` settings. A plain `slice` that decides islands without it warns `island_context_missing`.
+- **Keep-out fallback (VM-150).** A keep-out island that finds no route is retried at its other birth pixels, then truncated if it is within `island_handling.keepout_fallback_max_volume_mm3` (4 mm³; `keepout_fallback_passes` 2). A larger one is kept and reported as `island_keepout_unroutable`; a truncated one as `island_keepout_fallback`. Files saved before 0.7.0 keep no fallback.
+- **Faster island passes (VM-143).** Incremental passes skip cross bracing, and the plate is braced once before the final scan (`support.island_defer_bracing`, on). The output is the same.
+- **Fewer anchors (VM-120).** `support.unfence_plate_routes` on by default, as above.
+
+### Raster
+
+- **CHITUBOX pixel placement (VM-144).** See the behaviour changes above. `scripts/goo_diff.py --images` reports the position of one file against another.
+
+### Union cleanup
+
+- **Rewritten (VM-096, still partial).** An exact scan finds zero-area triangles, bad edges and crossing triangles, and local repairs fix them. It runs at any union size (`assembly.union_cleanup_max_faces` is now 100 M) and takes about 3 s on the overhang bracket. New `assembly.union_cleanup_max_collapse_mm` (0.05) and `union_cleanup_max_seconds` (600; 0 is no limit). The torus exports without folds, and the overhang bracket went from 349 crossing pairs to 7. `prepare` warns `union_folds_left` when folds remain; the layer images are unaffected.
+- `reslice` now honours `union_cleanup_max_faces`.
+
+### Text
+
+- Code comments are ASCII and the docs use `--` and `...`. `scripts/check_ascii.py` and `tests/test_ascii_source.py` guard it.
+
+## 0.6.6
+
+### Island support or truncation
+
+An island, a patch of a layer with nothing under it, cannot print in resin. 0.6.6 decides for each island whether to support it or remove it (truncate it), and shows what was removed.
+
+- **`island_handling` settings.** `mode` is `off` (support only, as before), `physical` (support every island it can reach, even in keep-outs) or `keepout`. In `keepout` mode an island that joins the part within `small_max_depth_mm` (0.2 mm) is removed instead of supported, with optional area and width caps (`small_max_area_mm2`, `small_max_width_mm`, off by default). An island in a keep-out is removed if it is at most `keepout_max_depth_mm` (0.5 mm) deep; a deeper one is supported anyway with the finest tip, and with `keepout_override_anchors` its support may anchor on painted surfaces. Removed contacts count as keep-outs (`removed_contacts_as_keepouts`). Islands still unsupported after correction are removed, kept or fail the job (`remaining`), and an island larger than `remaining_max_volume_mm3` (2 mm³) is never removed.
+- **Model class default.** The `anatomical` class selects `keepout`; `mechanical` stays `off`, so mechanical parts and their goldens are unchanged.
+- **What was removed.** `--truncation-stl` writes the removed volume as exact pixel blocks (or `--truncation-stl-style smoothed`), `--truncation-stl-per-reason` one file per reason, and `--truncated-mesh` a copy of the supported mesh with the removed volume cut out. Reports list every island with its reason, depth, volume and width. `slice --truncation-plan` replays a prepare report or project exactly; `reslice` decides again on its own layer height.
+- **Editor.** Verification > Show Island Truncations... opens a 3D view of the removed volumes on the build plate, coloured by reason, over the original part (75 % transparent by default, adjustable). It is enabled after Validate or Export. The Setup dock has an Islands group.
+- **Half skull.** On a CT half skull at 0.05 mm with its job's paint and removed contacts, the anatomical defaults removed 910 islands (11.97 mm³: 661 under the depth threshold, 231 in keep-outs, 18 left after correction, the largest 1.6 mm³), supported the deeper keep-out islands, and left no island in the file, against 33 in 0.6.5. Model anchors fell from 1018 to 897, and `prepare` passed every check.
+
+### Presets
+
+- **A preset store for every kind.** Support, process and island presets and model classes are listed, created, edited, duplicated, renamed, deleted and reset from `voxelmill preset ... --kind` and from Configuration > Presets... in the editor. User presets live in `~/.config/voxelmill/presets/<kind>/` and override built-ins of the same name; deleting the copy restores the built-in. `--island-preset` selects an island preset, and `--model-class` accepts user classes. A project embeds the user model class it uses.
+
+### Fixes
+
+- An edited user copy of the `fine` process preset kept the printer's layer height instead of its own.
+
 ## 0.6.5
 
 ### Fixes
