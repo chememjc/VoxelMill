@@ -93,7 +93,7 @@ to build a portable release: a running Python process can still have that file
 mapped. Build a separate CPU extension and select it explicitly when staging:
 
 ```sh
-cmake -S . -B build/appimage-cpu -G Ninja \
+cmake -S . -B build/appimage-cpu -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -Dpybind11_DIR="$(.venv/bin/python -c 'import pybind11; print(pybind11.get_cmake_dir())')" \
   -DCMAKE_CUDA_COMPILER=
 cmake --build build/appimage-cpu -j2
@@ -104,6 +104,9 @@ APPIMAGE_EXTRACT_AND_RUN=1 .venv/bin/python scripts/build_appimage.py \
   --tool packaging/appimage/appimagetool \
   --native-extension build/appimage-cpu/_native.cpython-310-x86_64-linux-gnu.so
 ```
+
+Set `CMAKE_BUILD_TYPE=Release` as shown: without it CMake compiles with no
+optimisation, while the wheel builds take `Release` from `pyproject.toml`.
 
 `--native-extension` validates the extension filename, removes any native
 module copied from the active environment, and stages the named file before

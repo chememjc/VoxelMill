@@ -3,7 +3,7 @@ project(voxelmill LANGUAGES CXX)
 find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
 # 3.0.1 caches a dangling Python thread state when first imported by Qt workers.
 find_package(pybind11 3.0.4 CONFIG REQUIRED)
-set(NATIVE_SOURCES native/module.cpp native/mesh.cpp native/raster.cpp native/voxel.cpp native/goo.cpp native/ctb.cpp native/distance.cpp native/runs.cpp native/edt.cpp)
+set(NATIVE_SOURCES native/module.cpp native/mesh.cpp native/raster.cpp native/voxel.cpp native/goo.cpp native/ctb.cpp native/distance.cpp native/runs.cpp native/edt.cpp native/supports_kernels.cpp)
 include(CheckLanguage)
 check_language(CUDA)
 if(CMAKE_CUDA_COMPILER)
@@ -15,6 +15,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/native/intersections.cpp")
 endif()
 pybind11_add_module(_native ${NATIVE_SOURCES})
 target_compile_features(_native PRIVATE cxx_std_17)
+# The support kernels must round exactly like the Python expressions they port,
+# so no multiply-add may be fused (GCC and Clang contract by default on some
+# targets, e.g. arm64 macOS; MSVC /fp:precise is its default but is stated).
+set_source_files_properties(native/supports_kernels.cpp PROPERTIES COMPILE_OPTIONS
+ "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>;$<$<CXX_COMPILER_ID:MSVC>:/fp:precise>")
 if(CMAKE_CUDA_COMPILER)
   target_compile_definitions(_native PRIVATE VOXELMILL_CUDA=1)
   set_target_properties(_native PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON)

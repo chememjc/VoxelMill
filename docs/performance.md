@@ -582,3 +582,91 @@ faster, so none is needed. Weak points: the kernel is a naive per-pixel loop
 with `double` math, `cudaMalloc` per call, no VRAM check beyond the error
 returned by `cudaMalloc` (which does fall back in `auto`), and no report note
 saying why CPU ran, only `acceleration_backend` per layer.
+
+## island_guard native kernels (2026-12-05)
+
+In 0.7.1 (VM-163) the hot Python loops of the support bracing
+and clearance code moved to `native/supports_kernels.cpp`, with the numpy/Python
+originals kept in `src/voxelmill/kernels.py` as the reference path. Output is
+byte-identical (below).
+Set `VOXELMILL_PURE_PYTHON_KERNELS=1` to run the reference path instead
+(for debugging; `tests/test_support_kernels.py` compares the two bit for bit).
+
+**Models.** (1) `inputstl/floatvalveR7-body.stl`, `prepare --max-passes 1
+--allow-unresolved --acceleration cpu --timing`. (2) A CT model: the R half
+skull at 0.4 mm voxels
+(`2026-11-17_postop/accurate/vox0.400mm/printable/half_skull_R__faithful__1x__native__vox0.400-0.400mm_seated.stl`,
+64 MB), prepared with the 0.6.6 half-skull settings (`chitubox-mars5`, anatomical
+class, `last_resort`, 1.0 mm grid raft, `--components`, 0.05 mm layers) but
+`--max-passes 3` and no paint, so the run takes 11 to 12 minutes instead of 2
+hours. Profiles: `py-spy record --native --rate 50 --format raw` from a scratch
+venv (`pip install py-spy`), aggregated by self and inclusive frame.
+
+**Profile, island_guard stage, before** (py-spy wall samples; seconds):
+
+| Python-level hot spot | CT (480 s stage) | floatvalve (39 s stage) |
+| --- | --- | --- |
+| `supports._brace` `drain` (all) | 252 (of which candidate loop, norm/bbox per segment, about 130) | 11 |
+| `near_other` (list-to-array per call, `segment_distances`) | 77 | 1.1 |
+| `reciprocal` (cone loop over all segments) | 64 | 0 |
+| `_cone_intersections` | 53 | 0.2 |
+| `split` (`segments.pop(next(...))` scan, norms) | 13 | 0.8 |
+| `_brace_clear` (route `_usable_shaft` and brace) | 47 | 17.1 |
+| `route_one` / `_plate_route` | 93 / 56 | 19.6 |
+| A* `support_routing._astar` | 22 | not visible |
+| `analyze_layers`, `scan_assembly_islands` (native rasters, numpy) | 84, 77 | 5.2, 5.7 |
+
+On the CT model the brace drain dominates (the floatvalve profile in the CUDA
+spike was dominated by `_brace_clear`). Outside `island_guard`, the collision
+audit (`collisions.support_overlaps`, 109 s, 85 s of it self time in numpy) and
+`distance_transform_edt` in drainage (63 s) are the next largest, and were not
+touched.
+
+**Candidates and estimates** (current, expected native):
+
+| candidate | current | expected |
+| --- | --- | --- |
+| `_brace_clear` cell scan | 100 to 150 us per call | under 10 us (about 15x) |
+| drain candidate loop (bbox test and cone roots over all segments, per origin) | tens of ms per origin at 30 k segments | well under 1 ms |
+| `reciprocal` / landing crossing loop | same shape | same |
+| `near_other` array building | 40 s | removed by the array mirror; `segment_distances` stays numpy (einsum rounding cannot be reproduced) |
+| A* (VM-121) | 22 s of 480 s on CT | not ported: under 5 % of the stage, and heap tie-breaking would need a rewrite |
+
+**Ported** (`native/supports_kernels.cpp`): `brace_clear_scan`,
+`cone_candidates`, `cone_crossing`, `owners_disjoint`; `kernels.SegmentStore`
+keeps the brace segment list mirrored in arrays (appends and pops only), so the
+kernels read it without rebuilding a Python list per call. The GIL is released
+in every kernel. Not ported: `segment_distances` (numpy `einsum`, rounding not
+reproducible), `segment_at`, the A*.
+
+**Identity.** The C++ does the same IEEE double operations in the same order,
+with `-ffp-contract=off` (GCC, Clang) or `/fp:precise` (MSVC) set for that file
+in `CMakeLists.txt`; Python-rounded scalars (`x ** 2`, `math.hypot`, `a @ b`)
+are computed in Python and passed in. Vector norms are plain sums in both the
+native and the reference path because `np.linalg.norm` on 3-vectors depends on
+the memory alignment of its input (gotchas.md). Evidence:
+
+- `tests/test_support_kernels.py`: native against the Python reference on
+  randomized and edge-case inputs (raw bytes of every output), the segment
+  mirror under 900 appends and pops, and `_brace` end to end on a lattice with
+  `single`, `alternating` and `x` patterns on both paths.
+- Before (HEAD source tree, extracted with `git archive`, run beside the new
+  extension) against after, floatvalve and CT: supported STL, component STLs and
+  graph, report JSON (timings, paths removed) and the `reslice` GOO (creation
+  time bytes masked) identical. SHA-256 prefixes: floatvalve STL `a44b9fcf688e2372`,
+  CT STL `fb643c91dd3b94d3`, CT GOO `3da40367ec225305`.
+- `scripts/equivalence.py --jobs 4`: 18 of 18 match after the change.
+
+**Measured** (3 runs each, alternating, same machine; whole `prepare` and the
+`island_guard` stage, seconds; peak RSS in GiB):
+
+| model | island_guard before | island_guard after | prepare before | prepare after | peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| floatvalve | 30.8, 30.8, 30.8 | 12.9, 12.9, 12.8 | 62.7, 62.7, 62.6 | 44.8, 44.3, 44.3 | 1.51 / 1.51 |
+| CT half skull 0.4 mm | 409, 411, 425 | 200, 203, 202 | 694, 696, 711 | 485, 489, 486 | 10.5 / 10.4 |
+
+That is 2.4x on the floatvalve and 2.05x on the CT stage; whole `prepare` 1.42x
+and 1.43x. Re-run: `PYTHONPATH` cannot select the old tree (the editable
+install wins), so the "before" runs imported a `git archive HEAD src` copy with
+the editable finder removed from `sys.meta_path` and the new `_native` copied
+beside it.

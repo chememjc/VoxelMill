@@ -24,6 +24,7 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lis
 
 - `support_coverage` lists each uncovered region with its area and the removed contacts involved, and puts the diagnostic at the worst one.
 - A missing `--scratch-dir` is created instead of failing.
+- **Faster support bracing.** The bracing loops of the island guard run in native code: a whole `prepare` is about 1.4x faster (0.4 mm CT half skull 694 to 487 s), with byte-identical output.
 - Less memory while loading large meshes: about 80 MiB instead of 206 MiB for the triangle gather at 2 M faces, and about a third of the memory per large display actor.
 - PySide6 6.12.1 and later are supported (6.12.0 is excluded).
 

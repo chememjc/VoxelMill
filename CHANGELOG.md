@@ -33,7 +33,7 @@ User-facing changes in each beta release, newest first. The release page of each
 
 - Transient memory of triangle gathers fell: `manifold_triangles` casts before the gather (206 to 80 MiB at 2 M faces), `Assembly` holds and releases its triangle arrays, and the viewer's display meshes wrap their arrays with 32-bit cells (108 to 34 MiB per 1.5 M-triangle actor). Output is byte-identical; whole-`prepare` peak on 2 M faces is unchanged, because it sits inside the Manifold union.
 - A CUDA spike measured that no `prepare` stage can reach a 1.5x gate, so no GPU path was added (VM-161 covers an optional Linux CUDA build for `slice` morphology). Details in [docs/performance.md](docs/performance.md).
-<!-- VM-163 pending -->
+- The bracing loops of `island_guard` run in native code (VM-163): the stage is 2.0x to 2.4x faster and a whole `prepare` about 1.4x faster (float valve 62.7 to 44.4 s, 0.4 mm CT half skull 694 to 487 s), with byte-identical output. `VOXELMILL_PURE_PYTHON_KERNELS=1` runs the Python reference.
 
 ### Fixes
 

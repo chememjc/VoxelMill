@@ -146,7 +146,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-100 | Dock resizing is slow on the Intel Mac | Perf | 3 | 3 | 9 | done |
 | VM-113 | Support tree export and exclusion | Feature | 3 | 3 | 9 | done |
 | VM-123 | A GUI re-save drops the supports store | Bug | 3 | 3 | 9 | done |
-| VM-163 | Native kernels for island_guard hot loops | Perf | 3 | 3 | 9 | open |
+| VM-163 | Native kernels for island_guard hot loops | Perf | 3 | 3 | 9 | done |
+| VM-164 | Collision audit and drainage EDT lead the rest of a CT `prepare` | Perf | 2 | 4 | 8 | open |
 | VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | done |
 | VM-144 | Raster edges sit half a pixel off CHITUBOX | Bug | 4 | 2 | 8 | done |
 | VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | done |
@@ -1813,13 +1814,25 @@ Ease 2 | Benefit 3 | Confidence: likely | Status: open
 
 ### VM-163 -- Native kernels for island_guard hot loops
 
-Ease 3 | Benefit 3 | Confidence: sure | Status: open
+Ease 3 | Benefit 3 | Confidence: sure | Status: done (0.7.1)
 
 **Problem.** `island_guard` is 50% of a 65 s `prepare` (`floatvalveR7-body.stl`, `--max-passes 1`, 32.2 s). By cProfile self time: `supports._brace_clear` 11.6 s over 115k Python calls, `supports.drain` 6.2 s, `sorted` 4.1 s, `np.linalg.norm` 2.3 s over 2.2M calls. These are per-edge scalar loops that hold the GIL; they are not data-parallel as written, so a GPU would not help (see `docs/performance.md`, "CUDA spike").
 
 **Fix.** Port the hot loops to `_native` kernels, with byte-identical output checked against the Python path.
 
-**Where.** `src/voxelmill/island_guard.py`, `src/voxelmill/supports.py`, `native/`
+**Resolution (0.7.1).** `native/supports_kernels.cpp` holds `brace_clear_scan` (the cell scan of `_brace_clear`), `cone_candidates` (the `drain` candidate loop), `cone_crossing` (the reciprocal and landing-foot crossing loops) and `owners_disjoint` (`near_other`); all release the GIL and are compiled with `-ffp-contract=off` (MSVC `/fp:precise`). `src/voxelmill/kernels.py` keeps the numpy/Python reference of each, selected with `VOXELMILL_PURE_PYTHON_KERNELS=1`, and `SegmentStore` mirrors the brace segment list in arrays. `tests/test_support_kernels.py` compares both paths bit for bit. Measured (3 runs each): `island_guard` 30.8 to 12.9 s on the float valve and 410 to 200 s on the 0.4 mm CT half skull; whole `prepare` about 1.42x faster on both; peak RSS unchanged. The supported STL, component STLs, graph, report and resliced GOO are byte-identical to the Python path. A* (under 5% of the stage) and `segment_distances` (an `einsum` whose rounding cannot be reproduced) stay in Python. The rest of a CT `prepare` is VM-164.
+
+**Where.** `src/voxelmill/supports.py`, `src/voxelmill/kernels.py`, `native/supports_kernels.cpp`
+
+### VM-164 -- Collision audit and drainage EDT lead the rest of a CT `prepare`
+
+Ease 2 | Benefit 4 | Confidence: likely | Status: open
+
+**Problem.** After VM-163, on the 0.4 mm CT half skull (`--max-passes 3`, about 490 s), the collision audit takes 109 s (`support_overlaps`, 85 s of numpy self time) and the drainage EDT 63 s, outside `island_guard`. Found while profiling VM-163 with py-spy.
+
+**Fix.** Profile `support_overlaps` per call; candidates are a native pair test over the existing KD-tree pairs and reusing the hollowing EDT for drainage. Output must stay byte-identical (`scripts/equivalence.py`).
+
+**Where.** `src/voxelmill/collisions.py` (`support_overlaps`), `src/voxelmill/hollow.py` (`_verify_drainage`), `src/voxelmill/validation.py` (`_distance_transform_edt`)
 
 ## Feature backlog
 

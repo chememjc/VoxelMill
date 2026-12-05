@@ -40,6 +40,7 @@ from .contact_parameters import (contact_key, normalize_contact_parameters,
                                   parameters_for_contact)
 from .paint import apply_paint, blocked_by_paint, normalize_paint
 from .collisions import segment_distances
+from . import kernels
 
 CROSS = ndi.generate_binary_structure(2, 1)
 
@@ -4965,65 +4966,22 @@ def _brace_clear(field, start, end, radius, clearance, cancel=None, exclude=None
     grid = field.grid
     start = np.asarray(start, dtype=float)
     end = np.asarray(end, dtype=float)
-    x0, x1 = min(start[0], end[0]) - reach, max(start[0], end[0]) + reach
-    y0, y1 = min(start[1], end[1]) - reach, max(start[1], end[1]) + reach
-    c0 = max(0, int(math.floor((x0 - grid.x0) / grid.dx)))
-    c1 = min(grid.width, int(math.ceil((x1 - grid.x0) / grid.dx)))
-    r0 = max(0, int(math.floor((y0 - grid.y0) / grid.dy)))
-    r1 = min(grid.height, int(math.ceil((y1 - grid.y0) / grid.dy)))
-    if c1 <= c0 or r1 <= r0:
-        return True
-    rows, cols = np.meshgrid(np.arange(r0, r1), np.arange(c0, c1), indexing='ij')
-    rows, cols = rows.ravel(), cols.ravel()
-    px = grid.x0 + (cols + .5) * grid.dx
-    py = grid.y0 + (rows + .5) * grid.dy
     direction = end[:2] - start[:2]
     length2 = float(direction @ direction)
-    allowance = reach + math.hypot(grid.dx, grid.dy) / 2
-    pad = np.full(len(px), reach)
-    if length2 <= 1e-20:
-        lateral = np.hypot(px - start[0], py - start[1])
-        keep = lateral <= allowance
-        t0 = np.zeros(len(px))
-        t1 = np.ones(len(px))
-        # A vertical capsule's end caps reach only sqrt(r^2 - d^2) past its
-        # ends at lateral distance d; padding every cell by the full radius
-        # made a shaft standing on a surface collide with that surface.
-        nearest = np.maximum(0.0, lateral - math.hypot(grid.dx, grid.dy) / 2)
-        pad = np.sqrt(np.maximum(0.0, reach ** 2 - np.minimum(nearest, reach) ** 2))
-    else:
-        t = ((px - start[0]) * direction[0] + (py - start[1]) * direction[1]) / length2
-        distance2 = (px - (start[0] + t * direction[0])) ** 2 + (py - (start[1] + t * direction[1])) ** 2
-        keep = distance2 <= allowance ** 2
-        span = np.sqrt(np.maximum(0.0, allowance ** 2 - distance2) / length2)
-        t0, t1 = np.maximum(0.0, t - span), np.minimum(1.0, t + span)
-        keep &= t0 <= t1
-    if not keep.any():
-        return True
-    rows, cols, px, py, t0, t1 = rows[keep], cols[keep], px[keep], py[keep], t0[keep], t1[keep]
-    pad = pad[keep]
-    z_a = start[2] + t0 * (end[2] - start[2])
-    z_b = start[2] + t1 * (end[2] - start[2])
-    z_lo, z_hi = np.minimum(z_a, z_b) - pad, np.maximum(z_a, z_b) + pad
-    # Every cell whose runs meet the swept Z range, ignoring exclusions: the
-    # common case is none, and then nothing below needs a Python loop.
-    lo_q = np.maximum(0, np.floor((z_lo - field.z0) / field.dz).astype(np.int64))
-    hi_q = np.floor((z_hi - field.z0) / field.dz).astype(np.int64) + 1
-    columns = rows * grid.width + cols
-    first, stop = field.ptr[columns].astype(np.int64), field.ptr[columns + 1].astype(np.int64)
-    counts = stop - first
-    hit = np.zeros(len(columns), dtype=bool)
-    live = (hi_q > lo_q) & (counts > 0)
-    for step in range(int(counts[live].max()) if live.any() else 0):
-        index = first + step
-        valid = live & (index < stop)
-        safe = np.where(valid, index, 0)
-        hit |= valid & (field.lo[safe] < hi_q) & (field.hi[safe] > lo_q)
-    if not hit.any():
+    hdiag = math.hypot(grid.dx, grid.dy) / 2
+    allowance = reach + hdiag
+    # The scan over the column cells is native (kernels.py holds the numpy
+    # reference). Scalars Python rounds itself are passed in, so the kernel
+    # needs neither a BLAS dot nor libm's pow to match.
+    status, columns, px, py, z_lo, z_hi = kernels.brace_clear_scan(
+        field.ptr, field.lo, field.hi, grid.x0, grid.y0, grid.dx, grid.dy, grid.width, grid.height,
+        field.z0, field.dz, start, end, reach, reach ** 2, allowance, allowance ** 2, hdiag, length2,
+        bool(exclude))
+    if status == 0:
         return True
     if not exclude:
         return False
-    for position in np.flatnonzero(hit):
+    for position in range(len(columns)):
         cancel.check()
         for part_lo, part_hi in _outside_exclude(px[position], py[position], z_lo[position],
                                                  z_hi[position], exclude):
@@ -5286,7 +5244,7 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
     evidence['ungrounded_rejected'] += len(remaining) + sum(
         edge.kind in ('model_anchor', 'small_model') and id(edge) not in shaft_edge_ids
         for edge in graph.edges)
-    segments, origins, connected = [], [], {}
+    segments, origins, connected = kernels.SegmentStore(), [], {}
     # The two edges of a routed elbow, plate or model, are one primary
     # support. Carry its shoulder schedule and shared-connection interval
     # through that elbow.
@@ -5367,12 +5325,13 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
         if field is not None and _hits_tips(field, start, end, r):
             return True
         skip = skip.union(*(relatives.get(owner, ()) for owner in skip))
-        others = [segment for segment in segments if not segment['owners'] & skip]
-        if not others:
+        others = kernels.owners_disjoint(segments.owner_ptr, segments.owner_flat, len(segments),
+                                         np.fromiter(skip, dtype=np.int64, count=len(skip)))
+        if not len(others):
             return False
-        low = np.array([segment['start'] for segment in others])
-        high = np.array([segment['end'] for segment in others])
-        reach = np.array([segment['edge'].radius_mm for segment in others]) + r + clearance
+        low = segments.starts[others]
+        high = segments.ends[others]
+        reach = segments.radii[others] + r + clearance
         gaps = segment_distances(np.broadcast_to(start, low.shape), np.broadcast_to(end, low.shape),
                                   low, high)
         return bool(np.any(gaps < reach - 1e-7))
@@ -5393,7 +5352,9 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
     def split(segment, point):
         edge = segment['edge']
         for name in (edge.start, edge.end):
-            if np.linalg.norm(point - nodes[name].position_mm) < 1e-7:
+            position = nodes[name].position_mm
+            if math.sqrt((point[0] - position[0]) ** 2 + (point[1] - position[1]) ** 2
+                         + (point[2] - position[2]) ** 2) < 1e-7:
                 return name
         name = f'brace_joint{len(nodes)}'
         node = SupportNode(name, point.tolist(), 'brace_junction')
@@ -5404,7 +5365,7 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
         first = replace(edge, end=name)
         second = replace(edge, start=name)
         graph.edges.extend((first, second))
-        segments.pop(next(index for index, item in enumerate(segments) if item is segment))
+        segments.pop(segments.index_of(segment))
         for replacement in (first, second):
             segments.append({'start': np.asarray(nodes[replacement.start].position_mm),
                              'end': np.asarray(nodes[replacement.end].position_mm),
@@ -5452,14 +5413,10 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
         # A reciprocal diagonal cannot bypass a different grounded shaft.
         distance = float(np.linalg.norm(low - high))
         direction = (low - high) / distance
-        for segment in segments:
-            if segment['owners'] & {owner, target_owner}:
-                continue
-            for point in _cone_intersections(high, segment['start'], segment['end'], tangent):
-                delta = point - high
-                if (np.linalg.norm(delta) < distance - 1e-7
-                        and np.linalg.norm(delta / np.linalg.norm(delta) - direction) < 1e-7):
-                    return None
+        if kernels.cone_crossing(segments.starts, segments.ends, segments.owner_ptr, segments.owner_flat,
+                                 len(segments), np.array([owner, target_owner], dtype=np.int64),
+                                 high, tangent, distance, direction):
+            return None
         return high, low, target_owner
 
     # In the rescue pass (below) an origin is tried once, not stepped down its
@@ -5496,19 +5453,13 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
                 candidates = []
                 ray_key = (owner, tuple(origin))
                 previous_rays = used_rays.setdefault(ray_key, [])
-                for index, segment in enumerate(segments):
-                    if index % 64 == 0:
-                        cancel.check()
-                    if destination_mode == 'base' or owner in segment['owners']:
-                        continue
-                    a, b = segment['start'], segment['end']
-                    if np.linalg.norm(np.maximum(np.maximum(np.minimum(a[:2], b[:2]) - origin[:2],
-                                                           origin[:2] - np.maximum(a[:2], b[:2])), 0)) > max_distance:
-                        continue
-                    for point in _cone_intersections(origin, a, b, tangent):
-                        distance = float(np.linalg.norm(point - origin))
-                        if np.linalg.norm(point[:2] - origin[:2]) <= max_distance + 1e-8:
-                            candidates.append((distance, index, tuple(point)))
+                if destination_mode != 'base' and len(segments):
+                    cancel.check()
+                    found_distance, found_index, found_point = kernels.cone_candidates(
+                        segments.starts, segments.ends, segments.owner_ptr, segments.owner_flat,
+                        len(segments), owner, origin, tangent, max_distance)
+                    candidates = list(zip(found_distance.tolist(), found_index.tolist(),
+                                          map(tuple, found_point.tolist())))
                 # Keep the first centerline crossing on each downward ray, even when
                 # its spacing interval is occupied: continuing through it would add an
                 # unrecorded junction and bypass shared-connection suppression.
@@ -5604,18 +5555,10 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
                             # Existing intersections already failed their policy or
                             # clearance checks above. A new foot must not pass through
                             # one of them and silently make an extra connection.
-                            crossing = False
-                            for segment in segments:
-                                if owner in segment['owners']:
-                                    continue
-                                for point in _cone_intersections(origin, segment['start'], segment['end'], tangent):
-                                    delta = point - origin
-                                    if (np.linalg.norm(delta) < np.linalg.norm(destination - origin) - 1e-7
-                                            and np.linalg.norm(delta / np.linalg.norm(delta) - direction) < 1e-7):
-                                        crossing = True
-                                        break
-                                if crossing:
-                                    break
+                            crossing = kernels.cone_crossing(
+                                segments.starts, segments.ends, segments.owner_ptr, segments.owner_flat,
+                                len(segments), np.array([owner], dtype=np.int64), origin, tangent,
+                                float(np.linalg.norm(destination - origin)), direction)
                             if crossing:
                                 evidence['spacing_rejected'] += 1
                                 continue

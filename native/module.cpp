@@ -11,6 +11,7 @@ void bind_runs(py::module_&);
 void bind_edt(py::module_&);
 void bind_goo(py::module_&);
 void bind_ctb(py::module_&);
+void bind_supports_kernels(py::module_&);
 #ifdef VOXELMILL_CUDA
 void bind_cuda(py::module_&);
 #endif
@@ -25,6 +26,7 @@ PYBIND11_MODULE(_native, m) {
  bind_distance(m);
  bind_runs(m);
  bind_edt(m);
+ bind_supports_kernels(m);
 #ifdef VOXELMILL_CUDA
  bind_cuda(m);
 #endif
