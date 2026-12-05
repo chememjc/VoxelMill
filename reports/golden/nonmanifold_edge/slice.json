@@ -164,8 +164,8 @@
       "antialias_levels": 1,
       "antialias_supports": false,
       "crop_origin_px": [
-        3703,
-        1214
+        3702,
+        1215
       ],
       "diagnostic_examples_capped": 128,
       "drainage": {
@@ -211,8 +211,8 @@
       },
       "exposed_pixels": 0,
       "grid": [
-        1114,
-        1892
+        1115,
+        1891
       ],
       "growth_decimation": 8,
       "growth_violation_pixels": 0,

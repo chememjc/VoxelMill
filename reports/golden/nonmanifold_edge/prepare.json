@@ -427,12 +427,12 @@
               ]
             ],
             "crop_origin_px": [
-              3703,
-              1214
+              3702,
+              1215
             ],
             "grid": [
-              1114,
-              1892
+              1115,
+              1891
             ],
             "negative_winding_crossings": 0,
             "open_layers": 0,
@@ -713,10 +713,10 @@
     "search": {
       "full_resolution_bounds": true,
       "mode": "explicit",
-      "nominal_xy_support_reserve_mm": 2.45,
+      "nominal_xy_support_reserve_mm": 2.5773502691896257,
       "requires_support_envelope_recheck": true,
       "reserve_relaxed": false,
-      "xy_support_reserve_mm": 2.45
+      "xy_support_reserve_mm": 2.5773502691896257
     }
   },
   "schema_version": 1,
@@ -728,7 +728,9 @@
       "model_class": "mechanical",
       "require_raster_parity": true,
       "union": "auto",
-      "union_cleanup_max_faces": 3000000
+      "union_cleanup_max_collapse_mm": 0.05,
+      "union_cleanup_max_faces": 100000000,
+      "union_cleanup_max_seconds": 600.0
     },
     "hollow": {
       "drain_diameter_mm": 2.0,
@@ -743,6 +745,8 @@
     },
     "island_handling": {
       "in_keepout": "auto",
+      "keepout_fallback_max_volume_mm3": 4.0,
+      "keepout_fallback_passes": 2,
       "keepout_max_depth_mm": 0.5,
       "keepout_override_anchors": true,
       "keepout_override_tip": "fine_tip",
@@ -812,6 +816,10 @@
         8520,
         4320
       ],
+      "raster_phase_px": [
+        -0.5,
+        0.5
+      ],
       "transition_curve": "linear"
     },
     "process": {
@@ -840,6 +848,8 @@
     "repair": {
       "aggressiveness": "conservative",
       "auto_drain_holes": false,
+      "drain_diameter_mm": 0.0,
+      "drain_max_angle_deg": 75.0,
       "fill_voids_max_mm3": 0.0,
       "max_deviation_mm": 0.05,
       "min_orifice_area_mm2": 1.0,
@@ -849,6 +859,9 @@
       "smooth_iterations": 0,
       "step_linear_deflection_mm": 0.1,
       "support_void_policy": "ignore",
+      "tiny_feature_max_extent_mm": 0.0,
+      "tiny_feature_max_volume_mm3": 0.5,
+      "vent_diameter_mm": 0.0,
       "voxel_size_mm": 0.0,
       "weld_tolerance_mm": 0.0
     },
@@ -859,13 +872,14 @@
       "id": "sunlu-abs-like-gray",
       "name": "Sunlu ABS-like gray"
     },
-    "schema_version": 1,
+    "schema_version": 2,
     "support": {
       "allow_part_to_part": true,
       "auto_bracing": true,
       "automatic": true,
       "base_cell_size_mm": 6.0,
-      "base_edge_slope_deg": 0.0,
+      "base_edge_slope_deg": -30.0,
+      "base_min_foot_mm": 0.0,
       "base_rotation_deg": 0.0,
       "base_skate_length_mm": 0.0,
       "base_strut_width_mm": 0.0,
@@ -891,6 +905,7 @@
       "contact_diameter_mm": 0.35,
       "contour_supports": false,
       "drop_attached_unroutable": true,
+      "island_defer_bracing": true,
       "island_incremental": true,
       "island_min_area_mm2": 0.0,
       "island_near_base_area_mm2": 0.0,
@@ -921,7 +936,6 @@
       "pillar_diameter_mm": 0.9,
       "raft_autofit": true,
       "raft_expansion_mm": 2.0,
-      "raft_slope_deg": 30.0,
       "raft_thickness_mm": 1.0,
       "route_grid_mm": 0.4,
       "route_node_budget": 200000,
@@ -940,7 +954,7 @@
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
       "trunk_diameter_mm": 1.2,
-      "unfence_plate_routes": false
+      "unfence_plate_routes": true
     },
     "validation": {
       "drainage_min_opening_mm2": 0.0,
@@ -1282,12 +1296,12 @@
           ]
         ],
         "crop_origin_px": [
-          3703,
-          1214
+          3702,
+          1215
         ],
         "grid": [
-          1114,
-          1892
+          1115,
+          1891
         ],
         "negative_winding_crossings": 0,
         "open_layers": 0,

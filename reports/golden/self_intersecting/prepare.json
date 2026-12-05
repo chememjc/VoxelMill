@@ -21,7 +21,7 @@
   "diagnostics": [],
   "export": {
     "path": "prepared.stl",
-    "triangles": 68994,
+    "triangles": 76692,
     "warned": false,
     "written": true
   },
@@ -58,12 +58,12 @@
   "model_class_overlay": {},
   "passes": [
     {
-      "exported_triangles": 68994,
+      "exported_triangles": 76692,
       "kind": "full_reslice",
       "pass": 1,
       "plate_fit": true,
       "raft": true,
-      "raster_volume_mm3": 3508.3345805999993,
+      "raster_volume_mm3": 3492.4469327999996,
       "supports": {
         "allow_part_to_part": true,
         "analysis": {
@@ -83,16 +83,26 @@
           "cell_basis": "center-to-center spacing of adjacent cells",
           "cell_size_mm": 6.0,
           "connected_components": 1,
-          "contact_area_mm2": 607.3323336714142,
-          "convex_envelope_area_mm2": 620.6811715831087,
+          "contact_area_mm2": 563.9623450083383,
+          "convex_envelope_area_mm2": 577.3111829200328,
           "does_not_establish": "plate adhesion, removal force, or print stability",
+          "edge_basis": "undercut quantised to whole printed layers: the top keeps the footprint, the outer perimeter at the plate is pulled in by thickness * tan(|angle|); holes and inner strut sides stay vertical",
+          "edge_lip_mm": 0.5773502691896257,
+          "edge_slope_deg": -30.0,
+          "edge_step_mm": 0.05,
+          "edge_steps": 20,
+          "edge_undercut": true,
           "establishes": "the shape and size of the base",
           "export_simplification_basis": "one float32 coordinate step; redundant grid edges",
           "export_simplification_mm": 9.5367431640625e-07,
           "feet": 69,
           "footprint_basis": "union of emitted polygon sections at the plate",
           "grid_candidate_lines": 14,
-          "open_area_fraction": 0.021506755034387485,
+          "min_foot_basis": "half the strut width",
+          "min_foot_expansion_mm": 0.12735026918962566,
+          "min_foot_mm": 0.45,
+          "min_foot_satisfied": true,
+          "open_area_fraction": 0.02312243085986363,
           "open_area_mm2": 13.348837911694545,
           "pad_diameter_mm": 4.9,
           "pad_thickness_mm": 1.0,
@@ -114,10 +124,11 @@
           "skeleton_length_mm": 163.97486890249692,
           "solid": true,
           "strut_width_mm": 0.9,
+          "top_area_mm2": 619.8372783365015,
           "tree_basis": "Euclidean minimum spanning tree; sorted ties",
           "type": "grid",
           "unique_feet": 69,
-          "volume_mm3": 607.3323336714141
+          "volume_mm3": 591.7341389987871
         },
         "brace_angle_deg": 45.0,
         "brace_azimuth_deg": 0.0,
@@ -384,17 +395,17 @@
       },
       "union_bounds": [
         [
-          -14.949999809265137,
-          -14.949999809265137,
+          -15.077350616455078,
+          -15.077350616455078,
           0.0
         ],
         [
-          14.949999809265137,
-          14.949999809265137,
+          15.076737403869629,
+          15.076737403869629,
           30.0
         ]
       ],
-      "union_triangles": 68994,
+      "union_triangles": 76692,
       "union_volume_mm3": null,
       "validation": {
         "checks": {
@@ -418,7 +429,7 @@
             "details": {
               "definition": "empty space enclosed by already-printed material except toward the growth direction",
               "peak_layer": 23,
-              "peak_volume_mm3": 0.00011339999999785936
+              "peak_volume_mm3": 9.719999999580542e-05
             },
             "layer": 23,
             "message": "Empty space is enclosed by already-printed material during part of the build",
@@ -488,7 +499,7 @@
                 {
                   "name": "supports_and_raft",
                   "orientation": "closed_positive",
-                  "triangles": 68986
+                  "triangles": 76684
                 }
               ],
               "max_displacement_mm": 0.0,
@@ -507,7 +518,7 @@
               "bottom_layer_top_mm": 0.2,
               "bottom_lift_speed": 0.05,
               "build_z_mm": 165.0,
-              "candidate_triangle_count": 3958,
+              "candidate_triangle_count": 5993,
               "heuristic": "uncalibrated geometry score; not a force or failure prediction",
               "layer_height_mm": 0.05,
               "limitations": [
@@ -516,32 +527,32 @@
                 "open, duplicate and nonmanifold surfaces require independent validation"
               ],
               "max_angle_deg": 10.0,
-              "maximum_projected_area_mm2": 607.3323090044119,
-              "maximum_score": 6.073323090044118,
+              "maximum_projected_area_mm2": 563.9623501376768,
+              "maximum_score": 5.639623501376768,
               "normal_lift_speed": 0.05,
               "reference_lift_speed": 0.05,
-              "region_count": 150,
+              "region_count": 169,
               "regions": [
                 {
-                  "area_mm2": 607.3323090044119,
+                  "area_mm2": 563.9623501376768,
                   "bottom_layer_intersection": true,
                   "bounds": [
                     [
-                      -14.949999809265137,
-                      -14.949999809265137,
+                      -14.5,
+                      -14.5,
                       0.0
                     ],
                     [
-                      14.949999809265137,
-                      14.949999809265137,
+                      14.497822761535645,
+                      14.497822761535645,
                       0.0
                     ]
                   ],
                   "lift_speed": 0.05,
                   "mean_z_mm": 0.0,
                   "normal_layer_intersection": false,
-                  "projected_area_mm2": 607.3323090044119,
-                  "score": 6.073323090044118,
+                  "projected_area_mm2": 563.9623501376768,
+                  "score": 5.639623501376768,
                   "threshold": true,
                   "triangle_count": 122,
                   "z_layer_span": [
@@ -606,11 +617,11 @@
               ],
               "regions_truncated": false,
               "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-              "source_triangle_count": 68994,
+              "source_triangle_count": 76692,
               "status": "complete",
               "threshold_area_mm2": 100.0,
               "threshold_region_count": 3,
-              "total_region_count": 150
+              "total_region_count": 169
             },
             "layer": null,
             "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -690,12 +701,12 @@
             "min_void_volume_mm3": 0.0,
             "negligible_count": 0,
             "negligible_volume_mm3": 0.0,
-            "nodes": 974,
+            "nodes": 958,
             "peak_present_trapped_layer": 23,
-            "peak_present_trapped_volume_mm3": 0.00011339999999785936,
+            "peak_present_trapped_volume_mm3": 9.719999999580542e-05,
             "volume_mm3": 0.0
           },
-          "exposed_pixels": 216563863,
+          "exposed_pixels": 215583144,
           "growth_decimation": 8,
           "growth_violation_pixels": 0,
           "island_components": 0,
@@ -708,7 +719,7 @@
             "bottom_layer_top_mm": 0.2,
             "bottom_lift_speed": 0.05,
             "build_z_mm": 165.0,
-            "candidate_triangle_count": 3958,
+            "candidate_triangle_count": 5993,
             "heuristic": "uncalibrated geometry score; not a force or failure prediction",
             "layer_height_mm": 0.05,
             "limitations": [
@@ -717,32 +728,32 @@
               "open, duplicate and nonmanifold surfaces require independent validation"
             ],
             "max_angle_deg": 10.0,
-            "maximum_projected_area_mm2": 607.3323090044119,
-            "maximum_score": 6.073323090044118,
+            "maximum_projected_area_mm2": 563.9623501376768,
+            "maximum_score": 5.639623501376768,
             "normal_lift_speed": 0.05,
             "reference_lift_speed": 0.05,
-            "region_count": 150,
+            "region_count": 169,
             "regions": [
               {
-                "area_mm2": 607.3323090044119,
+                "area_mm2": 563.9623501376768,
                 "bottom_layer_intersection": true,
                 "bounds": [
                   [
-                    -14.949999809265137,
-                    -14.949999809265137,
+                    -14.5,
+                    -14.5,
                     0.0
                   ],
                   [
-                    14.949999809265137,
-                    14.949999809265137,
+                    14.497822761535645,
+                    14.497822761535645,
                     0.0
                   ]
                 ],
                 "lift_speed": 0.05,
                 "mean_z_mm": 0.0,
                 "normal_layer_intersection": false,
-                "projected_area_mm2": 607.3323090044119,
-                "score": 6.073323090044118,
+                "projected_area_mm2": 563.9623501376768,
+                "score": 5.639623501376768,
                 "threshold": true,
                 "triangle_count": 122,
                 "z_layer_span": [
@@ -807,52 +818,52 @@
             ],
             "regions_truncated": false,
             "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-            "source_triangle_count": 68994,
+            "source_triangle_count": 76692,
             "status": "complete",
             "threshold_area_mm2": 100.0,
             "threshold_region_count": 3,
-            "total_region_count": 150
+            "total_region_count": 169
           },
           "pixel_pitch_mm": [
             0.018,
             0.018
           ],
           "raster_volume_by_group": {
-            "model_mm3": 2644.8820326,
-            "model_pixels": 163264323,
-            "supports_mm3": 863.4525479999999,
-            "supports_pixels": 53299540,
-            "total_mm3": 3508.3345805999993,
-            "total_pixels": 216563863
+            "model_mm3": 2645.1037134,
+            "model_pixels": 163278007,
+            "supports_mm3": 847.3432194,
+            "supports_pixels": 52305137,
+            "total_mm3": 3492.4469327999996,
+            "total_pixels": 215583144
           },
-          "raster_volume_mm3": 3508.3345805999993,
+          "raster_volume_mm3": 3492.4469327999996,
           "reopened": {
             "bounds": [
               [
-                -14.949999809265137,
-                -14.949999809265137,
+                -15.077350616455078,
+                -15.077350616455078,
                 0.0
               ],
               [
-                14.949999809265137,
-                14.949999809265137,
+                15.076737403869629,
+                15.076737403869629,
                 30.0
               ]
             ],
             "crop_origin_px": [
-              3428,
-              1328
+              3420,
+              1321
             ],
             "grid": [
-              1664,
-              1664
+              1679,
+              1679
             ],
-            "negative_winding_crossings": 4,
+            "negative_winding_crossings": 0,
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "d7bc547a1940ddfc683a30fa7ff3daddeebdfaca1a43f3de5adc846c3d685337",
-            "triangles": 68994
+            "sha256": "7940cfbed94281c2d232454afb4fb0c395406321af5daaa208d15ea8facfb14e",
+            "triangles": 76692
           },
           "supports": {
             "allow_part_to_part": true,
@@ -873,16 +884,26 @@
               "cell_basis": "center-to-center spacing of adjacent cells",
               "cell_size_mm": 6.0,
               "connected_components": 1,
-              "contact_area_mm2": 607.3323336714142,
-              "convex_envelope_area_mm2": 620.6811715831087,
+              "contact_area_mm2": 563.9623450083383,
+              "convex_envelope_area_mm2": 577.3111829200328,
               "does_not_establish": "plate adhesion, removal force, or print stability",
+              "edge_basis": "undercut quantised to whole printed layers: the top keeps the footprint, the outer perimeter at the plate is pulled in by thickness * tan(|angle|); holes and inner strut sides stay vertical",
+              "edge_lip_mm": 0.5773502691896257,
+              "edge_slope_deg": -30.0,
+              "edge_step_mm": 0.05,
+              "edge_steps": 20,
+              "edge_undercut": true,
               "establishes": "the shape and size of the base",
               "export_simplification_basis": "one float32 coordinate step; redundant grid edges",
               "export_simplification_mm": 9.5367431640625e-07,
               "feet": 69,
               "footprint_basis": "union of emitted polygon sections at the plate",
               "grid_candidate_lines": 14,
-              "open_area_fraction": 0.021506755034387485,
+              "min_foot_basis": "half the strut width",
+              "min_foot_expansion_mm": 0.12735026918962566,
+              "min_foot_mm": 0.45,
+              "min_foot_satisfied": true,
+              "open_area_fraction": 0.02312243085986363,
               "open_area_mm2": 13.348837911694545,
               "pad_diameter_mm": 4.9,
               "pad_thickness_mm": 1.0,
@@ -904,10 +925,11 @@
               "skeleton_length_mm": 163.97486890249692,
               "solid": true,
               "strut_width_mm": 0.9,
+              "top_area_mm2": 619.8372783365015,
               "tree_basis": "Euclidean minimum spanning tree; sorted ties",
               "type": "grid",
               "unique_feet": 69,
-              "volume_mm3": 607.3323336714141
+              "volume_mm3": 591.7341389987871
             },
             "brace_angle_deg": 45.0,
             "brace_azimuth_deg": 0.0,
@@ -1175,7 +1197,7 @@
           "transient_traps": {
             "definition": "empty space enclosed by already-printed material except toward the growth direction",
             "peak_layer": 23,
-            "peak_volume_mm3": 0.00011339999999785936
+            "peak_volume_mm3": 9.719999999580542e-05
           },
           "union_raster_parity": {
             "examples": [],
@@ -1252,10 +1274,10 @@
     "search": {
       "full_resolution_bounds": true,
       "mode": "explicit",
-      "nominal_xy_support_reserve_mm": 2.45,
+      "nominal_xy_support_reserve_mm": 2.5773502691896257,
       "requires_support_envelope_recheck": true,
       "reserve_relaxed": false,
-      "xy_support_reserve_mm": 2.45
+      "xy_support_reserve_mm": 2.5773502691896257
     }
   },
   "schema_version": 1,
@@ -1267,7 +1289,9 @@
       "model_class": "mechanical",
       "require_raster_parity": true,
       "union": "auto",
-      "union_cleanup_max_faces": 3000000
+      "union_cleanup_max_collapse_mm": 0.05,
+      "union_cleanup_max_faces": 100000000,
+      "union_cleanup_max_seconds": 600.0
     },
     "hollow": {
       "drain_diameter_mm": 2.0,
@@ -1282,6 +1306,8 @@
     },
     "island_handling": {
       "in_keepout": "auto",
+      "keepout_fallback_max_volume_mm3": 4.0,
+      "keepout_fallback_passes": 2,
       "keepout_max_depth_mm": 0.5,
       "keepout_override_anchors": true,
       "keepout_override_tip": "fine_tip",
@@ -1351,6 +1377,10 @@
         8520,
         4320
       ],
+      "raster_phase_px": [
+        -0.5,
+        0.5
+      ],
       "transition_curve": "linear"
     },
     "process": {
@@ -1379,6 +1409,8 @@
     "repair": {
       "aggressiveness": "conservative",
       "auto_drain_holes": false,
+      "drain_diameter_mm": 0.0,
+      "drain_max_angle_deg": 75.0,
       "fill_voids_max_mm3": 0.0,
       "max_deviation_mm": 0.05,
       "min_orifice_area_mm2": 1.0,
@@ -1388,6 +1420,9 @@
       "smooth_iterations": 0,
       "step_linear_deflection_mm": 0.1,
       "support_void_policy": "ignore",
+      "tiny_feature_max_extent_mm": 0.0,
+      "tiny_feature_max_volume_mm3": 0.5,
+      "vent_diameter_mm": 0.0,
       "voxel_size_mm": 0.0,
       "weld_tolerance_mm": 0.0
     },
@@ -1398,13 +1433,14 @@
       "id": "sunlu-abs-like-gray",
       "name": "Sunlu ABS-like gray"
     },
-    "schema_version": 1,
+    "schema_version": 2,
     "support": {
       "allow_part_to_part": true,
       "auto_bracing": true,
       "automatic": true,
       "base_cell_size_mm": 6.0,
-      "base_edge_slope_deg": 0.0,
+      "base_edge_slope_deg": -30.0,
+      "base_min_foot_mm": 0.0,
       "base_rotation_deg": 0.0,
       "base_skate_length_mm": 0.0,
       "base_strut_width_mm": 0.0,
@@ -1430,6 +1466,7 @@
       "contact_diameter_mm": 0.35,
       "contour_supports": false,
       "drop_attached_unroutable": true,
+      "island_defer_bracing": true,
       "island_incremental": true,
       "island_min_area_mm2": 0.0,
       "island_near_base_area_mm2": 0.0,
@@ -1460,7 +1497,6 @@
       "pillar_diameter_mm": 0.9,
       "raft_autofit": true,
       "raft_expansion_mm": 2.0,
-      "raft_slope_deg": 30.0,
       "raft_thickness_mm": 1.0,
       "route_grid_mm": 0.4,
       "route_node_budget": 200000,
@@ -1479,7 +1515,7 @@
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
       "trunk_diameter_mm": 1.2,
-      "unfence_plate_routes": false
+      "unfence_plate_routes": true
     },
     "validation": {
       "drainage_min_opening_mm2": 0.0,
@@ -1552,7 +1588,7 @@
         {
           "name": "supports_and_raft",
           "orientation": "closed_positive",
-          "triangles": 68986
+          "triangles": 76684
         }
       ],
       "max_displacement_mm": 0.0,
@@ -1607,20 +1643,20 @@
         "model": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 2.6448820326,
-          "volume_mm3": 2644.8820326
+          "volume_ml": 2.6451037133999997,
+          "volume_mm3": 2645.1037134
         },
         "supports": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 0.8634525479999998,
-          "volume_mm3": 863.4525479999999
+          "volume_ml": 0.8473432193999999,
+          "volume_mm3": 847.3432194
         },
         "total": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 3.5083345805999993,
-          "volume_mm3": 3508.3345805999993
+          "volume_ml": 3.4924469327999996,
+          "volume_mm3": 3492.4469327999996
         },
         "unavailable_reason": null
       },
@@ -1631,8 +1667,8 @@
       "mass_g": null,
       "note": "set resin density_g_cm3 to compute grams",
       "source": "raster_volume_mm3",
-      "volume_ml": 3.5083345805999993,
-      "volume_mm3": 3508.3345805999993
+      "volume_ml": 3.4924469327999996,
+      "volume_mm3": 3492.4469327999996
     },
     "transform": {
       "mirror": [
@@ -5535,7 +5571,7 @@
         "details": {
           "definition": "empty space enclosed by already-printed material except toward the growth direction",
           "peak_layer": 23,
-          "peak_volume_mm3": 0.00011339999999785936
+          "peak_volume_mm3": 9.719999999580542e-05
         },
         "layer": 23,
         "message": "Empty space is enclosed by already-printed material during part of the build",
@@ -5605,7 +5641,7 @@
             {
               "name": "supports_and_raft",
               "orientation": "closed_positive",
-              "triangles": 68986
+              "triangles": 76684
             }
           ],
           "max_displacement_mm": 0.0,
@@ -5624,7 +5660,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 3958,
+          "candidate_triangle_count": 5993,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -5633,32 +5669,32 @@
             "open, duplicate and nonmanifold surfaces require independent validation"
           ],
           "max_angle_deg": 10.0,
-          "maximum_projected_area_mm2": 607.3323090044119,
-          "maximum_score": 6.073323090044118,
+          "maximum_projected_area_mm2": 563.9623501376768,
+          "maximum_score": 5.639623501376768,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
-          "region_count": 150,
+          "region_count": 169,
           "regions": [
             {
-              "area_mm2": 607.3323090044119,
+              "area_mm2": 563.9623501376768,
               "bottom_layer_intersection": true,
               "bounds": [
                 [
-                  -14.949999809265137,
-                  -14.949999809265137,
+                  -14.5,
+                  -14.5,
                   0.0
                 ],
                 [
-                  14.949999809265137,
-                  14.949999809265137,
+                  14.497822761535645,
+                  14.497822761535645,
                   0.0
                 ]
               ],
               "lift_speed": 0.05,
               "mean_z_mm": 0.0,
               "normal_layer_intersection": false,
-              "projected_area_mm2": 607.3323090044119,
-              "score": 6.073323090044118,
+              "projected_area_mm2": 563.9623501376768,
+              "score": 5.639623501376768,
               "threshold": true,
               "triangle_count": 122,
               "z_layer_span": [
@@ -5723,11 +5759,11 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 68994,
+          "source_triangle_count": 76692,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 3,
-          "total_region_count": 150
+          "total_region_count": 169
         },
         "layer": null,
         "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -6989,8 +7025,8 @@
       {
         "code": "ignored_support_bottlenecks",
         "details": {
-          "bottlenecked_components": 15,
-          "bottlenecked_volume_mm3": 0.09977062340287031,
+          "bottlenecked_components": 40,
+          "bottlenecked_volume_mm3": 0.21949537148631468,
           "enclosed_components": 0,
           "policy": "ignore"
         },
@@ -7004,8 +7040,8 @@
       "diagnostic_examples_capped": 128,
       "drainage": {
         "analysis_grid": [
-          163,
-          163,
+          165,
+          165,
           164
         ],
         "analysis_pitch_mm": 0.18806319451591877,
@@ -7015,20 +7051,20 @@
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 2,
-            "core_volume_mm3": 0.006651374893524688,
+            "core_volume_mm3": 0.013302749787049376,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              0.7532769328140798,
-              -6.016998069758994,
-              6.11205382176736
+              -5.392096098885261,
+              0.6259261256241384,
+              4.231421876608173
             ],
             "seed_zyx": [
-              34,
-              49,
-              85
+              24,
+              85,
+              53
             ],
             "void_class": "support",
-            "volume_mm3": 0.006651374893524688
+            "volume_mm3": 0.013302749787049376
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
@@ -7037,33 +7073,33 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              1.881656099909593,
-              -7.333440431370426,
-              6.300117016283279
+              -4.4517801263056676,
+              -0.1263266524395359,
+              5.359801043703685
             ],
             "seed_zyx": [
-              35,
-              42,
-              91
+              30,
+              81,
+              58
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
             "component": 4,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
+            "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              1.6935929053936736,
-              -7.145377236854507,
-              6.300117016283279
+              -4.263716931789748,
+              -0.502453041471373,
+              5.547864238219604
             ],
             "seed_zyx": [
-              35,
-              43,
-              90
+              31,
+              79,
+              59
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7075,14 +7111,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              0.7532769328140798,
-              -6.205061264274914,
-              6.300117016283279
+              -4.4517801263056676,
+              -0.3143898469554536,
+              5.547864238219604
             ],
             "seed_zyx": [
-              35,
-              48,
-              85
+              31,
+              80,
+              58
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7094,33 +7130,33 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              0.5652137382981621,
-              -6.016998069758994,
-              6.300117016283279
+              -4.639843320821585,
+              -0.1263266524395359,
+              5.547864238219604
             ],
             "seed_zyx": [
-              35,
-              49,
-              84
+              31,
+              81,
+              57
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
             "component": 7,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
+            "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -5.452808486211239,
-              0.0010241547504055148,
-              6.300117016283279
+              -4.4517801263056676,
+              -0.502453041471373,
+              5.735927432735523
             ],
             "seed_zyx": [
-              35,
-              81,
-              52
+              32,
+              79,
+              58
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7132,14 +7168,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -5.640871680727157,
-              0.18908734926632498,
-              6.300117016283279
+              -4.639843320821585,
+              -0.3143898469554536,
+              5.735927432735523
             ],
             "seed_zyx": [
-              35,
-              82,
-              51
+              32,
+              80,
+              57
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7151,14 +7187,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -5.8289348752430765,
-              0.37715054378224266,
-              6.300117016283279
+              -4.827906515337505,
+              -0.1263266524395359,
+              5.735927432735523
             ],
             "seed_zyx": [
-              35,
-              83,
-              50
+              32,
+              81,
+              56
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7170,14 +7206,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              1.881656099909593,
-              -7.521503625886345,
-              6.4881802107991975
+              1.0020525146559773,
+              -6.144348876948936,
+              5.923990627251442
             ],
             "seed_zyx": [
-              36,
-              41,
-              91
+              33,
+              49,
+              87
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7189,33 +7225,33 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              1.6935929053936736,
-              -7.333440431370426,
-              6.4881802107991975
+              -4.639843320821585,
+              -0.502453041471373,
+              5.923990627251442
             ],
             "seed_zyx": [
-              36,
-              42,
-              90
+              33,
+              79,
+              57
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
             "component": 12,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
+            "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              1.5055297108777577,
-              -7.145377236854507,
-              6.4881802107991975
+              -4.827906515337505,
+              -0.3143898469554536,
+              5.923990627251442
             ],
             "seed_zyx": [
-              36,
-              43,
-              89
+              33,
+              80,
+              56
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7227,33 +7263,33 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              0.5652137382981621,
-              -6.205061264274914,
-              6.4881802107991975
+              -5.015969709853424,
+              -0.1263266524395359,
+              5.923990627251442
             ],
             "seed_zyx": [
-              36,
-              48,
-              84
+              33,
+              81,
+              55
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 14,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
+            "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -5.640871680727157,
-              0.0010241547504055148,
-              6.4881802107991975
+              1.1901157091718968,
+              -6.5204752659807745,
+              6.11205382176736
             ],
             "seed_zyx": [
-              36,
-              81,
-              51
+              34,
+              47,
+              88
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7265,14 +7301,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -5.8289348752430765,
-              0.18908734926632498,
-              6.4881802107991975
+              1.0020525146559773,
+              -6.332412071464855,
+              6.11205382176736
             ],
             "seed_zyx": [
-              36,
-              82,
-              50
+              34,
+              48,
+              87
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7284,22 +7320,345 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -6.016998069758994,
-              0.37715054378224266,
+              0.8139893201400579,
+              -6.144348876948936,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              49,
+              86
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 17,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -4.827906515337505,
+              -0.502453041471373,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              79,
+              56
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 18,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.015969709853424,
+              -0.3143898469554536,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              80,
+              55
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 19,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.204032904369342,
+              -0.1263266524395359,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              81,
+              54
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 20,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              0.8139893201400579,
+              -6.332412071464855,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              48,
+              86
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 21,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.015969709853424,
+              -0.502453041471373,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              79,
+              55
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 22,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.204032904369342,
+              -0.3143898469554536,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              80,
+              54
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 23,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.392096098885261,
+              -0.1263266524395359,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              81,
+              53
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 24,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.580159293401181,
+              0.06173654207638357,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              82,
+              52
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 25,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.7682224879170985,
+              0.24979973659230126,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              83,
+              51
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 26,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.7543052927196516,
+              -7.460791238560367,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              42,
+              91
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 27,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.5662420982037322,
+              -7.272728044044449,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              43,
+              90
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 28,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.204032904369342,
+              -0.502453041471373,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              79,
+              54
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 29,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.392096098885261,
+              -0.3143898469554536,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              80,
+              53
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 30,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.580159293401181,
+              -0.1263266524395359,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              81,
+              52
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 31,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.7682224879170985,
+              0.06173654207638357,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              82,
+              51
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 32,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.956285682433018,
+              0.24979973659230126,
               6.4881802107991975
             ],
             "seed_zyx": [
               36,
               83,
-              49
+              50
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 33,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.7543052927196516,
+              -7.648854433076286,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              41,
+              91
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           }
         ],
         "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
-        "bottlenecked_components": 15,
-        "bottlenecked_volume_mm3": 0.09977062340287031,
+        "bottlenecked_components": 40,
+        "bottlenecked_volume_mm3": 0.2727063706345122,
         "classification": "model_only_absence",
         "classified": true,
         "clearance_radius_mm": 0.5641895835477563,
@@ -7308,20 +7667,20 @@
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 2,
-            "core_volume_mm3": 0.006651374893524688,
+            "core_volume_mm3": 0.013302749787049376,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              0.7532769328140798,
-              -6.016998069758994,
-              6.11205382176736
+              -5.392096098885261,
+              0.6259261256241384,
+              4.231421876608173
             ],
             "seed_zyx": [
-              34,
-              49,
-              85
+              24,
+              85,
+              53
             ],
             "void_class": "support",
-            "volume_mm3": 0.006651374893524688
+            "volume_mm3": 0.013302749787049376
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
@@ -7330,33 +7689,33 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              1.881656099909593,
-              -7.333440431370426,
-              6.300117016283279
+              -4.4517801263056676,
+              -0.1263266524395359,
+              5.359801043703685
             ],
             "seed_zyx": [
-              35,
-              42,
-              91
+              30,
+              81,
+              58
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
             "component": 4,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
+            "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              1.6935929053936736,
-              -7.145377236854507,
-              6.300117016283279
+              -4.263716931789748,
+              -0.502453041471373,
+              5.547864238219604
             ],
             "seed_zyx": [
-              35,
-              43,
-              90
+              31,
+              79,
+              59
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7368,14 +7727,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              0.7532769328140798,
-              -6.205061264274914,
-              6.300117016283279
+              -4.4517801263056676,
+              -0.3143898469554536,
+              5.547864238219604
             ],
             "seed_zyx": [
-              35,
-              48,
-              85
+              31,
+              80,
+              58
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7387,33 +7746,33 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              0.5652137382981621,
-              -6.016998069758994,
-              6.300117016283279
+              -4.639843320821585,
+              -0.1263266524395359,
+              5.547864238219604
             ],
             "seed_zyx": [
-              35,
-              49,
-              84
+              31,
+              81,
+              57
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
             "component": 7,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
+            "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -5.452808486211239,
-              0.0010241547504055148,
-              6.300117016283279
+              -4.4517801263056676,
+              -0.502453041471373,
+              5.735927432735523
             ],
             "seed_zyx": [
-              35,
-              81,
-              52
+              32,
+              79,
+              58
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7425,14 +7784,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -5.640871680727157,
-              0.18908734926632498,
-              6.300117016283279
+              -4.639843320821585,
+              -0.3143898469554536,
+              5.735927432735523
             ],
             "seed_zyx": [
-              35,
-              82,
-              51
+              32,
+              80,
+              57
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7444,14 +7803,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -5.8289348752430765,
-              0.37715054378224266,
-              6.300117016283279
+              -4.827906515337505,
+              -0.1263266524395359,
+              5.735927432735523
             ],
             "seed_zyx": [
-              35,
-              83,
-              50
+              32,
+              81,
+              56
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7463,14 +7822,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              1.881656099909593,
-              -7.521503625886345,
-              6.4881802107991975
+              1.0020525146559773,
+              -6.144348876948936,
+              5.923990627251442
             ],
             "seed_zyx": [
-              36,
-              41,
-              91
+              33,
+              49,
+              87
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7482,33 +7841,33 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              1.6935929053936736,
-              -7.333440431370426,
-              6.4881802107991975
+              -4.639843320821585,
+              -0.502453041471373,
+              5.923990627251442
             ],
             "seed_zyx": [
-              36,
-              42,
-              90
+              33,
+              79,
+              57
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
             "component": 12,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
+            "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              1.5055297108777577,
-              -7.145377236854507,
-              6.4881802107991975
+              -4.827906515337505,
+              -0.3143898469554536,
+              5.923990627251442
             ],
             "seed_zyx": [
-              36,
-              43,
-              89
+              33,
+              80,
+              56
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7520,33 +7879,33 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              0.5652137382981621,
-              -6.205061264274914,
-              6.4881802107991975
+              -5.015969709853424,
+              -0.1263266524395359,
+              5.923990627251442
             ],
             "seed_zyx": [
-              36,
-              48,
-              84
+              33,
+              81,
+              55
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 14,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
+            "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -5.640871680727157,
-              0.0010241547504055148,
-              6.4881802107991975
+              1.1901157091718968,
+              -6.5204752659807745,
+              6.11205382176736
             ],
             "seed_zyx": [
-              36,
-              81,
-              51
+              34,
+              47,
+              88
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7558,14 +7917,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -5.8289348752430765,
-              0.18908734926632498,
-              6.4881802107991975
+              1.0020525146559773,
+              -6.332412071464855,
+              6.11205382176736
             ],
             "seed_zyx": [
-              36,
-              82,
-              50
+              34,
+              48,
+              87
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7577,21 +7936,488 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -6.016998069758994,
-              0.37715054378224266,
+              0.8139893201400579,
+              -6.144348876948936,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              49,
+              86
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 17,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -4.827906515337505,
+              -0.502453041471373,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              79,
+              56
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 18,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.015969709853424,
+              -0.3143898469554536,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              80,
+              55
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 19,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.204032904369342,
+              -0.1263266524395359,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              81,
+              54
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 20,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              0.8139893201400579,
+              -6.332412071464855,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              48,
+              86
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 21,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.015969709853424,
+              -0.502453041471373,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              79,
+              55
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 22,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.204032904369342,
+              -0.3143898469554536,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              80,
+              54
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 23,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.392096098885261,
+              -0.1263266524395359,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              81,
+              53
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 24,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.580159293401181,
+              0.06173654207638357,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              82,
+              52
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 25,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.7682224879170985,
+              0.24979973659230126,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              83,
+              51
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 26,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.7543052927196516,
+              -7.460791238560367,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              42,
+              91
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 27,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.5662420982037322,
+              -7.272728044044449,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              43,
+              90
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 28,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.204032904369342,
+              -0.502453041471373,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              79,
+              54
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 29,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.392096098885261,
+              -0.3143898469554536,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              80,
+              53
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 30,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.580159293401181,
+              -0.1263266524395359,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              81,
+              52
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 31,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.7682224879170985,
+              0.06173654207638357,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              82,
+              51
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 32,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.956285682433018,
+              0.24979973659230126,
               6.4881802107991975
             ],
             "seed_zyx": [
               36,
               83,
-              49
+              50
             ],
             "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 33,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.7543052927196516,
+              -7.648854433076286,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              41,
+              91
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 34,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              1.5662420982037322,
+              -7.460791238560367,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              42,
+              90
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 35,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.3781789036878163,
+              -7.272728044044449,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              43,
+              89
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 36,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.392096098885261,
+              -0.502453041471373,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              79,
+              53
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 37,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.580159293401181,
+              -0.3143898469554536,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              80,
+              52
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 38,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.7682224879170985,
+              -0.1263266524395359,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              81,
+              51
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 39,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.956285682433018,
+              0.06173654207638357,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              82,
+              50
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 40,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.144348876948936,
+              0.24979973659230126,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              83,
+              49
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 41,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.580159293401181,
+              -0.502453041471373,
+              6.8643065998310355
+            ],
+            "seed_zyx": [
+              38,
+              79,
+              52
+            ],
             "volume_mm3": 0.006651374893524688
           }
         ],
         "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
-        "drainage_chambers_total": 15,
+        "drainage_chambers_total": 40,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,
@@ -7608,8 +8434,8 @@
         "occupancy_closed": true,
         "sampling": "XY cell centers and Z subsamples; sub-grid walls may be missed",
         "status": "complete",
-        "support_bottlenecked_components": 15,
-        "support_bottlenecked_volume_mm3": 0.09977062340287031,
+        "support_bottlenecked_components": 40,
+        "support_bottlenecked_volume_mm3": 0.21949537148631468,
         "support_enclosed_components": 0,
         "unclosed_rows": 0,
         "unclosed_slices": 0,
@@ -7626,19 +8452,19 @@
         "model_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 974,
+        "nodes": 958,
         "peak_present_trapped_layer": 23,
-        "peak_present_trapped_volume_mm3": 0.00011339999999785936,
+        "peak_present_trapped_volume_mm3": 9.719999999580542e-05,
         "support_count": 0,
         "support_volume_mm3": 0.0,
         "volume_mm3": 0.0
       },
-      "exposed_pixels": 216563863,
+      "exposed_pixels": 215583144,
       "growth_decimation": 8,
       "growth_violation_pixels": 0,
       "ignored_support_bottlenecks": {
-        "bottlenecked_components": 15,
-        "bottlenecked_volume_mm3": 0.09977062340287031,
+        "bottlenecked_components": 40,
+        "bottlenecked_volume_mm3": 0.21949537148631468,
         "enclosed_components": 0,
         "policy": "ignore"
       },
@@ -7657,7 +8483,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 3958,
+        "candidate_triangle_count": 5993,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -7666,32 +8492,32 @@
           "open, duplicate and nonmanifold surfaces require independent validation"
         ],
         "max_angle_deg": 10.0,
-        "maximum_projected_area_mm2": 607.3323090044119,
-        "maximum_score": 6.073323090044118,
+        "maximum_projected_area_mm2": 563.9623501376768,
+        "maximum_score": 5.639623501376768,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
-        "region_count": 150,
+        "region_count": 169,
         "regions": [
           {
-            "area_mm2": 607.3323090044119,
+            "area_mm2": 563.9623501376768,
             "bottom_layer_intersection": true,
             "bounds": [
               [
-                -14.949999809265137,
-                -14.949999809265137,
+                -14.5,
+                -14.5,
                 0.0
               ],
               [
-                14.949999809265137,
-                14.949999809265137,
+                14.497822761535645,
+                14.497822761535645,
                 0.0
               ]
             ],
             "lift_speed": 0.05,
             "mean_z_mm": 0.0,
             "normal_layer_intersection": false,
-            "projected_area_mm2": 607.3323090044119,
-            "score": 6.073323090044118,
+            "projected_area_mm2": 563.9623501376768,
+            "score": 5.639623501376768,
             "threshold": true,
             "triangle_count": 122,
             "z_layer_span": [
@@ -7756,52 +8582,52 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 68994,
+        "source_triangle_count": 76692,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 3,
-        "total_region_count": 150
+        "total_region_count": 169
       },
       "pixel_pitch_mm": [
         0.018,
         0.018
       ],
       "raster_volume_by_group": {
-        "model_mm3": 2644.8820326,
-        "model_pixels": 163264323,
-        "supports_mm3": 863.4525479999999,
-        "supports_pixels": 53299540,
-        "total_mm3": 3508.3345805999993,
-        "total_pixels": 216563863
+        "model_mm3": 2645.1037134,
+        "model_pixels": 163278007,
+        "supports_mm3": 847.3432194,
+        "supports_pixels": 52305137,
+        "total_mm3": 3492.4469327999996,
+        "total_pixels": 215583144
       },
-      "raster_volume_mm3": 3508.3345805999993,
+      "raster_volume_mm3": 3492.4469327999996,
       "reopened": {
         "bounds": [
           [
-            -14.949999809265137,
-            -14.949999809265137,
+            -15.077350616455078,
+            -15.077350616455078,
             0.0
           ],
           [
-            14.949999809265137,
-            14.949999809265137,
+            15.076737403869629,
+            15.076737403869629,
             30.0
           ]
         ],
         "crop_origin_px": [
-          3428,
-          1328
+          3420,
+          1321
         ],
         "grid": [
-          1664,
-          1664
+          1679,
+          1679
         ],
-        "negative_winding_crossings": 4,
+        "negative_winding_crossings": 0,
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "d7bc547a1940ddfc683a30fa7ff3daddeebdfaca1a43f3de5adc846c3d685337",
-        "triangles": 68994
+        "sha256": "7940cfbed94281c2d232454afb4fb0c395406321af5daaa208d15ea8facfb14e",
+        "triangles": 76692
       },
       "support_collisions": {
         "allowance_mm": 2.6500000000000004,
@@ -7841,16 +8667,26 @@
           "cell_basis": "center-to-center spacing of adjacent cells",
           "cell_size_mm": 6.0,
           "connected_components": 1,
-          "contact_area_mm2": 607.3323336714142,
-          "convex_envelope_area_mm2": 620.6811715831087,
+          "contact_area_mm2": 563.9623450083383,
+          "convex_envelope_area_mm2": 577.3111829200328,
           "does_not_establish": "plate adhesion, removal force, or print stability",
+          "edge_basis": "undercut quantised to whole printed layers: the top keeps the footprint, the outer perimeter at the plate is pulled in by thickness * tan(|angle|); holes and inner strut sides stay vertical",
+          "edge_lip_mm": 0.5773502691896257,
+          "edge_slope_deg": -30.0,
+          "edge_step_mm": 0.05,
+          "edge_steps": 20,
+          "edge_undercut": true,
           "establishes": "the shape and size of the base",
           "export_simplification_basis": "one float32 coordinate step; redundant grid edges",
           "export_simplification_mm": 9.5367431640625e-07,
           "feet": 69,
           "footprint_basis": "union of emitted polygon sections at the plate",
           "grid_candidate_lines": 14,
-          "open_area_fraction": 0.021506755034387485,
+          "min_foot_basis": "half the strut width",
+          "min_foot_expansion_mm": 0.12735026918962566,
+          "min_foot_mm": 0.45,
+          "min_foot_satisfied": true,
+          "open_area_fraction": 0.02312243085986363,
           "open_area_mm2": 13.348837911694545,
           "pad_diameter_mm": 4.9,
           "pad_thickness_mm": 1.0,
@@ -7872,10 +8708,11 @@
           "skeleton_length_mm": 163.97486890249692,
           "solid": true,
           "strut_width_mm": 0.9,
+          "top_area_mm2": 619.8372783365015,
           "tree_basis": "Euclidean minimum spanning tree; sorted ties",
           "type": "grid",
           "unique_feet": 69,
-          "volume_mm3": 607.3323336714141
+          "volume_mm3": 591.7341389987871
         },
         "brace_angle_deg": 45.0,
         "brace_azimuth_deg": 0.0,
@@ -8143,7 +8980,7 @@
       "transient_traps": {
         "definition": "empty space enclosed by already-printed material except toward the growth direction",
         "peak_layer": 23,
-        "peak_volume_mm3": 0.00011339999999785936
+        "peak_volume_mm3": 9.719999999580542e-05
       },
       "union_raster_parity": {
         "examples": [],

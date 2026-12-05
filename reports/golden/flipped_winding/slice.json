@@ -47,7 +47,7 @@
     ]
   },
   "format": "goo",
-  "layer_blob_sha256": "d6f945d8ada7ef2cc16d0deb3c10231ec6a86c31a01787925a5d5a704c36dab8",
+  "layer_blob_sha256": "dde5b71bb89265b4e3b548f8c5e1ad06ecf0125e1878a8173ad1f816deb5e4b8",
   "layers": 500,
   "model_class": "mechanical",
   "model_class_overlay": {},
@@ -71,8 +71,8 @@
       "total": {
         "cost": null,
         "mass_g": null,
-        "volume_ml": 8.766631328399999,
-        "volume_mm3": 8766.631328399999
+        "volume_ml": 8.737154731799999,
+        "volume_mm3": 8737.1547318
       },
       "unavailable_reason": "slice reads a merged STL, so model and support resin cannot be separated; the prepare report carries the split"
     },
@@ -83,8 +83,8 @@
     "mass_g": null,
     "note": "set resin density_g_cm3 to compute grams",
     "source": "raster_volume_mm3",
-    "volume_ml": 8.766631328399999,
-    "volume_mm3": 8766.631328399999
+    "volume_ml": 8.737154731799999,
+    "volume_mm3": 8737.1547318
   },
   "schema_version": 1,
   "shape_px": [
@@ -94,19 +94,19 @@
   "source": {
     "bounds": [
       [
-        -12.449999809265137,
-        -12.449999809265137,
+        -12.577350616455078,
+        -12.577350616455078,
         0.0
       ],
       [
-        12.449999809265137,
-        12.449999809265137,
+        12.577350616455078,
+        12.577350616455078,
         25.0
       ]
     ],
     "path": "prepared.stl",
-    "sha256": "d1654ab8a91bdef064cb0052e0725f297a6bd4385875cfda2249943110af134e",
-    "triangles": 60456
+    "sha256": "20f92e6b1089f9f730a1c86b65e964c40a11a5b0ca119332edc2ae05704ed090",
+    "triangles": 67520
   },
   "validation": {
     "checks": {
@@ -126,7 +126,7 @@
         "details": {
           "definition": "empty space enclosed by already-printed material except toward the growth direction",
           "peak_layer": 23,
-          "peak_volume_mm3": 0.00012960000000000174
+          "peak_volume_mm3": 0.0001296000000001301
         },
         "layer": 23,
         "message": "Empty space is enclosed by already-printed material during part of the build",
@@ -169,7 +169,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 3586,
+          "candidate_triangle_count": 5786,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -178,32 +178,32 @@
             "open, duplicate and nonmanifold surfaces require independent validation"
           ],
           "max_angle_deg": 10.0,
-          "maximum_projected_area_mm2": 602.9081463333504,
-          "maximum_score": 6.029081463333504,
+          "maximum_projected_area_mm2": 561.9710406939038,
+          "maximum_score": 5.619710406939038,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
-          "region_count": 137,
+          "region_count": 156,
           "regions": [
             {
-              "area_mm2": 602.9081463333504,
+              "area_mm2": 561.9710406939038,
               "bottom_layer_intersection": true,
               "bounds": [
                 [
-                  -12.449999809265137,
-                  -12.449999809265137,
+                  -12.0,
+                  -12.0,
                   0.0
                 ],
                 [
-                  12.449999809265137,
-                  12.449999809265137,
+                  12.0,
+                  12.0,
                   0.0
                 ]
               ],
               "lift_speed": 0.05,
               "mean_z_mm": 0.0,
               "normal_layer_intersection": false,
-              "projected_area_mm2": 602.9081463333504,
-              "score": 6.029081463333504,
+              "projected_area_mm2": 561.9710406939038,
+              "score": 5.619710406939038,
               "threshold": true,
               "triangle_count": 98,
               "z_layer_span": [
@@ -268,11 +268,11 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 60456,
+          "source_triangle_count": 67520,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 3,
-          "total_region_count": 137
+          "total_region_count": 156
         },
         "layer": null,
         "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -284,14 +284,14 @@
       "antialias_levels": 1,
       "antialias_supports": false,
       "crop_origin_px": [
-        3567,
-        1467
+        3559,
+        1460
       ],
       "diagnostic_examples_capped": 128,
       "drainage": {
         "analysis_grid": [
-          137,
-          137,
+          138,
+          138,
           137
         ],
         "analysis_pitch_mm": 0.18806319451591877,
@@ -324,15 +324,15 @@
         "min_void_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 700,
+        "nodes": 712,
         "peak_present_trapped_layer": 23,
-        "peak_present_trapped_volume_mm3": 0.00012960000000000174,
+        "peak_present_trapped_volume_mm3": 0.0001296000000001301,
         "volume_mm3": 0.0
       },
-      "exposed_pixels": 541150082,
+      "exposed_pixels": 539330539,
       "grid": [
-        1386,
-        1386
+        1401,
+        1401
       ],
       "growth_decimation": 8,
       "growth_violation_pixels": 0,
@@ -347,7 +347,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 3586,
+        "candidate_triangle_count": 5786,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -356,32 +356,32 @@
           "open, duplicate and nonmanifold surfaces require independent validation"
         ],
         "max_angle_deg": 10.0,
-        "maximum_projected_area_mm2": 602.9081463333504,
-        "maximum_score": 6.029081463333504,
+        "maximum_projected_area_mm2": 561.9710406939038,
+        "maximum_score": 5.619710406939038,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
-        "region_count": 137,
+        "region_count": 156,
         "regions": [
           {
-            "area_mm2": 602.9081463333504,
+            "area_mm2": 561.9710406939038,
             "bottom_layer_intersection": true,
             "bounds": [
               [
-                -12.449999809265137,
-                -12.449999809265137,
+                -12.0,
+                -12.0,
                 0.0
               ],
               [
-                12.449999809265137,
-                12.449999809265137,
+                12.0,
+                12.0,
                 0.0
               ]
             ],
             "lift_speed": 0.05,
             "mean_z_mm": 0.0,
             "normal_layer_intersection": false,
-            "projected_area_mm2": 602.9081463333504,
-            "score": 6.029081463333504,
+            "projected_area_mm2": 561.9710406939038,
+            "score": 5.619710406939038,
             "threshold": true,
             "triangle_count": 98,
             "z_layer_span": [
@@ -446,21 +446,21 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 60456,
+        "source_triangle_count": 67520,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 3,
-        "total_region_count": 137
+        "total_region_count": 156
       },
       "pixel_pitch_mm": [
         0.018,
         0.018
       ],
-      "raster_volume_mm3": 8766.631328399999,
+      "raster_volume_mm3": 8737.1547318,
       "transient_traps": {
         "definition": "empty space enclosed by already-printed material except toward the growth direction",
         "peak_layer": 23,
-        "peak_volume_mm3": 0.00012960000000000174
+        "peak_volume_mm3": 0.0001296000000001301
       }
     },
     "passed": true,
