@@ -96,6 +96,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-126 | Lift the PySide6 `<6.12` cap | Release | 5 | 3 | 15 | done |
 | VM-158 | The CLI ignored the editor FreeCAD path | Bug | 5 | 3 | 15 | done |
 | VM-167 | Paint undo/redo does not recolour the parts | Bug | 5 | 3 | 15 | done |
+| VM-171 | Scrolling the Setup panel changes spin boxes under the wheel | Bug | 4 | 3 | 12 | done |
 | VM-168 | The brush skips a triangle larger than itself | Bug | 4 | 3 | 12 | done |
 | VM-135 | Fill small enclosed voids | Feature | 3 | 4 | 12 | done |
 | VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
@@ -1879,6 +1880,16 @@ Ease 5 | Benefit 1 | Confidence: likely | Status: open
 **Fix.** Hide or reset the gizmo when the document is replaced with an empty one.
 
 **Where.** `src/voxelmill/gui/window.py`, `src/voxelmill/gui/viewport.py`
+
+### VM-171 -- Scrolling the Setup panel changes spin boxes under the wheel
+
+Ease 4 | Benefit 3 | Confidence: sure | Status: done (0.7.1)
+
+**Problem.** Found by the 0.7.1 UI battery retest: scrolling the Setup panel with the mouse wheel changed the part's Scale to 0.40x when a spin box passed under the pointer. Any numeric field (scale, exposure, spacing) can be edited by accident while scrolling, without the person noticing.
+
+**Fix.** `gui/wheelguard.py`: an application event filter for registered scroll areas (the Setup panel). Inside the area's content, spin boxes, combo boxes and sliders lose `Qt.WheelFocus` (they keep click and tab focus), and a wheel event over one that does not have focus is sent to the area's scroll bar instead, so the panel scrolls; a field the person clicked into still takes the wheel. Only the content counts: the area's own scroll bars are sliders too, and the first version, which guarded them, forwarded the event to itself until Python's recursion limit (caught by a real-input Xvfb check, now `test_the_panels_own_scroll_bar_keeps_the_wheel_without_recursion`). Checked with xdotool wheel clicks over the Move and Rotate fields: the panel scrolls and the values stay.
+
+**Where.** `src/voxelmill/gui/wheelguard.py`, `src/voxelmill/gui/window.py`, `tests/test_gui_wheelguard.py`
 
 ### VM-170 -- No Help > About; the window title has no version
 

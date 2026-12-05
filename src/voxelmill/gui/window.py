@@ -1020,6 +1020,8 @@ class MainWindow(QtWidgets.QMainWindow):
         scroll.setWidgetResizable(True)
         scroll.setWidget(page)
         self.setup_scroll_area = scroll
+        from .wheelguard import guard_wheel
+        guard_wheel(scroll)
         return scroll
 
     @staticmethod

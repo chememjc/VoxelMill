@@ -17,7 +17,13 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- Nothing. 0.7.0 beta was published on 2026-12-05 (tag `v0.7.0` on `4422010`, release run 47469291218); see `reports/releases/v0.7.0.md`. The user's iMM-6 originals are kept as `*.pre070.bak`.
+- 0.7.1 round, all committed through 5175ff1 (VM-163 kernels, VM-165 STEP invalid faces, VM-167/168 paint,
+  VM-166 defaults = mars5-ultra.ptr by the user's choice). Suite 2894 passed; equivalence 18/18.
+- output/appimage-071 rebuilt from HEAD; acceptance passed (output/acceptance-071). UI battery in
+  output/ui-battery-071 (REPORT.md); paint retest running.
+- Root disk is nearly full: point TMPDIR at a scratch directory on the large data disk for heavy jobs.
+- Next: push; release.yml workflow_dispatch all; test artifacts (Linux, Win11 guest, iMac FreeCAD 1.1.3 ->
+  version warning expected); tag v0.7.1; recheck published assets; reports/releases/v0.7.1.md.
 
 ## Deferred past beta
 

@@ -25,6 +25,7 @@ User-facing changes in each beta release, newest first. The release page of each
 - **STEP import dialog and job pool (VM-157).** The dialog shows the pixel pitch, linear deflection ("use auto (half a pixel)"), angular deflection, "Apply to project settings" and "Don't ask again" (Preferences, "Ask before each STEP import"; `step_import_prompt` in `editor.json`). Tessellation runs on the job pool, Esc cancels it and stops FreeCAD, and the status bar shows the triangle count afterwards.
 - **Settings table (VM-160).** Auto-or-number fields are edited as text and parsed to numbers.
 - **Paint undo and redo recolour the parts (VM-167).** The paint data was undone, but the colours in the 3D view kept showing it until the next stroke.
+- **The mouse wheel scrolls the Setup panel (VM-171).** Scrolling past a spin box, combo box or slider no longer changes it (the UI battery set a part's scale to 0.40x that way); a field you clicked into still takes the wheel.
 - **The brush paints the triangle it touches (VM-168).** A triangle larger than the brush, such as a long narrow face, was skipped and the nearest triangle centroid anywhere on the part was marked instead (often one already painted). A stroke that changes nothing no longer adds a History entry or marks attachments stale.
 
 ### Validation

@@ -20,6 +20,7 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lis
 ### Editor
 
 - **Paint and Add point work after supports exist.** Supports, the base and contact balls no longer take the click; the paint tools pick only the model, a stroke does not orbit the camera, and a drag that starts off the model paints once it crosses it. Painting after Compute attachments marks the attachments stale. Undo and redo of paint update the colours, and the brush paints a large triangle it touches.
+- **Scrolling the Setup panel no longer edits fields.** The mouse wheel over a spin box, list or slider scrolls the panel unless you clicked into that field first.
 - **STEP import dialog.** Shows the pixel pitch and both deflections (with "use auto"), can apply them to the project, and can be turned off ("Don't ask again", back under Preferences > "Ask before each STEP import"). Tessellation runs in the background and Esc cancels it.
 
 ### Other
