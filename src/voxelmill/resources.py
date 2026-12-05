@@ -21,6 +21,25 @@ except ImportError:  # Windows
 from .contracts import VoxelMillError
 from .topology import select_cpus
 
+
+def scratch_parent(path):
+    """``resources.scratch_dir`` as a directory that exists, created (with parents) if missing.
+
+    ``tempfile`` raises FileNotFoundError for a missing parent, which is an
+    unhelpful way to learn that ``--scratch-dir`` named a new directory. None
+    stays None (the system default). An unusable path raises a VoxelMillError.
+    """
+    if path is None:
+        return None
+    target = Path(path)
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise VoxelMillError('scratch_dir_unusable',
+                             f'resources.scratch_dir {str(target)!r} cannot be created: {error}',
+                             {'path': str(target)}) from error
+    return str(target)
+
 @contextmanager
 def execution_limits(budget, *, hard_memory=True):
     from threadpoolctl import threadpool_limits

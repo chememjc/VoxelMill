@@ -60,6 +60,11 @@ class ResourceBudget:
             raise VoxelMillError("resource_budget", "Acceleration must be auto, cpu, or cuda and CUDA device nonnegative")
         if self.worker_policy not in ('performance', 'efficiency', 'all'):
             raise VoxelMillError("resource_budget", "Worker policy must be performance, efficiency, or all")
+        if self.scratch_dir is not None:
+            # Every command spills through tempfile under this directory, which
+            # needs it to exist; a new --scratch-dir is created, not refused.
+            from .resources import scratch_parent
+            self.scratch_dir = scratch_parent(self.scratch_dir)
     def require(self, estimated_bytes: int, operation: str):
         if estimated_bytes > self.memory_gib * 1024**3 * 0.8:
             raise VoxelMillError("memory_budget", f"{operation} exceeds working memory budget", {"estimated_bytes": estimated_bytes})

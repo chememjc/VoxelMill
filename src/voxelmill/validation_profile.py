@@ -199,7 +199,12 @@ def _coverage(report, settings):
     covered = 1.0 - uncovered
     floor = float(limits['min_support_coverage'])
     return covered >= floor, {'measured_covered_fraction': covered, 'threshold': 'min_support_coverage',
-                              'limit': floor}
+                              'limit': floor,
+                              'uncovered_area_mm2': supports.get('uncovered_area_mm2'),
+                              'uncovered_area_explained_by_removals_mm2': supports.get(
+                                  'uncovered_area_explained_by_removals_mm2'),
+                              'removed_contacts_involved': supports.get('removed_contacts_involved'),
+                              'uncovered_regions_total': supports.get('uncovered_regions_total')}
 
 
 #: Evaluation order matters: overlap and support_routes read the island result.

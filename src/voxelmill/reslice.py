@@ -25,6 +25,7 @@ import numpy as np
 
 from .contracts import (CancellationToken, Placement, SupportEdge, SupportGraph, SupportNode,
                         VoxelMillError, graph_dict, no_progress)
+from .resources import scratch_parent
 from .stage_timing import StageTimer
 
 STORE_VERSION = 1
@@ -359,7 +360,7 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
             'below the plate; reslice only keeps or thickens the raft, so prepare the project '
             'again to thin it', {'snap_delta_mm': delta, 'lowest_support_z_mm': lowest})
     timer = StageTimer()
-    scratch = tempfile.TemporaryDirectory(prefix='voxelmill-reslice-', dir=settings['resources']['scratch_dir'])
+    scratch = tempfile.TemporaryDirectory(prefix='voxelmill-reslice-', dir=scratch_parent(settings['resources']['scratch_dir']))
     try:
         run = P.PrepareRun(source=Path(source), settings=settings, budget=budget, cancel=cancel,
                            progress=progress, timer=timer,
@@ -580,7 +581,7 @@ def _reroute(project, state, source, settings, *, output, exclude_trees, save_pr
     print(f'WARNING: {message}', file=sys.stderr)
     edits = state.get('edits') or {}
     rotate = state.get('rotation_deg')
-    scratch = tempfile.TemporaryDirectory(prefix='voxelmill-reslice-', dir=settings['resources']['scratch_dir'])
+    scratch = tempfile.TemporaryDirectory(prefix='voxelmill-reslice-', dir=scratch_parent(settings['resources']['scratch_dir']))
     held = []
     try:
         staged = Path(scratch.name) / 'prepared.stl'

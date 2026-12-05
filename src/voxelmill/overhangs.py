@@ -29,13 +29,18 @@ MAX_EXAMPLES = 128
 
 
 def analyze_overhangs(triangles, settings, contacts, *, budget=None, cancel=None,
-                      progress=no_progress):
+                      progress=no_progress, removed_contacts=None):
     """Downward samples farther than ``support.spacing_mm`` from any contact.
 
     ``triangles`` are placed model triangles and ``contacts`` an ``(N, 3)``
     array of routed contact positions, both in plate coordinates. A sample
     sitting within one layer height of the plate is not reported: it is already
     resting on the build plate, and nothing can be routed under it.
+
+    ``removed_contacts`` are the contacts the user deleted (plate coordinates).
+    An unsupported sample within one support spacing of one is flagged
+    ``near_removed_contact``: the gap is the user's removal, and the
+    ``support_coverage`` diagnostic holds the region-by-region breakdown.
     """
     cancel = cancel or CancellationToken()
     cancel.check()
@@ -87,6 +92,12 @@ def analyze_overhangs(triangles, settings, contacts, *, budget=None, cancel=None
         distance = np.full(len(samples), np.inf)
     reached = distance <= spacing + 1e-9
     unsupported = np.flatnonzero(~reached & ~on_plate)
+    removed = np.asarray(removed_contacts if removed_contacts is not None else (),
+                         dtype=float).reshape(-1, 3)
+    near_removed = np.zeros(len(samples), dtype=bool)
+    if len(removed) and len(unsupported):
+        from scipy.spatial import cKDTree
+        near_removed = cKDTree(removed).query(samples)[0] <= spacing + 1e-9
     cancel.check()
     # Worst first, so a truncated list still shows the widest gaps. With no
     # contacts every distance is infinite and the sample order decides.
@@ -99,11 +110,16 @@ def analyze_overhangs(triangles, settings, contacts, *, budget=None, cancel=None
             'position_mm': [float(point[0]), float(point[1]), float(point[2])],
             'layer': max(0, int(math.floor(float(point[2]) / layer_height))),
             'gap_mm': None if not math.isfinite(gap) else gap,
+            'near_removed_contact': bool(near_removed[index]),
         })
     finite = distance[np.isfinite(distance)]
     return {**common,
             'unsupported_count': int(len(unsupported)),
             'unsupported_fraction': float(len(unsupported)) / len(samples),
+            'unsupported_near_removed_count': int(near_removed[unsupported].sum()),
+            'removed_contacts_considered': int(len(removed)),
+            'region_breakdown': 'see the support_coverage diagnostic and '
+                                'metrics.supports.uncovered_regions',
             'on_plate_count': int(np.count_nonzero(on_plate)),
             'max_gap_mm': float(finite.max()) if len(finite) else None,
             'samples': examples,
@@ -113,6 +129,10 @@ def analyze_overhangs(triangles, settings, contacts, *, budget=None, cancel=None
 
 def apply_overhang_check(report, triangles, settings, contacts, **kwargs):
     """Attach the coverage evidence; analysis that did not run cannot pass."""
+    if kwargs.get('removed_contacts') is None:
+        recorded = ((report.metrics if hasattr(report, 'metrics') else report.get('metrics', {}))
+                    .get('supports') or {}).get('removed_contacts_mm')
+        kwargs['removed_contacts'] = recorded
     try:
         result = analyze_overhangs(triangles, settings, contacts, **kwargs)
     except VoxelMillError as error:
@@ -137,6 +157,9 @@ def apply_overhang_check(report, triangles, settings, contacts, **kwargs):
             details={'gap_mm': sample['gap_mm'], 'spacing_mm': result['spacing_mm'],
                      'unsupported_count': result['unsupported_count'],
                      'sample_count': result['sample_count'],
+                     'near_removed_contact': sample.get('near_removed_contact', False),
+                     'unsupported_near_removed_count': result.get('unsupported_near_removed_count', 0),
+                     'region_breakdown': result.get('region_breakdown'),
                      'samples_truncated': result['samples_truncated']})
         if hasattr(report, 'diagnostics'):
             report.diagnostics.append(diagnostic)

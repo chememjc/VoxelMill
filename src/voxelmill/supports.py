@@ -916,7 +916,8 @@ def select_contacts(triangles, field, settings, *, cancel=None, progress=no_prog
         known = {contact_key(point) for point in birth_report['fine_tip_contacts']}
         metrics['fine_tip_contacts'] = list(birth_report['fine_tip_contacts']) + [
             [float(v) for v in point] for point in contacts[fine] if contact_key(point) not in known]
-    metrics.update(contact_coverage(samples, contacts, settings, downward_area))
+    metrics.update(contact_coverage(samples, contacts, settings, downward_area,
+                                    removed=removed, removal_radius_mm=removal_radius))
     if context is not None:
         context.update({'samples': samples, 'downward_area_mm2': downward_area, 'removed': removed,
                         'removal_radius_mm': removal_radius, 'paint': paint, 'spacing_mm': spacing,
@@ -1022,7 +1023,84 @@ def _screen_island_births(births, pixel_area_mm2, removed, radius, paint, spacin
     return accepted, report
 
 
-def contact_coverage(samples, contacts, settings, downward_area_mm2):
+#: Most uncovered regions, and removed contacts per region, listed in a coverage record.
+COVERAGE_REGIONS_LISTED = 20
+COVERAGE_REMOVED_LISTED = 10
+#: Most removed positions kept in the metrics for the overhang cross-reference.
+COVERAGE_REMOVED_KEPT = 5000
+
+
+def _valid_removals(removed, samples, radius_mm):
+    """Removed contacts that sat on the downward faces, which are the only ones that explain a gap.
+
+    A removal can only have suppressed a candidate contact if a downward
+    sample lies within the removal radius of it; a position elsewhere (a
+    stale file after the part moved, say) explains nothing.
+    """
+    removed = np.asarray(removed if removed is not None else (), dtype=float).reshape(-1, 3)
+    if not len(removed) or not len(samples):
+        return np.empty((0, 3))
+    from scipy.spatial import cKDTree
+    near = cKDTree(samples).query(removed)[0]
+    return removed[near <= float(radius_mm) + 1e-9]
+
+
+def _cluster_samples(points, link_mm):
+    """Single-linkage groups of ``points`` on a grid of ``link_mm`` cells (26-connected)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    cell = max(float(link_mm), 1e-6)
+    keys = np.floor(points / cell).astype(np.int64)
+    unique, inverse = np.unique(keys, axis=0, return_inverse=True)
+    inverse = np.asarray(inverse).reshape(-1)
+    if len(unique) > 1:
+        pairs = np.asarray(sorted(cKDTree(unique).query_pairs(np.sqrt(3.0) + 1e-6)), dtype=np.int64)
+    else:
+        pairs = np.empty((0, 2), dtype=np.int64)
+    n = len(unique)
+    graph = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])) if len(pairs)
+                       else (np.ones(0), (np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64))),
+                       shape=(n, n))
+    _, labels = connected_components(graph, directed=False)
+    return labels[inverse]
+
+
+def _uncovered_regions(samples, distance, explained, removed, gap_limit, per_sample_area):
+    """Regions of uncovered samples, worst (largest) first, with what explains each."""
+    from scipy.spatial import cKDTree
+    uncovered = np.flatnonzero(distance > gap_limit)
+    points = samples[uncovered]
+    labels = _cluster_samples(points, gap_limit)
+    regions = []
+    for label in np.unique(labels):
+        members = uncovered[labels == label]
+        group = samples[members]
+        involved = np.empty((0, 3))
+        if len(removed):
+            near = cKDTree(group).query(removed)[0] <= gap_limit + 1e-9
+            involved = removed[near]
+        count_explained = int(explained[members].sum())
+        regions.append({
+            'centroid_mm': [round(float(v), 3) for v in group.mean(axis=0)],
+            'bbox_mm': {'min': [round(float(v), 3) for v in group.min(axis=0)],
+                        'max': [round(float(v), 3) for v in group.max(axis=0)]},
+            'samples': int(len(members)),
+            'area_mm2': round(float(len(members) * per_sample_area), 3),
+            'area_explained_by_removals_mm2': round(float(count_explained * per_sample_area), 3),
+            'max_gap_mm': (round(float(distance[members].max()), 3)
+                           if np.isfinite(distance[members].max()) else None),
+            'removed_contacts_involved': int(len(involved)),
+            'removed_contact_positions_mm': [[round(float(v), 3) for v in point]
+                                             for point in involved[:COVERAGE_REMOVED_LISTED]],
+            'explained_by_removals': bool(count_explained == len(members)),
+        })
+    regions.sort(key=lambda region: (-region['area_mm2'], region['centroid_mm']))
+    return regions
+
+
+def contact_coverage(samples, contacts, settings, downward_area_mm2, *, removed=None,
+                     removal_radius_mm=None):
     """How far the downward faces sit from a contact, and what each one carries.
 
     Coverage is the distance from every sampled downward face point to its
@@ -1030,6 +1108,13 @@ def contact_coverage(samples, contacts, settings, downward_area_mm2):
     nearest assignment. Both are geometric: they say a contact was placed within
     reach of an overhang and how much area leans on it, never that the resulting
     pillar is strong enough. That needs calibration against real prints.
+
+    ``removed`` are the contacts the user deleted. An uncovered sample is
+    *explained by removals* when it would be within the gap limit of the
+    survivors plus those removed contacts. When every uncovered sample is
+    explained the coverage is ``warn`` ("accepted by user removals"), not
+    ``fail``; any sample the removals do not explain keeps it ``fail``. Every
+    uncovered sample is also grouped into regions (``uncovered_regions``).
     """
     support = settings['support']
     spacing = float(support['spacing_mm'])
@@ -1041,26 +1126,77 @@ def contact_coverage(samples, contacts, settings, downward_area_mm2):
               'coverage_basis': 'sampled downward faces; geometric reach, not strength'}
     if not len(samples):
         return {**result, 'coverage': 'not_applicable', 'anchor_load': 'not_applicable'}
-    if not len(contacts):
+    radius = float(removal_radius_mm if removal_radius_mm is not None else spacing / 2)
+    valid = _valid_removals(removed, samples, radius)
+    removed_count = int(len(np.asarray(removed if removed is not None else (), dtype=float)
+                            .reshape(-1, 3)))
+    per_sample_area = float(downward_area_mm2) / len(samples)
+    from scipy.spatial import cKDTree
+    if len(contacts):
+        distance, nearest = cKDTree(contacts).query(samples)
+    elif len(valid):
+        distance, nearest = np.full(len(samples), np.inf), None
+    else:
         return {**result, 'coverage': 'fail', 'anchor_load': 'not_applicable',
                 'uncovered_samples': int(len(samples)), 'uncovered_fraction': 1.0,
                 'max_contact_gap_mm': None, 'coverage_reason': 'no contacts for downward samples'}
-    from scipy.spatial import cKDTree
-    tree = cKDTree(contacts)
-    distance, nearest = tree.query(samples)
-    uncovered = int((distance > gap_limit).sum())
-    carried = np.bincount(nearest, minlength=len(contacts))
-    per_contact = carried * (float(downward_area_mm2) / len(samples))
-    overloaded = int((per_contact > load_limit).sum())
+    uncovered_mask = distance > gap_limit
+    uncovered = int(uncovered_mask.sum())
+    # Always present, so a later pass that closes the gaps overwrites an earlier record.
+    coverage_extra = {'uncovered_area_mm2': 0.0, 'uncovered_area_explained_by_removals_mm2': 0.0,
+                      'uncovered_samples_explained_by_removals': 0, 'removed_contacts': removed_count,
+                      'removed_contacts_involved': 0, 'uncovered_regions_total': 0,
+                      'uncovered_regions': [], 'uncovered_regions_truncated': False,
+                      'removed_contacts_mm': []}
+    status = 'fail' if uncovered else 'pass'
+    if uncovered:
+        if len(valid):
+            with_removed = cKDTree(np.vstack([contacts, valid]) if len(contacts) else valid)
+            explained = uncovered_mask & (with_removed.query(samples)[0] <= gap_limit)
+        else:
+            explained = np.zeros(len(samples), dtype=bool)
+        regions = _uncovered_regions(samples, distance, explained, valid, gap_limit,
+                                     per_sample_area)
+        involved = np.empty((0, 3))
+        if len(valid):
+            involved_mask = cKDTree(samples[uncovered_mask]).query(valid)[0] <= gap_limit + 1e-9
+            involved = valid[involved_mask]
+        explained_count = int(explained.sum())
+        if removed_count and explained_count == uncovered:
+            status = 'warn'
+        coverage_extra.update({
+            'uncovered_area_mm2': round(uncovered * per_sample_area, 3),
+            'uncovered_area_explained_by_removals_mm2': round(explained_count * per_sample_area, 3),
+            'uncovered_samples_explained_by_removals': explained_count,
+            'removed_contacts_involved': int(len(involved)),
+            'uncovered_regions_total': len(regions),
+            'uncovered_regions': regions[:COVERAGE_REGIONS_LISTED],
+            'uncovered_regions_truncated': len(regions) > COVERAGE_REGIONS_LISTED,
+            'coverage_reason': ('accepted by user removals' if status == 'warn' else
+                                'some downward area is out of reach of every contact and of every '
+                                'removed contact'),
+        })
+    if len(valid):
+        coverage_extra['removed_contacts_mm'] = [[round(float(v), 4) for v in point]
+                                                 for point in valid[:COVERAGE_REMOVED_KEPT]]
+    if nearest is not None:
+        carried = np.bincount(nearest, minlength=len(contacts))
+        per_contact = carried * per_sample_area
+        overloaded = int((per_contact > load_limit).sum())
+        load = {'max_contact_load_mm2_actual': float(per_contact.max()),
+                'overloaded_contacts': overloaded,
+                'anchor_load': 'fail' if overloaded else 'pass'}
+    else:
+        load = {'anchor_load': 'not_applicable'}
+    finite = distance[np.isfinite(distance)]
     return {**result,
-            'max_contact_gap_mm': float(distance.max()),
-            'mean_contact_gap_mm': float(distance.mean()),
+            'max_contact_gap_mm': float(distance.max()) if np.isfinite(distance.max()) else None,
+            'mean_contact_gap_mm': float(finite.mean()) if len(finite) else None,
             'uncovered_samples': uncovered,
             'uncovered_fraction': uncovered / len(samples),
-            'coverage': 'fail' if uncovered else 'pass',
-            'max_contact_load_mm2_actual': float(per_contact.max()),
-            'overloaded_contacts': overloaded,
-            'anchor_load': 'fail' if overloaded else 'pass'}
+            'coverage': status,
+            **coverage_extra,
+            **load}
 
 
 #: Steepest surface a model anchor may land on, from horizontal. Material
@@ -4672,7 +4808,8 @@ class IncrementalPlanner:
         plan, raft = self.router.finish(brace)
         selection.update(contact_coverage(context['samples'], np.asarray(
             self.router.contact_points(), dtype=float).reshape(-1, 3), settings,
-            context['downward_area_mm2']))
+            context['downward_area_mm2'], removed=context['removed'],
+            removal_radius_mm=context['removal_radius_mm']))
         plan.metrics.update(copy.deepcopy(selection))
         if support['drop_attached_unroutable']:
             apply_attached_unroutable_drops(plan, context['triangles'], settings,
@@ -5618,6 +5755,75 @@ def _reasons_after_drops(plan):
     return dict(sorted(reasons.items()))
 
 
+COVERAGE_KEYS = (
+    'uncovered_samples', 'uncovered_fraction', 'max_contact_gap_mm', 'coverage_gap_limit_mm',
+    'coverage_basis', 'uncovered_area_mm2', 'uncovered_area_explained_by_removals_mm2',
+    'uncovered_samples_explained_by_removals', 'removed_contacts', 'removed_contacts_involved',
+    'uncovered_regions_total', 'uncovered_regions', 'uncovered_regions_truncated')
+
+
+def _point_text(point):
+    return '(' + ', '.join(f'{float(v) + 0.0:.1f}'.replace('-0.0', '0.0') for v in point) + ')'
+
+
+def coverage_diagnostic(metrics, *, accepted):
+    """The ``support_coverage`` diagnostic, naming where the gaps are and what explains them.
+
+    ``accepted`` is the case where every uncovered sample lies beside a contact
+    the user removed: a warning, since the user chose that, with the regions
+    and the removals listed so the choice stays visible. Otherwise it is an
+    error that lists what the removals do not explain.
+    """
+    details = {key: metrics.get(key) for key in COVERAGE_KEYS}
+    regions = list(metrics.get('uncovered_regions') or [])
+    limit = float(metrics.get('coverage_gap_limit_mm') or 0.0)
+    area = metrics.get('uncovered_area_mm2')
+    fraction = float(metrics.get('uncovered_fraction') or 0.0)
+    removed_involved = int(metrics.get('removed_contacts_involved') or 0)
+    explained_area = float(metrics.get('uncovered_area_explained_by_removals_mm2') or 0.0)
+    if area is None or not regions:
+        text = 'Downward faces lie farther from a contact than the configured gap'
+        position = None
+        if area is None:
+            # Evidence stored by 0.7.0 or older (reslice reuses it): it has no
+            # region breakdown and cannot tell gaps left by removed contacts
+            # from real ones.
+            text += ('. This coverage record predates region reporting; run prepare on the '
+                     'project (or Compute attachments in the editor and save) to see where the '
+                     'gaps are and whether contacts you removed explain them')
+    else:
+        shown = ', '.join(_point_text(r['centroid_mm']) for r in regions[:3])
+        text = (f'{float(area):.1f} mm2 ({fraction * 100:.1f}%) of downward area lies more than '
+                f'{limit:.1f} mm from a contact')
+        if accepted:
+            text += (f'; all of it is next to {removed_involved} contact(s) you removed, at '
+                     f'{shown}. Accepted by user removals.')
+        else:
+            rest = [r for r in regions if not r['explained_by_removals']]
+            unexplained = max(float(area) - explained_area, 0.0)
+            text += f'; {unexplained:.1f} mm2 of it is not explained by removed contacts'
+            if rest:
+                text += ', at ' + ', '.join(_point_text(r['centroid_mm']) for r in rest[:3])
+            if removed_involved:
+                text += f'; the rest ({explained_area:.1f} mm2) is next to {removed_involved} removed contact(s)'
+            text += '.'
+        position = [float(v) for v in regions[0]['centroid_mm']]
+        if not accepted:
+            worst = [r for r in regions if not r['explained_by_removals']]
+            if worst:
+                position = [float(v) for v in worst[0]['centroid_mm']]
+    actions = []
+    if removed_involved:
+        actions.append('restore the removed contacts next to the listed regions')
+    actions.extend(['paint an enforcer on the listed regions',
+                    f'raise support.max_contact_gap_mm (now {limit:g} mm)',
+                    'use the display_model validation profile with validation.min_support_coverage'])
+    details['suggested_actions'] = actions
+    details['accepted_by_user_removals'] = bool(accepted)
+    return Diagnostic('support_coverage', text, severity='warning' if accepted else 'error',
+                      position_mm=position, details=details)
+
+
 def apply_support_validation(report, plan, settings):
     """Carry routing evidence into export decisions, including capped failures.
 
@@ -5651,12 +5857,8 @@ def apply_support_validation(report, plan, settings):
     report.checks['support_slenderness'] = 'warn' if slender else 'pass'
     coverage = plan.metrics.get('coverage', 'not_run')
     report.checks['support_coverage'] = coverage
-    if coverage == 'fail':
-        report.diagnostics.append(Diagnostic(
-            'support_coverage', 'Downward faces lie farther from a contact than the configured gap',
-            details={key: plan.metrics.get(key) for key in (
-                'uncovered_samples', 'uncovered_fraction', 'max_contact_gap_mm',
-                'coverage_gap_limit_mm', 'coverage_basis')}))
+    if coverage in ('fail', 'warn'):
+        report.diagnostics.append(coverage_diagnostic(plan.metrics, accepted=coverage == 'warn'))
     load = plan.metrics.get('anchor_load', 'not_run')
     # A load limit is a geometric share of area, not a strength result, so an
     # exceedance is a warning until the pillar mechanics are calibrated.

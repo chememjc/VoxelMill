@@ -582,12 +582,27 @@ instead hang from the pillar beside it (`tips_joined_to_supports`). `support_mod
 away from any tip or anchor; its `position_mm` is the worst piece's centre. The
 Faults view colours both.
 
-## `support_coverage: fail`
+## `support_coverage: fail` (or `warn`)
 
 Downward faces sit farther from a contact than `max_contact_gap_mm`. With
 `--no-auto-supports` this usually means the manual contact set has a gap; the
-check still runs in manual mode precisely for this case. Read
-`max_contact_gap_mm` and `uncovered_fraction` in `metrics.supports`.
+check still runs in manual mode precisely for this case. The
+`support_coverage` diagnostic names the worst region (`position_mm`), lists
+`uncovered_regions` (centroid, bounding box, area in mm2, largest gap, removed
+contacts nearby, and whether removals explain it) and the totals
+`uncovered_area_mm2` and `uncovered_area_explained_by_removals_mm2`; the same
+totals are in `metrics.supports`.
+
+A gap is *explained by removals* when reinstating the contacts you removed
+would bring every uncovered sample within `max_contact_gap_mm` of a contact.
+When removals explain all of it, the check is `warn` ("Accepted by user
+removals") and the export passes; if any uncovered area is not explained by a
+removal, it stays `fail`. To clear it: restore the removed contacts next to
+the listed regions, paint an enforcer there, raise `support.max_contact_gap_mm`,
+or use the `display_model` validation profile with
+`validation.min_support_coverage`. `unsupported_overhang` warnings next to a
+removed contact are marked `near_removed_contact`; the region breakdown is in
+`support_coverage`.
 
 ## `support_anchor_load: warn`
 

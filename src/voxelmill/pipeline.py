@@ -41,6 +41,7 @@ from .validation import (analyze_layers, analyze_drainage, drainage_check,
                          attribute_drainage_by_model, attribute_enclosed_voids_by_model,
                          apply_support_void_policy, soften_unattributed_voids)
 from .peel import apply_peel_check
+from .resources import scratch_parent
 from .overhangs import apply_overhang_check
 from .island_guard import route_without_islands
 from .contact_parameters import contact_key, normalize_contact_parameters
@@ -627,7 +628,7 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
                        'model_class': settings['assembly'].get('model_class', 'mechanical'),
                        'model_class_overlay': model_class_overlay(settings)})
     run.scratch = tempfile.TemporaryDirectory(prefix='voxelmill-prepare-',
-                                              dir=settings['resources']['scratch_dir'])
+                                              dir=scratch_parent(settings['resources']['scratch_dir']))
     try:
         _place_primary(run, rotate, center_offset, lift_mm, scale, mirror, candidates, candidate_rank)
         _build_model(run)
