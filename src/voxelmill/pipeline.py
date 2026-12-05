@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import asdict, dataclass, field
-import math
 import os
 from pathlib import Path
 import sys
@@ -35,7 +34,7 @@ from .support_export import (assign_trees, exclude_trees, tree_shells,
                              write_graph_json)
 from .union_cleanup import clean_union
 from .raster import MeshLayerStream, layers_for_top
-from .assembly import prepare_model, assemble, RasterParity, volume_tap
+from .assembly import assemble, RasterParity, volume_tap
 from .validation_profile import apply_validation_profile
 from .supports import plan_supports, build_column_field, apply_support_validation
 from .validation import (analyze_layers, analyze_drainage, drainage_check,

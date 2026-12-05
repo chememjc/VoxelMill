@@ -4609,7 +4609,7 @@ class IncrementalPlanner:
         returns the braced plan of the same routed state (VM-143).
         """
         context = self.context
-        settings, field, selection = context['settings'], context['field'], context['selection']
+        settings, selection = context['settings'], context['selection']
         support = settings['support']
         births = [(np.asarray(point, dtype=float), 'correction', None) for point in points]
         accepted, screened = _screen_island_births(

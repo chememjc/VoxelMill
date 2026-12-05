@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (pytest fixtures imported from test_pipeline_truncation)
 """VM-148: slice decides islands with prepare's keep-out context, or says it could not."""
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from voxelmill.cli import main
 from voxelmill.contracts import VoxelMillError
 from voxelmill.island_truncation import IslandPolicy, context_dict
 
-from test_pipeline_truncation import SET, prepared, settings  # noqa: F401  (fixture)
+from test_pipeline_truncation import SET, prepared, settings  # noqa: F401, F811  (fixture)
 
 
 def run_slice(directory, name, *extra):

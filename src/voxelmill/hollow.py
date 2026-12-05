@@ -14,7 +14,7 @@ import numpy as np
 from scipy import ndimage as ndi
 
 from . import geometry
-from .assembly import PreparedModel, prepare_model
+from .assembly import PreparedModel
 from .contracts import CancellationToken, VoxelMillError, ResourceBudget, no_progress
 from .repair import _finest_fitting_pitch, _grid, _grid_bytes
 

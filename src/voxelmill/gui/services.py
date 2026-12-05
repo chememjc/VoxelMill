@@ -17,7 +17,7 @@ from ..config import resin_usage_from_metrics
 from ..contracts import VoxelMillError, Diagnostic, ResourceBudget
 from ..mesh import open_stl, write_stl
 from ..raster import MeshLayerStream, RasterGrid
-from ..assembly import prepare_model, assemble as assemble_parts
+from ..assembly import assemble as assemble_parts
 from ..pipeline import _append_extra_models, _reslice, support_object_groups
 from ..supports import apply_support_validation, build_column_field, plan_supports
 from ..validation import (analyze_drainage, analyze_layers, drainage_check,

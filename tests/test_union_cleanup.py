@@ -5,6 +5,8 @@ import manifold3d as m
 import numpy as np
 import pytest
 
+from voxelmill.contracts import VoxelMillError
+
 from voxelmill import _native
 from voxelmill.config import resolve_settings
 from voxelmill.mesh import inspect_mesh
@@ -129,7 +131,7 @@ def test_max_collapse_setting_is_validated_and_migrated():
     settings = resolve_settings()
     assert settings['assembly']['union_cleanup_max_collapse_mm'] == 0.05
     settings['assembly']['union_cleanup_max_collapse_mm'] = -1.0
-    with pytest.raises(Exception):
+    with pytest.raises(VoxelMillError):
         validate_settings(settings)
     old = resolve_settings()
     del old['assembly']['union_cleanup_max_collapse_mm']
@@ -143,7 +145,7 @@ def test_max_seconds_setting_is_validated_and_migrated():
     settings = resolve_settings()
     assert settings['assembly']['union_cleanup_max_seconds'] == 600.0
     settings['assembly']['union_cleanup_max_seconds'] = -1.0
-    with pytest.raises(Exception):
+    with pytest.raises(VoxelMillError):
         validate_settings(settings)
     old = resolve_settings()
     del old['assembly']['union_cleanup_max_seconds']

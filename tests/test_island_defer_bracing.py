@@ -2,6 +2,8 @@
 import numpy as np
 import pytest
 
+from voxelmill.contracts import VoxelMillError
+
 from voxelmill.config import resolve_settings
 from voxelmill.island_guard import route_without_islands
 from voxelmill.presets import apply_preset
@@ -84,5 +86,5 @@ def test_the_setting_is_validated_and_documented():
     from voxelmill.settings_schema import FIELDS
     assert 'support.island_defer_bracing' in FIELDS
     assert resolve_settings()['support']['island_defer_bracing'] is True
-    with pytest.raises(Exception):
+    with pytest.raises(VoxelMillError):
         resolve_settings(overrides={'support': {'island_defer_bracing': 'maybe'}})
