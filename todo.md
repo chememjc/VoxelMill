@@ -17,13 +17,9 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.7.1 round, all committed through 5175ff1 (VM-163 kernels, VM-165 STEP invalid faces, VM-167/168 paint,
-  VM-166 defaults = mars5-ultra.ptr by the user's choice). Suite 2894 passed; equivalence 18/18.
-- output/appimage-071 rebuilt from HEAD; acceptance passed (output/acceptance-071). UI battery in
-  output/ui-battery-071 (REPORT.md); paint retest running.
-- Root disk is nearly full: point TMPDIR at a scratch directory on the large data disk for heavy jobs.
-- Next: push; release.yml workflow_dispatch all; test artifacts (Linux, Win11 guest, iMac FreeCAD 1.1.3 ->
-  version warning expected); tag v0.7.1; recheck published assets; reports/releases/v0.7.1.md.
+- 0.7.1: dispatch run 47558064785 (ecf7e10) tested on Linux, Win11 and the iMac (FreeCAD 26.3 there now);
+  record in reports/releases/v0.7.1.md. Next: commit the record, push, tag v0.7.1, watch the tag run,
+  recheck the four published assets and fill "Published assets".
 
 ## Deferred past beta
 

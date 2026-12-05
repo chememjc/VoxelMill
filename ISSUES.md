@@ -192,6 +192,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-162 | Brace model-standing pillars; crowded-row fallback; slenderness test | Perf | 2 | 3 | 6 | open |
 | VM-161 | Optional Linux CUDA AppImage for slice morphology | Release | 3 | 2 | 6 | open |
 | VM-169 | The move gizmo stays drawn after File > New project | Bug | 5 | 1 | 5 | open |
+| VM-172 | macOS CLI prints a PyInstaller AppleEvent warning over SSH | Bug | 3 | 1 | 3 | open |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
 | VM-047 | Deduplicate voxel-size bisection | Arch | 5 | 1 | 5 | done |
@@ -1890,6 +1891,16 @@ Ease 4 | Benefit 3 | Confidence: sure | Status: done (0.7.1)
 **Fix.** `gui/wheelguard.py`: an application event filter for registered scroll areas (the Setup panel). Inside the area's content, spin boxes, combo boxes and sliders lose `Qt.WheelFocus` (they keep click and tab focus), and a wheel event over one that does not have focus is sent to the area's scroll bar instead, so the panel scrolls; a field the person clicked into still takes the wheel. Only the content counts: the area's own scroll bars are sliders too, and the first version, which guarded them, forwarded the event to itself until Python's recursion limit (caught by a real-input Xvfb check, now `test_the_panels_own_scroll_bar_keeps_the_wheel_without_recursion`). Checked with xdotool wheel clicks over the Move and Rotate fields: the panel scrolls and the values stay.
 
 **Where.** `src/voxelmill/gui/wheelguard.py`, `src/voxelmill/gui/window.py`, `tests/test_gui_wheelguard.py`
+
+### VM-172 -- macOS CLI prints a PyInstaller AppleEvent warning over SSH
+
+Ease 3 | Benefit 1 | Confidence: sure | Status: open
+
+**Problem.** Seen in the 0.7.1 battery on the Intel iMac: every command run over SSH prints `[PYI-...:WARNING] LOADER [AppleEvent]: timed out while waiting for submitted 'oapp' event to show up in queue!` on stderr (and `--version` output carries it). The macOS build sets `argv_emulation=True` (`packaging/pyinstaller.spec`, since 2026-09) so a file dropped on the app opens in the editor; with no window-server session the bootloader's wait for the open-application event times out. Exit codes and outputs are unaffected; not new in 0.7.1.
+
+**Fix.** Check whether the bootloader can skip argv emulation when command-line arguments are present, or move drop handling to a Qt `QFileOpenEvent` and turn `argv_emulation` off. Test on the iMac from Terminal and over SSH.
+
+**Where.** `packaging/pyinstaller.spec`, `src/voxelmill/gui/` (file-open handling)
 
 ### VM-170 -- No Help > About; the window title has no version
 
