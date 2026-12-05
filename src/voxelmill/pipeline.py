@@ -437,6 +437,7 @@ def truncation_summary(plan, policy, guard=None):
         'records': [dict(record) for record in records[:TRUNCATION_RECORD_CAP]],
         'records_truncated': len(records) > TRUNCATION_RECORD_CAP,
         'unmatched_seeds': plan.metrics.get('unmatched_seeds', []),
+        'raster_phase_note': plan.metrics.get('raster_phase_note'),
         'plan': plan.to_dict(),
     }
     handling = (guard or {}).get('island_handling')
@@ -953,6 +954,24 @@ def _export_trees(run, model):
     run.report['stages']['support_trees'] = summary
 
 
+def _warn_union_folds(validation, info):
+    """Warn when the union cleanup left folds in the exported mesh (VM-096).
+
+    The raster is unaffected, so the GOO is still exact; the warning is about
+    the STL, which a strict importer may call non-manifold.
+    """
+    if not isinstance(info, dict) or info.get('status') not in ('partial', 'unresolved', 'rejected'):
+        return
+    after = info.get('after') or {}
+    left = info.get('folds_left', after)
+    validation.diagnostics.append(Diagnostic(
+        'union_folds_left',
+        f"the union cleanup could not repair every fold (status {info['status']}); the exported "
+        'STL may read as non-manifold in a strict importer, while the layer images are unaffected',
+        severity='warning', details={'status': info['status'], 'folds_left': left,
+                                     'failed': info.get('failed')}))
+
+
 def _write_and_reslice(run, track_voids):
     """Write the accepted assembly to scratch and validate the written file."""
     settings, union = run.settings, run.union
@@ -961,7 +980,8 @@ def _write_and_reslice(run, track_voids):
         faces = int(union.solid.num_tri())
         if limit and faces <= limit:
             with run.timer.stage('union_cleanup'):
-                cleaned, info = clean_union(union.solid)
+                cleaned, info = clean_union(
+                    union.solid, max_collapse_mm=float(settings['assembly']['union_cleanup_max_collapse_mm']))
         else:
             cleaned, info = union.solid, {'status': 'skipped', 'triangles': faces,
                                           'reason': 'disabled' if not limit else 'too_large',
@@ -1015,6 +1035,7 @@ def _write_and_reslice(run, track_voids):
             'no_feasible_placement', 'no feasible placement found for the supported assembly',
             details={'bounds': run.union_bounds.tolist(),
                      **({'raft_autofit': autofit} if autofit is not None else {})}))
+    _warn_union_folds(validation, run.report['stages'].get('union_cleanup'))
     if guard is not None and guard.get('islands_left_by_removal'):
         left = guard['islands_left_by_removal']
         validation.diagnostics.append(Diagnostic(

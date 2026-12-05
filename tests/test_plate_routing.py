@@ -390,8 +390,8 @@ def _integrity(plan):
 
 def test_unfencing_moves_a_single_elbow_out_of_the_way_of_a_plate_route():
     settings = resolve_settings()
-    assert settings['support']['unfence_plate_routes'] is False
-    fenced, _ = _route(_dome(), _FENCE, 'last_resort')
+    assert settings['support']['unfence_plate_routes'] is True  # on by default since 0.7.0
+    fenced, _ = _route(_dome(), _FENCE, 'last_resort', unfence_plate_routes=False)
     assert fenced.metrics['routing_levels']['branched'] == 7
     assert fenced.metrics['model_anchor']['reasons'] == {'collides_supports': 1}
     assert 'unfence' not in fenced.metrics['plate_routing']
@@ -416,7 +416,7 @@ def test_unfencing_moves_a_single_elbow_out_of_the_way_of_a_plate_route():
 def test_unfencing_restores_everything_when_a_neighbour_cannot_be_routed_again(monkeypatch):
     import voxelmill.supports as supports
     from voxelmill.support_routing import RouteLattice
-    fenced, _ = _route(_dome(), _FENCE, 'last_resort')
+    fenced, _ = _route(_dome(), _FENCE, 'last_resort', unfence_plate_routes=False)
     calls = {'n': 0}
     plate_route = supports._plate_route
 

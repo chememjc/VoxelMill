@@ -144,11 +144,17 @@ class CtbFormat(SliceFormat):
         return layer.z_mm
 
     def display_frame(self, reader, index, cancel=None):
-        from .raster import RasterGrid
+        from .config import DEFAULTS
+        from .raster import RasterGrid, plate_origin
         header = reader.header
         width, height = header['resolution_x'], header['resolution_y']
-        grid = RasterGrid(width, height, -header['display_width'] / 2, -header['display_height'] / 2,
-                          header['display_width'] / width, header['display_height'] / height)
+        dx, dy = header['display_width'] / width, header['display_height'] / height
+        # CTB records only an X flip (projector_type); it has no Y mirror.
+        x0, y0 = plate_origin({'build_mm': (header['display_width'], header['display_height']),
+                               'pixel_pitch_mm': (dx, dy),
+                               'raster_phase_px': DEFAULTS['printer']['raster_phase_px']},
+                              bool(header['projector_type']), False)
+        grid = RasterGrid(width, height, x0, y0, dx, dy)
         frame = reader.decode(index)
         # CTB records only an X flip (projector_type); it has no Y mirror.
         if header['projector_type']:

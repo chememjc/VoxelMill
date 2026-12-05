@@ -467,8 +467,17 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
                 islands = {'skipped': 'support.automatic is off; no island correction was run',
                            'remaining': None, 'correction_contacts': []}
         if union.solid is not None:
-            with timer.stage('union_cleanup'):
-                cleaned, info = clean_union(union.solid)
+            limit = int(settings['assembly'].get('union_cleanup_max_faces', 0))
+            faces = int(union.solid.num_tri())
+            if limit and faces <= limit:
+                with timer.stage('union_cleanup'):
+                    cleaned, info = clean_union(
+                        union.solid,
+                        max_collapse_mm=float(settings['assembly']['union_cleanup_max_collapse_mm']))
+            else:
+                cleaned, info = union.solid, {'status': 'skipped', 'triangles': faces,
+                                              'reason': 'disabled' if not limit else 'too_large',
+                                              'max_faces': limit}
             if cleaned is not union.solid:
                 union = replace(union, solid=cleaned)
         run.plan, run.raft, run.union = plan, raft, union

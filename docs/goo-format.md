@@ -536,6 +536,16 @@ the process key wins when it is not `linear`.
 
 Every other header byte outside the previews matches.
 
+### Where a part sits in the frame
+
+Layer images are sampled pixel-centre inside the cross-section on the panel
+centred on the build origin, moved by `printer.raster_phase_px` (default
+`[-0.5, 0.5]` px, the mean of CHITUBOX 2.3.1's bounding-box rounding; see
+[algorithms.md](algorithms.md#pixel-centres-and-the-chitubox-lattice-vm-144)).
+The header records no phase. `GooLayerStream` takes it as `raster_phase_px`
+(`verify` passes the settings') and otherwise the default, so the plate
+position of a pixel in a read-back file follows the slicer's lattice.
+
 ### Reading the mirror bytes
 
 Writing and reading are separate questions. The writer's header bytes come from

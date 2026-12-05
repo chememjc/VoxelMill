@@ -754,3 +754,62 @@ COMPLEXITY_CAPPED = frozenset({'skate', 'skeleton', 'triangle', 'grid', 'hex'})
 MUST_CONNECT = frozenset({'skeleton', 'triangle', 'grid', 'hex'})
 #: Bases simplified within one float32 step before export.
 EXPORT_SIMPLIFIED = frozenset({'grid'})
+
+
+class FootEnvelopeCache:
+    """Bounding boxes of the base under one lone foot, built once and moved.
+
+    Brace searches ask for the base under a candidate foot many times (151
+    times on ``cube.stl``). Building the undercut wall stacks one slab per
+    printed layer, 20 to 30 ms a call. The base under a single foot is the
+    same solid wherever the foot stands, so this builds it once per foot
+    radius at the origin and translates its bounding box. The box is the real
+    undercut solid's, not the top footprint's. A foot whose moved box would
+    reach the autofit limit falls back to a real ``build_base``, because the
+    autofit cut depends on the position. Every base type is equivariant under
+    translation for one foot (a lattice is centred on its own footprint; a
+    lattice rotated off the axes builds for real), so
+    the move is exact to the float32 coordinates manifold stores (about 3e-9 mm); ``tests/test_undercut_base.py`` checks it.
+    """
+    TRANSLATION_INVARIANT = frozenset({'none', 'plate', 'pad', 'skate', 'skeleton', 'triangle', 'grid', 'hex'})
+
+    def __init__(self, settings, pillar_radius):
+        self.settings = settings
+        self.pillar_radius = float(pillar_radius)
+        self._relative = {}
+        self.builds = 0
+        self.reuses = 0
+
+    def bounds(self, xy, foot_radius, cancel=None):
+        """Return the 2 x 3 bounding box of the base under ``xy``, or None for no solid."""
+        xy = np.asarray(xy, dtype=float).reshape(2)
+        radius = float(foot_radius)
+        support = self.settings['support']
+        # A rotated lattice is clipped on rounded coordinates: its box moves by
+        # a few micrometres from one position to the next, so it builds for real.
+        rotated = support['base_type'] in LATTICES and float(support.get('base_rotation_deg', 0.)) % 90 != 0
+        if support['base_type'] in self.TRANSLATION_INVARIANT and not rotated:
+            if radius not in self._relative:
+                solid = self._build((0., 0.), radius, cancel)
+                self._relative[radius] = (None if solid is None
+                                          else np.asarray(solid.bounding_box(), dtype=float).reshape(2, 3))
+            relative = self._relative[radius]
+            if relative is None:
+                self.reuses += 1
+                return None
+            printer = self.settings['printer']
+            limit = (np.asarray(printer['build_mm'], dtype=float)[:2] / 2
+                     - float(printer.get('edge_clearance_mm', 2.0)))
+            moved = relative.copy()
+            moved[:, :2] += xy
+            # Well inside the limit: no autofit cut can apply at this position.
+            if np.all(moved[0, :2] > -limit + 1e-3) and np.all(moved[1, :2] < limit - 1e-3):
+                self.reuses += 1
+                return moved
+        solid = self._build(xy, radius, cancel)
+        return None if solid is None else np.asarray(solid.bounding_box(), dtype=float).reshape(2, 3)
+
+    def _build(self, xy, radius, cancel):
+        self.builds += 1
+        return build_base([xy], self.settings, self.pillar_radius, foot_radii=[radius],
+                          cancel=cancel)['solid']

@@ -84,6 +84,7 @@ def fill_settings_v1_gaps(settings):
     if isinstance(settings.get('assembly'), dict):
         settings['assembly'].setdefault('union_cleanup_max_faces', 0)
         settings['assembly'].setdefault('exact_union_max_faces', 0)
+        settings['assembly'].setdefault('union_cleanup_max_collapse_mm', 0.05)
     support = settings.get('support')
     if isinstance(support, dict):
         for key, value in DEFAULTS['support'].items():
@@ -110,6 +111,12 @@ def fill_settings_v1_gaps(settings):
         # older file keeps its decisions: no retry passes, no fallback cut.
         handling.setdefault('keepout_fallback_passes', 0)
         handling.setdefault('keepout_fallback_max_volume_mm3', 0.0)
+    printer_table = settings.get('printer')
+    if isinstance(printer_table, dict):
+        # 0.7.0 pixel phase (VM-144). Older releases sampled the exact centred
+        # panel, so an older file keeps its raster, island seeds and truncation
+        # plans pixel for pixel; only a fresh resolve takes the CHITUBOX phase.
+        printer_table.setdefault('raster_phase_px', [0.0, 0.0])
     process = settings.get('process')
     if isinstance(process, dict):
         for key in ('antialias_levels', 'antialias_supports'):

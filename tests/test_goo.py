@@ -27,6 +27,9 @@ def small_settings(*, mirror_x=False, mirror_y=False):
         {'printer': {'build_mm': [3.2, 2.4, 10.0], 'pixels': [32, 24],
                      'pixel_pitch_mm': [0.1, 0.1], 'edge_clearance_mm': 0.0,
                      'image_mirror_x': mirror_x, 'image_mirror_y': mirror_y,
+                     # Edges on pixel boundaries and exact flips: the exact lattice (VM-144
+                     # is covered in test_raster_phase.py).
+                     'raster_phase_px': [0.0, 0.0],
                      # The shipped profile writes header-only mirror bytes and is
                      # verified; these tests exercise the generic pixel-mirror path.
                      'name': 'Small test panel', 'goo_header_mirror_x': 'auto',

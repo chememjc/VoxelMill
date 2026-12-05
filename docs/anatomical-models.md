@@ -490,8 +490,8 @@ a 17.4 M face half-skull took 695 to 1319 s to `prepare` and 118 to 271 s to
 `slice`; a 20 M face valid solid took about 547 s and 23 GiB of memory, because
 a valid solid builds the exact union. `last_resort` routing costs more than
 `allow` at the same contact count (82 to 89 s against 47 s on a 131 k face model
-with 1752 contacts). The exact-union cleanup is skipped above
-`assembly.union_cleanup_max_faces` (3 M by default). Details, tables and
+with 1752 contacts). The exact-union fold cleanup runs at any size
+(`assembly.union_cleanup_max_faces`, 100 M by default; about 4.5 microseconds per triangle). Details, tables and
 caveats are in [performance.md](performance.md#large-anatomical-meshes-062).
 
 `--model-class anatomical` does not limit the exact union. On a 32 GiB machine

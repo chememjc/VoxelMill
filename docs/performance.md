@@ -94,21 +94,23 @@ Plan for 32 GiB of RAM for jobs of this size. The project file was 1.2 GB.
 
 ### Post-union cleanup (`union_cleanup.clean_union`)
 
-A dense sphere unioned with 60 thin cylinders, timed against the exact union:
+Fold detection and local repair on the triangle arrays (VM-096), measured on a dense
+sphere unioned with 60 thin cylinders plus a 0.3 um plate that folds in float32,
+timed from `clean_union` entry (the union itself is 2 to 4 times longer to build):
 
-| faces | union | `clean_union` | ratio | peak RSS |
-| --- | --- | --- | --- | --- |
-| 2 M | 2.9 s | 5.5 s | 1.9 | 2.9 GiB |
-| 5 M | 7.5 s | 17.1 s | 2.3 | 6.6 GiB |
-| 10 M | 16.4 s | 61.0 s | 3.7 | 12.2 GiB |
+| faces | `clean_union` | peak RSS incl. the union | result |
+| --- | --- | --- | --- |
+| 3.9 M | 18 s | 6.1 GiB | 8 zero-area triangles removed |
+| 10.1 M | 47 s | 13.1 GiB | 8 zero-area triangles removed |
 
-The cost is the `simplify` at 10 nm, and it is well above 10% of the union.
-20 M faces was not run because 10 M already reached the 12 GiB limit set for
-this measurement; the trend is super-linear. A solid with no zero-area
-triangle and no edge shorter than 10 nm after the float32 snap now skips the
-simplify (2 M faces: 0.5 s instead of 5.5 s). It is a narrow skip: four short
-edges in the 5 M face solid were enough to run the full pass. An opt-out
-setting is the open decision.
+About 4.5 microseconds per triangle (the exact intersection scan is most of it: 32 s
+for the 6 M face skull slab input), 24 M faces extrapolates to about 110 s and 2.5
+to 3 GiB of arrays beyond the union. The old `Manifold.simplify` cleanup took 61 s
+and 12.2 GiB at 10 M. A union with no fold costs the weld, one edge sort and the
+scan, no repair. Default shapes: torus 2.5 s, overhang bracket 60 to 80 s (the
+bracket has many long thin support triangles whose boxes overlap, which slows the
+scan; 207 k faces). Not run at 24 M: the machine was shared and the union alone
+needs about 30 GiB.
 
 ### A 20 M face valid solid, end to end
 
@@ -317,6 +319,22 @@ Z-interval persistence across passes, the `hollow.py` loops, and support KD-tree
 caching — this fixture runs one pass and never hollows. Benchmark those on a
 shape that actually retries or hollows before spending effort on them.
 
+
+## Support routing costs (0.7.0)
+
+- **Brace feet and the base (undercut).** A negative `support.base_edge_slope_deg`
+  (default -30) stacks about 20 slabs, 20 to 30 ms per `build_base` against 0.4 ms
+  for a vertical wall. A brace search with `brace_destination=base` asks for the
+  base under a candidate foot many times (151 on `cube.stl`).
+  `bases.FootEnvelopeCache` builds the base under one foot once per radius and
+  moves its bounding box (the real undercut solid's, to float32 rounding); a foot
+  near the autofit limit and a lattice rotated off the axes still build for real.
+  `cube.stl` `prepare` 4.3 s -> 2.0 s, `overhang_bracket.stl` 73.8 s -> 22.5 s,
+  output STL byte-identical.
+- **Bracing in island passes (VM-143).** A brace pass is greedy over every pillar
+  (130 s on a 1990-brace plate), so with `support.island_incremental` the passes
+  after the first leave it out (`support.island_defer_bracing`, default on) and
+  the final routed state is braced once before the last scan.
 
 ## Standing findings (do not re-derive)
 

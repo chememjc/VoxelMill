@@ -19,7 +19,7 @@ Resolved settings contain `schema_version` (2; older trees are upgraded on load,
 
 | Section | Keys and defaults |
 | --- | --- |
-| `printer` | `id="mars5-ultra"`, `name="Elegoo Mars 5 Ultra"`, `build_mm=[153.36,77.76,165]`, `pixels=[8520,4320]`, `pixel_pitch_mm=[0.018,0.018]`, `edge_clearance_mm=2`, `image_mirror_x=false`, `image_mirror_y=false`, `goo_header_mirror_x="auto"`, `goo_header_mirror_y="auto"`, `goo_reader_header_mirror="auto"`, `goo_motion_mode="printer"`, `transition_curve="linear"`, `image_mirror_verified=false`, `layer_height_range_mm=[0.01,0.2]`, `output_formats=["goo"]`, and all 18 reference-observed `motion` fields shown in `mars5-ultra.ptr` |
+| `printer` | `id="mars5-ultra"`, `name="Elegoo Mars 5 Ultra"`, `build_mm=[153.36,77.76,165]`, `pixels=[8520,4320]`, `pixel_pitch_mm=[0.018,0.018]`, `edge_clearance_mm=2`, `image_mirror_x=false`, `image_mirror_y=false`, `raster_phase_px=[-0.5,0.5]`, `goo_header_mirror_x="auto"`, `goo_header_mirror_y="auto"`, `goo_reader_header_mirror="auto"`, `goo_motion_mode="printer"`, `transition_curve="linear"`, `image_mirror_verified=false`, `layer_height_range_mm=[0.01,0.2]`, `output_formats=["goo"]`, and all 18 reference-observed `motion` fields shown in `mars5-ultra.ptr` |
 | `resin` | `id="sunlu-abs-like-gray"`, `name="Sunlu ABS-like gray"`, `density_g_cm3=0.0`, `cost_per_liter=0.0`, `currency="$"` |
 | `process` | `layer_height_mm=0.05`, `bottom_exposure_s=35`, `normal_exposure_s=3.5`, `bottom_layers=4`, `transition_layers=5` |
 | `process` waits | Independent `bottom_` and `normal_` keys: `rest_after_exposure_s=1`, `settle_before_exposure_s=0.5`, `wait_after_lift_s=0` |
@@ -29,11 +29,11 @@ Resolved settings contain `schema_version` (2; older trees are upgraded on load,
 | `process` dimensional | `shrink_percent_xy=0.0`, `shrink_percent_z=0.0`, `tolerance_offset_mm=0.0`, `bottom_tolerance_offset_mm=0.0` (all disabled and uncalibrated) |
 | `process` antialiasing | `antialias_levels=1` (`1`, `2`, or `4`; 1 is binary occupancy, 2 or 4 supersample to coverage grayscale), `antialias_supports=false` (support tips stay binary unless this is set) |
 | `support` | `automatic=true`, `auto_bracing=true`, `allow_part_to_part=true`, `drop_attached_unroutable=true`, `tree_supports=false`, `tree_cluster_mm=0` (derives `2 * spacing_mm`), `trunk_diameter_mm=1.2` (raised to the branch diameter when smaller; projects saved before it existed load as `0`), `contour_supports=false`, `boundary_supports=false`, `part_to_part_avoidance=1`, `spacing_mm=3`, `contact_diameter_mm=0.35`, `penetration_mm=0.2`, `tip_shape="cone"`, `break_point_diameter_mm=0.8`, `pillar_diameter_mm=0.9`, `tip_length_mm=2`, `tip_base_diameter_mm=0` (derives `pillar_diameter_mm`), `model_anchor_shape="cone"`, `model_anchor_length_mm=2`, `model_anchor_diameter_mm=0.4`, `model_anchor_penetration_mm=0.15`, `pillar_angle_deg=45`, `small_pillar_diameter_mm=0`, `small_pillar_max_length_mm=0` (both zero disables the thin-pillar class), `brace_spacing_mm=5`, `brace_diameter_mm=0.6` (0 derives from the thinner connected pillar), `brace_max_distance_mm=0` (derives `1.5 * spacing_mm`), `brace_max_length_mm=30` (maximum complete diagonal length), `brace_destination="supports"`, `brace_pattern="alternating"`, `brace_branches_per_node=1` (integer 1–8), `brace_angle_deg=45` (strictly between 0 and 90), `brace_min_height_mm=3`, `brace_azimuth_deg=0`, `brace_model_pillars=false`, `base_type="grid"`, `base_edge_slope_deg=-30` (outer-perimeter wall angle of every base, `plate` included, from vertical: negative undercuts a pry lip, positive chamfers, 0 is vertical; unused for `none`), `base_min_foot_mm=0` (narrowest plate-contact foot when the undercut thins it; 0 derives half the strut width or half the pad touch diameter), `base_touch_diameter_mm=0`, `base_thickness_mm=0`, `base_skate_length_mm=0`, `base_rotation_deg=0`, `base_strut_width_mm=0`, `base_cell_size_mm=6`, `min_tip_length_mm=0.3`, `raft_thickness_mm=1`, `raft_expansion_mm=2`, `max_slenderness=40`, `max_span_mm=3`, `min_overlap_pixels=1`, `overhang_angle_deg=45`, `support_clearance_mm=0.3`, `max_island_passes=5` (integer 1–10; caps `prepare`'s and the editor's island-correction loop, see [algorithms.md](algorithms.md#island-correction-passes)), `max_contact_gap_mm=0` (derives `spacing_mm`), `max_contact_load_mm2=0` (derives `4 * spacing_mm^2`) |
-| `support` routing | `model_anchor_policy="allow"` (`allow` / `last_resort` / `forbid`), `max_route_bends=3` (integer 1–8), `max_route_length_factor=3.0` (1–10, times the vertical drop), `min_route_angle_deg=0` (0 follows `pillar_angle_deg`, otherwise 30–90 from horizontal), `route_grid_mm=0.4` (0.1–2), `route_node_budget=200000` (integer, at least 1; the schema range is 1000–5000000), `join_trunks=false`, `max_contacts_per_trunk=4` (integer 1–64), `unfence_plate_routes=false`, `branch_to_neighbours=false`, `branch_post_length_mm=2` (0.5–20), `branch_angle_deg=45` (20–80 from horizontal), `short_gap_pillars=false` |
-| `support` islands | `island_policy_in_blocked="support"` (`support` / `fine_tip` / `skip`), `island_min_area_mm2=0` (0 treats every island as actionable), `island_near_base_area_mm2=0`, `island_near_base_mm=0` (0 disables the near-base exception), `island_until_converged=false`, `island_incremental=true` |
+| `support` routing | `model_anchor_policy="allow"` (`allow` / `last_resort` / `forbid`), `max_route_bends=3` (integer 1–8), `max_route_length_factor=3.0` (1–10, times the vertical drop), `min_route_angle_deg=0` (0 follows `pillar_angle_deg`, otherwise 30–90 from horizontal), `route_grid_mm=0.4` (0.1–2), `route_node_budget=200000` (integer, at least 1; the schema range is 1000–5000000), `join_trunks=false`, `max_contacts_per_trunk=4` (integer 1–64), `unfence_plate_routes=true`, `branch_to_neighbours=false`, `branch_post_length_mm=2` (0.5–20), `branch_angle_deg=45` (20–80 from horizontal), `short_gap_pillars=false` |
+| `support` islands | `island_policy_in_blocked="support"` (`support` / `fine_tip` / `skip`), `island_min_area_mm2=0` (0 treats every island as actionable), `island_near_base_area_mm2=0`, `island_near_base_mm=0` (0 disables the near-base exception), `island_until_converged=false`, `island_incremental=true`, `island_defer_bracing=true` |
 | `support` raft | `raft_autofit=true` |
 | `repair` | `seal_voids=true`, `min_orifice_area_mm2=1`, `aggressiveness="conservative"`, `max_deviation_mm=0.05`, `remove_tiny_features=false`, `tiny_feature_max_volume_mm3=0.5`, `tiny_feature_max_extent_mm=0` (no extent limit), `auto_drain_holes=false`, `drain_diameter_mm=0` / `vent_diameter_mm=0` (use `hollow.drain_diameter_mm` / `hollow.vent_diameter_mm`), `drain_max_angle_deg=75`, `voxel_size_mm=0` (derived), `smooth_iterations=0`, `min_void_volume_mm3=0`, `fill_voids_max_mm3=0` (off), `support_void_policy="ignore"` (`fail` / `ignore` / `fill`) |
-| `assembly` | `union="auto"` (`auto` or `exact`), `require_raster_parity=true`, `max_parity_examples=16` (integer 0–256), `clip_to_build_volume=false`, `model_class="mechanical"` (`mechanical` / `anatomical`), `union_cleanup_max_faces=3000000` (integer 0–100000000; 0 never cleans), `exact_union_max_faces=0` (integer 0–1000000000; 0 is no limit) |
+| `assembly` | `union="auto"` (`auto` or `exact`), `require_raster_parity=true`, `max_parity_examples=16` (integer 0–256), `clip_to_build_volume=false`, `model_class="mechanical"` (`mechanical` / `anatomical`), `union_cleanup_max_faces=100000000` (integer 0–100000000; 0 never cleans), `exact_union_max_faces=0` (integer 0–1000000000; 0 is no limit) |
 | `validation` | `profile="strict"` (`strict` / `display_model`), `void_max_total_mm3=0.1` (-1 = no limit), `drainage_min_opening_mm2=0` (0 disables), `max_unroutable=25` (integer; -1 = no count limit), `min_support_coverage=0` (fraction 0–1; 0 disables). The thresholds apply only under `display_model`. The section is not accepted in printer profiles and `profile save` does not write it. |
 | `resources` | `memory_gib=32`, `workers=0` (0 derives one per physical core, capped at 8 where the measured speedup plateaus), `worker_policy="performance"` (`performance` / `efficiency` / `all`), `scratch_dir=null` (omit the key in TOML to use its default); `acceleration="auto"` (`auto` / `cpu` / `cuda`), `cuda_device=0`, `post_slice_hook=null`; layer analysis caps worker concurrency against full-panel mask/label/EDT scratch estimates |
 | `hollow` | `enabled=false`, `wall_thickness_mm=2.0`, `voxel_size_mm=0` (derives from wall thickness), `mode="inner"` (`inner` or `bottom_open`), `min_wall_thickness_mm=1.0`, `drain_diameter_mm=2.0`, `vent_diameter_mm=2.0`, `infill="none"` (`none` / `grid` / `hex` / `gyroid`), `infill_pitch_mm=4.0` |
@@ -454,7 +454,7 @@ if both fail. `forbid` never anchors: the contact is `unroutable` with
 `route_grid_mm` and `route_node_budget` bound the multi-segment search (see
 [algorithms.md](algorithms.md#multi-segment-plate-routing)). `join_trunks`
 lets a contact link to a plate-rooted trunk, at most `max_contacts_per_trunk`
-to one. `unfence_plate_routes` (advanced, off) lets a deferred contact whose
+to one. `unfence_plate_routes` (advanced, on since 0.7.0) lets a deferred contact whose
 plate route is blocked by its neighbours' verticals and single elbows move up
 to three of them: they are routed again, and the change is kept only if every
 one still reaches the plate (see
@@ -483,7 +483,11 @@ is never re-added. With `island_incremental` (default on) the passes after the
 first add their contacts to the plate already routed: an automatic contact
 within half a spacing of a new one is removed, the supports a new support
 clashes with are routed again, and every other support keeps its route. Off,
-every pass routes every contact again, as before 0.6.5. `prepare` uses it; the
+every pass routes every contact again, as before 0.6.5. With
+`island_defer_bracing` (default on) those passes leave the cross braces out
+and the plate is braced once, from the final routed state, before a last full
+scan; the braced plan is the one a single bracing of that state gives, and the
+scans in between do not pay for bracing. `prepare` uses it; the
 editor's Compute attachments and `reslice` still route every pass in full. See
 [algorithms.md](algorithms.md#island-correction-passes).
 
@@ -528,16 +532,22 @@ Each downgrade is recorded in
 ## Union cleanup
 
 The exact union is valid in float64, but where a brace or tip nearly grazes a
-surface it leaves slivers of 1e-11 to 1e-9 mm2 that the float32 STL turns into
-zero-area triangles and folds. After the union `prepare` snaps every vertex to
-float32, collapses edges under 10 nm and repeats up to three passes, keeping the
+surface it leaves faces a few nanometres apart that the float32 STL turns into
+zero-area triangles, bad edges and crossing triangles (zero-volume folds). After
+the union `prepare` scans for them exactly and repairs them locally, keeping the
 result only if the solid stays valid and its volume moves by less than 1e-6
 relative (VM-096; [algorithms.md](algorithms.md#union-cleanup)).
-`assembly.union_cleanup_max_faces` (default 3 000 000, 0 never cleans) is the
-largest union that gets this pass, because it costs two to four times the union
-itself on multi-million-face solids. A larger union is exported unchanged and
+`assembly.union_cleanup_max_faces` (default 100 000 000, 0 never cleans) is the
+largest union that gets this pass; it costs about 4.5 microseconds per triangle
+(47 s at 10 M faces). A larger union is exported unchanged and
 `stages.union_cleanup` says `status: skipped` with `reason: too_large` (or
-`disabled`).
+`disabled`). Otherwise `status` is `unchanged` (no fold), `cleaned`, `partial` or
+`unresolved` (folds no repair could fix stay, counted under `after`) or `rejected`.
+`assembly.union_cleanup_max_collapse_mm` (expert, default 0.05) is the longest
+edge a repair may collapse; repairs start at 10 nm and climb to it. When folds
+are left (`partial`, `unresolved` or `rejected`), `prepare` adds the warning
+`union_folds_left`: the layer images are exact, but a strict importer may read
+the exported STL as non-manifold.
 
 `assembly.exact_union_max_faces` (advanced, default 0 = no limit) is the largest
 assembly, model plus supports plus raft in triangles, that gets the exact union.
@@ -581,6 +591,22 @@ size; on the raster union path it reports `not_run`. `--no-seal-voids` turns
 that off and does not affect this setting. No model class sets it, because
 filling changes the shape; see
 [anatomical-models.md](anatomical-models.md#filling-small-voids).
+
+## Raster phase against CHITUBOX
+
+`printer.raster_phase_px` (`[x, y]`, each in -1..1, default `[-0.5, 0.5]`, in
+pixels of the exported image) shifts the sampling lattice against the part. A
+pixel is lit when its centre is inside the cross-section, as in CHITUBOX, which
+also lands a part's bounding box on the pixel lattice and so moves it by -0.5 px
+in x and +0.5 px in y on average. With the default, a VoxelMill slice of a
+20 x 12.3 mm box lights the same 1111 x 683 pixels as CHITUBOX 2.3.1 instead of
+1112 x 684. `[0, 0]` keeps the part exactly where the mesh puts it (releases up
+to 0.6.6); a settings tree saved before the key existed loads as `[0, 0]`, so an
+older project reproduces its own pixels. A mirrored image axis flips the sign in
+the raster, so the image keeps the same position. Support analysis, island
+seeds, assembly, the plate clip measurement and the layer view read it through
+the grid. Plans saved on another phase replay with a `raster_phase_note`; see
+[algorithms.md](algorithms.md#pixel-centres-and-the-chitubox-lattice-vm-144).
 
 ## Reading a GOO under a profile
 

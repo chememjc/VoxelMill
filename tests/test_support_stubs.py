@@ -16,6 +16,10 @@ import pytest
 from voxelmill import pipeline, supports
 from voxelmill.collisions import edge_kind_name, support_overlaps
 from voxelmill.config import resolve_settings
+
+# These knife edges are aligned with the pixel grid on purpose: keep the exact lattice (VM-144's
+# half-pixel phase is covered in test_raster_phase.py).
+EXACT_LATTICE = {'printer': {'raster_phase_px': [0.0, 0.0]}}
 from voxelmill.contracts import CancellationToken, SupportEdge, SupportGraph, SupportNode
 from voxelmill.geometry import manifold_triangles
 from voxelmill.gui.faults import DEFAULT_FAULT_COLOR, fault_color
@@ -41,7 +45,7 @@ def prepare_wedge(tmp_path, rotate_z=7.0):
     source = tmp_path / 'wedge.stl'
     write_stl(source, manifold_triangles(knife_edge_wedge()).astype(np.float32),
               CancellationToken(), lambda *args: None)
-    return pipeline.prepare(source, resolve_settings(), rotate=(0.0, 0.0, rotate_z), lift_mm=5.0,
+    return pipeline.prepare(source, resolve_settings(overrides=EXACT_LATTICE), rotate=(0.0, 0.0, rotate_z), lift_mm=5.0,
                             output=tmp_path / 'out.stl')
 
 
@@ -89,7 +93,7 @@ def pedestal(gap_top=10.0):
 
 def route_close(exempt, **support):
     triangles, bounds = pedestal()
-    settings = resolve_settings(overrides={'support': {'allow_part_to_part': True, **support}})
+    settings = resolve_settings(overrides={**EXACT_LATTICE, 'support': {'allow_part_to_part': True, **support}})
     field = build_column_field(triangles, bounds, settings, pitch_mm=.25)
     contact = [0.1, 0.1, 10.3]            # 0.3 mm over the pedestal top
     plan, _ = route_contacts([contact], field, settings, density_exempt=[contact] if exempt else ())
@@ -135,7 +139,7 @@ def test_a_stub_obeys_allow_part_to_part():
 
 def test_duplicate_contacts_route_and_fail_once():
     triangles, bounds = pedestal()
-    settings = resolve_settings(overrides={'support': {'allow_part_to_part': True}})
+    settings = resolve_settings(overrides={**EXACT_LATTICE, 'support': {'allow_part_to_part': True}})
     field = build_column_field(triangles, bounds, settings, pitch_mm=.25)
     contact = [0.1, 0.1, 10.3]
     noisy = [0.1 + 1e-12, 0.1 - 1e-12, 10.3]

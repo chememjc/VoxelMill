@@ -19,8 +19,10 @@ MIRROR_X_OFFSET = 195318
 
 
 def _settings(**printer):
+    # The L's edges sit on pixel boundaries; the exact lattice keeps them off the sample points
+    # (the phase of VM-144 is covered in test_raster_phase.py).
     base = {'build_mm': [3.2, 2.4, 10.0], 'pixels': [32, 24],
-            'pixel_pitch_mm': [0.1, 0.1], 'edge_clearance_mm': 0.0}
+            'pixel_pitch_mm': [0.1, 0.1], 'edge_clearance_mm': 0.0, 'raster_phase_px': [0.0, 0.0]}
     base.update(printer)
     return resolve_settings(
         ROOT / 'profiles/mars5-ultra.ptr', ROOT / 'profiles/sunlu-abs-like-gray.res',

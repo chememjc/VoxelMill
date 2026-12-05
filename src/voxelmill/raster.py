@@ -32,7 +32,7 @@ class RasterGrid:
         p = settings['printer']
         w, h = p['pixels']
         dx, dy = p['pixel_pitch_mm']
-        x0, y0 = -p['build_mm'][0]/2, -p['build_mm'][1]/2
+        x0, y0 = plate_origin(p)
         if not crop:
             return cls(w,h,x0,y0,dx,dy)
         # One empty border where plate limits permit it aids exterior tracking.
@@ -42,6 +42,40 @@ class RasterGrid:
         c1 = max(c0+1, min(w, math.ceil((xmax-x0)/dx)+1))
         r1 = max(r0+1, min(h, math.ceil((ymax-y0)/dy)+1))
         return cls(c1-c0,r1-r0,x0+c0*dx,y0+r0*dy,dx,dy,c0,r0)
+
+
+def pixel_phase(printer, mirror_x=None, mirror_y=None):
+    """``(sx, sy)``: how far, in pixels, the lattice places a part off its true position.
+
+    ``printer.raster_phase_px`` is given in exported-image axes, where CHITUBOX
+    measures it: it slices a part pixel-centre inside the polygon, but lands the
+    part's bounding box on the pixel lattice (x_min rounded down, y_max rounded
+    up), so on average a part sits 0.5 px toward -x and +y of its true place.
+    The raster is in mask axes. A mirrored axis flips the image, so the same
+    physical shift reads with the opposite sign in the mask. ``mirror_x`` and
+    ``mirror_y`` default to the printer's ``image_mirror_*`` and are given by a
+    reader that decodes a file whose own header decides the flip.
+    """
+    phase = printer.get('raster_phase_px') or (0.0, 0.0)
+    if mirror_x is None:
+        mirror_x = printer.get('image_mirror_x', False)
+    if mirror_y is None:
+        mirror_y = printer.get('image_mirror_y', False)
+    return (-float(phase[0]) if mirror_x else float(phase[0]),
+            -float(phase[1]) if mirror_y else float(phase[1]))
+
+
+def plate_origin(printer, mirror_x=None, mirror_y=None):
+    """Plate-corner ``(x0, y0)`` in mm of pixel (0, 0) of the full panel raster.
+
+    The panel is centred on the build origin; ``pixel_phase`` then moves the
+    sampling lattice by the opposite of the shift CHITUBOX applies, so a part
+    lands on the same pixels as in a CHITUBOX slice. With a zero phase this is
+    the exact centred panel (what every release up to 0.6.6 used).
+    """
+    sx, sy = pixel_phase(printer, mirror_x, mirror_y)
+    dx, dy = printer['pixel_pitch_mm']
+    return -printer['build_mm'][0]/2 - sx*dx, -printer['build_mm'][1]/2 - sy*dy
 
 
 def layers_for_top(top_mm, layer_height_mm):

@@ -19,8 +19,8 @@ here. Keep this file under a screen.
 
 - 0.7.0 beta round (started 2026-12-03). Work happens in this checkout on master; no worktree.
   - Wave 1 (done, committed): FreeCAD 26.3, GUI toggles and contrast with VM-149, settings schema 2 with the migration chain (VM-040, VM-041, VM-049).
-  - Wave 2 (running): base undercut (signed `base_edge_slope_deg` from vertical, default -30, `raft_slope_deg` merged in, `base_min_foot_mm`), VM-148/150/151, and the three reserved settings (`output_formats`, `remove_tiny_features`, `auto_drain_holes`).
-  - Wave 3: VM-144, VM-143, VM-096, VM-120 (measure first), and the ASCII sweep plus guard.
+  - Wave 2 (done, committed f830e1d): base undercut (signed `base_edge_slope_deg` from vertical, default -30, `raft_slope_deg` merged in, `base_min_foot_mm`), VM-148/150/151, and the three reserved settings (`output_formats`, `remove_tiny_features`, `auto_drain_holes`).
+  - Wave 3 (running): VM-144, VM-143, VM-096, VM-120 (measure first), and the ASCII sweep plus guard.
   - Wave 4: goldens, docs, CHANGELOG (add 0.6.6), version bump, iMM-6 project reslice (back it up first), battery, `workflow_dispatch`, push, tag `v0.7.0`.
 - 0.6.6 was released 2026-12-01: `v0.6.6` on `72a7222`, verification record `reports/releases/v0.6.6.md`.
 

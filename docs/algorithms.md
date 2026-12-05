@@ -35,6 +35,48 @@ Two details keep the mask honest:
   inventing material. Callers must treat a nonzero count as evidence that the
   mask has holes — see drainage below.
 
+### Pixel centres and the CHITUBOX lattice (VM-144)
+
+A pixel is lit when its centre is inside the cross-section; row `r` of a grid
+samples `y0 + (r + 0.5) * dy` and column `c` samples `x0 + (c + 0.5) * dx`. The
+C++ code has not changed, and CHITUBOX 2.3.1 uses the same pixel-centre rule
+(measured on a 20 x 12.3 mm box and on 38 boxes at 20 different sub-pixel
+phases, Mars 5 Ultra, 0.05 mm, no anti-aliasing). What differs is where the
+lattice sits against the part. CHITUBOX lands the part's bounding box on the
+pixel lattice, rounding the left edge down and the top row edge up, so a part is
+moved by between 0 and 1 px toward -x and +y of its true place: -0.5 px and
++0.5 px on average, and for the 20 x 12.3 mm box (edges 555.56 and 341.67 px
+from the panel centre) exactly 1111 x 683 lit pixels against VoxelMill's old
+1112 x 684, which is the half-pixel offset the 0.6.6 comparison saw.
+
+`printer.raster_phase_px` (default `[-0.5, 0.5]`, in pixels of the exported
+image) is that mean shift. `raster.plate_origin` moves the panel origin of every
+grid by the opposite amount, so a part is sampled as if it sat 0.5 px toward -x
+and +y: a single constant, so every pass of a run (support analysis, island
+scans, assembly, the clip measurement, the written raster, the verification and
+the layer view) agrees on which pixel is which. A mirrored image axis flips the
+sign in mask axes (`raster.pixel_phase`), so the written image keeps the
+CHITUBOX position whatever `image_mirror_x/y` say. `[0, 0]` is the exact centred
+panel of releases up to 0.6.6.
+
+The shift is a mean, not CHITUBOX's per-part rounding: each part is off CHITUBOX
+by a residual that is uniform in +-0.5 px (never more than half a pixel, 9 um on
+the Mars 5 Ultra) and zero on average. Matching it exactly would need the
+bounding box of the final supported mesh before the first pass, which the
+earlier passes of a run do not have, and would give them a different lattice.
+`scripts/goo_diff.py --images` reports the position of B against A (centroid and
+first/last lit column and row, in pixels), which reads 0 for a slice on the same
+lattice.
+
+Saved projects: a settings tree stored before the key existed migrates to
+`[0, 0]` (`versioning.fill_settings_v1_gaps`), so an older project re-slices and
+replays its island truncation seeds on exactly its old pixels. A truncation plan
+records the phase in `metrics.raster_phase_px`; replaying one on another phase
+sets `raster_phase_mismatch` and `raster_phase_note` (also in the report's
+`islands.truncation`), because a seed can then land one pixel away and show up in
+`unmatched_seeds`. Setting `printer.raster_phase_px` back to the saved value
+replays it exactly.
+
 ## Measuring what a build-volume clip removes
 
 XY clipping to the panel needs no dedicated code: `RasterGrid.for_bounds`
@@ -1011,7 +1053,17 @@ after the first then calls `IncrementalPlanner.extend` with its new contacts:
    lattice built for them, then to stubs, as in a full routing.
 
 Trees, braces, the base and the report are then built again from the routed
-state, on copies, so the next pass can add to it. Every other support keeps
+state, on copies, so the next pass can add to it. Bracing is a greedy pass
+over every pillar whose order and pattern couple neighbours, so it cannot be
+repaired locally; and an island scan does not need it, since braces keep clear
+of the model and join only supports (VM-143). With
+`support.island_defer_bracing` (default on) the incremental passes build the
+plan without braces (`braces_deferred`), and `route_without_islands` braces the
+final routed state once (`SupportRouter.finish`, `IncrementalPlanner.finish_bracing`)
+before the last scan, which then reads the braced plan: it is a full scan marked
+`braced` (`stopped: confirmation`), and `islands.routing` records
+`bracing_seconds`. The result is the plan one bracing of the final state gives,
+the same as bracing after every pass. Every other support keeps
 its route, except that with `support.unfence_plate_routes` the plate levels
 may move simple routes as they do in a full routing (`moved_by_unfence`). The router checks its counts after each pass (contact nodes against
 routed counts, no negative count, every provisional anchor accounted for); a
@@ -1393,24 +1445,50 @@ foot's own base. The outcome is `stages.raft_autofit` and the base record's
 ## Union cleanup
 
 The exact union is valid in float64, but where a brace or tip grazes a surface it
-leaves slivers of 1e-11 to 1e-9 mm2, and the STL stores float32, which collapses
-them to zero-area triangles and folds neighbouring faces. A strict re-import
-(`inspect`, or `prepare` of our own output) then fails. Slicing and `validate`
-rasterize and never notice. `union_cleanup.clean_union` runs after the union in
-`prepare`: it snaps every vertex to float32, collapses edges shorter than 10 nm
-with `Manifold.simplify`, rebuilds, and repeats up to three passes. The result is
-kept only if the solid stays valid and its volume moves by less than 1e-6
-relative; a solid with no zero-area triangle and no edge under 10 nm after the
-snap skips the simplify. Measured on a strict re-import, the default torus goes
-from 3 degenerate triangles, 7 boundary edges and 22 self-intersections to 0 / 0
-/ 0, and the overhang bracket from 56 / 6 / 386 to 0 / 0 / 22 (the rest is real
-near-tangent geometry that a 10 nm collapse cannot merge). Cost: two to four
-times the union itself above a few million faces (5.5 s on a 2.9 s union at 2 M
-faces, 61 s on 16 s at 10 M, 12.2 GiB peak), so unions above
-`assembly.union_cleanup_max_faces` (default 3 000 000) skip it and
-`stages.union_cleanup` records `status: skipped`. Triangle counts of default
-mechanical output change slightly, for example the bracket from 206 992 to
-198 750.
+leaves faces 1e-11 to 1e-6 mm apart, and the STL stores float32 (a step of 4 to 8 nm
+at plate coordinates). The faces land on top of each other: zero-area triangles,
+coplanar sheets of opposite orientation, edges shared by four triangles, triangles
+that cross. A strict re-import (`inspect`, or `prepare` of our own output) then fails.
+Slicing and `validate` rasterize and never notice.
+
+A *fold* is exactly what the strict re-import counts on the float32 triangles
+(`union_cleanup` module docstring): a zero-area triangle, a boundary or non-manifold
+edge (zero-area triangles excluded), or a pair of triangles that cross
+(`_native.inspect_intersections`, exact predicates). `union_cleanup.clean_union`
+runs after the union in `prepare` and `reslice`:
+
+1. Snap vertices to float32 and weld equal coordinates (what the STL does).
+2. Find folds: global exact edge check, and the importer's intersection scan tiled
+   by space (the scan names only its first 100 pairs, so tiles split until each
+   names all of theirs). A union with no fold is returned as the same object.
+3. Group the triangles that touch a fold into regions and repair each locally, on
+   the triangle arrays, with a tolerance climbing from 10 nm to 50 um
+   (`max_collapse_mm`): flip collinear zero-area needles (nothing moves); cluster
+   the fold triangles' vertices through short edges and collapse each cluster onto
+   one of its own vertices; remove coplanar opposite-orientation crossing sheets
+   and zip their rims; or pull the two sheets apart by 4 to 256 float32 steps along
+   the plane normal (the float64 union held them a hair apart, a slit or a plate).
+   Triangles that degenerate disappear and coincident opposite triangles cancel.
+4. A repair is accepted only if every edge it touches is shared by exactly two
+   triangles of opposite direction, no triangle flipped, and the new triangles cross
+   nothing around them (the move-apart operator accepts when it leaves fewer
+   crossings). Rescan; up to ten passes. Rebuild the solid; keep it only if it is
+   valid and its volume moved by less than 1e-6 relative.
+
+`Manifold.simplify` is not used (two to four times the union, 12 GiB at 10 M faces).
+Measured on the default shapes after `prepare`, strict re-import
+(degenerate / boundary / non-manifold / self-intersections): torus 3 / 7 / 0 / 22
+becomes 0 / 0 / 0 / 0; overhang bracket 56 / 6 / 5 / 349 becomes 0 / 0 / 0 / 7
+(`status: partial`, one site where a tilted sheet crosses a sloped face, see
+VM-096). Constructed cases (two bodies a nanometre apart face to face, a cylinder
+grazing a face) clean to 0. Two bodies that touch along an edge after the snap
+(a non-manifold edge) are not yet separated; they stay as reported. Cost:
+4.5 microseconds per triangle, 47 s and about 1 GiB over the union at 10 M faces
+([performance.md](performance.md#post-union-cleanup-union_cleanupclean_union)).
+`assembly.union_cleanup_max_faces` (default 100 000 000; 0 never cleans) still caps
+the work; `stages.union_cleanup` records `status`, the folds before and after, the
+regions resolved and `failed` repair attempts by reason. Triangle counts of default
+mechanical output change slightly.
 
 ## Unsupported overhangs
 

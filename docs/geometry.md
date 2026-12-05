@@ -97,6 +97,7 @@ exact-coordinate; only this explicit weld uses the tolerance.
 The shared `assembly.prepare_model` service tries that strict conversion under
 `repair.aggressiveness="conservative"`. With `assembly.union="auto"` (default),
 a geometric rejection selects a raster union instead of aborting ingestion.
+An exact union is cleaned of zero-volume folds (float32 collisions of faces a few nanometres apart) before it is written; see [algorithms.md](algorithms.md#union-cleanup).
 `repair.aggressiveness="none"` skips solid conversion entirely and preserves the
 authored triangles. `assembly.union="exact"` requires a solid and rejects either
 fallback case with `exact_union_unavailable`. Cancellation, memory limits and

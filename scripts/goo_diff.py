@@ -12,9 +12,14 @@ Compares, in this order:
 5. every layer-record field of every layer, with runs of layers that share
    the same difference merged into one line;
 6. layer blobs (byte equality, via a SHA-256 of each blob);
-7. with ``--images``: decoded masks per layer (IoU of the lit pixels, and the
-   pixel-value histogram: only 0 and 255, or grey values), and whether each
-   blob's RLE stream and checksum decode cleanly.
+7. with ``--images``: decoded masks per layer (IoU of the lit pixels, the
+   pixel-value histogram: only 0 and 255, or grey values, and the sub-pixel
+   position of B against A), and whether each blob's RLE stream and checksum
+   decode cleanly. The position is the centroid of the lit pixels of B minus
+   that of A, in image columns (x) and rows (y), and the shift of the first
+   and last lit column and row; for the same shape sliced on the same lattice
+   all are 0. A constant half-pixel edge offset between two slicers shows as
+   0.5 in both centroid terms (VM-144).
 
 Files are 250 to 650 MB, so layers are read one at a time and nothing but
 small per-layer summaries is kept.  ``--layers N`` compares the first N
@@ -192,6 +197,21 @@ def decode_stats(reader, blob):
     return image, grey
 
 
+def mask_offset(lit_a, lit_b):
+    """``(dx, dy, edges)`` of B against A, or ``None`` when either mask is empty.
+
+    ``dx`` and ``dy`` are centroid differences in pixels (image columns, rows);
+    ``edges`` is ``(first_col, last_col, first_row, last_row)`` of B minus A.
+    """
+    if not lit_a.any() or not lit_b.any():
+        return None
+    rows_a, cols_a = np.nonzero(lit_a)
+    rows_b, cols_b = np.nonzero(lit_b)
+    edges = (int(cols_b.min() - cols_a.min()), int(cols_b.max() - cols_a.max()),
+             int(rows_b.min() - rows_a.min()), int(rows_b.max() - rows_a.max()))
+    return (float(cols_b.mean() - cols_a.mean()), float(rows_b.mean() - rows_a.mean()), edges)
+
+
 def image_row(a, b, index, blob_a, same_blob, comparable, histogram, invalid):
     result_a = decode_stats(a, blob_a)
     if result_a is None:
@@ -209,13 +229,13 @@ def image_row(a, b, index, blob_a, same_blob, comparable, histogram, invalid):
         else:
             count_histogram(histogram['B'], result_b[1])
     if result_a is None or result_b is None or not comparable:
-        return (index, None)
+        return (index, None, None)
     if same_blob:
-        return (index, 1.0)
+        return (index, 1.0, (0.0, 0.0, (0, 0, 0, 0)))
     lit_a, lit_b = result_a[0] > 0, result_b[0] > 0
     union = int(np.count_nonzero(lit_a | lit_b))
     inter = int(np.count_nonzero(lit_a & lit_b))
-    return (index, 1.0 if union == 0 else inter / union)
+    return (index, 1.0 if union == 0 else inter / union, mask_offset(lit_a, lit_b))
 
 
 def count_histogram(row, grey):
@@ -237,14 +257,24 @@ def report_images(rows, histogram, invalid, count, comparable):
     if not comparable:
         print('  panel sizes differ; no IoU computed')
         return
-    values = [iou for _, iou in rows if iou is not None]
+    values = [iou for _, iou, _ in rows if iou is not None]
     if not values:
         return
-    below = [(index, iou) for index, iou in rows if iou is not None and iou < 1.0]
+    below = [(index, iou) for index, iou, _ in rows if iou is not None and iou < 1.0]
     print(f'  IoU of lit pixels: min {min(values):.6f}, mean {sum(values) / len(values):.6f}, '
           f'{len(below)} of {count} layer(s) below 1.0')
     for index, iou in below[:10]:
         print(f'    layer {index}: IoU {iou:.6f}')
+    offsets = [offset for _, _, offset in rows if offset is not None]
+    if offsets:
+        dxs, dys = [o[0] for o in offsets], [o[1] for o in offsets]
+        edges = np.array([o[2] for o in offsets], dtype=float)
+        print(f'  Position of B against A over {len(offsets)} lit layer(s), in pixels (image x right, '
+              f'y down the rows):')
+        print(f'    centroid dx: mean {np.mean(dxs):+.3f}, median {np.median(dxs):+.3f}; '
+              f'dy: mean {np.mean(dys):+.3f}, median {np.median(dys):+.3f}')
+        print(f'    first/last lit column shift: mean {edges[:, 0].mean():+.3f} / {edges[:, 1].mean():+.3f}; '
+              f'first/last lit row shift: mean {edges[:, 2].mean():+.3f} / {edges[:, 3].mean():+.3f}')
 
 
 def main(argv=None):

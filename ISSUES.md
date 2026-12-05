@@ -79,11 +79,11 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | done |
 | VM-138 | `last_resort` leaves contacts unroutable that `allow` anchors | Bug | 3 | 5 | 15 | done |
 | VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | done |
-| VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | open |
+| VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | done |
 | VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | partial |
 | VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
 | VM-142 | GOO files bind the plate: per-layer motion with 0.05 mm placeholders | Bug | 5 | 5 | 25 | done |
-| VM-144 | Raster edges sit half a pixel off CHITUBOX | Bug | 4 | 2 | 8 | open |
+| VM-144 | Raster edges sit half a pixel off CHITUBOX | Bug | 4 | 2 | 8 | done |
 | VM-145 | Islands that cannot print stay in the file: support or truncate each one | Feature | 2 | 5 | 10 | done |
 | VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
 | VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
@@ -997,6 +997,21 @@ multi-million-face solids (61 s on a 16 s union at 10 M faces, 12.2 GiB), so uni
 done up to that limit; the geometry-side fix (keep brace ends off shoulders) and a cheaper cleanup for
 large unions are still open.
 
+**Progress (2026-12-03).** `clean_union` was rewritten. It no longer calls `Manifold.simplify` (4.5 microseconds
+and about 1 GiB per 10 M faces over the union; was 61 s and 12.2 GiB at 10 M), so
+`assembly.union_cleanup_max_faces` now defaults to 100 M and the cleanup runs at any size. A fold is defined as
+what the strict re-import counts: zero-area triangles, boundary or non-manifold edges, crossing triangles
+(`_native.inspect_intersections`, exact), detected globally (hash weld, one edge sort, the importer's scan tiled
+by space) and repaired locally with collinear-needle flips, vertex clustering up to `max_collapse_mm` (50 um),
+coplanar-sheet removal with rim zipping, and moving two sheets a few float32 steps apart; every repair is checked
+for edge validity, flips and new crossings. Measured on a strict re-import: torus 3 / 7 / 0 / 22
+(degenerate / boundary / non-manifold / self-intersections) becomes 0 / 0 / 0 / 0; overhang bracket
+56 / 6 / 5 / 349 becomes 0 / 0 / 0 / 7 (was 0 / 0 / 4 / 22 with simplify); constructed face-to-face slits and a
+grazing cylinder become 0. Not done: bodies that touch along an edge after the snap (a non-manifold edge, for
+example two pads 3 nm and -4 nm off the same face) and the one bracket site where a tilted sheet crosses a
+sloped face stay reported as `status: partial`; the geometry-side fix (keep brace ends off shoulders) was not
+attempted again. Tests: `tests/test_union_cleanup.py`.
+
 **Where.** `src/voxelmill/assembly.py` (`assemble`), `src/voxelmill/supports.py` (`_brace`, tip segments),
 `src/voxelmill/union_cleanup.py`
 
@@ -1269,6 +1284,8 @@ The search resolution is not the limit. Routing the same 2295 cached contacts wi
 
 **Measured (0.6.4).** `support.unfence_plate_routes` (advanced, off by default, not in the anatomical overlay) adds local rip-up and reroute: a fenced deferred contact is searched again with every vertical and single-elbow shaft taken out of the lattice (at four times their cost); if the route crosses at most three such routes, they are taken out, the route is checked at full resolution, and each neighbour is routed again (vertical, elbow, then a lattice route). The swap is kept only if every neighbour still reaches the plate; otherwise everything is restored. It is sequential and does not depend on the worker count. On the 2295-contact slab cache, on top of VM-138, it made 129 attempts and kept 4 (1 anchor and 3 unroutable contacts recovered, 6 neighbours moved, 4 of them onto multi-segment routes): anchors 787 → 788 and unroutable 454 → 451, since a moved neighbour changes what later contacts find; 45 s more routing on a quiet machine, 175 to 250 s on a loaded one. 68 attempts failed the full-resolution check and 36 found no route even through the shafts, so the fences are rarely the only obstacle. The support-overlap audit finds 21 overlaps with it and 23 without; a moved island contact's vertical is checked against the new route, which the main loop does not do for islands. The setting stays: it is off by default and changes nothing then. The issue stays open. Tests in `tests/test_plate_routing.py`.
 
+**Progress (2026-12-03).** Measured `unfence_plate_routes` off/on (`chitubox-mars5`, `last_resort`, `join_trunks`, mechanical, 4 workers, shared machine so times are rough): open-sided dome 36 x 16 x 16 mm (147 contacts): model anchors 37 -> 29, `collides_supports` 4 -> 0, trunk joins 9 -> 16, 5 of 6 attempts kept, 20.9 -> 25.3 s, unroutable 2 -> 2, validation passes both. Dome 30 x 20 x 24 (165 contacts): anchors 5 -> 4 (`collides_supports` stays 2, `too_many_bends` 3 -> 2), 14 attempts, 1 kept, 70.9 -> 81.5 s, unroutable 21, passes both. `overhang_bracket`: anchors 1 -> 0 (`too_many_bends`), 119 -> 153 s, 1 of 1 kept, validation fails both ways. Dome 20 x 16 x 30, `drained_cup`, `torus`: no anchor to recover, 6, 0 and 0 attempts, 0 kept, +1 s. No fixture got worse; routed counts and unroutable are unchanged everywhere. The setting stays off; the decision to turn it on is the maintainers'.
+
 **Where.** `src/voxelmill/supports.py` (`route_contacts`), `src/voxelmill/support_routing.py`
 
 ### VM-121 — Plate-route A* is GIL-bound
@@ -1407,13 +1424,15 @@ Ease 5 · Benefit 5 · Confidence: sure · Status: done
 
 ### VM-144 — Raster edges sit half a pixel off CHITUBOX
 
-Ease 4 · Benefit 2 · Confidence: likely · Status: open
+Ease 4 · Benefit 2 · Confidence: likely · Status: done
 
 **Problem.** The same supported 20 mm cube, sliced at 0.05 mm on the Mars 5 Ultra by VoxelMill and by CHITUBOX 2.3.1, gives 1112 × 1112 lit pixels against 1111 × 1111, with a constant half-pixel offset between the two masks (mean IoU 0.988). On the ear slab the lit counts agree to within about 100 pixels in 13 M per layer, and IoU is about 0.999 once shifted. That is 18 µm on one edge, well under the printer's accuracy, but it makes `goo_diff` image comparisons noisier than they need to be.
 
 **Next.** Find which convention CHITUBOX uses (pixel centre inside the polygon, or edges on pixel boundaries with the panel centred on a pixel edge) and match it, behind a check that the mechanical goldens move only by that offset.
 
 **Where.** `src/voxelmill/raster.py`, `native/raster.cpp`; `scripts/goo_diff.py --images` measures it.
+
+**Progress (2026-12-03).** Done. Measured on CHITUBOX Basic 2.3.1 (Mars 5 Ultra, 0.05 mm, no anti-aliasing) with a 20 x 12.3 mm box centred on the origin (edges 555.56 and 341.67 px from the panel centre) and two sets of boxes at 20 different sub-pixel phases. CHITUBOX also samples each pixel at its centre, so `native/raster.cpp` is unchanged and needs no rebuild. What differs is the lattice: CHITUBOX lands the part's bounding box on the pixel lattice (left edge rounded down, top row edge rounded up), which moves a part by 0 to 1 px toward -x and +y of its true place, -0.5 px and +0.5 px on average. The box: CHITUBOX 1111 x 683 lit pixels (columns 3704..4814, rows 1819..2501), VoxelMill 0.6.6 1112 x 684; `goo_diff --images` (extended with a position report) gave centroid dx +0.500, dy -0.500, IoU 0.99764. New setting `printer.raster_phase_px` (default `[-0.5, 0.5]`, image axes, range -1..1) moves every grid's origin through `raster.plate_origin` (a mirrored axis flips the sign in mask axes), so supports, island scans, assembly, the clip measurement, the verification, the layer view and the written raster share one lattice. After: the box is pixel-identical to the CHITUBOX layer (0 px offset, IoU 1.0, centroid and edge shifts 0.000). The shift is the mean of CHITUBOX's per-part rounding, so a part is off CHITUBOX by a residual uniform in +-0.5 px and zero on average (the 38-box set: IoU 0.989, its bounding box rounded by -0.38 and +1.0 px). Exact per-part rounding was not done: it needs the bounding box of the final supported mesh before the first pass, and the earlier passes would then sit on a different lattice. Saved projects: a settings tree saved before the key migrates to `[0, 0]` (`versioning.fill_settings_v1_gaps`), so it re-slices and replays its truncation seeds on its old pixels; a plan carries `metrics.raster_phase_px`, and replaying one on another phase sets `raster_phase_mismatch` and `raster_phase_note` (also in `islands.truncation`). Tests: `tests/test_raster_phase.py` (symmetry, exact shift in all four mirror cases, mirror-independent image, the CHITUBOX box reference `tests/data/chitubox_box_20x12.3.npz`, migration, validation, replay notes). Docs: `docs/algorithms.md`, `docs/configuration.md`, `docs/goo-format.md`. Goldens (`scripts/equivalence.py --jobs 4`, not updated): against a run with `raster_phase_px=[0,0]` the phase changes only pixel-derived fields (layer blob hashes, raster and resin volume, exposed pixels, crop origin and grid size by 1 px, the void, drainage and peel counts computed from pixels, and the new `settings.printer.raster_phase_px`); no support, mesh or bounds field moves. The goldens were already stale from the base undercut commit, so all 18 scenarios differ with or without the phase. Suite: tests that place edges on pixel boundaries (`test_goo.py`, `test_goo_header_mirror.py`, `test_pipeline_truncation.py`, `test_support_stubs.py`) pin the exact lattice.
 
 ### VM-145 — Islands that cannot print stay in the file: support or truncate each one
 
@@ -1586,11 +1605,13 @@ An incremental pass routes its new contacts in under a second of routing on this
 
 ### VM-143 — Bracing dominates an island pass that routes only new contacts
 
-Ease 3 · Benefit 3 · Confidence: sure · Status: open
+Ease 3 · Benefit 3 · Confidence: sure · Status: done
 
 **Problem.** With incremental island passes (VM-140) a pass on the ear slab routes its new contacts in under a second, but `SupportRouter.finish` braces the whole plate again: `_brace` took 126 s after the first routing of the 2295-contact slab cache against 103 s for the routing itself, and it runs again on every pass (`chitubox-mars5`, 4 mm brace spacing). It is now most of every pass. Profiled (with profiler overhead) after adding one contact: `drain` 213 s, of which `near_other` 68 s, `reciprocal` 63 s and 7.6 M `_cone_intersections` calls 53 s.
 
 **Next.** Brace only around what changed and keep the rest (braces are deterministic in the pillars, but their order and pattern couple neighbours), or skip braces on the middle passes and brace once for the last scan, which must still see the braced plan.
+
+**Progress (2026-12-03).** Done as the second option: `support.island_defer_bracing` (advanced, default on). Incremental passes build the plan with `SupportRouter.finish(brace=False)` (metric `braces_deferred`), and `route_without_islands` braces the final routed state once (`IncrementalPlanner.finish_bracing`) before a last full scan that reads the braced plan (pass record `braced: true`, `islands.routing.bracing_seconds`). Bracing is a greedy, order-coupled pass, so the final braces are exactly what bracing after every pass gives: STL byte-identical on three synthetic raised slabs with hanging cones (`chitubox-mars5`), same brace counts, candidates examined and feet in the test. Measured: one brace of a 1709-contact, 1990-brace raised slab (100 x 70 x 30 mm) takes 130 s; the first pass still braces (it is the plan `replan` returns), so a run with N incremental passes now braces 2 times instead of N + 1 (that slab had N = 1, so no saving: island guard 306 s eager against 301 s deferred); the ear slab with about 10 passes at about 126 s each should save the other N - 1). Costs one extra full island scan after a deferred run. Tests: `tests/test_island_defer_bracing.py`.
 
 **Where.** `src/voxelmill/supports.py` (`_brace`, `SupportRouter.finish`)
 

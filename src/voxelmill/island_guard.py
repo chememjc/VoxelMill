@@ -607,13 +607,15 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
     sizes = {}
     plan = raft = union = record = None
     planned_for = None
+    # Incremental passes may leave cross bracing out (VM-143); this builds it.
+    finish_bracing = None
     totals = {'mode': 'incremental' if extend is not None else 'full', 'full_routings': 0,
               'incremental_routings': 0, 'fallbacks': [], 'contacts_added': 0,
               'supports_moved': 0, 'removed_superfluous': 0, 'cascade_depth': 0, 'seconds': 0.0}
 
     def reroute():
         """Route ``extra`` and rebuild the assembly; the pass record of that routing, or None."""
-        nonlocal plan, raft, union, planned_for
+        nonlocal plan, raft, union, planned_for, finish_bracing
         # Routing is deterministic in its contacts, so a pass that added no
         # contact would route and assemble exactly the plate it already has.
         if planned_for == extra:
@@ -624,7 +626,10 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
             routing = _extend_plan(extend, extra[len(planned_for):], totals)
             if not routing.get('fallback'):
                 plan, raft = routing.pop('plan'), routing.pop('raft')
+                finish_bracing = routing.pop('finish_bracing')
+            routing.pop('finish_bracing', None)
         if routing is None or routing.get('fallback'):
+            finish_bracing = None
             plan, raft = replan(extra)
             routing = {**(routing or {}), 'mode': 'full'}
             totals['full_routings'] += 1
@@ -635,6 +640,19 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
         routing['seconds'] = round(time.monotonic() - started, 4)
         totals['seconds'] = round(totals['seconds'] + routing['seconds'], 4)
         return routing
+
+    def settle():
+        """Brace the plan a deferred pass left bare; True when it did."""
+        nonlocal plan, raft, union, finish_bracing
+        if finish_bracing is None:
+            return False
+        started = time.monotonic()
+        plan, raft = finish_bracing()
+        finish_bracing = None
+        union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel, exact=False)
+        totals['bracing_seconds'] = round(time.monotonic() - started, 4)
+        totals['bracing_deferred_passes'] = totals.get('bracing_deferred_passes', 0) + 1
+        return True
 
     for attempt in range(1, max_passes + 1):
         cancel.check()
@@ -688,7 +706,8 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
             record['stopped'] = 'max_passes'
     # A cropped pass never gets the last word, even a clean one: it did not look
     # at the rest of the build.
-    if record is not None and record['scan'] == 'local':
+    braced = settle()
+    if record is not None and (record['scan'] == 'local' or braced):
         confirm = scan_assembly_islands(union, settings, budget=budget, cancel=cancel,
                                         progress=progress, **scan_options)
         for item in confirm.get('island_details', ()):
@@ -697,6 +716,8 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
         confirm['contacts_added'] = 0
         confirm['confirms_pass'] = record['pass']
         confirm['stopped'] = 'confirmation'
+        if braced:
+            confirm['braced'] = True
         passes.append(confirm)
         record = confirm
     fallback = None
@@ -734,6 +755,16 @@ def route_without_islands(model, settings, *, replan, budget=None, cancel=None,
             record = retry
             fallback['passes'] += 1
             fallback['contacts_added'] += len(fresh)
+        if settle():
+            confirm = scan_assembly_islands(union, settings, budget=budget, cancel=cancel,
+                                            progress=progress, **scan_options)
+            for item in confirm.get('island_details', ()):
+                sizes[contact_key(item['position_mm'])] = item
+            confirm.update(braced=True, stopped='confirmation', confirms_pass=record['pass'],
+                           contacts_added=0)
+            confirm['pass'] = len(passes) + 1
+            passes.append(confirm)
+            record = confirm
         fallback['islands_after'] = int(record['islands'])
     if plan is not None:
         union = assemble(model, plan.solids, raft, budget=budget, cancel=cancel)
@@ -815,6 +846,7 @@ def _extend_plan(extend, new_contacts, totals):
         totals['fallbacks'].append('no_router')
         return {'fallback': 'no_router'}
     plan, raft, report = result
+    finalize = report.pop('_finish_bracing', None)
     if not report.get('consistent', True):
         reason = 'inconsistent: ' + '; '.join(report.get('problems') or ())
         totals['fallbacks'].append(reason)
@@ -824,4 +856,4 @@ def _extend_plan(extend, new_contacts, totals):
         totals[key] += int(report.get(key) or 0)
     totals['cascade_depth'] = max(totals['cascade_depth'], int(report.get('cascade_depth') or 0))
     routing = {'mode': 'incremental', **{key: report[key] for key in _PASS_KEYS if key in report}}
-    return {**routing, 'plan': plan, 'raft': raft}
+    return {**routing, 'plan': plan, 'raft': raft, 'finish_bracing': finalize}

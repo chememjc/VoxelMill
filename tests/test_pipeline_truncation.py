@@ -20,9 +20,13 @@ from voxelmill.pipeline import prepare
 from voxelmill.project import load_project
 from voxelmill.reslice import reslice
 
-PANEL = {'pixels': [1000, 800], 'pixel_pitch_mm': [.1, .1], 'build_mm': [100., 80., 165.]}
+# The fixture's edges sit on pixel boundaries, so it keeps the exact lattice (the VM-144 phase is
+# covered in test_raster_phase.py) and its removed volume stays 1.2 mm3.
+PANEL = {'pixels': [1000, 800], 'pixel_pitch_mm': [.1, .1], 'build_mm': [100., 80., 165.],
+         'raster_phase_px': [0.0, 0.0]}
 SET = ['--set', 'printer.pixels=[1000,800]', '--set', 'printer.pixel_pitch_mm=[0.1,0.1]',
-       '--set', 'printer.build_mm=[100,80,165]', '--layer-height-mm', '0.05',
+       '--set', 'printer.build_mm=[100,80,165]', '--set', 'printer.raster_phase_px=[0,0]',
+       '--layer-height-mm', '0.05',
        '--set', 'island_handling.mode="keepout"']
 
 

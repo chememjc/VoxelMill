@@ -30,6 +30,13 @@ DEFAULTS = {
         'build_mm': [153.36, 77.76, 165.0], 'pixels': [8520, 4320],
         'pixel_pitch_mm': [0.018, 0.018], 'edge_clearance_mm': 2.0,
         'image_mirror_x': False, 'image_mirror_y': False,
+        # Where the sampling lattice sits against the part, in pixels of the
+        # exported image (x right, y down the image rows). CHITUBOX slices
+        # pixel-centre inside the polygon but lands a part's bounding box on the
+        # pixel lattice, which on average moves it -0.5 px in x and +0.5 px in y
+        # (VM-144, measured on CHITUBOX 2.3.1). [0, 0] is the exact centred panel
+        # of releases up to 0.6.6, and what an older saved file migrates to.
+        'raster_phase_px': [-0.5, 0.5],
         # GOO header mirror bytes, independent of the pixel flips above. 'auto'
         # writes the image flag; 'on'/'off' force the byte. The Mars 5 Ultra
         # firmware wants unmirrored pixels with mirror_x=1 in the header
@@ -215,7 +222,7 @@ DEFAULTS = {
         'join_trunks': False, 'max_contacts_per_trunk': 4,
         # Let a blocked plate route displace up to three neighbouring simple
         # routes and reroute them (VM-120). Only outside model_anchor_policy allow.
-        'unfence_plate_routes': False,
+        'unfence_plate_routes': True,
         # Hang a plate contact from a neighbour's plate pillar by a vertical
         # post and an angled link, as CHITUBOX Light does. Off keeps one
         # pillar per contact.
@@ -237,6 +244,7 @@ DEFAULTS = {
         # plate and move only the supports in their way (VM-140); False
         # routes every contact again on every pass.
         'island_incremental': True,
+        'island_defer_bracing': True,
         # Size the raft to the feet it carries.
         'raft_autofit': True,
     },
@@ -274,10 +282,11 @@ DEFAULTS = {
                  # mechanical is the historical behaviour. anatomical applies
                  # MODEL_CLASS_OVERLAYS under the user's own settings.
                  'model_class': 'mechanical',
-                 # The post-union cleanup (VM-096) costs two to four times the
-                 # union above a few million faces, and more than linearly, so
-                 # larger unions skip it and say so. 0 never cleans.
-                 'union_cleanup_max_faces': 3_000_000,
+                 # Post-union fold cleanup (VM-096): exact scan plus local repair, about
+                 # 4.5 us per triangle, so the default covers every union. 0 never cleans.
+                 'union_cleanup_max_faces': 100_000_000,
+                 # Longest edge the cleanup may collapse while repairing a fold, in mm.
+                 'union_cleanup_max_collapse_mm': 0.05,
                  # Above this many triangles in model plus supports plus raft
                  # the exact union is skipped for the raster union. 0 = no limit.
                  'exact_union_max_faces': 0},
@@ -572,6 +581,9 @@ MODEL_CLASS_OVERLAYS = {
         'support.island_near_base_mm': 0.6,
         'support.max_island_passes': 10,
         'support.island_until_converged': True,
+        # Measured on the 2295-contact ear slab (VM-120): unfencing recovered
+        # no anchor there and cost 45-250 s, so CT parts keep it off.
+        'support.unfence_plate_routes': False,
         'island_handling.mode': 'keepout',
         'validation.profile': 'display_model',
         # Agreed for CT-derived parts: sealed cells up to a few mm3 in total

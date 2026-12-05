@@ -34,7 +34,7 @@ from scipy import ndimage as ndi
 from .contracts import (CancellationToken, VoxelMillError, Diagnostic, ResourceBudget,
                         SupportEdge, SupportGraph, SupportNode, no_progress)
 from .geometry import cylinder_between
-from .bases import build_base
+from .bases import build_base, FootEnvelopeCache
 from .raster import RasterGrid
 from .contact_parameters import (contact_key, normalize_contact_parameters,
                                   parameters_for_contact)
@@ -1985,9 +1985,14 @@ class SupportRouter:
         """Route the contacts the router was built with."""
         self._api['route_all']()
 
-    def finish(self):
-        """``(SupportPlan, raft)`` for everything routed so far."""
-        return self._api['finish']()
+    def finish(self, brace=True):
+        """``(SupportPlan, raft)`` for everything routed so far.
+
+        ``brace=False`` leaves the cross braces out (the plan's metrics say
+        ``braces_deferred``); a later ``finish()`` braces the same routed
+        state, so the final plan is the one a single ``finish()`` gives.
+        """
+        return self._api['finish'](brace)
 
     def add_contacts(self, points, *, parameters=(), senior=(), anchor_override=()):
         """Route island contacts into the routed plate; returns what changed.
@@ -3553,7 +3558,7 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
                      for values in (solids, pillars, feet, foot_radii, heights, tips_used,
                                     routed_automatic, tree_jobs, diagnostics))
 
-    def _finish():
+    def _finish(brace=True):
         """Trees, braces, the base and the report, on copies of the routed state.
 
         The routed state is left as it is, so contacts can be added and the
@@ -3582,7 +3587,7 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
         brace_evidence = {'collision_rejected': 0}
         braces = (_brace(pillars, settings, solids, field=field, evidence=brace_evidence,
                          cancel=cancel, graph=graph, feet=feet, foot_radii=foot_radii)
-                  if support['auto_bracing'] else 0)
+                  if support['auto_bracing'] and brace else 0)
         raft = None
         base = build_base(feet, settings, pillar_r, foot_radii=foot_radii, cancel=cancel)
         raft = base['solid']
@@ -3668,6 +3673,7 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
             'tip_length_mm': tip,
             'min_tip_length_mm': min_tip,
             'braces': braces,
+            **({'braces_deferred': True} if support['auto_bracing'] and not brace else {}),
             'braces_collision_rejected': brace_evidence['collision_rejected'],
             'brace_diameter_mm': float(support['brace_diameter_mm']) or pillar_r,
             'brace_max_distance_mm': (float(support['brace_max_distance_mm'])
@@ -4591,9 +4597,17 @@ class IncrementalPlanner:
     def __init__(self, router, context):
         self.router = router
         self.context = context
+        self.last_report = {}
 
-    def extend(self, points):
-        """``(plan, raft, report)`` with ``points`` added as island contacts."""
+    def extend(self, points, defer_bracing=None):
+        """``(plan, raft, report)`` with ``points`` added as island contacts.
+
+        ``defer_bracing`` (default ``support.island_defer_bracing``) leaves the
+        cross braces out of the returned plan, which an island scan does not
+        need: braces keep clear of the model and touch only supports. The
+        report then carries ``bracing_deferred`` and :meth:`finish_bracing`
+        returns the braced plan of the same routed state (VM-143).
+        """
         context = self.context
         settings, field, selection = context['settings'], context['field'], context['selection']
         support = settings['support']
@@ -4631,19 +4645,42 @@ class IncrementalPlanner:
         report['consistent'] = not problems
         if problems:
             report['problems'] = problems
-        plan, raft = self.router.finish()
+        if defer_bracing is None:
+            defer_bracing = bool(support.get('island_defer_bracing', True))
+        defer_bracing = bool(defer_bracing and support['auto_bracing'])
+        context['protected'] = list(context['protected']) + accepted
+        if defer_bracing:
+            report['bracing_deferred'] = True
+        plan, raft = self._package(report, brace=not defer_bracing)
+        if defer_bracing:
+            # The island loop takes this callable out of the report (it is not
+            # data) and calls it once, when no more contacts will be added.
+            report['_finish_bracing'] = self.finish_bracing
+        return plan, raft, report
+
+    def finish_bracing(self):
+        """``(plan, raft)`` for the routed state with its cross braces, packaged as ``extend`` does."""
+        self.last_report['bracing_deferred'] = False
+        return self._package(self.last_report, brace=True)
+
+    def _package(self, report, *, brace):
+        """Finish the routed state and attach what an island pass reports."""
+        context = self.context
+        settings, field, selection = context['settings'], context['field'], context['selection']
+        support = settings['support']
+        self.last_report = report
+        plan, raft = self.router.finish(brace)
         selection.update(contact_coverage(context['samples'], np.asarray(
             self.router.contact_points(), dtype=float).reshape(-1, 3), settings,
             context['downward_area_mm2']))
         plan.metrics.update(copy.deepcopy(selection))
-        context['protected'] = list(context['protected']) + accepted
         if support['drop_attached_unroutable']:
             apply_attached_unroutable_drops(plan, context['triangles'], settings,
                                             protected=context['protected'],
                                             slack_mm=math.hypot(field.grid.dx, field.grid.dy),
                                             cancel=context['cancel'])
         plan.metrics['island_incremental'] = report
-        return plan, raft, report
+        return plan, raft
 
 
 def attached_reach_mm(settings):
@@ -5047,6 +5084,7 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
     connections = []
     used_rays = {}
     clearance = float(support['support_clearance_mm'])
+    foot_envelopes = FootEnvelopeCache(settings, radius)
     build = np.asarray(settings['printer']['build_mm'], dtype=float)
     margin = float(settings['printer']['edge_clearance_mm'])
     lower = np.array([-build[0] / 2 + margin, -build[1] / 2 + margin, 0.])
@@ -5448,10 +5486,8 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
                                 evidence['bounds_rejected'] += 1
                                 continue
                             bottom = np.array([*destination[:2], 0.])
-                            pad = build_base([destination[:2]], settings, radius,
-                                             foot_radii=[strut_r], cancel=cancel)['solid']
-                            if pad is not None:
-                                bounds = np.asarray(pad.bounding_box()).reshape(2, 3)
+                            bounds = foot_envelopes.bounds(destination[:2], strut_r, cancel)
+                            if bounds is not None:
                                 if np.any(bounds[0] < lower - 1e-8) or np.any(bounds[1] > upper + 1e-8):
                                     evidence['foot_rejected'] += 1
                                     continue

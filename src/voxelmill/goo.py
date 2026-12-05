@@ -1031,12 +1031,12 @@ def _measure_clip(triangles, bounds, settings, retained_layers, *, budget, cance
     ``clipped_pixels``. Without groups the split is ``unseparated``.
     """
     from . import _native
-    from .raster import RasterGrid
+    from .raster import RasterGrid, plate_origin
     bounds = np.asarray(bounds, dtype=float)
     printer = settings['printer']
     width, height = int(printer['pixels'][0]), int(printer['pixels'][1])
     dx, dy = float(printer['pixel_pitch_mm'][0]), float(printer['pixel_pitch_mm'][1])
-    x0, y0 = -float(printer['build_mm'][0]) / 2, -float(printer['build_mm'][1]) / 2
+    x0, y0 = plate_origin(printer)
     pad_left = max(0, int(math.ceil((x0 - float(bounds[0, 0])) / dx)) + 1)
     pad_right = max(0, int(math.ceil((float(bounds[1, 0]) - (x0 + width * dx)) / dx)) + 1)
     pad_bottom = max(0, int(math.ceil((y0 - float(bounds[0, 1])) / dy)) + 1)
@@ -1194,17 +1194,24 @@ class GooLayerStream:
     """
 
     def __init__(self, reader, *, cancel=None, budget=None, progress=no_progress, crop=None,
-                 header_mirror='auto'):
+                 header_mirror='auto', raster_phase_px=None):
+        from .config import DEFAULTS
         from .contracts import Layer
-        from .raster import RasterGrid
+        from .raster import RasterGrid, plate_origin
         self._layer = Layer
         self.reader = reader
         header = reader.header
         width, height = int(header['resolution_x']), int(header['resolution_y'])
         dx = float(header['display_width']) / width
         dy = float(header['display_height']) / height
-        x0 = -float(header['display_width']) / 2.0
-        y0 = -float(header['display_height']) / 2.0
+        mirror_x, mirror_y = (bool(v) for v in pixel_mirror_flags(header, header_mirror))
+        # The lattice is the one the slicer wrote: the panel centred on the
+        # origin, moved by ``printer.raster_phase_px`` (VM-144). A caller with
+        # settings passes theirs; a viewer with none takes the current default.
+        phase = DEFAULTS['printer']['raster_phase_px'] if raster_phase_px is None else raster_phase_px
+        x0, y0 = plate_origin({'build_mm': (float(header['display_width']), float(header['display_height'])),
+                               'pixel_pitch_mm': (dx, dy), 'raster_phase_px': phase},
+                              mirror_x, mirror_y)
         self.crop = crop
         if crop is None:
             self.grid = RasterGrid(width, height, x0, y0, dx, dy)
@@ -1396,7 +1403,8 @@ def verify_goo(path, settings, *, cancel=None, budget=None, progress=no_progress
         crop = None if full_panel else occupied_crop(reader, cancel=cancel, progress=progress)
         stream = GooLayerStream(reader, cancel=cancel, budget=budget, progress=progress,
                                 crop=crop, header_mirror=derived['printer'].get(
-                                    'goo_reader_header_mirror', 'auto'))
+                                    'goo_reader_header_mirror', 'auto'),
+                                raster_phase_px=derived['printer'].get('raster_phase_px'))
         report = analyze_layers(stream, stream.grid, derived, cancel=cancel, budget=budget,
                                 progress=progress, track_voids=track_voids)
         soften_unattributed_voids(report, derived)
@@ -1585,6 +1593,7 @@ def _island_report(plan, policy, *, stl=None):
         'records': [dict(record) for record in records[:TRUNCATION_RECORD_CAP]],
         'records_truncated': len(records) > TRUNCATION_RECORD_CAP,
         'unmatched_seeds': plan.metrics.get('unmatched_seeds', []),
+        'raster_phase_note': plan.metrics.get('raster_phase_note'),
         'plan': plan.to_dict(),
     }
     report['keepout_context'] = bool(policy.has_context)

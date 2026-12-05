@@ -894,7 +894,7 @@ def track_islands(layer_stream, settings, *, grid, budget=None, cancel=None, pro
     return tracker, report
 
 
-def _metrics(tracker, report, policy, final):
+def _metrics(tracker, report, policy, final, settings):
     return {
         'mode': policy.mode, 'final': bool(final),
         'island_components': int(report.metrics.get('island_components', 0)),
@@ -902,6 +902,8 @@ def _metrics(tracker, report, policy, final):
         'peak_stored_runs': int(tracker.peak_runs),
         'layer_height_mm': tracker.layer_height,
         'pixel_pitch_mm': [tracker.grid.dx, tracker.grid.dy],
+        # The lattice the seeds are pixels of; a plan from before the key is [0, 0].
+        'raster_phase_px': list(settings['printer'].get('raster_phase_px', (0.0, 0.0))),
         'min_overlap_pixels': tracker.min_overlap,
         'depth_basis': 'layers from the first birth until the first layer without an '
                        'unsupported component; never joining supported material is infinite',
@@ -929,7 +931,7 @@ def plan_truncation(layer_stream, settings, policy, *, grid, budget=None, cancel
     decisions = [policy.classify(root, entry) for root, entry in zip(roots, blocked)]
     if final:
         decisions = [policy.final(root, decision) for root, decision in zip(roots, decisions)]
-    return _build_plan(tracker, decisions, blocked, _metrics(tracker, report, policy, final))
+    return _build_plan(tracker, decisions, blocked, _metrics(tracker, report, policy, final, settings))
 
 
 def _build_plan(tracker, decisions, blocked, metrics):
@@ -983,4 +985,17 @@ def replay_plan(layer_stream, saved, settings, *, grid, budget=None, cancel=None
     metrics = {**saved.metrics, 'replayed': True,
                'island_components': int(report.metrics.get('island_components', 0)),
                'unmatched_seeds': [list(seed) for seed in by_seed if seed not in matched]}
+    # Seeds are pixels (layer, row, column) of one lattice. A plan saved on another
+    # phase (before VM-144 every plan was on [0, 0]) lands up to a pixel away, so its
+    # seeds can miss; say so instead of leaving the user to read the unmatched list.
+    saved_phase = [float(v) for v in saved.metrics.get('raster_phase_px', (0.0, 0.0))]
+    current_phase = [float(v) for v in settings['printer'].get('raster_phase_px', (0.0, 0.0))]
+    metrics['raster_phase_px'] = current_phase
+    metrics['saved_raster_phase_px'] = saved_phase
+    metrics['raster_phase_mismatch'] = saved_phase != current_phase
+    if saved_phase != current_phase:
+        metrics['raster_phase_note'] = (
+            f'the plan was saved on raster phase {saved_phase} px and is replayed on {current_phase} px; '
+            f'seeds can move by a pixel, so check unmatched_seeds, or restore printer.raster_phase_px '
+            f'to {saved_phase} to replay it exactly')
     return _build_plan(tracker, decisions, blocked, metrics)

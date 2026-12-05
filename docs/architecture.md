@@ -211,7 +211,7 @@ Support trees, the graph file and tree exclusion.
 | `tree_shells(graph, solids, cancel=None)` | One unioned shell per tree, and the braces, for `--components` |
 
 ### union_cleanup.py
-`clean_union(solid)`: snap to float32, collapse edges under 10 nm, up to three passes, kept only when valid with under 1e-6 relative volume change (VM-096). `zero_area_after_float32(solid)` counts what would collapse on export.
+`clean_union(solid, max_collapse_mm=0.05)`: exact fold scan (zero-area, bad-edge and crossing triangles on the float32 arrays) and local repair, kept only when valid with under 1e-6 relative volume change (VM-096). `zero_area_after_float32(solid)` counts what would collapse on export.
 
 ### validation_profile.py
 `apply_validation_profile(report, settings)`: under `validation.profile = display_model` turns failing island, overlap, void, drainage, route and coverage checks into warnings within their rules (`mark_island_exemptions` gives the island check the blocked paint, keep-outs and model base in `prepare` and `reslice`), recording measured values under `metrics.validation_profile`. Called wherever a report is finished (`prepare`, `validate_stl`, `verify_goo`, `slice_stl`, CTB verify).
