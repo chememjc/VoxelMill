@@ -19,7 +19,7 @@ Resolved settings contain `schema_version` (3; older trees are upgraded on load,
 
 | Section | Keys and defaults |
 | --- | --- |
-| `printer` | `id="mars5-ultra"`, `name="Elegoo Mars 5 Ultra"`, `build_mm=[153.36,77.76,165]`, `pixels=[8520,4320]`, `pixel_pitch_mm=[0.018,0.018]`, `edge_clearance_mm=2`, `image_mirror_x=false`, `image_mirror_y=false`, `raster_phase_px=[-0.5,0.5]`, `goo_header_mirror_x="auto"`, `goo_header_mirror_y="auto"`, `goo_reader_header_mirror="auto"`, `goo_motion_mode="printer"`, `transition_curve="linear"`, `image_mirror_verified=false`, `layer_height_range_mm=[0.01,0.2]`, `output_formats=["goo"]`, and all 18 reference-observed `motion` fields shown in `mars5-ultra.ptr` |
+| `printer` | `id="mars5-ultra"`, `name="Elegoo Mars 5 Ultra"`, `build_mm=[153.36,77.76,165]`, `pixels=[8520,4320]`, `pixel_pitch_mm=[0.018,0.018]`, `edge_clearance_mm=2`, `image_mirror_x=false`, `image_mirror_y=false`, `raster_phase_px=[-0.5,0.5]`, `goo_header_mirror_x="on"`, `goo_header_mirror_y="off"`, `goo_reader_header_mirror="ignore"`, `goo_motion_mode="printer"`, `transition_curve="chitubox"`, `image_mirror_verified=true` (since 0.7.1 the printer defaults equal `mars5-ultra.ptr`), `layer_height_range_mm=[0.01,0.2]`, `output_formats=["goo"]`, and all 18 reference-observed `motion` fields shown in `mars5-ultra.ptr` |
 | `resin` | `id="sunlu-abs-like-gray"`, `name="Sunlu ABS-like gray"`, `density_g_cm3=0.0`, `cost_per_liter=0.0`, `currency="$"` |
 | `process` | `layer_height_mm=0.05`, `bottom_exposure_s=35`, `normal_exposure_s=3.5`, `bottom_layers=4`, `transition_layers=5` |
 | `process` waits | Independent `bottom_` and `normal_` keys: `rest_after_exposure_s=1`, `settle_before_exposure_s=0.5`, `wait_after_lift_s=0` |
@@ -665,10 +665,11 @@ plate; see [goo-header-fix.md](goo-header-fix.md).
 
 `process.transition_curve` (`linear` / `chitubox`, default `linear`) shapes the
 exposure ramp over `transition_layers`. A printer profile cannot set process
-keys, so `printer.transition_curve` (same values, default `linear`) lets a
+keys, so `printer.transition_curve` (same values, default `chitubox`, the Mars 5
+Ultra's slicer of record, since 0.7.1; `linear` before) lets a
 profile choose it: the process key wins when it is not `linear`, else the
-printer key applies. `mars5-ultra.ptr` sets `printer.transition_curve =
-"chitubox"`. To get the linear ramp on that printer, override
+printer key applies. The built-in defaults and `mars5-ultra.ptr` set
+`printer.transition_curve = "chitubox"`. To get the linear ramp on that printer, override
 `printer.transition_curve` to `linear`. The formulas are in
 [goo-format.md](goo-format.md#transition-exposure-curve).
 

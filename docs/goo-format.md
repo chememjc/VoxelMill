@@ -447,7 +447,7 @@ candidate. Source/output aliases and symlink output paths are rejected. The conf
 `image_mirror_y` transformations are applied to the pixels. The header bytes
 come from `printer.goo_header_mirror_x/y` (`auto` copies the image flag; `on`
 and `off` force the byte), so the two are independent. The Mars 5 Ultra profile
-writes unmirrored pixels with `mirror_x=1, mirror_y=0` in the header. The staging file is reopened only after writing: each
+(and, since 0.7.1, the built-in defaults) writes unmirrored pixels with `mirror_x=1, mirror_y=0` in the header. The staging file is reopened only after writing: each
 layer is decoded and compared pixel-for-pixel against a fresh rasterization,
 and header, transition exposure, waits, and motion fields are checked against
 the resolved settings. Only then is the candidate atomically renamed to the
@@ -613,7 +613,7 @@ against the reference file, because the file does not exercise them:
   mirrored; a decoder must not flip Mars 5 Ultra frames by them
   (`goo.pixel_mirror_flags`). The ELEGOO SatelLite reference stores `mirror_x=0,
   mirror_y=1`; that is unexplained and was not printed. The mars5-ultra profile
-  sets `image_mirror_verified = true`; other profiles still ship the
+  and the built-in defaults (since 0.7.1) set `image_mirror_verified = true`; other profiles still ship the
   `goo_orientation_unverified` warning. See
   [troubleshooting.md](troubleshooting.md#goo_orientation_unverified).
 - **`DelayMode` = 1** -- the `0` (light-off-delay) path and the per-layer

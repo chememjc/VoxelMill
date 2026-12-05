@@ -295,12 +295,8 @@ def test_cli_profile_list_reports_the_search_path_and_the_builtins(capsys, libra
 
 def test_cli_profile_diff_show_provenance_and_save(capsys, tmp_path):
     diff = _run(capsys, ['profile', 'diff', '--printer', str(PRINTER), '--against', 'defaults'])
-    assert diff['differences'] == {'printer': {
-        'goo_header_mirror_x': {'left': 'on', 'right': 'auto'},
-        'goo_header_mirror_y': {'left': 'off', 'right': 'auto'},
-        'goo_reader_header_mirror': {'left': 'ignore', 'right': 'auto'},
-        'image_mirror_verified': {'left': True, 'right': False},
-        'transition_curve': {'left': 'chitubox', 'right': 'linear'}}}
+    # The built-in defaults equal the Mars 5 Ultra profile (VM-166).
+    assert diff['differences'] == {}
     diff = _run(capsys, ['profile', 'diff', '--printer', str(PRINTER),
                          '--set', 'support.spacing_mm=6', '--against', 'defaults'])
     assert diff['differences']['support']['spacing_mm'] == {'left': 6, 'right': 3.0}

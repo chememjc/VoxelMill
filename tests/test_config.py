@@ -42,7 +42,7 @@ def test_precedence_and_independent_waits(tmp_path):
 
 
 def test_linear_transition_excludes_endpoints():
-    settings = resolve_settings()
+    settings = resolve_settings(overrides={'printer': {'transition_curve': 'linear'}})
     assert [layer_exposure(settings, i) for i in range(11)] == [35, 35, 35, 35, 29.75, 24.5, 19.25, 14, 8.75, 3.5, 3.5]
     settings['process']['transition_layers'] = 0
     assert layer_exposure(settings, 4) == 3.5
@@ -75,14 +75,16 @@ def test_chitubox_curve_last_transition_layer_for_the_third_reference():
     assert layer_exposure(settings, 12) == 2.75
 
 
-def test_transition_curve_defaults_linear_and_the_printer_profile_selects_chitubox():
+def test_transition_curve_defaults_to_the_printer_which_selects_chitubox():
+    # The built-in printer is the Mars 5 Ultra and matches its profile
+    # (VM-166): CHITUBOX's curve, deferred to by the process key's 'linear'.
     assert DEFAULTS['process']['transition_curve'] == 'linear'
-    assert DEFAULTS['printer']['transition_curve'] == 'linear'
-    settings = resolve_settings(PROFILES / 'mars5-ultra.ptr')
-    assert settings['process']['transition_curve'] == 'linear'
-    assert settings['printer']['transition_curve'] == 'chitubox'
-    assert layer_exposure(settings, 5) == pytest.approx(35 - 2 * (35 - 3.5) / 10)
-    # the process key wins when it is not linear; linear on the printer is the default
+    assert DEFAULTS['printer']['transition_curve'] == 'chitubox'
+    for settings in (resolve_settings(), resolve_settings(PROFILES / 'mars5-ultra.ptr')):
+        assert settings['process']['transition_curve'] == 'linear'
+        assert settings['printer']['transition_curve'] == 'chitubox'
+        assert layer_exposure(settings, 5) == pytest.approx(35 - 2 * (35 - 3.5) / 10)
+    # A printer set to linear gives the linear ramp.
     settings = resolve_settings(overrides={'printer': {'transition_curve': 'linear'}})
     assert layer_exposure(settings, 5) == pytest.approx(24.5)
 
@@ -191,3 +193,9 @@ def test_incomplete_resolved_config_rejected():
     del settings['support']['spacing_mm']
     with pytest.raises(VoxelMillError):
         validate_settings(settings)
+
+
+def test_built_in_printer_defaults_equal_the_mars5_ultra_profile():
+    # VM-166: the defaults carry the profile's name, so they must carry its
+    # hardware-verified mirror layout and ramp too.
+    assert resolve_settings()['printer'] == resolve_settings(PROFILES / 'mars5-ultra.ptr')['printer']

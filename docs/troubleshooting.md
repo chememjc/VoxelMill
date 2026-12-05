@@ -148,14 +148,15 @@ the ramp and the erosion are computed.
 
 ## `goo_orientation_unverified`
 
-The built-in `mars5-ultra` profile no longer raises this: its orientation was
+The built-in `mars5-ultra` profile, and since 0.7.1 the built-in defaults, no longer raise this: its orientation was
 settled by a printed part in 2026-11 (unmirrored pixels, header `mirror_x=1,
 mirror_y=0`, via `printer.goo_header_mirror_x/y`) and it sets
-`image_mirror_verified = true`. It still applies to other profiles and to the
-bare defaults.
+`image_mirror_verified = true`. It still applies to other profiles, and to a project saved before 0.7.1 that
+stored the old defaults (`reslice --printer mars5-ultra`, or Configuration >
+Profile library... > mars5-ultra > Apply to editor, takes the profile's values).
 
 Every `slice_stl` export appends this diagnostic while
-`printer.image_mirror_verified` is `false` (the default), and `voxelmill slice`
+`printer.image_mirror_verified` is `false`, and `voxelmill slice`
 also prints a one-line stderr banner. It is **warning**-severity, so
 `validation.checks['image_orientation']` reads `warn` and the export is not
 blocked -- the report cannot judge which physical orientation is correct, so it

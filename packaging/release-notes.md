@@ -7,6 +7,7 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lis
 - **STEP resolution follows your printer.** The default linear deflection is half the smaller pixel pitch (0.009 mm on the Mars 5 Ultra) instead of 0.1 mm, and the angle limit is `repair.step_angular_deflection_deg` (15). Projects saved earlier keep their stored 0.1 mm; set `auto` to change it.
 - **The exact-union size limit is automatic.** `assembly.exact_union_max_faces` defaults to `auto`, a cap from your memory budget (12.1 M faces at 32 GiB, 5.6 M at 16 GiB). Larger assemblies take the raster union. `0` is no limit, and earlier projects keep their stored value.
 - **Removed contacts no longer fail the coverage check on their own.** When the contacts you removed explain every uncovered gap, `support_coverage` is a warning ("Accepted by user removals") and export passes. A project prepared by 0.7.0 or earlier needs `prepare` run again to get the new evidence.
+- **The printer defaults are the Mars 5 Ultra profile.** Without `--printer` (or after skipping the first-run wizard) VoxelMill now writes the hardware-verified GOO header (mirror_x=1), uses CHITUBOX's transition exposure ramp, and no longer warns that the orientation is unverified. Pixels are unchanged; transition layers are exposed longer. Saved projects keep their stored values: `reslice --printer mars5-ultra` takes the profile's.
 - **Settings schema 3.** Older files upgrade on load; files written by 0.7.1 cannot be read by 0.7.0.
 
 ### STEP and mesh import
@@ -18,7 +19,7 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lis
 
 ### Editor
 
-- **Paint and Add point work after supports exist.** Supports, the base and contact balls no longer take the click; the paint tools pick only the model, a stroke does not orbit the camera, and a drag that starts off the model paints once it crosses it. Painting after Compute attachments marks the attachments stale.
+- **Paint and Add point work after supports exist.** Supports, the base and contact balls no longer take the click; the paint tools pick only the model, a stroke does not orbit the camera, and a drag that starts off the model paints once it crosses it. Painting after Compute attachments marks the attachments stale. Undo and redo of paint update the colours, and the brush paints a large triangle it touches.
 - **STEP import dialog.** Shows the pixel pitch and both deflections (with "use auto"), can apply them to the project, and can be turned off ("Don't ask again", back under Preferences > "Ask before each STEP import"). Tessellation runs in the background and Esc cancels it.
 
 ### Other

@@ -1409,12 +1409,12 @@
         165.0
       ],
       "edge_clearance_mm": 2.0,
-      "goo_header_mirror_x": "auto",
-      "goo_header_mirror_y": "auto",
+      "goo_header_mirror_x": "on",
+      "goo_header_mirror_y": "off",
       "goo_motion_mode": "printer",
-      "goo_reader_header_mirror": "auto",
+      "goo_reader_header_mirror": "ignore",
       "id": "mars5-ultra",
-      "image_mirror_verified": false,
+      "image_mirror_verified": true,
       "image_mirror_x": false,
       "image_mirror_y": false,
       "layer_height_range_mm": [
@@ -1457,7 +1457,7 @@
         -0.5,
         0.5
       ],
-      "transition_curve": "linear"
+      "transition_curve": "chitubox"
     },
     "process": {
       "antialias_levels": 1,

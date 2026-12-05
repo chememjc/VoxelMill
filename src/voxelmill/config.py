@@ -40,25 +40,29 @@ DEFAULTS = {
         # GOO header mirror bytes, independent of the pixel flips above. 'auto'
         # writes the image flag; 'on'/'off' force the byte. The Mars 5 Ultra
         # firmware wants unmirrored pixels with mirror_x=1 in the header
-        # (measured on a printed part, 2026-11).
-        'goo_header_mirror_x': 'auto', 'goo_header_mirror_y': 'auto',
-        # How to treat the mirror bytes of a GOO file being read back. auto
-        # keeps the legacy machine-name set.
-        'goo_reader_header_mirror': 'auto',
+        # (measured on a printed part, 2026-11), which is also what CHITUBOX
+        # writes. The defaults match the mars5-ultra profile (VM-166).
+        'goo_header_mirror_x': 'on', 'goo_header_mirror_y': 'off',
+        # How to treat the mirror bytes of a GOO file being read back. This
+        # firmware takes unmirrored pixels whatever the header says, so a
+        # reader must not flip frames by them. auto keeps the legacy
+        # machine-name set for other machines.
+        'goo_reader_header_mirror': 'ignore',
         # Who drives the lift and retract motion of a GOO file. 'printer' writes
         # per_layer_settings=0 and the machine uses its own release motion;
         # 'per_layer' writes 1 and the machine obeys each layer record, so the
         # motion table below must hold real lift heights and speeds.
         'goo_motion_mode': 'printer',
         # Transition exposure curve this printer's slicer of record uses; the
-        # process key of the same name wins when it is not 'linear'.
-        'transition_curve': 'linear',
-        # False until someone confirms the LCD orientation against a printed
-        # part. The two reference GOO files for this machine disagree
-        # (CHITUBOX mirror_x=1, ELEGOO SatelLite mirror_y=1), and a mirrored
-        # threaded or keyed part is scrap, so every export says so until this
-        # is set true deliberately. The mars5-ultra profile sets it true.
-        'image_mirror_verified': False,
+        # process key of the same name wins when it is not 'linear'. CHITUBOX
+        # is the slicer of record for the Mars 5 Ultra.
+        'transition_curve': 'chitubox',
+        # Whether the mirror settings above were confirmed against a printed
+        # part; false keeps a goo_orientation_unverified warning on every
+        # export. They were for the Mars 5 Ultra (N12, 2026-11): unmirrored
+        # pixels with header mirror_x=1 printed correctly. A profile for
+        # another machine must set it false until its own print confirms it.
+        'image_mirror_verified': True,
         'layer_height_range_mm': [0.01, 0.2], 'output_formats': ['goo'],
         # Reference-observed Mars tilt fields; hardware calibration is pending.
         'motion': {'bottom_lift_height': 0.05, 'bottom_lift_speed': 0.05, 'lift_height': 0.05, 'lift_speed': 0.05, 'bottom_retract_height': 0.05, 'bottom_retract_speed': 0.05, 'retract_height': 0.05, 'retract_speed': 0.05, 'bottom_lift_height2': 0.0, 'bottom_lift_speed2': 0.0, 'lift_height2': 0.0, 'lift_speed2': 0.0, 'bottom_retract_height2': 0.0, 'bottom_retract_speed2': 0.0, 'retract_height2': 0.0, 'retract_speed2': 0.0, 'bottom_light_pwm': 255, 'light_pwm': 255},

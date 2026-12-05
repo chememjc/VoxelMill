@@ -68,7 +68,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-132 | Saving a project fails on Windows | Bug | 5 | 4 | 20 | done |
 | VM-133 | GOO layer z is half a layer low | Bug | 5 | 4 | 20 | done |
 | VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
-| VM-166 | Built-in printer defaults disagree with the verified Mars 5 Ultra profile | Bug | 4 | 4 | 16 | open (decision) |
+| VM-166 | Built-in printer defaults disagree with the verified Mars 5 Ultra profile | Bug | 4 | 4 | 16 | done |
 | B3 | Printer database beyond the Mars 5 Ultra | Feature | 4 | 4 | 16 | deferred (post-beta) |
 | VM-011 | Release builds ship without TBB (confirmed) | Perf | 4 | 4 | 16 | done |
 | VM-098 | STEP import replaces the plate; Open/Import take one file | Bug | 4 | 4 | 16 | done |
@@ -95,6 +95,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-101 | Sloped-edge islands on a STEP part cannot be routed | Bug | 3 | 5 | 15 | done |
 | VM-126 | Lift the PySide6 `<6.12` cap | Release | 5 | 3 | 15 | done |
 | VM-158 | The CLI ignored the editor FreeCAD path | Bug | 5 | 3 | 15 | done |
+| VM-167 | Paint undo/redo does not recolour the parts | Bug | 5 | 3 | 15 | done |
+| VM-168 | The brush skips a triangle larger than itself | Bug | 4 | 3 | 12 | done |
 | VM-135 | Fill small enclosed voids | Feature | 3 | 4 | 12 | done |
 | VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
 | VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
@@ -126,6 +128,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-114 | Process flag aliases | Feature | 5 | 2 | 10 | done |
 | VM-160 | Settings table: auto-or-number fields edited as text | Bug | 5 | 2 | 10 | done |
 | VM-165 | STEP import passes invalid CAD faces through silently | Bug | 5 | 2 | 10 | done |
+| VM-170 | No Help > About; the window title has no version | Feature | 5 | 2 | 10 | open |
 | VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | done |
 | VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | done |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
@@ -187,6 +190,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-097 | A tip can touch a neighbouring model anchor's foot | Bug | 3 | 2 | 6 | done |
 | VM-162 | Brace model-standing pillars; crowded-row fallback; slenderness test | Perf | 2 | 3 | 6 | open |
 | VM-161 | Optional Linux CUDA AppImage for slice morphology | Release | 3 | 2 | 6 | open |
+| VM-169 | The move gizmo stays drawn after File > New project | Bug | 5 | 1 | 5 | open |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
 | VM-047 | Deduplicate voxel-size bisection | Arch | 5 | 1 | 5 | done |
@@ -1842,9 +1846,49 @@ Ease 4 | Benefit 4 | Confidence: sure | Status: open (decision)
 
 **Problem.** `config.DEFAULTS['printer']` is named "Elegoo Mars 5 Ultra" but differs from the shipped, hardware-verified `data/mars5-ultra.ptr` (N12): `goo_header_mirror_x/y` `auto/auto` (header bytes 0/0, copied from the image flags) instead of `on/off` (1/0, what CHITUBOX writes), `goo_reader_header_mirror` `auto` instead of `ignore`, `image_mirror_verified` false (every export warns `goo_orientation_unverified`) and `transition_curve` `linear` instead of `chitubox`. The CLI without `--printer`, and an editor session that skipped the first-run wizard, use the defaults; the user's iMM-6 project stores them. Pixels are identical either way; the header bytes and the transition exposure ramp differ.
 
-**Fix.** Decide whether the defaults should equal the profile. If so, change `DEFAULTS`, re-record goldens (GOO header bytes and exposure ramps change), and note that projects keep their stored values (a project can take the profile with `--printer`). Needs the user's decision: it changes printed exposures for anyone on the defaults.
+**Fix.** The user chose to align them (2026-12-05). `config.DEFAULTS['printer']` now equals the resolved `mars5-ultra.ptr` printer section (`tests/test_config.py::test_built_in_printer_defaults_equal_the_mars5_ultra_profile`). Goldens re-recorded: across all 18 shapes the only changes are the printer settings echo, `image_orientation` warn to pass with `goo_orientation_unverified` gone, and `print_time_s` +32 s from the CHITUBOX ramp. Projects keep their stored values; `reslice --printer mars5-ultra` (checked on the iMM-6 project) or Profile library > Apply to editor takes the profile's.
 
-**Where.** `src/voxelmill/config.py`, `src/voxelmill/data/mars5-ultra.ptr`, `reports/golden/`
+**Where.** `src/voxelmill/config.py`, `reports/golden/`
+
+### VM-167 -- Paint undo/redo does not recolour the parts
+
+Ease 5 | Benefit 3 | Confidence: sure | Status: done (0.7.1)
+
+**Problem.** Found by the 0.7.1 AppImage UI battery. Undo or redo of a paint stroke or a paint clear changed the document's paint but `MainWindow.undo`/`redo` only called `rebuild`, which does not redraw the model actors, so the colours kept showing the undone state until the next stroke. The paint and clear paths call `_redisplay_models` themselves; undo and redo did not (also in 0.7.0).
+
+**Fix.** `_paint_display_changed` recolours the parts and marks attachments stale; undo and redo call it for paint commands (`_is_paint_command`). Test: `tests/test_gui_paint_picking.py::test_paint_undo_and_redo_recolour_the_parts`.
+
+**Where.** `src/voxelmill/gui/window.py`
+
+### VM-168 -- The brush skips a triangle larger than itself
+
+Ease 4 | Benefit 3 | Confidence: sure | Status: done (0.7.1)
+
+**Problem.** Found by the UI battery: block strokes on the narrow side strip of the overhang bracket's underside added "paint blocked" History entries but coloured nothing. `paint.brush_centroids` marks triangles whose centroid is inside the brush; a long two-triangle strip has its centroids far from any brush point, and the fallback took the nearest centroid anywhere on the part (often one already painted), so the stroke added nothing yet still pushed an undo entry and marked attachments stale.
+
+**Fix.** The brush always includes the triangle under the brush point (barycentric test on the picked point); the nearest centroid stands in only when the point lies on no triangle. `Document.paint_marks` returns None and records nothing when every mark is already painted, and the window then leaves the attachments alone. Tests: `tests/test_paint.py::test_brush_paints_the_large_triangle_it_hits_not_a_nearer_centroid`, `tests/test_gui_paint.py::test_painting_marks_already_painted_adds_no_undo_entry`.
+
+**Where.** `src/voxelmill/paint.py`, `src/voxelmill/gui/document.py`, `src/voxelmill/gui/window.py`
+
+### VM-169 -- The move gizmo stays drawn after File > New project
+
+Ease 5 | Benefit 1 | Confidence: likely | Status: open
+
+**Problem.** Found by the UI battery (`output/ui-battery-071/13d`): after File > New project the move/rotate gizmo is still drawn with no model on the plate. Cosmetic.
+
+**Fix.** Hide or reset the gizmo when the document is replaced with an empty one.
+
+**Where.** `src/voxelmill/gui/window.py`, `src/voxelmill/gui/viewport.py`
+
+### VM-170 -- No Help > About; the window title has no version
+
+Ease 5 | Benefit 2 | Confidence: sure | Status: open
+
+**Problem.** Found by the UI battery. The only way to see the version is `--version` on the command line; the editor has no Help menu and the title reads "VoxelMill" or "<project> -- VoxelMill". A bug report from the editor cannot say which build it came from.
+
+**Fix.** Add Help > About (version, Python/Qt/VTK versions, native and CUDA status, license notice) and put the version in the title or the status bar.
+
+**Where.** `src/voxelmill/gui/window.py`
 
 ### VM-164 -- Collision audit and drainage EDT lead the rest of a CT `prepare`
 

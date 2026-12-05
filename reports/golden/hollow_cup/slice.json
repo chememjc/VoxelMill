@@ -37,7 +37,7 @@
       "that the configured exposure, process waits and motion travel times sum to this schedule"
     ],
     "layer_count": 700,
-    "raw_seconds": 5104.75,
+    "raw_seconds": 5136.25,
     "uncalibrated": true,
     "zero_motion_terms": [
       "bottom_lift_height2",
@@ -52,7 +52,7 @@
   "model_class": "mechanical",
   "model_class_overlay": {},
   "output": "out.goo",
-  "print_time_s": 5105,
+  "print_time_s": 5137,
   "resin_usage": {
     "breakdown": {
       "method": null,
@@ -114,7 +114,7 @@
       "drainage_bottlenecks": "pass",
       "enclosed_voids": "pass",
       "growth_span": "pass",
-      "image_orientation": "warn",
+      "image_orientation": "pass",
       "overlap": "pass",
       "peel_risk": "warn",
       "raster_connectivity": "pass",
@@ -130,35 +130,6 @@
         },
         "layer": 38,
         "message": "Empty space is enclosed by already-printed material during part of the build",
-        "position_mm": null,
-        "severity": "warning"
-      },
-      {
-        "code": "goo_orientation_unverified",
-        "details": {
-          "clears_when": "printer.image_mirror_verified is set true after checking a printed part",
-          "offline_check": "scripts/goo_orientation_check.py GOO STL --output REPORT.json; it reported inconclusive against both references because each slicer posed the model itself",
-          "profile": {
-            "header_mirror": [
-              0,
-              0
-            ],
-            "image_mirror_x": false,
-            "image_mirror_y": false
-          },
-          "reference_files_disagree": {
-            "CHITUBOX Basic v2.3.1": {
-              "mirror_x": 1,
-              "mirror_y": 0
-            },
-            "ELEGOO SatelLite": {
-              "mirror_x": 0,
-              "mirror_y": 1
-            }
-          }
-        },
-        "layer": null,
-        "message": "The physical LCD orientation for this printer is not established. The two reference files for this machine disagree on the mirror flags, and this export uses the profile values without confirmation. A mirrored threaded or keyed part is scrap and looks correct until it is assembled.",
         "position_mm": null,
         "severity": "warning"
       },
