@@ -453,6 +453,10 @@ class Document:
                 continue
             seen.add(key)
             added.append([float(v) for v in key])
+        if not added:
+            # Every mark was already painted: nothing changes, so nothing goes
+            # on the undo stack (an empty "paint" entry would undo nothing).
+            return None
 
         # The undo record holds only the marks this stroke added, not a copy of
         # every mark on the plate.  Marks are unique and appended in order, and

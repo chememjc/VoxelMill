@@ -83,6 +83,33 @@ def test_brush_always_paints_at_least_the_nearest_triangle():
     assert len(marks) >= 1
 
 
+def test_brush_paints_the_large_triangle_it_hits_not_a_nearer_centroid():
+    # A long strip of two big triangles beside a finely split square: a 1 mm
+    # brush on the strip is nowhere near the strip's centroids, and the
+    # nearest centroid belongs to the fine square, which must not be painted
+    # in the strip's place.
+    strip = np.array([[[2, 0, 0], [3, 0, 0], [3, 40, 0]],
+                      [[2, 0, 0], [3, 40, 0], [2, 40, 0]]], dtype=float)
+    fine = []
+    for i in range(4):
+        for j in range(4):
+            x, y = i * 0.5, 36 + j * 0.5
+            fine.append([[x, y, 0], [x + .5, y, 0], [x + .5, y + .5, 0]])
+            fine.append([[x, y, 0], [x + .5, y + .5, 0], [x, y + .5, 0]])
+    triangles = np.concatenate([strip, np.array(fine, dtype=float)])
+    point = np.array([2.2, 38.0, 0.0])
+    marks = brush_centroids(triangles, point, 1.0)
+    centroids = triangles.mean(axis=1)
+    hit = [k for k in range(len(triangles)) if any(np.allclose(centroids[k], mark) for mark in marks)]
+    assert 1 in hit  # the strip triangle under the point
+    assert all(k >= 2 for k in hit if k != 1)  # the other marks are fine-square centroids in reach
+    for k in hit:
+        if k >= 2:
+            assert np.linalg.norm(centroids[k] - point) <= 1.0
+    # Off every triangle: the nearest centroid still stands in.
+    assert len(brush_centroids(triangles, [10.0, 10.0, 5.0], 0.1)) == 1
+
+
 def test_plan_supports_honours_paint(tmp_path):
     triangles, bounds = box()
     settings = resolve_settings(overrides={'support': {'base_type': 'none', 'automatic': False}})

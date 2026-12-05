@@ -356,6 +356,41 @@ def test_paint_after_routing_marks_attachments_stale(application, tmp_path):
         window.close()
 
 
+
+def test_paint_undo_and_redo_recolour_the_parts(application, tmp_path):
+    from test_gui import drain, small_settings, write_stl
+    from voxelmill.gui.window import MainWindow
+    path = tmp_path / 'cube.stl'
+    write_stl(path, _box((10, 10, 10), (0, 0, 6)))
+    window = MainWindow(small_settings(), path, headless=True)
+    try:
+        drain(window, application)
+        window.reload = lambda: None
+        window.paint_mode.setCurrentText('block')
+        window._on_painted(np.array([0.0, 0.0, 1.0]), 0)
+        window._on_paint_finished()
+        shown = []
+        original = window._redisplay_models
+
+        def spy():
+            shown.append([list(map(list, record['blocked'])) for record in window.document.paint])
+            return original()
+        window._redisplay_models = spy
+        window.undo()
+        assert shown == [[[]]]
+        window.redo()
+        assert len(shown) == 2 and shown[1][0]
+        window._clear_paint('blocked')
+        window.undo()
+        assert len(shown) == 4 and shown[3][0] == shown[1][0]
+        # A non-paint undo does not redraw the parts for paint.
+        before = len(shown)
+        window.document.set_settings(window.document.settings)
+        window.undo()
+        assert len(shown) == before
+    finally:
+        window.close()
+
 # ---- diff-based undo records ----------------------------------------------
 
 def _stroke_points(rng, count):

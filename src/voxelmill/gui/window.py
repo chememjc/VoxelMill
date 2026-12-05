@@ -164,6 +164,14 @@ def _remove_dirs(paths):
         _remove_dir(path)
 
 
+_PAINT_COMMAND_PREFIXES = ('paint ', 'clear paint', 'clear blocked paint', 'clear enforced paint')
+
+
+def _is_paint_command(command):
+    """Whether an undo/redo record edited the paint (see ``Document.paint_marks``)."""
+    return command.label.startswith(_PAINT_COMMAND_PREFIXES)
+
+
 class MainWindow(QtWidgets.QMainWindow):
     stage_changed = QtCore.Signal(str)
 
@@ -3139,9 +3147,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def undo(self):
         command = self.document.undo()
         if command:
-            if command.label.startswith(('paint ', 'clear paint', 'clear blocked paint',
-                                         'clear enforced paint')):
-                self._paint_changed()
+            if _is_paint_command(command):
+                self._paint_display_changed()
             # The controls have to follow the document, not only the pipeline.
             # Without this an undone settings edit left every Setup field, and
             # every modified marker, showing the value that was just reverted.
@@ -3152,9 +3159,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def redo(self):
         command = self.document.redo()
         if command:
-            if command.label.startswith(('paint ', 'clear paint', 'clear blocked paint',
-                                         'clear enforced paint')):
-                self._paint_changed()
+            if _is_paint_command(command):
+                self._paint_display_changed()
             self._sync_widgets_from_document()
             self._refresh_undo()
             self.rebuild()
@@ -4616,17 +4622,32 @@ class MainWindow(QtWidgets.QMainWindow):
         grouped = {}
         for index, marks in strokes:
             grouped.setdefault(index, []).extend(marks)
+        changed = False
         try:
             for index, marks in sorted(grouped.items()):
-                self.document.paint_marks(kind, marks, index)
+                changed |= self.document.paint_marks(kind, marks, index) is not None
         except VoxelMillError as error:
             return self._report_error(error.to_dict(), 'paint')
+        if not changed:
+            # Every mark was painted already: no edit, so attachments stay as they are.
+            return None
         self._refresh_undo()
         if self.document.derived.model_triangles is not None:
             self._redisplay_models()
         self._paint_changed()
         self.rebuild()
         return True
+
+    def _paint_display_changed(self):
+        """Undo or redo changed the paint: recolour the parts and mark attachments stale.
+
+        The stroke and clear paths recolour as they edit; undo and redo went
+        through ``rebuild`` alone, which does not redraw the model actors, so
+        the colours kept showing the state that was just undone.
+        """
+        if self.document.derived.model_triangles is not None:
+            self._redisplay_models()
+        self._paint_changed()
 
     def _paint_changed(self):
         """Paint edited: routed attachments no longer match, like a keep-out edit."""

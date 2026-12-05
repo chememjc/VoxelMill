@@ -120,3 +120,12 @@ def test_add_model_action_exists():
     window = MainWindow(resolve_settings(), None, headless=True)
     assert 'add_model' in window.actions_map
     window.close()
+
+
+def test_painting_marks_already_painted_adds_no_undo_entry():
+    document = Document(resolve_settings())
+    assert document.paint_marks('blocked', [[1.0, 2.0, 3.0]]) is not None
+    depth = len(document._undo)
+    assert document.paint_marks('blocked', [[1.0, 2.0, 3.0]]) is None
+    assert len(document._undo) == depth
+    assert document.paint[0]['blocked'] == [[1.0, 2.0, 3.0]]

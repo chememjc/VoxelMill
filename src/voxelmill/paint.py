@@ -50,8 +50,39 @@ def normalize_paint(records):
     return result
 
 
+def _triangle_under(triangles, point):
+    """Index of the triangle the brush point lies on, or None.
+
+    The point comes from a pick on the surface, so it lies on (within float
+    error of) the picked triangle: the triangle whose plane is nearest among
+    those whose barycentric coordinates put the projected point inside.
+    """
+    a, b, c = triangles[:, 0], triangles[:, 1], triangles[:, 2]
+    ab, ac, ap = b - a, c - a, point - a
+    normal = np.cross(ab, ac)
+    area2 = np.einsum('ij,ij->i', normal, normal)
+    valid = area2 > 1e-24
+    safe = np.where(valid, area2, 1.0)
+    # Barycentric coordinates of the projection of ``point`` onto each plane.
+    v = np.einsum('ij,ij->i', np.cross(ap, ac), normal) / safe
+    w = np.einsum('ij,ij->i', np.cross(ab, ap), normal) / safe
+    tolerance = 1e-6
+    inside = valid & (v >= -tolerance) & (w >= -tolerance) & (v + w <= 1 + tolerance)
+    if not inside.any():
+        return None
+    height = np.abs(np.einsum('ij,ij->i', ap, normal)) / np.sqrt(safe)
+    height = np.where(inside, height, np.inf)
+    return int(np.argmin(height))
+
+
 def brush_centroids(triangles, point, radius):
-    """Centroids of triangles whose centroid falls inside the brush."""
+    """Centroids of the triangles the brush covers.
+
+    That is every triangle whose centroid falls inside the brush, plus the
+    triangle under the brush point itself: a triangle larger than the brush
+    has its centroid outside it, and must still be painted where it is hit.
+    Only when the point lies on no triangle does the nearest centroid stand in.
+    """
     triangles = np.asarray(triangles, dtype=float).reshape(-1, 3, 3)
     point = np.asarray(point, dtype=float)
     radius = float(radius)
@@ -59,7 +90,10 @@ def brush_centroids(triangles, point, radius):
         raise VoxelMillError('invalid_paint', 'Brush needs a mesh, a finite point and a positive radius')
     centroids = triangles.mean(axis=1)
     nearby = np.linalg.norm(centroids - point, axis=1) <= radius
-    if not nearby.any():
+    under = _triangle_under(triangles, point)
+    if under is not None:
+        nearby[under] = True
+    elif not nearby.any():
         nearest = int(np.argmin(np.linalg.norm(centroids - point, axis=1)))
         nearby[nearest] = True
     return centroids[nearby]
