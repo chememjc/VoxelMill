@@ -143,14 +143,14 @@ class TruncationWindow(QtWidgets.QWidget):
 
     def legend_text(self, reason):
         count, volume = self._stats.get(reason, (0, 0.0))
-        return f'{reason}: {count} island{"" if count == 1 else "s"}, {volume:.2f} mm³'
+        return f'{reason}: {count} island{"" if count == 1 else "s"}, {volume:.2f} mm\u00b3'
 
     def summary_text(self):
         total = len(self.records)
         volume = sum(float(r.get('volume_mm3') or 0.0) for r in self.records)
         parts = ', '.join(f'{self._stats[r][0]} {r}' for r in self.reasons
                           if r in self._stats and self._stats[r][0])
-        text = f'{total} island{"" if total == 1 else "s"} truncated, {volume:.2f} mm³ removed'
+        text = f'{total} island{"" if total == 1 else "s"} truncated, {volume:.2f} mm\u00b3 removed'
         return f'{text} ({parts})' if parts else text
 
     @staticmethod
@@ -171,7 +171,7 @@ class TruncationWindow(QtWidgets.QWidget):
         position = self._position(rec)
         return [
             str(rec.get('reason', '')),
-            f"{rec.get('first_layer', '')}–{rec.get('last_layer', '')}",
+            f"{rec.get('first_layer', '')}\u2013{rec.get('last_layer', '')}",
             'never joins' if depth is None else f'{float(depth):.2f}',
             f"{float(rec.get('volume_mm3') or 0.0):.3f}",
             '' if rec.get('width_mm') is None else f"{float(rec['width_mm']):.2f}",

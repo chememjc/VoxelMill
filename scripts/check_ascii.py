@@ -200,7 +200,10 @@ def _python_spans(src: str):
             if not tok.string.isascii():
                 spans.append((s, e, "identifier"))
         elif tok.type == tokenize.STRING:
-            spans.append((s, e, "docstring" if in_doc(s) else "literal"))
+            # Python 3.12+ yields the strings nested in an f-string's fields as
+            # their own tokens; the enclosing f-string span already covers them.
+            if not fstack:
+                spans.append((s, e, "docstring" if in_doc(s) else "literal"))
         elif fstring_start is not None and tok.type == fstring_start:
             fstack.append(s)
         elif fstring_end is not None and tok.type == fstring_end:

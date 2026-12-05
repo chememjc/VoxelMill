@@ -29,14 +29,8 @@
     "f\"Downloading time-lapse\u2026 {current} bytes\"",
     "f\"{item.name} \u2014 {item.host}\""
   ],
-  "src/voxelmill/gui/profiles.py": [
-    "f\"{entry['id']} \u2014 {entry['name'] or entry['path']}\""
-  ],
   "src/voxelmill/gui/truncation_view.py": [
-    "'Volume (mm\u00b3)'",
-    "f\"{rec.get('first_layer', '')}\u2013{rec.get('last_layer', '')}\"",
-    "f'{reason}: {count} island{\"\" if count == 1 else \"s\"}, {volume:.2f} mm\u00b3'",
-    "f'{total} island{\"\" if total == 1 else \"s\"} truncated, {volume:.2f} mm\u00b3 removed'"
+    "'Volume (mm\u00b3)'"
   ],
   "src/voxelmill/gui/window.py": [
     "'(on macOS pick FreeCAD.app \u2014 the bundle, not a file inside it), '",
@@ -46,8 +40,7 @@
     "f'{Path(self.project_path).name} \u2014 VoxelMill[*]'"
   ],
   "src/voxelmill/gui/wizard.py": [
-    "'You can change them later from File \u2192 Profile library.'",
-    "f\"{entry['id']} \u2014 {entry.get('name') or entry['path']}\""
+    "'You can change them later from File \u2192 Profile library.'"
   ],
   "src/voxelmill/presets.py": [
     "'feet remain enabled (circular frustum at 10 mm / 0.80 mm / 30\u00b0 from the plate).'"

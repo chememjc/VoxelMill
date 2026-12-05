@@ -125,7 +125,7 @@ class ProfileLibraryDialog(QtWidgets.QDialog):
             combo.addItem(NONE_LABEL, None)
             for entry in entries:
                 if entry['kind'] == kind and not entry['error']:
-                    combo.addItem(f"{entry['id']} — {entry['name'] or entry['path']}"
+                    combo.addItem(f"{entry['id']} \u2014 {entry['name'] or entry['path']}"
                                   f" [{entry['layer']}]", entry['path'])
             index = combo.findData(current)
             combo.setCurrentIndex(index if index >= 0 else 0)

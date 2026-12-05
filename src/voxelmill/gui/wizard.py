@@ -75,7 +75,7 @@ class FirstRunWizard(QtWidgets.QDialog):
         for entry in report['profiles']:
             if entry.get('error'):
                 continue
-            label = f"{entry['id']} — {entry.get('name') or entry['path']}"
+            label = f"{entry['id']} \u2014 {entry.get('name') or entry['path']}"
             if entry['kind'] == 'printer':
                 self.printer.addItem(label, entry['path'])
             elif entry['kind'] == 'resin':
