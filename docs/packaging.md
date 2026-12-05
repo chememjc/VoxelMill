@@ -62,9 +62,9 @@ resolution while retaining the 256 px fallback.
 # Same via the wrapper:
 # scripts/make_appimage.sh --cli-only --stage-only --appdir output/appimage/VoxelMill.AppDir
 
-# Full editor (includes PySide6 and VTK; ~406 MiB packed). The gui extra pins
-# PySide6 below 6.12, whose Signal.emit corrupts the heap; a build venv that
-# already holds 6.12 must be downgraded first (see VM-126 in ISSUES.md).
+# Full editor (includes PySide6 and VTK; ~406 MiB packed). The gui extra
+# excludes PySide6 6.12.0, whose Signal.emit corrupts the heap; a build venv
+# that holds 6.12.0 must move to 6.12.1 or later (see VM-126 in ISSUES.md).
 curl -L -o packaging/appimage/appimagetool \
   https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
 chmod +x packaging/appimage/appimagetool

@@ -13,8 +13,9 @@ dependencies = ["numpy>=1.26,<3", "scipy>=1.10,<2", "manifold3d~=3.3.2", "tomli>
 [project.optional-dependencies]
 # PySide6 6.12.0 corrupts the heap on Signal.emit (about twenty emits of any
 # signal abort the interpreter, even a bare QTimer().timeout.emit() loop), so
-# the editor cannot run on it. Lift the cap once a fixed release ships.
-gui = ["PySide6>=6.6,<6.12", "vtk>=9.3,<10"]
+# the editor cannot run on it. 6.12.1 fixes it (VM-126), so only 6.12.0 is
+# excluded.
+gui = ["PySide6>=6.6,!=6.12.0,<7", "vtk>=9.3,<10"]
 test = ["pytest>=7,<9", "psutil>=5,<8", "jsonschema>=4,<5"]
 lint = ["ruff>=0.16,<0.17", "mypy>=1.15,<2"]
 
