@@ -470,6 +470,21 @@ could not be read. The import still runs and may fail or give different
 results. Point `--freecad` at a 26.3 AppImage (the path is kept as given, so
 repointing a `FreeCAD.AppImage` symlink upgrades it).
 
+## STEP import fails with `GLIBCXX_3.4.31 not found`
+
+In the 0.7.0 AppImage, `import-step` (and the editor's STEP import) failed with
+`FreeCAD STEP helper failed (exit 1)` and `version 'GLIBCXX_3.4.31' not found`.
+AppRun's `LD_LIBRARY_PATH`, `PYTHONHOME`, `PYTHONPATH` and `QT_*` variables
+reached FreeCAD 26.3's `freecadcmd`, which then loaded the bundled libstdc++.
+0.7.1 fixes it: AppRun saves the caller's values and FreeCAD (and post-slice
+hooks) get them back. Upgrade to 0.7.1; before that, import the STEP from a
+source install and open the STL.
+
+The command line also reads the editor's FreeCAD path (`freecad_path` in
+`editor.json`) since 0.7.1. The order is `--freecad`, `VOXELMILL_FREECAD` /
+`FREECAD`, that path, `PATH`, the install directories, then a `FreeCAD*.AppImage`
+search.
+
 ## `raster_phase_mismatch`
 
 Not a diagnostic but a metric in `island_truncation` when a saved truncation
@@ -559,9 +574,9 @@ exits 2 has at least one check still `fail`. Find which in
 
 PySide6 6.12.0 corrupts the heap on `Signal.emit` (about twenty emits of any
 signal abort the interpreter with `free(): invalid pointer`), so the editor
-cannot run on it. The `gui` extra is capped at `PySide6>=6.6,<6.12`. If an
-environment already holds 6.12, `pip install 'PySide6>=6.6,<6.12'`. The cap is
-lifted when a fixed release ships (VM-126).
+cannot run on it. The `gui` extra excludes only that release
+(`PySide6>=6.6,!=6.12.0,<7`); 6.12.1 passes the repro and the GUI tests
+(VM-126). If an environment holds 6.12.0, `pip install -U PySide6`.
 
 ## `support_overlap` and `support_model_intrusion`
 
@@ -603,6 +618,10 @@ or use the `display_model` validation profile with
 `validation.min_support_coverage`. `unsupported_overhang` warnings next to a
 removed contact are marked `near_removed_contact`; the region breakdown is in
 `support_coverage`.
+
+A coverage record saved by 0.7.0 or earlier carries no region evidence, and
+`reslice` reuses the stored record, so it still fails and says to run
+`prepare` again (or Compute attachments and save in the editor).
 
 ## `support_anchor_load: warn`
 

@@ -2,6 +2,44 @@
 
 User-facing changes in each beta release, newest first. The release page of each version shows only that version's changes; this file keeps the history. Releases before 0.6.2 are described in `reports/releases/`.
 
+## 0.7.1
+
+### Behaviour changes to know about
+
+- **STEP resolution follows the printer.** `repair.step_linear_deflection_mm` defaults to `"auto"`: half the smaller printer pixel pitch (0.009 mm on the Mars 5 Ultra), where 0.7.0 used 0.1 mm. The iMM-6 part tessellates to about 29.9k triangles in about 1 s. New `repair.step_angular_deflection_deg` (15). Projects and settings saved before 0.7.1 keep their stored 0.1; set `auto` (or use the import dialog's "use auto" with "Apply to project settings") to change it.
+- **`assembly.exact_union_max_faces` defaults to `"auto"`.** The cap follows `resources.memory_gib`: the exact union's peak is estimated as 0.9 GiB + 1.11 GiB per million faces and kept under 45% of the budget (12.1 M faces at 32 GiB, 5.6 M at 16, 2.4 M at 8, 0.8 M at 4; never below 100 000). An integer still wins and `0` is unlimited. Files saved before 0.7.1 keep their stored `0`. With `assembly.union = exact` a larger assembly is refused. The report adds `limit_source`, `estimated_exact_gib` and `memory_budget_gib`.
+- **`support_coverage` accepts gaps that removed contacts leave.** When removed contacts explain every uncovered sample the check is a warning ("Accepted by user removals") and export passes; any other gap still fails. A project whose coverage record was saved by 0.7.0 or older still fails on `reslice` (it reuses the record) and says to run `prepare` again.
+- **Settings schema 3.** Adds `repair.step_angular_deflection_deg = 15` to older files on load. Files written by 0.7.1 cannot be read by 0.7.0.
+
+### STEP and mesh import
+
+- **Fixed in the AppImage (VM-155).** STEP import failed from the 0.7.0 AppImage with `FreeCAD STEP helper failed (exit 1)` and `GLIBCXX_3.4.31 not found`, because AppRun's `LD_LIBRARY_PATH`, `PYTHONHOME`, `PYTHONPATH` and `QT_*` reached FreeCAD. AppRun now saves the originals as `VOXELMILL_ORIG_<VAR>`, and `voxelmill.childenv.clean_env` restores them for FreeCAD and post-slice hooks (with fallbacks for an older AppRun and for frozen PyInstaller builds).
+- **Resolution (VM-156).** See above. `import-step` takes `--linear-deflection-mm` and `--angular-deflection-deg`, and its report adds `linear_deflection_mm`, `linear_deflection_source`, `angular_deflection_deg`, `angular_deflection_source`, `pixel_pitch_mm` and `elapsed_s`.
+- **FreeCAD path (VM-158).** The command line now reads the editor's `freecad_path`. Order: `--freecad`, `VOXELMILL_FREECAD` / `FREECAD`, `editor.json`, `PATH`, install directories, AppImage search.
+- **OBJ and PLY (B8, partial).** Read wherever an STL is: command inputs, open, add and drop, and the keep-out, measure, inspect and validate dialogs. OBJ: `v` and `f` in all index forms, negative indices, polygons fanned, groups merged. PLY: ASCII and binary (either endianness), any property types, polygons fanned. 3MF is still not read.
+
+### Editor
+
+- **Paint and Add point work after supports exist (VM-154).** Supports, the base and contact balls no longer take the press; the paint tools, Add point and Shift-click pick only the model, a paint stroke no longer orbits the camera, and a drag that starts off the model begins painting when it crosses it. Painting, clearing or undoing paint after Compute attachments marks the attachments stale. Paint undo steps store only the changed marks, which saves memory.
+- **STEP import dialog and job pool (VM-157).** The dialog shows the pixel pitch, linear deflection ("use auto (half a pixel)"), angular deflection, "Apply to project settings" and "Don't ask again" (Preferences, "Ask before each STEP import"; `step_import_prompt` in `editor.json`). Tessellation runs on the job pool, Esc cancels it and stops FreeCAD, and the status bar shows the triangle count afterwards.
+- **Settings table (VM-160).** Auto-or-number fields are edited as text and parsed to numbers.
+
+### Validation
+
+- **`support_coverage` names its gaps (VM-159).** `uncovered_regions` (centroid, box, samples, area, area explained by removals, largest gap, removed contacts involved; at most 20) and the totals `uncovered_area_mm2` and `uncovered_area_explained_by_removals_mm2` are reported, and the diagnostic sits at the worst region with suggested actions. `unsupported_overhang` marks samples near removed contacts (`near_removed_contact`) and points to the region breakdown. On the iMM-6 project the failure was only 13 removed contacts: 74 routed, 16 dropped as attached (material lies one layer below), 0 failed.
+- A missing `--scratch-dir` (or `resources.scratch_dir`) is created for every command.
+
+### Memory and performance
+
+- Transient memory of triangle gathers fell: `manifold_triangles` casts before the gather (206 to 80 MiB at 2 M faces), `Assembly` holds and releases its triangle arrays, and the viewer's display meshes wrap their arrays with 32-bit cells (108 to 34 MiB per 1.5 M-triangle actor). Output is byte-identical; whole-`prepare` peak on 2 M faces is unchanged, because it sits inside the Manifold union.
+- A CUDA spike measured that no `prepare` stage can reach a 1.5x gate, so no GPU path was added (VM-161 covers an optional Linux CUDA build for `slice` morphology). Details in [docs/performance.md](docs/performance.md).
+<!-- VM-163 pending -->
+
+### Fixes
+
+- PySide6 6.12.1 and later are allowed again; only 6.12.0 is excluded (VM-126).
+- `support_coverage` no longer fails a project only because of contacts the user removed (see Validation).
+
 ## 0.7.0
 
 ### Behaviour changes to know about

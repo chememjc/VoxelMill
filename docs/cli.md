@@ -70,13 +70,15 @@ These are accepted by every command except `info`. The dedicated setting flags (
 | `--max-deviation-mm` | Allowed repair deviation, verified in both directions against the original surface. |
 | `--repair-voxel-mm` | Explicit voxel pitch for aggressive repair; `0` derives it from the deviation limit. |
 | `--clip-to-build-volume` / `--no-clip-to-build-volume` | Sets `assembly.clip_to_build_volume`. Off by default: a part outside the usable envelope is refused. On: place and export it anyway, discarding geometry the printer cannot reach and recording exactly how much. Nothing is ever scaled. |
-| `--memory-gib`, `--workers`, `--scratch-dir` | Resource budget. Exceeding it is an error, never a silent coarsening. `--workers auto`, or `resources.workers = 0`, derives the count from the machine: one per physical core, capped at the measured parallel plateau of 8. That is the default. |
+| `--memory-gib`, `--workers`, `--scratch-dir` | Resource budget. A `--scratch-dir` (or `resources.scratch_dir`) that does not exist is created, for every command. Exceeding the budget is an error, never a silent coarsening. `--workers auto`, or `resources.workers = 0`, derives the count from the machine: one per physical core, capped at the measured parallel plateau of 8. That is the default. |
 | `--worker-policy {performance,efficiency,all}` | Which class of core to pin workers to on a hybrid CPU. `performance` (default) keeps a foreground run off the efficiency cores; `efficiency` leaves the fast cores free for an interactive session; `all` declines to pin. Workers are always spread across distinct physical cores, never stacked onto one core's SMT siblings. |
 | `--acceleration {auto,cpu,cuda}` | Raster morphology backend. `auto` (default) uses CUDA after a successful runtime and device probe, otherwise CPU. `cuda` is refused when no device is available rather than silently falling back. |
 | `--cuda-device N` | Zero-based CUDA device used when acceleration selects CUDA. |
 | `--report PATH`, `--progress` | Report destination, and progress on stderr. |
 | `--timing` | Print a per-stage wall-time table to stderr. `prepare` records the same map in `report['timing']` either way. |
-| `--freecad PATH` | FreeCAD binary, AppImage, or macOS `.app` used for STEP import; sets `VOXELMILL_FREECAD` for this run. |
+| `--freecad PATH` | FreeCAD binary, AppImage, or macOS `.app` used for STEP import; sets `VOXELMILL_FREECAD` for this run, so it wins over the editor's FreeCAD path. |
+
+Wherever a command takes an STL (`prepare`, `measure`, `islands`, `cap`, `hollow`, `thickness`, `inspect`, `validate`, `--add-model`, `--keepout-mesh`), an OBJ or PLY works too; the format follows the suffix and then the content (a project's embedded source is recognised by content). OBJ reads `v` and `f` lines (all the `i`, `i/t`, `i//n`, `i/t/n` forms, negative indices, polygons fanned, groups merged); PLY reads ASCII and binary little- or big-endian with any integer or float property types and fans polygons. 3MF is not read yet.
 
 The destination, pattern, per-node limit, angle, minimum-height, and azimuth
 brace options are additions in **0.5.4**. The 0.5.3 release record covers the
@@ -90,20 +92,35 @@ combination actually does.
 ## `import-step`
 
     voxelmill import-step part.step --output part.stl \
-      --set repair.step_linear_deflection_mm=0.1 --report output/step.json
+      --linear-deflection-mm 0.009 --angular-deflection-deg 15 --report output/step.json
 
 Tessellates a STEP (`.step` / `.stp`) solid to STL through headless FreeCAD.
 VoxelMill shells out to FreeCAD; it never imports FreeCAD into the
 process. For an AppImage it runs the bundled console binary
 (`FreeCAD.AppImage freecadcmd -c helper.py`) with `FREECAD_QT_QPA_PLATFORM=offscreen`
 (AppImages ignore `QT_QPA_PLATFORM` and warn about it, so it is not set for them);
-other executables run directly with `QT_QPA_PLATFORM=offscreen`. Linear deflection comes from
-`repair.step_linear_deflection_mm` (default `0.1` mm). Angular deflection is
-fixed at 15 degrees. The JSON report records the engine path (as given:
+other executables run directly with `QT_QPA_PLATFORM=offscreen`. FreeCAD gets the
+environment the user's shell had, not the AppImage's own loader and Python
+variables (`voxelmill.childenv`).
+
+FreeCAD is found in this order: `--freecad`, `VOXELMILL_FREECAD` / `FREECAD`
+(a set but invalid path is an error), the editor's `freecad_path` from
+`editor.json`, `PATH`, the platform install directories, then a
+`FreeCAD*.AppImage` search.
+
+Linear deflection is `--linear-deflection-mm`, else `repair.step_linear_deflection_mm`.
+Its default is `"auto"`: half the smaller printer pixel pitch (0.009 mm on the
+Mars 5 Ultra, so a surface error stays under half a pixel; the iMM-6 part gives
+about 29.9k triangles in about 1 s). A number is used as given. Angular
+deflection is `--angular-deflection-deg`, else `repair.step_angular_deflection_deg`
+(15). Projects saved before 0.7.1 keep the `0.1` they stored; set `auto` in the
+settings to change it. The JSON report records the engine path (as given:
 symlinks such as `FreeCAD.AppImage` are not resolved), the version FreeCAD
 reports (`freecad_version`, `freecad_version_string` such as `26.3.0`,
-`freecad_python_version`), both deflections, triangle count and axis-aligned
-bounds in millimeters. FreeCAD **26.3 is the minimum supported (and tested)
+`freecad_python_version`), `linear_deflection_mm` and `angular_deflection_deg`
+with their sources (`linear_deflection_source`, `angular_deflection_source`:
+the flag, the setting or `auto`), `pixel_pitch_mm`, `elapsed_s`, triangle count
+and axis-aligned bounds in millimeters. FreeCAD **26.3 is the minimum supported (and tested)
 version**. An older or unreadable version never blocks the import: the report's
 `warnings` list gets an entry (`freecad_version_old` / `freecad_version_unknown`)
 and the same text is printed on stderr as a `FreeCADVersionWarning`. Failures

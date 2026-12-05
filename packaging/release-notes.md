@@ -1,45 +1,31 @@
-Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lists only the changes since 0.6.6; earlier releases are in [CHANGELOG.md](https://github.com/chememjc/VoxelMill/blob/master/CHANGELOG.md).
+Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lists only the changes since 0.7.0; earlier releases are in [CHANGELOG.md](https://github.com/chememjc/VoxelMill/blob/master/CHANGELOG.md).
 
-## New in 0.7.0
+## New in 0.7.1
 
 ### Behaviour changes
 
-- **Undercut base by default.** `support.base_edge_slope_deg` is one signed angle from vertical for every base, `plate` included. The default `-30` pulls the bottom in by thickness × tan 30° (0.577 mm on a 1 mm base) so a scraper gets under the base; the top keeps its footprint. Positive values chamfer and `0` is a vertical wall. `support.raft_slope_deg` is removed, and older files convert on load with the same geometry. The new `support.base_min_foot_mm` widens the outer edge where the undercut would make a perimeter foot too thin.
-- **CTB export needs a profile that lists `ctb`.** `printer.output_formats` is enforced by `slice`, `reslice`, `convert`, calibration files and the editor. The Mars 5 Ultra profile lists `goo` only; use `--set printer.output_formats='["goo","ctb"]'` for CTB.
-- **Unfencing is on by default.** `support.unfence_plate_routes` moves up to three blocking routes so a plate route can pass, leaving fewer model anchors. The `anatomical` class keeps it off.
-- **CHITUBOX pixel placement.** Layer images land on the pixels CHITUBOX lights (`printer.raster_phase_px`, default `[-0.5, 0.5]`). A 20 × 12.3 mm box lit 1112 × 684 pixels before and now lights 1111 × 683, as CHITUBOX does. `[0, 0]` reproduces 0.6.6, and older projects keep it.
-- **One layer shorter at times.** A slice or reslice no longer ends with a blank last layer, so a GOO can have one layer fewer.
-- **Settings schema 2.** Older projects, profiles and settings upgrade automatically on load; files from a newer VoxelMill are refused.
-- **FreeCAD 26.3 or later for STEP import.** An older or unreadable FreeCAD warns and still imports.
+- **STEP resolution follows your printer.** The default linear deflection is half the smaller pixel pitch (0.009 mm on the Mars 5 Ultra) instead of 0.1 mm, and the angle limit is `repair.step_angular_deflection_deg` (15). Projects saved earlier keep their stored 0.1 mm; set `auto` to change it.
+- **The exact-union size limit is automatic.** `assembly.exact_union_max_faces` defaults to `auto`, a cap from your memory budget (12.1 M faces at 32 GiB, 5.6 M at 16 GiB). Larger assemblies take the raster union. `0` is no limit, and earlier projects keep their stored value.
+- **Removed contacts no longer fail the coverage check on their own.** When the contacts you removed explain every uncovered gap, `support_coverage` is a warning ("Accepted by user removals") and export passes. A project prepared by 0.7.0 or earlier needs `prepare` run again to get the new evidence.
+- **Settings schema 3.** Older files upgrade on load; files written by 0.7.1 cannot be read by 0.7.0.
+
+### STEP and mesh import
+
+- **STEP import works from the Linux AppImage again.** 0.7.0 failed with `GLIBCXX_3.4.31 not found` because the AppImage's own libraries reached FreeCAD. FreeCAD and post-slice hooks now get your shell's environment.
+- **OBJ and PLY** (ASCII and binary) open wherever an STL does: command inputs, Open, Add model, drop, and the keep-out, measure, inspect and validate dialogs. 3MF is not supported yet.
+- `import-step` takes `--linear-deflection-mm` and `--angular-deflection-deg`, and reports both values, where they came from, the pixel pitch and the time taken. The command line also uses the FreeCAD path set in the editor.
 
 ### Editor
 
-- The tool strip is high contrast: the active tool is solid blue with white text, in the light, dark and system themes.
-- **Supports** and **Base** toggles at the right of the strip (View > Show Supports, Ctrl+Shift+U, and Show Base, Ctrl+Shift+B). With supports off, only the attachments show: tip cones, contact balls at the real contact diameter and model-anchor touch points. The theme and both toggles are remembered.
-- Reopening a project restores its island truncation plan, and Show Island Truncations replays it.
-
-### Repair
-
-- `repair.remove_tiny_features` drops disconnected shells below `repair.tiny_feature_max_volume_mm3` (0.5 mm³), keeping the largest.
-- `repair.auto_drain_holes` drills a drain at the lowest point and a vent at the highest point of each sealed model chamber, avoiding keep-outs and blocked paint. Both report every change.
-
-### Islands and slicing
-
-- `prepare` records the keep-out context; `slice --island-context REPORT.json` decides islands with it, and a plain `slice` warns `island_context_missing`.
-- A keep-out island with no route is retried at its other birth pixels, then truncated if it is at most 4 mm³ (`island_handling.keepout_fallback_max_volume_mm3`), or kept and reported as `island_keepout_unroutable`.
-- Island passes skip cross bracing and brace the plate once before the final scan, with the same output.
-
-### Union cleanup
-
-- The exported-STL fold cleanup is rewritten: an exact scan and local repairs, run at any size and about 3 s on the overhang bracket. The torus exports fold-free and the overhang bracket went from 349 crossing pairs to 7. `prepare` warns `union_folds_left` when folds remain; layer images are unaffected.
+- **Paint and Add point work after supports exist.** Supports, the base and contact balls no longer take the click; the paint tools pick only the model, a stroke does not orbit the camera, and a drag that starts off the model paints once it crosses it. Painting after Compute attachments marks the attachments stale.
+- **STEP import dialog.** Shows the pixel pitch and both deflections (with "use auto"), can apply them to the project, and can be turned off ("Don't ask again", back under Preferences > "Ask before each STEP import"). Tessellation runs in the background and Esc cancels it.
 
 ### Other
 
-- Brace searches against the base reuse one built base per foot radius: a cube `prepare` takes 2.0 s instead of 4.3 s and the overhang bracket 23 s instead of 74 s, with identical output.
-- STEP import runs a FreeCAD AppImage through its headless `freecadcmd`, and the report adds the FreeCAD version and `warnings`.
-- The report JSON schema is frozen at version 1, and the help of every setting flag is generated from the settings table.
-- `voxelmill verify` on a CTB file no longer stops with an error after writing its report.
-- `scripts/goo_diff.py --images` reports the position of one GOO against another.
+- `support_coverage` lists each uncovered region with its area and the removed contacts involved, and puts the diagnostic at the worst one.
+- A missing `--scratch-dir` is created instead of failing.
+- Less memory while loading large meshes: about 80 MiB instead of 206 MiB for the triangle gather at 2 M faces, and about a third of the memory per large display actor.
+- PySide6 6.12.1 and later are supported (6.12.0 is excluded).
 
 ## Known limitations
 

@@ -494,9 +494,11 @@ with 1752 contacts). The exact-union fold cleanup runs at any size
 (`assembly.union_cleanup_max_faces`, 100 M by default; about 4.5 microseconds per triangle). Details, tables and
 caveats are in [performance.md](performance.md#large-anatomical-meshes-062).
 
-`--model-class anatomical` does not limit the exact union. On a 32 GiB machine
-set `assembly.exact_union_max_faces = 12000000` for meshes above about 12 M
-faces: the exact union then costs about 14 GiB at most, and a larger assembly
+`assembly.exact_union_max_faces` defaults to `auto` since 0.7.1: the cap follows
+`resources.memory_gib` (12.1 M faces at 32 GiB; see
+[configuration.md](configuration.md#assembly)). Projects saved earlier keep the
+`0` (unlimited) they stored. On a 32 GiB machine the exact union costs about
+14 GiB at most, and a larger assembly
 takes the raster union at about 9 GiB for 20 M faces (9.23 GiB measured), instead of 23 GiB. The
 price is that `supported.stl` is a triangle soup, not a boolean-resolved solid;
 the report says so under `stages.assembly.exact_union_skipped`. See

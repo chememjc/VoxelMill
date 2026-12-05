@@ -63,6 +63,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 | N12 | Resolve GOO mirroring against both references | Feature | 4 | 5 | 20 | done |
 | VM-060 | CI workflow that runs the tests | Test/CI | 4 | 5 | 20 | done |
 | VM-099 | Gizmo rotation snaps back to the import pose | Bug | 4 | 5 | 20 | done |
+| VM-154 | Paint and Add point blocked once supports exist | Bug | 4 | 5 | 20 | done |
+| VM-155 | STEP import fails from the 0.7.0 AppImage (GLIBCXX) | Bug | 4 | 5 | 20 | done |
 | VM-132 | Saving a project fails on Windows | Bug | 5 | 4 | 20 | done |
 | VM-133 | GOO layer z is half a layer low | Bug | 5 | 4 | 20 | done |
 | VM-141 | A large project manifest loses the whole `prepare` report | Bug | 5 | 4 | 20 | done |
@@ -78,6 +80,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-131 | Clear paint from the command line and across the whole plate | Feature | 4 | 4 | 16 | done |
 | VM-136 | Bracing sparser than CHITUBOX Light; resin selects its support preset | Feature | 4 | 4 | 16 | done |
 | VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | done |
+| VM-156 | STEP resolution tied to the printer pixel pitch | Feature | 4 | 4 | 16 | done |
+| VM-159 | support_coverage names its gaps; removed contacts explain them | Feature | 4 | 4 | 16 | done |
 | VM-138 | `last_resort` leaves contacts unroutable that `allow` anchors | Bug | 3 | 5 | 15 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
@@ -88,12 +92,14 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-091 | Default supports that look like CHITUBOX Light | Feature | 3 | 5 | 15 | done |
 | VM-093 | `release.yml` platform selector | Release | 5 | 3 | 15 | done |
 | VM-101 | Sloped-edge islands on a STEP part cannot be routed | Bug | 3 | 5 | 15 | done |
-| VM-126 | Lift the PySide6 `<6.12` cap | Release | 5 | 3 | 15 | open |
+| VM-126 | Lift the PySide6 `<6.12` cap | Release | 5 | 3 | 15 | done |
+| VM-158 | The CLI ignored the editor FreeCAD path | Bug | 5 | 3 | 15 | done |
 | VM-135 | Fill small enclosed voids | Feature | 3 | 4 | 12 | done |
 | VM-146 | User-editable presets of every kind, model classes included | Feature | 3 | 4 | 12 | done |
 | VM-147 | Show what island truncation removed | Feature | 3 | 4 | 12 | done |
 | VM-152 | Implement the reserved repair settings and enforce output_formats | Feature | 3 | 4 | 12 | done |
 | VM-153 | Base undercut pry lip: one signed `base_edge_slope_deg`, default -30 | Feature | 3 | 4 | 12 | done |
+| VM-157 | STEP tessellation off the UI thread, with an import dialog | Feature | 3 | 4 | 12 | done |
 | D4 | Raft adhesion / removal-force calibration | Feature | 4 | 3 | 12 | open (hardware) |
 | G2 | Fuzzy, mode-aware settings search | Feature | 4 | 3 | 12 | done |
 | VM-061 | Lint and type-check configuration | Test/CI | 4 | 3 | 12 | done |
@@ -117,12 +123,13 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-092 | CHITUBOX-style cross bracing | Feature | 2 | 5 | 10 | done |
 | VM-105 | Plate-first support routing and model-anchor policy | Feature | 2 | 5 | 10 | done |
 | VM-114 | Process flag aliases | Feature | 5 | 2 | 10 | done |
+| VM-160 | Settings table: auto-or-number fields edited as text | Bug | 5 | 2 | 10 | done |
 | VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | done |
 | VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | done |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | A5 | Profile compatibility conditions | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | B2 | CTB v4/v5 reader | Feature | 3 | 3 | 9 | deferred (decision) |
-| B8 | 3MF / OBJ / PLY import | Feature | 3 | 3 | 9 | deferred (post-beta) |
+| B8 | 3MF / OBJ / PLY import | Feature | 3 | 3 | 9 | partial (3MF open) |
 | C10 | Orientation weight calibration + real per-candidate support volume | Feature | 3 | 3 | 9 | deferred (post-beta) |
 | F6 | Disk-backed tiled layer records | Feature | 3 | 3 | 9 | won't fix (measured) |
 | G12 | Layer viewer: pixel inspection, A/B layer diff | Feature | 3 | 3 | 9 | deferred (post-beta) |
@@ -139,6 +146,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-100 | Dock resizing is slow on the Intel Mac | Perf | 3 | 3 | 9 | done |
 | VM-113 | Support tree export and exclusion | Feature | 3 | 3 | 9 | done |
 | VM-123 | A GUI re-save drops the supports store | Bug | 3 | 3 | 9 | done |
+| VM-163 | Native kernels for island_guard hot loops | Perf | 3 | 3 | 9 | open |
 | VM-140 | Island passes route the whole plate again | Perf | 2 | 4 | 8 | done |
 | VM-144 | Raster edges sit half a pixel off CHITUBOX | Bug | 4 | 2 | 8 | done |
 | VM-149 | The editor does not restore a project's truncation plan on open | Bug | 4 | 2 | 8 | done |
@@ -174,6 +182,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-122 | The exact union of a 20 M face part needs 23 GiB | Perf | 2 | 3 | 6 | done |
 | VM-127 | `plate_reachable_but_anchored` is always 0 | Bug | 3 | 2 | 6 | done |
 | VM-097 | A tip can touch a neighbouring model anchor's foot | Bug | 3 | 2 | 6 | done |
+| VM-162 | Brace model-standing pillars; crowded-row fallback; slenderness test | Perf | 2 | 3 | 6 | open |
+| VM-161 | Optional Linux CUDA AppImage for slice morphology | Release | 3 | 2 | 6 | open |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
 | VM-047 | Deduplicate voxel-size bisection | Arch | 5 | 1 | 5 | done |
@@ -189,8 +199,8 @@ Sorted from easiest and most significant to hardest and least valuable.
 | F7 | GPU orientation search (CPU fallback mandatory) | Feature | 2 | 2 | 4 | deferred (post-beta) |
 | VM-027 | x86-64-v3 kernels with runtime dispatch | Perf | 2 | 2 | 4 | won't fix (measured) |
 | B1 | Encrypted CTB writer | Feature | 1 | 4 | 4 | deferred (decision) |
-| VM-015 | Incremental island-guard passes | Perf | 1 | 4 | 4 | deferred (post-beta) |
-| VM-042 | Split `gui/window.py` (3,874 lines) into controllers | Arch | 1 | 4 | 4 | deferred (post-beta) |
+| VM-015 | Incremental island-guard passes | Perf | 1 | 4 | 4 | done (residual noted) |
+| VM-042 | Split `gui/window.py` (5,200 lines) into controllers | Arch | 1 | 4 | 4 | deferred (post-beta) |
 | VM-117 | Print the mirror glyph on the Mars 5 Ultra and with SatelLite | Release | 1 | 4 | 4 | open (hardware) |
 | VM-119 | Establish the real Mars 5 Ultra motion settings | Release | 1 | 4 | 4 | open (hardware) |
 | VM-121 | Plate-route A* is GIL-bound | Perf | 2 | 2 | 4 | open |
@@ -307,7 +317,7 @@ Ease 3 | Benefit 4 | Confidence: sure | Status: deferred (post-beta)
 
 ### VM-015 -- Incremental island-guard passes
 
-Ease 1 | Benefit 4 | Confidence: sure | Status: deferred (post-beta)
+Ease 1 | Benefit 4 | Confidence: sure | Status: done (residual noted)
 
 **Problem.** Each island-guard pass re-runs `replan` over all contacts (full routing) and a full Manifold `assemble` of every support solid. Only the raster scan is cropped. On plates that retry, this is passes × (routing + boolean union). `point not in extra` is also a list scan.
 
@@ -316,6 +326,8 @@ Ease 1 | Benefit 4 | Confidence: sure | Status: deferred (post-beta)
 **Where.** `src/voxelmill/island_guard.py:122-203`, `src/voxelmill/pipeline.py:458-464`
 
 **Progress (2026-09-23).** Search passes now build the grouped raster assembly only (`assemble(exact=False)`), and the exact union is built once, for the plan that is returned. The island scan never read the solid. On pin_array (4 passes) this took the run from 5.63 to 4.82 s, with byte-identical output STLs and identical island results. Still open: routing itself is redone from scratch every pass.
+
+**Verdict (2026-12-05).** Mostly covered by other items: VM-140 (a pass that adds nothing reuses the plan, and routing is incremental), the 2026-09-23 note above (search passes use the raster union and the exact union is built once), `known` is now a set, and VM-143 (one final brace). Residual: each search pass rebuilds the whole supports-and-raft raster group (cheap next to routing), and the editor and `reslice` still route in full.
 
 ### VM-029 -- Island scan grows faster than the geometry braces add
 
@@ -530,7 +542,7 @@ Ease 2 | Benefit 5 | Confidence: sure | Status: done
 
 **Progress (2026-12-03).** `fill_legacy_settings` is retired into the registry. Settings are now schema version 2, and `MIGRATIONS['settings'][1]` (`versioning._settings_v1_to_v2`) fills what older files omit with the values those releases had (absent `peel`/`assembly` tables from defaults, break-point and model-anchor keys as historical zeros, no voids filled, no union cleanup), followed by the named hook `_settings_v1_to_v2_base_slope`, which now converts the base slopes (VM-153). Project load, `validate_settings`, profile resolution and the CLI project paths (`prepare`, `reslice`) all go through `versioning.upgrade`; `config.upgrade_settings` is the public entry point for the editor. A profile file's own `schema_version` no longer leaks into the resolved settings tree. `config.fill_legacy_settings` remains as a deprecated wrapper for callers that fill a bare dictionary and is deleted when pre-1.0 versions are reset. Policy is in `docs/stability.md`: pre-1.0 versions may be reset at 1.0; from 1.0 every bump needs a migration step and a test. Tests: `tests/test_versioning.py`.
 
-### VM-042 -- Split `gui/window.py` (3,874 lines) into controllers
+### VM-042 -- Split `gui/window.py` (5,200 lines) into controllers
 
 Ease 1 | Benefit 4 | Confidence: sure | Status: deferred (post-beta)
 
@@ -620,7 +632,7 @@ Ease 3 | Benefit 4 | Confidence: sure | Status: partial (tag only)
 
 **Progress (2026-09-23).** Done: `docs/stability.md` states what is promised from 1.0 and what guards each promise. Usage errors now exit 64 instead of argparse's 2, which read as "validation failed". `thickness` no longer returns an undocumented 1. `tests/test_cli_surface.py` fails when a recorded command or option disappears. `manifold3d` and `tomli` are pinned to compatible ranges. Left for the 1.0 tag itself: finish VM-040 renames first, freeze the report schema at v1, retire `fill_legacy_settings` (VM-041), and promote the golden CI job to blocking.
 
-**Progress (2026-12-03).** The report schema is frozen at version 1: `schemas/voxelmill-report.schema.json` pins `schema_version` to 1 under a stable `$id` and now describes every top-level field that `prepare`, `inspect`, `slice`, `validate`, `islands` and `verify` write. `tests/test_report_schema.py` validates real reports from the cube fixture and fails when a report writes an undescribed field. The golden equivalence job in `.github/workflows/ci.yml` is blocking (no `continue-on-error`). Remaining for the 1.0 tag itself: the tag, and deciding whether to reset pre-1.0 file versions (settings 2 and project 2 become 1, the older migration steps and `fill_legacy_settings` are deleted). Known gap: the `info` report (`goo.py`) has no `schema_version`, so it does not satisfy the envelope; the file formats agent should add it before the tag.
+**Progress (2026-12-03).** The report schema is frozen at version 1: `schemas/voxelmill-report.schema.json` pins `schema_version` to 1 under a stable `$id` and now describes every top-level field that `prepare`, `inspect`, `slice`, `validate`, `islands` and `verify` write. `tests/test_report_schema.py` validates real reports from the cube fixture and fails when a report writes an undescribed field. The golden equivalence job in `.github/workflows/ci.yml` is blocking (no `continue-on-error`). Remaining for the 1.0 tag itself: the tag, and deciding whether to reset pre-1.0 file versions (settings 2 and project 2 become 1, the older migration steps and `fill_legacy_settings` are deleted). The `info` report gained `schema_version` and `command` in 0.7.0, so every report satisfies the envelope.
 
 ## Testing, CI and tooling
 
@@ -848,7 +860,7 @@ pillars 0.9 mm apart along the bracket's side.
 
 ### VM-092 -- CHITUBOX-style cross bracing
 
-Ease 2 | Benefit 5 | Confidence: likely | Status: done
+Ease 2 | Benefit 5 | Confidence: likely | Status: done (the remainder moved to VM-162)
 
 **Problem.** The user is unsure pillars are braced enough. CHITUBOX Light's cross-bracing parameters
 are enabled, diameter 0.8 mm, width 4.0, min Z spacing 2.0 mm, max XY spacing 30 mm, start height
@@ -869,6 +881,8 @@ the plate; on the bracket they reach 22.6 mm unbraced (slenderness 25). (2) A fe
 dense rows stay unbraced when every candidate diagonal fails clearance (25.9 mm on the bracket). Decide
 whether braces may join model-standing pillars, add a fallback for crowded rows, and set a slenderness
 target (for example 15) with a test.
+
+**Moved (2026-12-05).** What remains of this item (model-standing pillars braced only on request, no slenderness target for them, crowded-row coverage) is VM-162.
 
 **Done (2026-09-24).** `support.brace_model_pillars` (off by default; a Setup checkbox and
 `--brace-model-pillars`) grounds a model-standing pillar at the top of its own bottom connector and
@@ -1351,11 +1365,13 @@ Ease 4 | Benefit 1 | Confidence: sure | Status: done
 
 ### VM-126 -- Lift the PySide6 `<6.12` cap
 
-Ease 5 | Benefit 3 | Confidence: sure | Status: open
+Ease 5 | Benefit 3 | Confidence: sure | Status: done
 
-**Problem.** The `gui` extra excludes every PySide6 release from 6.12.0 on, so the editor cannot take upstream fixes or security releases.
+**Problem.** The `gui` extra excluded every PySide6 release from 6.12.0 on, so the editor could not take upstream fixes or security releases.
 
-**Fix.** When a release newer than 6.12.0 survives a repro of 300 emits of a bare `Signal(int)` and the GUI tests, lift the cap in `pyproject.toml`, run CI on all three platforms, and update `docs/packaging.md` and `docs/platforms.md`.
+**Fix.** Lift the cap when a release newer than 6.12.0 survives a repro of 300 emits of a bare `Signal(int)` and the GUI tests.
+
+**Done (0.7.1).** PySide6 6.12.1 passes the 9000-emit repro and the GUI suite. The `gui` extra is `PySide6>=6.6,!=6.12.0,<7`; `docs/packaging.md`, `docs/platforms.md` and `docs/troubleshooting.md` follow.
 
 **Where.** `pyproject.toml`, `.github/workflows/ci.yml`
 
@@ -1705,6 +1721,106 @@ Ease 3 | Benefit 3 | Confidence: likely | Status: done
 
 **Where.** `src/voxelmill/supports.py` (`route_contacts`, deferral)
 
+### VM-154 -- Paint and Add point were blocked once supports existed
+
+Ease 4 | Benefit 5 | Confidence: sure | Status: done
+
+**Problem.** After the first support run, enforce/block paint and Add point stopped working: the support, base (raft) and contact-ball actors were pickable and sat in front of the downward faces, so the press hit them, painted nothing and fell through to the trackball style, which orbited the camera.
+
+**Fix.** A second picker (`PickFromListOn`) sees only the model actors and serves the paint tools, Add point and Shift-click; other tools keep the general picker. A paint stroke aborts the camera's press and move handling, and a drag that starts off the model begins painting where it crosses it (a Qt-level after-move hook, because the trackball style grabs the interactor focus). Painting, clearing, undoing or redoing paint after Compute attachments marks the attachments stale. Paint undo records are diffs (only the marks a stroke added or a clear removed), not copies of the whole list.
+
+**Where.** `src/voxelmill/gui/viewport.py`, `src/voxelmill/gui/document.py`, `src/voxelmill/gui/window.py`, `tests/test_gui_paint_picking.py`
+
+### VM-155 -- STEP import failed from the 0.7.0 AppImage
+
+Ease 4 | Benefit 5 | Confidence: sure | Status: done
+
+**Problem.** `import-step` and the editor's STEP import failed with `FreeCAD STEP helper failed (exit 1)` and `GLIBCXX_3.4.31 not found`: AppRun's `LD_LIBRARY_PATH`, `PYTHONHOME`, `PYTHONPATH` and `QT_*` reached FreeCAD 26.3's `freecadcmd`, which loaded the bundled libstdc++.
+
+**Fix.** AppRun saves the caller's values as `VOXELMILL_ORIG_<VAR>` (marker `__VOXELMILL_UNSET__`, guard `VOXELMILL_ORIG_SAVED`), and `voxelmill.childenv.clean_env` restores them for FreeCAD and post-slice hooks. Fallbacks: an older AppRun (drop the Python and Qt variables and `$APPDIR` entries) and a frozen PyInstaller build (restore `<VAR>_ORIG`, strip `_MEIPASS`). Windows needs nothing: `SetDllDirectory` is not inherited by children. `scripts/appimage_acceptance.py` imports STEP, OBJ and PLY through the built image (`--freecad`).
+
+**Where.** `packaging/appimage/AppRun`, `src/voxelmill/childenv.py`, `src/voxelmill/importers.py`, `src/voxelmill/hooks.py`, `scripts/appimage_acceptance.py`
+
+### VM-156 -- STEP resolution tied to the printer pixel pitch
+
+Ease 4 | Benefit 4 | Confidence: sure | Status: done
+
+**Problem.** STEP was tessellated at a fixed 0.1 mm linear and 15 degree angular deflection, unrelated to the printer: coarse against a 0.018 mm pixel, and not adjustable per import.
+
+**Fix.** `repair.step_linear_deflection_mm` defaults to `"auto"`, half the smaller printer pixel pitch (0.009 mm on the Mars 5 Ultra; the iMM-6 part tessellates to about 29.9k triangles in about 1 s). New `repair.step_angular_deflection_deg` (15). `import-step --linear-deflection-mm / --angular-deflection-deg`; the report adds `linear_deflection_mm`, `linear_deflection_source`, `angular_deflection_deg`, `angular_deflection_source`, `pixel_pitch_mm` and `elapsed_s`. Settings schema 3 adds the angle to 0.7.0 files. Old projects keep their stored 0.1 (a stored default cannot be told from a choice); the dialog's "use auto" with "Apply to project settings" switches it.
+
+**Where.** `src/voxelmill/importers.py`, `src/voxelmill/data/step_tessellate.py`, `src/voxelmill/config.py`, `src/voxelmill/settings_schema.py`, `src/voxelmill/versioning.py`, `src/voxelmill/cli.py`
+
+### VM-157 -- STEP tessellation ran on the editor's UI thread
+
+Ease 3 | Benefit 4 | Confidence: sure | Status: done
+
+**Problem.** The editor tessellated a STEP file on the UI thread, so a large part froze the window with no way to stop it.
+
+**Fix.** Tessellation runs on the job pool; Esc cancels it and kills FreeCAD. A STEP import dialog shows the pixel pitch, the linear deflection (with "use auto (half a pixel)"), the angular deflection, "Apply to project settings" and "Don't ask again"; Preferences "Ask before each STEP import" (`step_import_prompt` in `editor.json`) brings it back. There is no triangle estimate; the count appears in the status bar after the import.
+
+**Where.** `src/voxelmill/gui/window.py`, `src/voxelmill/gui/step_import_dialog.py`, `src/voxelmill/gui/preferences.py`, `src/voxelmill/gui/appprefs.py`
+
+### VM-158 -- The CLI ignored the editor's FreeCAD path
+
+Ease 5 | Benefit 3 | Confidence: sure | Status: done
+
+**Problem.** `import-step` found FreeCAD only through the environment, PATH and an AppImage search, so a path set in the editor did nothing on the command line.
+
+**Fix.** Order: `--freecad`, `VOXELMILL_FREECAD` / `FREECAD`, the editor's `freecad_path`, PATH, install directories, AppImage search.
+
+**Where.** `src/voxelmill/importers.py`, `src/voxelmill/cli.py`
+
+### VM-159 -- support_coverage names its gaps and accepts gaps left by removed contacts
+
+Ease 4 | Benefit 4 | Confidence: sure | Status: done
+
+**Problem.** The iMM-6 project failed `support_coverage` only because of 13 contacts the user had removed (74 routed, 16 dropped as attached because material lies one layer below -- not failures -- and 0 failed). The failure named no region and gave no way to tell removals from real gaps.
+
+**Fix.** Uncovered samples are attributed to removed contacts (a sample is explained if a valid removed contact would cover it) and clustered into regions (`uncovered_regions`: centroid_mm, bbox_mm, samples, area_mm2, area_explained_by_removals_mm2, max_gap_mm, removed_contacts_involved, removed_contact_positions_mm, explained_by_removals; capped at 20, with the totals `uncovered_area_mm2`, `uncovered_area_explained_by_removals_mm2`, `uncovered_samples_explained_by_removals`, `removed_contacts`, `removed_contacts_involved`, `uncovered_regions_total`, `uncovered_regions_truncated`). When every uncovered sample is explained the check is `warn` ("Accepted by user removals") and export passes; any other gap still fails. The diagnostic sits at the worst region with `suggested_actions`. `unsupported_overhang` gains `near_removed_contact`, `unsupported_near_removed_count`, `removed_contacts_considered` and a `region_breakdown` pointer. A coverage record saved by 0.7.0 or older still fails on `reslice`, which reuses the record, and says to run `prepare` again. A missing `--scratch-dir` is created for every command.
+
+**Where.** `src/voxelmill/supports.py`, `src/voxelmill/overhangs.py`, `src/voxelmill/reslice.py`, `src/voxelmill/resources.py`, `tests/test_coverage_removals.py`
+
+### VM-160 -- Settings table: auto-or-number fields
+
+Ease 5 | Benefit 2 | Confidence: sure | Status: done
+
+**Problem.** A field that is `"auto"` or a number (`auto_int`, `auto_float`) could not be edited in the settings table without losing one of the two forms.
+
+**Fix.** The table edits these as text and parses the result to a number or `auto`.
+
+**Where.** `src/voxelmill/gui/settings_table.py`
+
+### VM-161 -- Optional Linux CUDA AppImage for slice morphology
+
+Ease 3 | Benefit 2 | Confidence: measure | Status: open
+
+**Problem.** Releases are CPU-only. The CUDA spike (2026-12-05, `docs/performance.md`) found no `prepare` stage that reaches a 1.5x gate (island_guard is Python-bound; raster, labeling and EDT are each at most 7%). The one CUDA path that exists, morphology in `slice` and `verify` with a tolerance or elephant-foot compensation, is byte-identical to the CPU result and 5-8x faster.
+
+**Fix.** Build an optional Linux CUDA AppImage for that path: CUDA toolkit on the CI runner, static cudart, a `cudaMemGetInfo` check before allocating, buffer reuse across layers, and the fallback reason in the report. Also profile the CT meshes, which the spike did not.
+
+**Where.** `native/`, `src/voxelmill/acceleration.py`, `.github/workflows/`
+
+### VM-162 -- Brace model-standing pillars; crowded-row fallback; slenderness test
+
+Ease 2 | Benefit 3 | Confidence: likely | Status: open
+
+**Problem.** Moved from VM-092. Pillars standing on the model are braced only with the opt-in `support.brace_model_pillars` (off by default); without it they are never braced, because grounding needs a support-only path to the plate (22.6 mm unbraced on the bracket). The crowded-row rescue pass relaxes two rules for plate pillars but is not a general fallback, and there is no slenderness-target test for model-standing pillars.
+
+**Fix.** Decide whether braces may join model-standing pillars by default, extend the crowded-row fallback to them, and add a test that holds their slenderness at a target (for example 15), as `tests/test_bracing_model_pillars.py` does for plate pillars.
+
+**Where.** `src/voxelmill/supports.py` (`_brace`)
+
+### VM-163 -- Native kernels for island_guard hot loops
+
+Ease 3 | Benefit 3 | Confidence: sure | Status: open
+
+**Problem.** `island_guard` is 50% of a 65 s `prepare` (`floatvalveR7-body.stl`, `--max-passes 1`, 32.2 s). By cProfile self time: `supports._brace_clear` 11.6 s over 115k Python calls, `supports.drain` 6.2 s, `sorted` 4.1 s, `np.linalg.norm` 2.3 s over 2.2M calls. These are per-edge scalar loops that hold the GIL; they are not data-parallel as written, so a GPU would not help (see `docs/performance.md`, "CUDA spike").
+
+**Fix.** Port the hot loops to `_native` kernels, with byte-identical output checked against the Python path.
+
+**Where.** `src/voxelmill/island_guard.py`, `src/voxelmill/supports.py`, `native/`
+
 ## Feature backlog
 
 Open items from the Lychee/CHITUBOX gap analysis and the plan2 investigation, which were reconciled against
@@ -1723,7 +1839,7 @@ the code on 2026-09-23. Items marked `open (hardware)` cannot close without phys
 | A4 | Profile inheritance with delta storage | Diff 30 \| Imp 55 | deferred (post-beta) | Not started. Design it inside VM-041. |
 | A5 | Profile compatibility conditions | Diff 26 \| Imp 48 | deferred (post-beta) | Not started. |
 | B2 | CTB v4/v5 reader | Diff 34 \| Imp 55 | deferred (decision) | v3 shipped. v4/v5 are rejected by current decision. |
-| B8 | 3MF / OBJ / PLY import | Diff 30 \| Imp 46 | deferred (post-beta) | Use the `importers.py` interface. Needs an MIT-compatible parser (stdlib zip+xml for 3MF). |
+| B8 | 3MF / OBJ / PLY import | Diff 30 \| Imp 46 | partial (3MF open) | OBJ and PLY (ASCII and binary) shipped in 0.7.1 through `importers.read_mesh_triangles`, wherever an STL is read. 3MF is not started: it needs a stdlib zip+xml reader behind the same interface. |
 | C10 | Orientation weight calibration + real per-candidate support volume | Diff 34 \| Imp 58 | deferred (post-beta) | The ranking UI shipped (2026-09-08). The weights are uncalibrated guesses. |
 | F6 | Disk-backed tiled layer records | Diff 30 \| Imp 46 | won't fix (measured) | Only if VM-019 shows memory pressure. |
 | G12 | Layer viewer: pixel inspection, A/B layer diff | Diff 26 \| Imp 48 | deferred (post-beta) | Hovering shows pixel coordinates, mm position, value and issue codes. A/B layer diff is deferred post-beta. |

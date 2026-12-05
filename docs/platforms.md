@@ -94,6 +94,14 @@ line so the image does not carry the CUDA Toolkit EULA.
   an external subprocess today. `find_freecad` accepts a
   `FreeCAD.app` bundle (resolved to `Contents/MacOS/FreeCADCmd`) as well as
   `VOXELMILL_FREECAD`; do not assume the Linux AppImage candidates exist.
+- **Child environment.** FreeCAD and post-slice hooks are started with
+  `voxelmill.childenv.clean_env`. In the AppImage, AppRun saves the caller's
+  loader, Python and Qt variables as `VOXELMILL_ORIG_<VAR>` and they are
+  restored (an older AppRun is handled by dropping the Python/Qt variables and
+  `$APPDIR` entries of `LD_LIBRARY_PATH`). A frozen PyInstaller build restores
+  the `<VAR>_ORIG` the bootloader keeps, strips its `_MEIPASS` entries and drops
+  `_MEIPASS2` and `_PYI_*`. Windows needs nothing more: the bootloader's
+  `SetDllDirectory` is process state that `CreateProcess` does not pass on.
 - **Wheels.** Confirm `manifold3d==3.3.2` and `vtk>=9.3,<10` publish macOS
   arm64 wheels for the target CPython before promising an arm64 editor image.
 - **VTK renders stay out of `paintEvent` on Darwin.** A synchronous render
@@ -166,7 +174,7 @@ bundle that merely invokes it.
 2. **`importers.py` FreeCAD discovery** -- Linux looks for PATH binaries and
    `FreeCAD*.AppImage` under the repo/cwd/home. macOS resolves `FreeCAD.app`
    bundles (including `/Applications`); Windows looks under Program Files
-   `FreeCAD*/bin`. Env override still wins.
+   `FreeCAD*/bin`. Env override still wins, then the editor's `freecad_path`.
 3. **VTK / Qt display backend** -- Linux tests assume X11 + `xvfb-run`. macOS
    needs Cocoa; Windows needs platform plugins and DLL placement. Offscreen CI
    is a separate problem on each OS.

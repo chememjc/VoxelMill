@@ -10,7 +10,15 @@ Python when present and forwards every argument to `build_appimage.py`.
 The project virtualenv is not relocatable: `/.venv/bin/python3` is a symlink
 to `/usr/bin/python3`. The stager therefore copies CPython, the stdlib,
 VoxelMill, and the runtime site-packages into `AppDir/usr`. `AppRun` sets
-`PYTHONHOME` and `PYTHONNOUSERSITE` so a host venv cannot leak in.
+`PYTHONHOME` and `PYTHONNOUSERSITE` so a host venv cannot leak in. It first
+saves the caller's `LD_LIBRARY_PATH`, `PYTHONHOME`, `PYTHONPATH`,
+`PYTHONNOUSERSITE`, `QT_PLUGIN_PATH` and `QT_QPA_PLATFORM_PLUGIN_PATH` as
+`VOXELMILL_ORIG_<VAR>` (`__VOXELMILL_UNSET__` means it was unset; the guard
+`VOXELMILL_ORIG_SAVED` keeps nested launches from saving the overrides), and
+`voxelmill.childenv.clean_env` gives them back to FreeCAD and post-slice
+hooks. Without that, FreeCAD's `freecadcmd` loaded the bundled libstdc++ and
+failed with `GLIBCXX_3.4.31 not found` (0.7.0). Keep the variable list in
+`AppRun` in step with `childenv.APPRUN_VARS`.
 
 Linux x86_64 AppImage, macOS DMGs, and the Windows zip are built on GitHub
 Actions from tag `v0.*` (workflow
@@ -91,8 +99,8 @@ cmake -S . -B build/appimage-cpu -G Ninja \
 cmake --build build/appimage-cpu -j2
 
 APPIMAGE_EXTRACT_AND_RUN=1 .venv/bin/python scripts/build_appimage.py \
-  --appdir output/appimage-066/VoxelMill.AppDir \
-  --output output/appimage-066/VoxelMill-0.6.6-linux-x86_64.AppImage \
+  --appdir output/appimage-071/VoxelMill.AppDir \
+  --output output/appimage-071/VoxelMill-0.7.1-linux-x86_64.AppImage \
   --tool packaging/appimage/appimagetool \
   --native-extension build/appimage-cpu/_native.cpython-310-x86_64-linux-gnu.so
 ```
@@ -111,25 +119,29 @@ outside a restricted execution sandbox:
 
 ```sh
 .venv/bin/python scripts/appimage_acceptance.py \
-  output/appimage-066/VoxelMill-0.6.6-linux-x86_64.AppImage \
-  --output-dir output/appimage-066/acceptance-final \
-  --expected-version 0.6.6 --support-options
+  output/appimage-071/VoxelMill-0.7.1-linux-x86_64.AppImage \
+  --output-dir output/appimage-071/acceptance-final \
+  --expected-version 0.7.1 --support-options
 ```
 
 For an artifact downloaded from the tagged release, use a new evidence
 directory and record the workflow run that produced it:
 
 ```sh
-mkdir -p /tmp/voxelmill-v0.6.6
-gh release download v0.6.6 \
-  --pattern 'VoxelMill-0.6.6-linux-x86_64.AppImage' \
-  --dir /tmp/voxelmill-v0.6.6
+mkdir -p /tmp/voxelmill-v0.7.1
+gh release download v0.7.1 \
+  --pattern 'VoxelMill-0.7.1-linux-x86_64.AppImage' \
+  --dir /tmp/voxelmill-v0.7.1
 .venv/bin/python scripts/appimage_acceptance.py \
-  /tmp/voxelmill-v0.6.6/VoxelMill-0.6.6-linux-x86_64.AppImage \
-  --output-dir output/appimage-066/published-acceptance \
-  --expected-version 0.6.6 --support-options \
+  /tmp/voxelmill-v0.7.1/VoxelMill-0.7.1-linux-x86_64.AppImage \
+  --output-dir output/appimage-071/published-acceptance \
+  --expected-version 0.7.1 --support-options \
   --workflow-url https://github.com/OWNER/REPOSITORY/actions/runs/RUN_ID
 ```
+
+`--freecad PATH` (default `$VOXELMILL_FREECAD`) names a FreeCAD binary or
+AppImage for the STEP case, which imports a STEP, an OBJ and a PLY through the
+built image; without one the case is skipped with a note in `acceptance.json`.
 
 The runner clears only files it owns in the selected output directory, so
 stale outputs cannot satisfy a rerun. It records the artifact SHA-256 and

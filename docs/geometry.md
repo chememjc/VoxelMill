@@ -79,8 +79,11 @@ This grid is a ranking aid, not a validation result. It samples one slice per ce
 `voxelmill.importers.tessellate_step` converts a STEP / STP solid into an STL
 mesh by shelling out to FreeCAD headlessly (`MeshPart.meshFromShape`). The
 public function is the seam a native reader can replace later. Linear
-deflection is `repair.step_linear_deflection_mm` (default `0.1` mm); angular
-deflection is fixed at 15 degrees. Tessellation fidelity is a slicing input:
+deflection is `repair.step_linear_deflection_mm`, default `"auto"`: half the
+smaller printer pixel pitch (0.009 mm on the Mars 5 Ultra), so the surface error
+stays under half a pixel; a number overrides it. Angular deflection is
+`repair.step_angular_deflection_deg` (15). The editor asks first (pixel pitch,
+both values) and can write the choice into the project. Tessellation fidelity is a slicing input:
 the CLI report records engine path, version, deflection, triangle count and
 bounds. FreeCAD 26.3 is the minimum supported and tested version (FreeCAD
 numbers by year now, so 1.1.3 is older than 26.3); an older or unreadable
@@ -89,6 +92,15 @@ the import still runs. Coordinates remain millimeters. `repair.weld_tolerance_mm
 `0`, cap `0.05` mm) optionally welds near-duplicate tessellation vertices
 through a spatial hash before the STL is finalized. `inspect_mesh` stays
 exact-coordinate; only this explicit weld uses the tolerance.
+
+# OBJ and PLY import
+
+An OBJ or PLY is read wherever an STL is, and becomes the same float32 triangle
+array. OBJ: `v` and `f` lines only; faces accept `i`, `i/t`, `i//n` and
+`i/t/n`, negative (relative) indices, and polygons, which are fanned; groups and
+objects merge into one mesh and everything else is ignored. PLY: ASCII and
+binary little- or big-endian, any integer or float property type, polygons
+fanned. Coordinates are taken as millimeters. 3MF is not read.
 
 # Solid operations and repairs
 

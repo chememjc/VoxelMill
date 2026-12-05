@@ -15,7 +15,7 @@ settings = resolve_settings(
 print(layer_exposure(settings, 4))  # first intermediate layer; indices start at zero
 ```
 
-Resolved settings contain `schema_version` (2; older trees are upgraded on load, newer ones refused), `printer`, `resin`, `process`, `support`, `repair`, `assembly`, `validation`, `island_handling`, and `resources`. `validate_settings` checks a complete resolved dictionary. The profile files show the complete printer and resin process syntax. A printer profile can additionally provide `[process]`, `[support]`, `[repair]`, `[assembly]`, and `[resources]` defaults. CLI overrides use the same section and key names.
+Resolved settings contain `schema_version` (3; older trees are upgraded on load, newer ones refused), `printer`, `resin`, `process`, `support`, `repair`, `assembly`, `validation`, `island_handling`, and `resources`. `validate_settings` checks a complete resolved dictionary. The profile files show the complete printer and resin process syntax. A printer profile can additionally provide `[process]`, `[support]`, `[repair]`, `[assembly]`, and `[resources]` defaults. CLI overrides use the same section and key names.
 
 | Section | Keys and defaults |
 | --- | --- |
@@ -34,8 +34,8 @@ Resolved settings contain `schema_version` (2; older trees are upgraded on load,
 | `support` raft | `raft_autofit=true` |
 | `support` small pillars | `small_pillar_mode="middle"` (`middle` / `model`), `small_pillar_shape="cone"`, `small_pillar_upper_depth_mm=0`, `small_pillar_lower_depth_mm=0` (see [Support geometry](#support-geometry-three-segments-each-with-its-own-setting)) |
 | `peel` | `enabled=true`, `max_angle_deg=10.0`, `area_threshold_mm2=100.0`, `reference_lift_speed=0.05` (surface peel-risk check, see below) |
-| `repair` | `seal_voids=true`, `min_orifice_area_mm2=1`, `aggressiveness="conservative"`, `max_deviation_mm=0.05`, `remove_tiny_features=false`, `tiny_feature_max_volume_mm3=0.5`, `tiny_feature_max_extent_mm=0` (no extent limit), `auto_drain_holes=false`, `drain_diameter_mm=0` / `vent_diameter_mm=0` (use `hollow.drain_diameter_mm` / `hollow.vent_diameter_mm`), `drain_max_angle_deg=75`, `step_linear_deflection_mm=0.1` (STEP tessellation), `weld_tolerance_mm=0` (STEP vertex weld, at most 0.05), `voxel_size_mm=0` (derived), `smooth_iterations=0`, `min_void_volume_mm3=0`, `fill_voids_max_mm3=0` (off), `support_void_policy="ignore"` (`fail` / `ignore` / `fill`) |
-| `assembly` | `union="auto"` (`auto` or `exact`), `require_raster_parity=true`, `max_parity_examples=16` (integer 0–256), `clip_to_build_volume=false`, `model_class="mechanical"` (`mechanical` / `anatomical`), `union_cleanup_max_faces=100000000` (integer 0–100000000; 0 never cleans), `exact_union_max_faces=0` (integer 0–1000000000; 0 is no limit), `union_cleanup_max_collapse_mm=0.05` (longest edge the fold cleanup may collapse), `union_cleanup_max_seconds=600` (time budget for the cleanup; 0 is no limit) |
+| `repair` | `seal_voids=true`, `min_orifice_area_mm2=1`, `aggressiveness="conservative"`, `max_deviation_mm=0.05`, `remove_tiny_features=false`, `tiny_feature_max_volume_mm3=0.5`, `tiny_feature_max_extent_mm=0` (no extent limit), `auto_drain_holes=false`, `drain_diameter_mm=0` / `vent_diameter_mm=0` (use `hollow.drain_diameter_mm` / `hollow.vent_diameter_mm`), `drain_max_angle_deg=75`, `step_linear_deflection_mm="auto"` (STEP tessellation: `auto` is half the smaller printer pixel pitch, or a number in mm), `step_angular_deflection_deg=15`, `weld_tolerance_mm=0` (STEP vertex weld, at most 0.05), `voxel_size_mm=0` (derived), `smooth_iterations=0`, `min_void_volume_mm3=0`, `fill_voids_max_mm3=0` (off), `support_void_policy="ignore"` (`fail` / `ignore` / `fill`) |
+| `assembly` | `union="auto"` (`auto` or `exact`), `require_raster_parity=true`, `max_parity_examples=16` (integer 0–256), `clip_to_build_volume=false`, `model_class="mechanical"` (`mechanical` / `anatomical`), `union_cleanup_max_faces=100000000` (integer 0–100000000; 0 never cleans), `exact_union_max_faces="auto"` (`auto`, or an integer 0–1000000000; 0 is no limit; auto follows `resources.memory_gib`), `union_cleanup_max_collapse_mm=0.05` (longest edge the fold cleanup may collapse), `union_cleanup_max_seconds=600` (time budget for the cleanup; 0 is no limit) |
 | `validation` | `profile="strict"` (`strict` / `display_model`), `void_max_total_mm3=0.1` (-1 = no limit), `drainage_min_opening_mm2=0` (0 disables), `max_unroutable=25` (integer; -1 = no count limit), `min_support_coverage=0` (fraction 0–1; 0 disables). The thresholds apply only under `display_model`. The section is not accepted in printer profiles and `profile save` does not write it. |
 | `resources` | `memory_gib=32`, `workers=0` (0 derives one per physical core, capped at 8 where the measured speedup plateaus), `worker_policy="performance"` (`performance` / `efficiency` / `all`), `scratch_dir=null` (omit the key in TOML to use its default); `acceleration="auto"` (`auto` / `cpu` / `cuda`), `cuda_device=0`, `post_slice_hook=null`; layer analysis caps worker concurrency against full-panel mask/label/EDT scratch estimates |
 | `hollow` | `enabled=false`, `wall_thickness_mm=2.0`, `voxel_size_mm=0` (derives from wall thickness), `mode="inner"` (`inner` or `bottom_open`), `min_wall_thickness_mm=1.0`, `drain_diameter_mm=2.0`, `vent_diameter_mm=2.0`, `infill="none"` (`none` / `grid` / `hex` / `gyroid`), `infill_pitch_mm=4.0` |
@@ -188,12 +188,18 @@ endpoint and junction coordinates. On a cone the configured diameter is at
 the buried endpoint, not at the model's surface plane. Whole small model
 pillars use their own depth/shape settings instead of these bottom settings.
 
-Settings are at schema version 2. Older schema-1 trees (in `.voxmil` projects
-and any stored settings) are migrated on load by the step registered in
-`voxelmill/versioning.py`, which fills the keys they omit; the break-point /
+Settings are at schema version 3. Older trees (in `.voxmil` projects
+and any stored settings) are migrated on load, one step at a time, by the steps registered in
+`voxelmill/versioning.py`, which fill the keys they omit; the break-point /
 model-anchor keys fill historical zeros rather than sprouting the new nonzero
 defaults. Explicit zeros already stored
-in a project are kept as zeros.
+in a project are kept as zeros. Schema 3 (0.7.1) adds
+`repair.step_angular_deflection_deg = 15`, the angle older files were imported
+with; it does not touch their stored linear deflection or
+`assembly.exact_union_max_faces`. A settings file stores every resolved value, so
+a new default reaches an older file only through a migration: a project saved
+before 0.7.1 keeps `0.1` mm and an unlimited exact union until you set `auto`.
+Files written by 0.7.1 cannot be read by 0.7.0.
 
 **Brace controls (0.5.4):** Downward braces begin at the full-width shoulder
 below each tip taper and proceed at `brace_angle_deg` (45° by default) toward a
@@ -413,10 +419,16 @@ variables with a 120 s timeout; it is never inherited from a printer or
 resin profile -- a hook is arbitrary code, and a profile is not where arbitrary
 code belongs -- and its failure never deletes an already-published GOO.
 
-`repair.step_linear_deflection_mm` (default `0.1` mm) and
+`repair.step_linear_deflection_mm` (default `"auto"`: half the smaller printer
+pixel pitch, 0.009 mm on the Mars 5 Ultra; or a number in mm),
+`repair.step_angular_deflection_deg` (default 15) and
 `repair.weld_tolerance_mm` (default `0`, capped at `0.05` mm) govern STEP
 import tessellation and near-duplicate vertex welding respectively; see
-[geometry.md](geometry.md) and [cli.md](cli.md#import-step).
+[geometry.md](geometry.md) and [cli.md](cli.md#import-step). In the settings
+table these two deflection fields are typed as text, `auto` or a number. The
+editor's STEP import dialog is shown before each import unless
+`step_import_prompt` is false in `editor.json` (the dialog's "Don't ask again"
+sets it; Preferences > "Ask before each STEP import" restores it).
 
 ## Model class
 
@@ -555,9 +567,23 @@ are left (`partial`, `unresolved` or `rejected`), `prepare` adds the warning
 `union_folds_left`: the layer images are exact, but a strict importer may read
 the exported STL as non-manifold.
 
-`assembly.exact_union_max_faces` (advanced, default 0 = no limit) is the largest
+`assembly.exact_union_max_faces` (advanced, default `"auto"`) is the largest
 assembly, model plus supports plus raft in triangles, that gets the exact union.
-A larger one takes the raster union (`stages.assembly.union = "raster"`), which
+`auto` estimates the exact union's peak memory as 0.9 GiB + 1.11 GiB per million
+faces and allows the largest assembly whose estimate stays under 45% of
+`resources.memory_gib` (rounded down to 100 000 faces, never below 100 000):
+
+| `resources.memory_gib` | auto cap |
+|---|---|
+| 32 | 12.1 M faces |
+| 16 | 5.6 M faces |
+| 8 | 2.4 M faces |
+| 4 | 0.8 M faces |
+
+An integer is used as given and `0` means no limit (the old default). Projects and
+settings saved before 0.7.1 keep the `0` they stored. The report adds
+`limit_source` (`auto` or `explicit`), `estimated_exact_gib` and
+`memory_budget_gib` to `exact_union_skipped`. A larger assembly takes the raster union (`stages.assembly.union = "raster"`), which
 needs far less memory. `stages.assembly.exact_union_skipped` then records
 `reason: face_limit`, `faces`, `max_faces` and a `skipped` list, an
 `exact_union_face_limit` entry is added to `exact_union_blocked_by`, and the
@@ -570,8 +596,8 @@ union. `--components` still works, since the model, supports, trees and raft STL
 are written from their own solids. With `assembly.union = "exact"` a larger
 assembly is refused with `exact_union_unavailable` instead of falling back.
 The value is not set by `--model-class anatomical`; see
-[performance.md](performance.md#capping-the-exact-union) for a value for a
-32 GiB machine.
+[performance.md](performance.md#capping-the-exact-union) for the measurements
+behind the estimate.
 
 ## Filling small voids
 

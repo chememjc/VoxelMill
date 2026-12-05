@@ -143,6 +143,15 @@ anchors within half a support spacing (`anchor_rejected:keepout`). Click and dra
 blocked faces are magenta and enforced faces are green on the same model
 actor. Nothing is painted automatically.
 
+Paint, Add point and Shift-click pick only the model, so supports, the base and
+the contact balls in front of a face never take the press (before 0.7.1 they did
+once supports existed, and the press orbited the camera instead of painting).
+A press during a paint stroke does not reach the camera, and a drag that starts
+off the model begins painting where it crosses it. Painting, clearing paint, or
+undoing or redoing either, after **Compute attachments** marks the attachments
+`stale`. Paint undo steps store only the marks a stroke added or a clear
+removed.
+
 Paint belongs to the part it was drawn on, not to the plate. A stroke is
 attributed to whichever part the brush landed on, and every mark is stored in
 that part's own mesh frame, so moving or rotating a painted part carries its
@@ -352,7 +361,7 @@ support spacing as the gap between parts; it refuses with `arrange_no_fit`
 and changes nothing rather than returning an overlapping layout. The packed
 group is then centered on the plate, because a corner fill is the right pack
 and the wrong presentation. STL files (and STEP files, when FreeCAD is
-available to tessellate them) can be dropped on the window or the object
+available to tessellate them) and OBJ and PLY meshes can be dropped on the window or the object
 panel. **File → Open STL...**, **File → Import STEP...**, **Parts → Add
 model...** and a drop all accept several files at once and take one route:
 when nothing is loaded the first file opens the plate and the rest are added
@@ -361,7 +370,16 @@ loaded, Import STEP, Add model and a drop add every file to it and arrange the
 plate, while Open STL replaces the plate (asking about unsaved changes first)
 and adds the rest of its selection to the new one. Import STEP used to open
 its result as a new document, discarding the plate it was imported into.
-**Add...** is the object panel's button for the same route. It does
+OBJ and PLY files open wherever an STL does (Open, Add model, drop, and the
+keep-out, Measure, Inspect and Validate dialogs). STEP import first shows a
+dialog with the printer pixel pitch, the linear deflection (with **use auto
+(half a pixel)**) and the angular deflection; **Apply to project settings**
+writes them into the project and **Don't ask again** skips the dialog from then
+on (Configuration > Preferences, **Ask before each STEP import**, brings it
+back; the choice is `step_import_prompt` in `editor.json`). The tessellation
+runs on the job pool, so the editor stays responsive and Esc cancels it and
+stops FreeCAD; the triangle count appears in the status bar once the import
+lands. **Add...** is the object panel's button for the same route. It does
 not ask where to put them: guessing a center offset for a part that has not
 been loaded yet is what made adding a second part a game of trial and error,
 so the packer places them and they can then be moved like anything else.
@@ -637,6 +655,9 @@ window) and the same layer job pipeline: it shows a 2D layer image with
 per-class colored markers, the same vertical layer slider and zoom slider as
 Layers, a visible color key with class toggles, and Z clipping that is shared
 with the 3D view. **Show all** next to the Z clipping header clears the clip.
+A `support_coverage` warning ("Accepted by user removals") means every gap
+left in the coverage is one that a contact you removed would have covered; the
+diagnostic sits at the worst region and lists the regions and what to change.
 Fault glyphs in the 3D view use the same colors and are non-pickable so they
 cannot steal support placement. Leaving the tab clears the fault actor but
 keeps the Z clip the 3D slider already had. The Report tab has the full JSON

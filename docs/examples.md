@@ -316,7 +316,7 @@ _voxelmill_complete() {
 ```
 
 ```
-.TH VOXELMILL 1 "2026-12-01" "VoxelMill 0.7.0" "voxelmill manual"
+.TH VOXELMILL 1 "2026-12-05" "VoxelMill 0.7.1" "voxelmill manual"
 .SH NAME
 voxelmill \- prepare, support, slice and verify a single part for a masked stereolithography printer
 ```
