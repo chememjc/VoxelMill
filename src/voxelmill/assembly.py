@@ -6,12 +6,13 @@ into. It is never presented as a repaired or boolean-resolved solid.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 import numpy as np
 
 from . import geometry
 from .contracts import CancellationToken, VoxelMillError, Diagnostic, Layer, ResourceBudget, no_progress
+from .resources import resolve_exact_union_max_faces, exact_union_estimate_gib
 from .raster import (RasterGrid, layers_for_top, antialias_factor, require_supersample_buffer,
                      resolve_layer_range, slice_coverage)
 from .repair import voxel_repair
@@ -76,7 +77,7 @@ def prepare_model(triangles, settings, *, budget=None, cancel=None, progress=no_
                       'consequence': 'enclosed voids are reported by the layer analysis rather than filled'}
         else:
             solid, cavity = geometry.fill_enclosed_cavities(solid)
-    model_triangles = (geometry.manifold_triangles(solid).astype(np.float32)
+    model_triangles = (geometry.manifold_triangles(solid, np.float32)
                        if solid is not None else triangles)
     return PreparedModel(model_triangles, solid, settings, repair, cavity, attempted, blocked)
 
@@ -87,12 +88,43 @@ class Assembly:
     solid: object
     settings: dict
     report: dict
+    # (solid, arrays) while a caller holds the extracted triangles; see
+    # hold_triangles. Not part of equality, repr or dataclasses.replace.
+    _held: object = field(default=None, init=False, repr=False, compare=False)
 
     @property
     def triangle_arrays(self):
-        if self.solid is not None:
-            return (geometry.manifold_triangles(self.solid),)
-        return tuple(g.triangles for g in self.groups)
+        """The assembly as triangle arrays; extracted once while held.
+
+        Extracting the float64 triangles of an exact solid costs about 72
+        bytes per face and the same time again for every access. Between
+        ``hold_triangles`` and ``release_triangles`` the extraction is kept and
+        shared by every consumer; otherwise each access extracts afresh, so a
+        long-lived assembly (the GUI keeps one) never pins the array. A held
+        array is dropped automatically if ``solid`` is reassigned.
+        """
+        if self.solid is None:
+            return tuple(g.triangles for g in self.groups)
+        held = self._held
+        if held is not None and held[0] is self.solid:
+            return held[1]
+        arrays = (geometry.manifold_triangles(self.solid),)
+        if held is not None:
+            self._held = (self.solid, arrays)
+        return arrays
+
+    def hold_triangles(self):
+        """Keep the next ``triangle_arrays`` extraction until released."""
+        if self._held is None:
+            self._held = (None, ())
+
+    def release_triangles(self):
+        """Drop the held extraction. Call once after the last consumer."""
+        self._held = None
+
+    @property
+    def triangles_held(self):
+        return self._held is not None and self._held[0] is self.solid and self.solid is not None
 
     @property
     def bounds(self):
@@ -120,8 +152,11 @@ class Assembly:
         if self.solid is not None:
             return []
         skipped = self.report.get('exact_union_skipped')
+        source = (f", auto from the {skipped['memory_budget_gib']:g} GiB memory budget; the exact union is "
+                  f"estimated at {skipped['estimated_exact_gib']:g} GiB"
+                  if skipped and skipped.get('limit_source') == 'auto' else '')
         why = (f" (the assembly has {skipped['faces']} triangles, above "
-               f"assembly.exact_union_max_faces = {skipped['max_faces']})") if skipped else ''
+               f"assembly.exact_union_max_faces = {skipped['max_faces']}{source})") if skipped else ''
         return [Diagnostic('exact_union_unavailable',
                            f'Raster union used{why}; exported STL is a triangle soup, not a certified solid',
                            severity='warning', details=self.report)]
@@ -146,23 +181,32 @@ def assemble(model, support_solids, raft, *, budget=None, cancel=None, exact=Tru
     groups = [PartGroup('model', model.triangles, 'untrusted' if model.solid is None else 'accepted_solid')]
     if generated:
         groups.append(PartGroup('supports_and_raft',
-                                np.concatenate([geometry.manifold_triangles(s) for s in generated]).astype(np.float32),
+                                np.concatenate([geometry.manifold_triangles(s, np.float32) for s in generated]),
                                 'closed_positive'))
     solid, blocked = None, list(model.blocked_by)
-    limit = int(model.settings['assembly'].get('exact_union_max_faces', 0))
+    limit, limit_source = resolve_exact_union_max_faces(
+        model.settings['assembly'].get('exact_union_max_faces', 0), budget.memory_gib)
     faces = len(model.triangles) + sum(s.num_tri() for s in generated)
     too_large = bool(limit) and faces > limit
     face_limit = None
     if too_large and model.solid is not None and exact:
         face_limit = {'reason': 'face_limit', 'faces': faces, 'max_faces': limit,
+                      'limit_source': limit_source,
+                      'estimated_exact_gib': round(exact_union_estimate_gib(faces), 2),
+                      'memory_budget_gib': float(budget.memory_gib),
                       'setting': 'assembly.exact_union_max_faces'}
+        how = (f'{limit} (auto, from the {budget.memory_gib:g} GiB memory budget; the exact union of '
+               f'this assembly is estimated at {face_limit["estimated_exact_gib"]:g} GiB; '
+               f'set the setting to 0 for no limit)' if limit_source == 'auto' else f'{limit}')
         blocked.append({'code': 'exact_union_face_limit',
-                        'message': f'the assembly has {faces} triangles, above assembly.exact_union_max_faces = {limit}',
-                        'faces': faces, 'max_faces': limit})
+                        'message': f'the assembly has {faces} triangles, above assembly.exact_union_max_faces = {how}',
+                        'faces': faces, 'max_faces': limit, 'limit_source': limit_source,
+                        'estimated_exact_gib': face_limit['estimated_exact_gib'],
+                        'memory_budget_gib': face_limit['memory_budget_gib']})
         if model.settings['assembly']['union'] == 'exact':
             raise VoxelMillError('exact_union_unavailable',
                                  f'Exact union required, but the assembly has {faces} triangles, above '
-                                 f'assembly.exact_union_max_faces = {limit}', {'findings': blocked})
+                                 f'assembly.exact_union_max_faces = {how}', {'findings': blocked})
     if model.solid is not None and exact and face_limit is None:
         try:
             solid = m.Manifold.batch_boolean([model.solid, *generated], m.OpType.Add)

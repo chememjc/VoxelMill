@@ -594,7 +594,7 @@ def drain_enclosed_chambers(triangles, solid, settings, *, budget=None, cancel=N
                 'blocked_fallback': bool(candidate['blocked']),
                 'crosses_other_chamber': bool(candidate['crosses_chamber']),
                 'candidates': len(candidates)})
-    out = geometry.manifold_triangles(current).astype(np.float32)
+    out = geometry.manifold_triangles(current, np.float32)
     report['volume_removed_mm3'] = max(0.0, float(solid.volume()) - float(current.volume()))
     report['seconds'] = time.monotonic() - started
     return out, current, report
@@ -637,7 +637,7 @@ def prepare_repaired_model(triangles, settings, *, budget=None, cancel=None, pro
         if report['removed_count']:
             if solid is not None:
                 solid = _rebuild_solid(mesh, settings, budget, cancel)
-                mesh = geometry.manifold_triangles(solid).astype(np.float32)
+                mesh = geometry.manifold_triangles(solid, np.float32)
         steps['tiny_features'] = report
         progress('remove_tiny_features', 1, 1)
     cavity = model.cavity_fill
@@ -648,7 +648,7 @@ def prepare_repaired_model(triangles, settings, *, budget=None, cancel=None, pro
         steps['auto_drain'] = report
         if seal and solid is not None:
             solid, cavity = geometry.fill_enclosed_cavities(solid)
-            mesh = geometry.manifold_triangles(solid).astype(np.float32)
+            mesh = geometry.manifold_triangles(solid, np.float32)
         progress('auto_drain_holes', 1, 1)
     return replace(model, triangles=np.asarray(mesh), solid=solid, settings=settings, repair=steps,
                    cavity_fill=cavity)

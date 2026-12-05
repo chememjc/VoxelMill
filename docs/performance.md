@@ -430,3 +430,155 @@ CUDA is permitted here with a mandatory CPU fallback, which is the right policy 
 but note that on this machine (i9-13900HX, 24 cores / 32 threads, AVX2 + VNNI,
 62 GB RAM) the CPU items below will likely deliver more than the GPU items, for
 less risk, and will benefit every user rather than only NVIDIA ones.
+
+## 0.7.1 RAM work (2026-12-05)
+
+Four changes to memory, none of which changes a byte of output. Method: each
+run in a fresh process, peak RSS from `/usr/bin/time -v` (or the child's
+`RUSAGE_SELF` for `scripts/benchmark.py`), old tree taken from `git archive
+HEAD` and run through the same CLI. Shared machine, one run at a time; peak
+RSS repeats within about 3 %, wall time within 10 %.
+
+**Outputs.** `prepared.stl` and the `--components` STLs (model, supports,
+raft, trees) of `sphere`, `overhang_bracket` and `pin_array`, and the 2 M face
+relief ellipsoid below, are byte-identical between the old tree and this one
+(`cmp`). `scripts/equivalence.py --jobs 4` matches 18/18 on every `.goo` and
+every report except the settings echo of the new default (below).
+
+**Float32 straight from the solid.** `geometry.manifold_triangles(solid,
+dtype)` converts the vertex array before the gather, so the float64 triangle
+array (72 bytes a face) is never built when float32 is wanted. Ten call sites
+in `assembly.py`, `pipeline.py`, `reslice.py` and `repair.py` use it. For a
+2 M face sphere:
+
+| | transient peak | time |
+| --- | --- | --- |
+| `manifold_triangles(s).astype(np.float32)` | 206 MiB | 88 ms |
+| `manifold_triangles(s, np.float32)` | 80 MiB | 75 ms |
+
+`prepare` no longer keeps the float64 triangle array of the written union
+alive through the reslice. Whole-`prepare` peak RSS on the 2 M face relief
+ellipsoid (exact union, `support.spacing_mm = 8`, `--max-passes 1`) is
+unchanged within the 3 % repeat spread (old 2.34 and 2.28 GiB, new 2.38 and
+2.35 GiB): the peak is inside the Manifold union, not in these arrays.
+
+**`Assembly.triangle_arrays`** is still extracted afresh on every access, so a
+long-lived assembly (the editor) never pins 72 bytes a face. `hold_triangles()`
+keeps the extraction for every consumer until `release_triangles()`; it drops
+by itself if `solid` is reassigned. `prepare` and `reslice` do not hold it:
+holding across the reslice raised the 2 M face peak by about 100 MiB, because
+the array then coexists with the reslice and the drainage soup. The hold is
+for callers whose consumers run back to back (the editor's services).
+
+**Editor display geometry.** `polydata_from_triangles` now wraps a float32
+array instead of copying it and stores the cells as 32-bit ids. At the 1.5 M
+triangle display cap (4.5 M points):
+
+| | before | after |
+| --- | --- | --- |
+| cell ids | 64-bit, 48 MiB (offsets + connectivity) | 32-bit, 24 MiB |
+| points | copied, 51.5 MiB | wrapped, 0 MiB (the caller's float32 array is kept alive) |
+| colors | copied | wrapped |
+| memory the actor adds | 108 MiB | 34 MiB |
+| peak while building | 386 MiB | 325 MiB |
+
+If the caller drops its own array the points stay alive through the actor, so
+the saving is then the 24 MiB of cells and the 54 MiB point copy (about 108
+against 88 MiB). Points, cells and colors are identical to the old function
+(`test_polydata_from_triangles_geometry_is_the_unshared_soup_with_32_bit_cells`).
+
+**`assembly.exact_union_max_faces = "auto"`** (the new default). The cap comes
+from the memory budget with the fit above, 0.9 GiB + 1.11 GiB per M faces, and
+holds the estimate to 45 % of `resources.memory_gib`. The budget is also the
+address-space ceiling, which is above RSS, the exact fit ran 2 % low and the
+raster fit 20 % low at 20 M faces, and the process needs room for the slice and
+the editor, so half the budget is the limit and 45 % leaves a margin under it.
+It reproduces the recommendations above: 12.1 M faces at 32 GiB (estimate
+13.7 GiB, against the 12 M and 14 GiB recommended) and 5.6 M at 16 GiB (against
+6 M).
+
+| `resources.memory_gib` | auto cap (faces) |
+| --- | --- |
+| 2 and below | 100 000 (floor; never 0) |
+| 4 | 800 000 |
+| 8 | 2 400 000 |
+| 16 | 5 600 000 |
+| 32 | 12 100 000 |
+| 64 | 25 100 000 |
+
+An integer wins over auto and 0 is still no limit. Above the cap the raster
+union runs and `stages.assembly.exact_union_skipped` records `max_faces`,
+`limit_source` (`auto` or `explicit`), `estimated_exact_gib` and
+`memory_budget_gib`; the `exact_union_face_limit` entry and the
+`exact_union_unavailable` warning say the same in words. Settings tables store
+full values, so an old project cannot tell a chosen 0 from the old default 0;
+a stored 0 stays "no limit", and only new settings get auto. The golden
+reports differ only in the echoed default (`settings.assembly.exact_union_max_faces`
+`"auto"` against 0) and must be regenerated with it.
+
+Benchmarks (`scripts/benchmark.py`, one repeat, peak RSS of the child):
+
+| scenario | before | after |
+| --- | --- | --- |
+| `prepare_small` | 1.76 s, 160 MiB | 2.15 s, 175 MiB |
+| `prepare_bracket` | 12.80 s, 653 MiB | 12.56 s, 597 MiB |
+| `prepare_retry` | 4.21 s, 475 MiB | 4.13 s, 390 MiB |
+| `hollow_cube` | 0.95 s, 354 MiB | 1.01 s, 352 MiB |
+| `prepare_nut` (`--samples`) | 8.83 s, 245 MiB | 8.63 s, 242 MiB |
+
+## CUDA spike (2026-12-05)
+
+Measured, no kernel written: the profile shows no stage that clears the 1.5x
+end-to-end gate, so nothing was prototyped and the tree is unchanged. Machine:
+RTX 4090 Laptop (16 GiB), nvcc 11.5, i9-13900HX.
+
+**Model.** `inputstl/floatvalveR7-body.stl` (49 MB), `prepare --max-passes 1
+--allow-unresolved --acceleration cpu --timing`. It is the heaviest model that is
+not a 300 MB CT mesh, and still only 65 s (the cover is 33 s); no fixture takes
+3 to 15 minutes. Stage wall: island_guard 32.2 s (50 %), reslice 13.0 (20 %),
+collision_audit 6.1 (9 %), drainage 4.7 (7 %), supports 3.1 (5 %), rest under 1 s.
+`--acceleration auto` is the same code path for `prepare` (see below), so it
+measures the same. py-spy is not installed; cProfile (79 s with overhead), top
+by self time: `supports._brace_clear` 11.6 s (115 k Python calls, GIL-bound),
+`supports.drain` 6.2 s, `assembly` layer iteration 6.1 s, `raster.slice_coverage`
+5.8 s (3418 layers), `sorted` 4.1 s, `validation.occupancy_mask` 3.9 s,
+`scipy.ndimage.label` 3.5 s (2745 calls), `np.linalg.norm` 2.3 s (2.2 M calls).
+
+**Candidates and estimate.**
+
+| candidate | share of prepare | verdict |
+| --- | --- | --- |
+| per-layer rasterization (`slice_coverage`) | 7 % | masks are consumed by CPU RLE/label code, so every layer would cross PCIe (about 0.5 to 20 MB each); even a free kernel caps prepare at 1.08x |
+| connected components (`ndimage.label`) | 4.5 % | iterative on GPU, small masks, launch-bound; cap 1.05x |
+| drainage 3D EDT / labeling | 7 % | native threaded EDT already; cap 1.07x |
+| `_brace_clear`, `drain`, `sorted`, `norm` | about 30 % | Python loops, per-edge scalar work; not data-parallel as written |
+| hollowing EDT | 0 in default `prepare` | not exercised by the default path; hollow is a separate command |
+
+Amdahl on the best GPU-shaped stage (island_guard's raster+analysis, 50 %)
+needs the whole stage to be device-resident (raster, RLE, labeling, void merge)
+to reach 1.5x; that is a rewrite, not a kernel, and the per-layer working set
+(a few MB) is far below where a launch plus a PCIe round trip (about 0.1 ms
+per MB at 20 GB/s plus 20 to 50 us launch) beats the 1.7 ms CPU layer. Gate
+not reachable; refuted without code.
+
+**Existing CUDA morphology.** `acceleration.binary_morphology` is used only by
+`goo.apply_tolerance` and `goo.compensate_mask` (`slice` and `verify`, when a
+tolerance offset or elephant-foot radius is nonzero). It is not reachable from
+`prepare`. `_native.cuda_status()` reports available here. Best of 3, ellipse
+footprint, CPU is scipy, outputs byte-identical in all 12 cases:
+
+| mask | radius | erode CPU / CUDA | dilate CPU / CUDA |
+| --- | --- | --- | --- |
+| 1200x1500 | 2 px | 17.1 / 2.3 ms | 8.7 / 1.9 ms |
+| 1200x1500 | 6 px | 53.7 / 8.8 ms | 41.6 / 7.2 ms |
+| 3000x4000 | 6 px | 369 / 57 ms | 271 / 40 ms |
+| 6230x15120 (16K) | 2 px | 697 / 97 ms | 520 / 85 ms |
+| 6230x15120 (16K) | 6 px | 3139 / 394 ms | 2146 / 317 ms |
+
+So it is 5 to 8x faster and correct, but only matters for `slice` with a
+tolerance offset or elephant foot on large (16K) frames, where scipy takes
+seconds per layer. No size threshold exists: the 1200x1500 case is still 3 to 7x
+faster, so none is needed. Weak points: the kernel is a naive per-pixel loop
+with `double` math, `cudaMalloc` per call, no VRAM check beyond the error
+returned by `cudaMalloc` (which does fall back in `auto`), and no report note
+saying why CPU ran, only `acceleration_backend` per layer.

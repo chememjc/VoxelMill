@@ -291,7 +291,7 @@ DEFAULTS = {
                  'union_cleanup_max_seconds': 600.0,
                  # Above this many triangles in model plus supports plus raft
                  # the exact union is skipped for the raster union. 0 = no limit.
-                 'exact_union_max_faces': 0},
+                 'exact_union_max_faces': 'auto'},
     # How strictly a prepared part is judged. strict is the historical rule;
     # display_model turns the findings a display piece can live with into
     # warnings, up to the thresholds below.

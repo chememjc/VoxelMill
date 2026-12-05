@@ -124,24 +124,34 @@ def test_archives_without_the_062_keys_load_with_their_defaults():
     assert validate_settings(fill_legacy_settings(old)) == DEFAULTS
 
 
-def test_exact_union_max_faces_is_declared_validated_and_defaults_to_no_limit():
+def test_exact_union_max_faces_is_declared_validated_and_defaults_to_auto():
     import copy
     import pytest
     from voxelmill.config import fill_legacy_settings, validate_settings
     from voxelmill.contracts import VoxelMillError
-    assert DEFAULTS['assembly']['exact_union_max_faces'] == 0
+    assert DEFAULTS['assembly']['exact_union_max_faces'] == 'auto'
     assert FIELDS['assembly.exact_union_max_faces'].tier == 'advanced'
     assert not FIELDS['assembly.exact_union_max_faces'].flag
     settings = copy.deepcopy(DEFAULTS)
     settings['assembly']['exact_union_max_faces'] = 8_000_000
     validate_settings(settings)
-    for bad in (-1, 1.5, '8000000', True):
+    for good in (0, 'auto'):
+        settings['assembly']['exact_union_max_faces'] = good
+        validate_settings(settings)
+    for bad in (-1, 1.5, '8000000', True, 'Auto', None, 1_000_000_001):
         settings['assembly']['exact_union_max_faces'] = bad
         with pytest.raises(VoxelMillError):
             validate_settings(settings)
+    # Settings tables store full values, so an absent key can only come from a
+    # release that never capped the union: it keeps meaning "no limit", and a
+    # stored 0 is kept as 0 rather than being read as the new auto default.
     old = copy.deepcopy(DEFAULTS)
     del old['assembly']['exact_union_max_faces']
-    assert validate_settings(fill_legacy_settings(old)) == DEFAULTS
+    filled = validate_settings(fill_legacy_settings(old))
+    assert filled['assembly']['exact_union_max_faces'] == 0
+    stored = copy.deepcopy(DEFAULTS)
+    stored['assembly']['exact_union_max_faces'] = 0
+    assert validate_settings(fill_legacy_settings(stored))['assembly']['exact_union_max_faces'] == 0
 
 
 def test_anatomical_overlay_does_not_set_exact_union_max_faces():

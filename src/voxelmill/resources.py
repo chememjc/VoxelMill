@@ -63,3 +63,44 @@ def execution_limits(budget, *, hard_memory=True):
         for tid,cpus in affinity.items():
             try:os.sched_setaffinity(tid,cpus)
             except ProcessLookupError:pass
+
+
+# Whole-`prepare` peak RSS of the exact union, least-squares fit of the
+# 0.5-2 M face runs in docs/performance.md: 0.9 GiB + 1.11 GiB per M faces.
+EXACT_UNION_BASE_GIB = 0.9
+EXACT_UNION_GIB_PER_MFACE = 1.11
+# Share of ``resources.memory_gib`` the estimated exact-union peak may take.
+# The budget is also the address-space ceiling, which sits above RSS, and the
+# fit was measured to run 2 % low at 20 M faces on the exact path (and 20 % low
+# on the raster path), so the exact peak is held to under half of it. At the
+# default 32 GiB this gives 12.1 M faces (13.7 GiB), about the 12 000 000 that
+# docs/performance.md recommends for that machine; at 16 GiB it gives 5.6 M.
+EXACT_UNION_BUDGET_SHARE = 0.45
+EXACT_UNION_MIN_AUTO_FACES = 100_000
+
+
+def exact_union_estimate_gib(faces):
+    """Estimated peak RSS of ``prepare`` with the exact union, in GiB."""
+    return EXACT_UNION_BASE_GIB + EXACT_UNION_GIB_PER_MFACE * faces / 1e6
+
+
+def auto_exact_union_max_faces(memory_gib):
+    """Largest assembly, in triangles, that the exact union may take on a budget.
+
+    Rounded down to 100 000 faces and never below 100 000, so "auto" can never
+    come out as 0, which means unlimited.
+    """
+    share = float(memory_gib) * EXACT_UNION_BUDGET_SHARE
+    faces = (share - EXACT_UNION_BASE_GIB) / EXACT_UNION_GIB_PER_MFACE * 1e6
+    return max(EXACT_UNION_MIN_AUTO_FACES, int(faces // 100_000) * 100_000)
+
+
+def resolve_exact_union_max_faces(setting, memory_gib):
+    """``(limit, source)`` for ``assembly.exact_union_max_faces``.
+
+    ``"auto"`` derives the limit from the memory budget; an integer is used as
+    given (0 is no limit). ``source`` is ``"auto"`` or ``"explicit"``.
+    """
+    if setting == 'auto':
+        return auto_exact_union_max_faces(memory_gib), 'auto'
+    return int(setting), 'explicit'

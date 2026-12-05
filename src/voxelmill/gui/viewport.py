@@ -291,19 +291,33 @@ def polydata_from_triangles(triangles, settings=None, base_color=None, face_colo
 
     ``outside`` is an already computed :func:`out_of_bounds_mask` for these
     triangles; it is derived from ``settings`` when not given.
+
+    A contiguous float32 ``triangles`` array is wrapped, not copied: the
+    returned polydata keeps a reference to it, so the caller must not change
+    it in place afterwards. Anything else is converted to a private copy.
     """
     triangles = np.ascontiguousarray(triangles, dtype=np.float32).reshape(-1, 3, 3)
     points = triangles.reshape(-1, 3)
     data = vtk.vtkPolyData()
     holder = vtk.vtkPoints()
-    holder.SetData(numpy_support.numpy_to_vtk(points, deep=True))
+    # deep=False wraps the numpy buffer and keeps a reference to it on the vtk
+    # array, so the 36 bytes per triangle are not copied a second time. The
+    # array owns a private contiguous copy made above, never the caller's.
+    holder.SetData(numpy_support.numpy_to_vtk(points, deep=False))
     data.SetPoints(holder)
     count = len(triangles)
-    offsets = np.arange(0, 3 * (count + 1), 3, dtype=np.int64)
-    connectivity = np.arange(count * 3, dtype=np.int64)
+    # 32-bit cell storage when the point ids fit: half the offsets and
+    # connectivity memory of the 64-bit id type, and no 64-bit copy.
+    id_type = np.int32 if 3 * count < np.iinfo(np.int32).max else np.int64
+    offsets = np.arange(0, 3 * (count + 1), 3, dtype=id_type)
+    connectivity = np.arange(count * 3, dtype=id_type)
     array = vtk.vtkCellArray()
-    array.SetData(numpy_support.numpy_to_vtkIdTypeArray(offsets, deep=True),
-                  numpy_support.numpy_to_vtkIdTypeArray(connectivity, deep=True))
+    if id_type is np.int32:
+        array.SetData(numpy_support.numpy_to_vtk(offsets, deep=False, array_type=vtk.VTK_TYPE_INT32),
+                      numpy_support.numpy_to_vtk(connectivity, deep=False, array_type=vtk.VTK_TYPE_INT32))
+    else:
+        array.SetData(numpy_support.numpy_to_vtkIdTypeArray(offsets, deep=False),
+                      numpy_support.numpy_to_vtkIdTypeArray(connectivity, deep=False))
     data.SetPolys(array)
     if settings is not None or face_colors is not None:
         if outside is None and settings is not None:
@@ -316,7 +330,7 @@ def polydata_from_triangles(triangles, settings=None, base_color=None, face_colo
             colors = np.asarray(face_colors, dtype=np.uint8).reshape(count, 3).copy()
         if outside is not None:
             colors[outside] = OUT_OF_BOUNDS_COLOR
-        scalars = numpy_support.numpy_to_vtk(np.ascontiguousarray(colors), deep=True)
+        scalars = numpy_support.numpy_to_vtk(np.ascontiguousarray(colors), deep=False)
         scalars.SetName('BoundsColors')
         data.GetCellData().SetScalars(scalars)
     return data

@@ -824,9 +824,19 @@ certificate. No voxel repair or hole insertion is performed by this function.
         'findings': findings}
 
 
-def manifold_triangles(solid):
+def manifold_triangles(solid, dtype=None):
+    """Triangles of ``solid`` as an (n, 3, 3) array.
+
+    ``dtype`` converts the (much smaller) vertex array before the gather, so a
+    float32 request never builds the float64 triangle array first. The values
+    equal ``manifold_triangles(solid).astype(dtype)`` exactly: the conversion
+    is elementwise and the gather only copies elements. ``None`` keeps float64.
+    """
     mesh = solid.to_mesh64()
-    return np.asarray(mesh.vert_properties)[:, :3][np.asarray(mesh.tri_verts)]
+    vertices = np.asarray(mesh.vert_properties)[:, :3]
+    if dtype is not None:
+        vertices = vertices.astype(dtype)
+    return vertices[np.asarray(mesh.tri_verts)]
 
 
 def cylinder_between(start, end, radius_start, radius_end=None, segments=24):

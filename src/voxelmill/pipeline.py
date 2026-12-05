@@ -996,6 +996,9 @@ def _write_and_reslice(run, track_voids):
     target.parent.mkdir(parents=True, exist_ok=True)
     with run.timer.stage('write'):
         write_stl(target, triangles, run.cancel, run.progress)
+    # The reslice below reads the STL and the groups, never this array; a
+    # float64 copy of every face (72 bytes each) need not sit through it.
+    del triangles
     run.target = target
     # The accepted contact set always gets the full treatment: written,
     # reread and rechecked by the same rasterizer the printer path uses.
@@ -1214,9 +1217,9 @@ def _measure_prepare_clip(run, validation):
         groups['model'] = group.triangles
     if run.plan.solids:
         groups['support'] = np.concatenate(
-            [geometry.manifold_triangles(s) for s in run.plan.solids]).astype(np.float32)
+            [geometry.manifold_triangles(s, np.float32) for s in run.plan.solids])
     if run.raft is not None:
-        groups['raft'] = geometry.manifold_triangles(run.raft).astype(np.float32)
+        groups['raft'] = geometry.manifold_triangles(run.raft, np.float32)
     merged = union.triangle_arrays
     merged = merged[0] if len(merged) == 1 else np.concatenate(merged)
     clip.update(_measure_clip(merged, run.union_bounds, run.settings, clip['retained_layers'],

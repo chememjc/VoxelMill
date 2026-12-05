@@ -56,7 +56,10 @@ class Field:
       requires an int;
     * ``int``: an int. With a ``message`` and no ``count`` the type and range
       are checked together and share that message;
+    * ``int_or_auto``: the string ``auto`` or an int from ``minimum`` to
+      ``maximum`` (the setting resolves ``auto`` itself);
     * ``optional_number``: None or a number checked as ``number``;
+    * ``auto_number``: the text ``auto`` or a number checked as ``number``;
     * ``bool``, ``text`` (nonempty string), ``optional_text`` (None or a
       nonempty string), ``text_list`` (nonempty list of nonempty strings),
       ``choice`` (one of ``choices``), ``currency``;
@@ -151,8 +154,17 @@ def check_field(path, value, field):
             _number(value, path, field.minimum, field.positive)
             if type(value) is not int:
                 _error(f'{path} must be an integer')
+    elif kind == 'int_or_auto':
+        upper = math.inf if field.maximum is None else field.maximum
+        if value != 'auto' and (type(value) is not int or not field.minimum <= value <= upper):
+            _error(field.message or f'{path} must be auto or an integer from {field.minimum} to {upper}')
     elif kind == 'optional_number':
         if value is not None:
+            _number(value, path, field.minimum, field.positive)
+            if field.maximum is not None and value > field.maximum:
+                _error(field.message or f'{path} must be <= {field.maximum}')
+    elif kind == 'auto_number':
+        if value != 'auto':
             _number(value, path, field.minimum, field.positive)
             if field.maximum is not None and value > field.maximum:
                 _error(field.message or f'{path} must be <= {field.maximum}')
@@ -353,7 +365,7 @@ FIELDS: dict[str, Field] = {
     'assembly.union_cleanup_max_faces': Field('int', tier='advanced', range=(0, 100_000_000), help='Largest exact union, in triangles, that gets the post-union fold cleanup (VM-096): an exact scan for zero-area triangles, bad edges and crossing triangles, then local repair. It costs about 4.5 microseconds and 0.5 KB per triangle (47 s at 10 M faces), so the default covers every union; a smaller limit skips the cleanup above it and the report says so. 0 never cleans.'),
     'assembly.union_cleanup_max_collapse_mm': Field('number', tier='expert', risk='caution', unit='mm', range=(0.0, 1.0), help='Longest edge, in mm, the post-union fold cleanup may collapse while repairing a fold (VM-096). Repairs try 10 nm first and climb to this; a larger value repairs more folds but may move the surface by up to this much near them. 0 allows only the smallest step.'),
     'assembly.union_cleanup_max_seconds': Field('number', tier='advanced', unit='s', range=(0.0, 86400.0), help='Wall-clock budget, in seconds, of the post-union fold cleanup (VM-096). Ordinary parts take well under a minute; when the budget is spent the cleanup stops, keeps the folds it has not repaired and reports status partial with reason time_budget. 0 means no limit.'),
-    'assembly.exact_union_max_faces': Field('int', tier='advanced', range=(0, 1_000_000_000), help='Largest assembly (model plus supports plus raft), in triangles, that gets the exact solid union. A larger one uses the raster union instead, which needs far less memory but cannot make a boolean-resolved solid: supported.stl is then a triangle soup, support_void_policy=fill does not run, and the report names what was skipped. 0 means no limit. With assembly.union = exact a larger assembly is refused. See docs/performance.md for a value for a 32 GiB machine.'),
+    'assembly.exact_union_max_faces': Field('int_or_auto', maximum=1_000_000_000, message='assembly.exact_union_max_faces must be auto or an integer from 0 to 1000000000', tier='advanced', value_type='auto_int', help='Largest assembly (model plus supports plus raft), in triangles, that gets the exact solid union. auto (the default) derives it from resources.memory_gib at about 0.9 GiB + 1.11 GiB per million faces, keeping the estimate under 45% of the budget: 12.1 million faces at 32 GiB, 5.6 million at 16 GiB. An integer is used as given. A larger assembly uses the raster union instead, which needs far less memory but cannot make a boolean-resolved solid: supported.stl is then a triangle soup, support_void_policy=fill does not run, and the report names the cap, whether it came from auto, and the estimated GiB. 0 means no limit. With assembly.union = exact a larger assembly is refused. See docs/performance.md for a value for a 32 GiB machine.'),
     'assembly.clip_to_build_volume': Field('bool', tier='simple', risk='caution', flag='--clip-to-build-volume', help='Off refuses a part outside the reachable envelope of the printer with goo_envelope, changing nothing. On, prepare and slice proceed against only the reachable geometry and record how much was discarded, but the export still needs --allow-unresolved because the clipped_geometry diagnostic is error severity.'),
     'assembly.model_class': Field('choice', choices=MODEL_CLASSES, tier='simple', flag='--model-class', flag_kind='open', help='mechanical keeps every default. anatomical sets the support, island and validation values suited to organic display models (see the report\'s model_class_overlay for the list); a user or project model class (voxelmill preset list --kind model-class) works the same way; settings you give explicitly still win.'),
     'island_handling.mode': Field('choice', choices=ISLAND_MODES, message='island_handling.mode must be off, physical or keepout', tier='advanced', risk='caution', help='off keeps today\'s behaviour: islands are only supported and nothing is removed. physical supports every island, even in a keepout, unless the support collides with other supports. keepout respects keepouts: it truncates small islands and islands in keepouts instead of supporting them.'),

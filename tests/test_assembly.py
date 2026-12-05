@@ -378,3 +378,109 @@ def test_exact_union_face_limit_default_and_generous_limit_keep_the_exact_path(t
         stage = report['stages']['assembly']
         assert stage['union'] == 'exact'
         assert 'exact_union_skipped' not in stage
+
+
+def test_manifold_triangles_dtype_is_byte_identical_to_casting_afterwards():
+    solid = m.Manifold.sphere(6, 48).translate((0.1, 0.37, 11.123456789))
+    after = geometry.manifold_triangles(solid).astype(np.float32)
+    before = geometry.manifold_triangles(solid, np.float32)
+    assert before.dtype == np.float32 and before.shape == after.shape
+    assert before.tobytes() == after.tobytes()
+    assert geometry.manifold_triangles(solid).dtype == np.float64
+    assert geometry.manifold_triangles(solid, None).tobytes() == geometry.manifold_triangles(solid).tobytes()
+
+
+def _supported_assembly(**assembly_settings):
+    from voxelmill.supports import plan_supports
+    s = settings(assembly=assembly_settings)
+    solid = m.Manifold.sphere(6, 48).translate((0, 0, 11))
+    model = prepare_model(triangles(solid), s)
+    plan, raft = plan_supports(model.triangles, model.bounds, s)
+    return model, plan, raft
+
+
+def test_triangle_arrays_extract_once_while_held_and_not_after_release():
+    model, plan, raft = _supported_assembly()
+    assembly = assemble(model, plan.solids, raft)
+    assert assembly.solid is not None
+    free = assembly.triangle_arrays
+    assert assembly.triangle_arrays[0] is not free[0]       # unheld: extracted afresh
+    assert not assembly.triangles_held
+    assembly.hold_triangles()
+    first = assembly.triangle_arrays
+    assert assembly.triangles_held
+    assert assembly.triangle_arrays[0] is first[0]          # held: shared
+    assert assembly.soup_triangles(ResourceBudget()) is first[0]
+    np.testing.assert_array_equal(first[0], free[0])
+    assembly.release_triangles()
+    assert not assembly.triangles_held
+    assert assembly.triangle_arrays[0] is not first[0]
+    # Releasing twice, or holding a soup assembly, is harmless.
+    assembly.release_triangles()
+    import dataclasses
+    other = dataclasses.replace(assembly, solid=None)
+    other.hold_triangles()
+    assert other.triangle_arrays[0] is other.groups[0].triangles
+
+
+def test_held_triangles_follow_a_reassigned_solid():
+    model, plan, raft = _supported_assembly()
+    assembly = assemble(model, plan.solids, raft)
+    assembly.hold_triangles()
+    first = assembly.triangle_arrays[0]
+    assembly.solid = assembly.solid.translate((1, 0, 0))
+    second = assembly.triangle_arrays[0]
+    assert second is not first
+    np.testing.assert_allclose(second[:, :, 0], first[:, :, 0] + 1)
+
+
+@pytest.mark.parametrize('budget_gib, expected', [(0.25, 100_000), (2, 100_000), (4, 800_000), (8, 2_400_000),
+                                                  (16, 5_600_000), (32, 12_100_000), (64, 25_100_000)])
+def test_auto_exact_union_cap_follows_the_memory_budget(budget_gib, expected):
+    from voxelmill.resources import auto_exact_union_max_faces, exact_union_estimate_gib
+    cap = auto_exact_union_max_faces(budget_gib)
+    assert cap == expected
+    if budget_gib >= 4:
+        assert exact_union_estimate_gib(cap) <= 0.45 * budget_gib
+        assert exact_union_estimate_gib(cap + 100_000) > 0.45 * budget_gib
+    # The 32 GiB figure is the one docs/performance.md recommends.
+    assert 11_000_000 <= auto_exact_union_max_faces(32) <= 13_000_000
+
+
+def test_resolve_exact_union_max_faces_explicit_wins_and_zero_is_unlimited():
+    from voxelmill.resources import resolve_exact_union_max_faces
+    assert resolve_exact_union_max_faces('auto', 32) == (12_100_000, 'auto')
+    assert resolve_exact_union_max_faces(5, 32) == (5, 'explicit')
+    assert resolve_exact_union_max_faces(0, 32) == (0, 'explicit')
+
+
+def test_auto_cap_sends_a_large_assembly_to_the_raster_union_and_says_why():
+    model, plan, raft = _supported_assembly(exact_union_max_faces='auto')
+    tight = ResourceBudget(memory_gib=1.0)                  # auto cap 100 000 faces
+    faces = len(model.triangles) + sum(s.num_tri() for s in plan.solids) + (raft.num_tri() if raft else 0)
+    assert faces < 100_000
+    # Below the cap: exact, no skip record.
+    assert assemble(model, plan.solids, raft, budget=tight).report['union'] == 'exact'
+    # Shrink the budget's auto cap under the face count by lowering the model's budget share.
+    from voxelmill import resources
+    saved = resources.EXACT_UNION_MIN_AUTO_FACES
+    resources.EXACT_UNION_MIN_AUTO_FACES = 1000
+    try:
+        assembly = assemble(model, plan.solids, raft, budget=tight)
+    finally:
+        resources.EXACT_UNION_MIN_AUTO_FACES = saved
+    skipped = assembly.report['exact_union_skipped']
+    assert assembly.report['union'] == 'raster'
+    assert skipped['limit_source'] == 'auto' and skipped['max_faces'] == 1000
+    assert skipped['memory_budget_gib'] == 1.0 and skipped['estimated_exact_gib'] > 0.9
+    blocked = [b for b in assembly.report['exact_union_blocked_by'] if b['code'] == 'exact_union_face_limit']
+    assert blocked and 'auto' in blocked[0]['message'] and 'GiB' in blocked[0]['message']
+    text = assembly.diagnostics()[0].message
+    assert 'auto' in text and 'GiB' in text
+
+
+def test_explicit_cap_reports_its_source(tmp_path):
+    report = _face_limit_report(tmp_path, 1000)
+    skipped = report['stages']['assembly']['exact_union_skipped']
+    assert skipped['limit_source'] == 'explicit' and skipped['max_faces'] == 1000
+    assert skipped['estimated_exact_gib'] > 0 and skipped['memory_budget_gib'] > 0

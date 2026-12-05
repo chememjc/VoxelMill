@@ -1497,3 +1497,26 @@ def test_screenshot_target_rect_is_in_logical_coordinates():
         'the target rectangle must stay in logical coordinates; QPainter '
         'applies the device pixel ratio itself')
     assert 'interactor.size()' in target[0], target
+
+
+def test_polydata_from_triangles_geometry_is_the_unshared_soup_with_32_bit_cells():
+    from vtk.util import numpy_support
+    soup = np.ascontiguousarray(manifold_triangles(m.Manifold.sphere(5, 32)), dtype=np.float32)
+    colors = np.tile(np.array([[10, 20, 30]], np.uint8), (len(soup), 1))
+    data = polydata_from_triangles(soup, face_colors=colors)
+    count = len(soup)
+    points = numpy_support.vtk_to_numpy(data.GetPoints().GetData())
+    assert points.dtype == np.float32
+    np.testing.assert_array_equal(points, soup.reshape(-1, 3))
+    cells = data.GetPolys()
+    assert not cells.IsStorage64Bit()
+    np.testing.assert_array_equal(numpy_support.vtk_to_numpy(cells.GetOffsetsArray()),
+                                  np.arange(0, 3 * (count + 1), 3))
+    np.testing.assert_array_equal(numpy_support.vtk_to_numpy(cells.GetConnectivityArray()),
+                                  np.arange(3 * count))
+    assert data.GetNumberOfCells() == count and data.GetNumberOfPoints() == 3 * count
+    scalars = numpy_support.vtk_to_numpy(data.GetCellData().GetScalars())
+    np.testing.assert_array_equal(scalars, colors)
+    # A float64 input is converted to a private float32 copy, same geometry.
+    again = polydata_from_triangles(soup.astype(np.float64))
+    np.testing.assert_array_equal(numpy_support.vtk_to_numpy(again.GetPoints().GetData()), points)

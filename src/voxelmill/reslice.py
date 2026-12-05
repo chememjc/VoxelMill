@@ -406,8 +406,8 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
             if exclude_trees:
                 stored, excluded = drop_trees(stored, exclude_trees)
         stored_count = len(stored.solids)
-        support_triangles = (np.concatenate([geometry.manifold_triangles(s) for s in stored.solids])
-                             .astype(np.float32) if stored.solids else np.empty((0, 3, 3), np.float32))
+        support_triangles = (np.concatenate([geometry.manifold_triangles(s, np.float32) for s in stored.solids])
+                             if stored.solids else np.empty((0, 3, 3), np.float32))
         combined = (np.concatenate([np.asarray(model_triangles, dtype=np.float32), support_triangles])
                     if len(support_triangles) else np.asarray(model_triangles))
         model_bounds = geometry.triangle_bounds(model_triangles, cancel=cancel)
@@ -487,11 +487,11 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
             write_stl(stl, union.triangle_arrays, cancel, progress)
         clip_groups = None
         if settings['assembly'].get('clip_to_build_volume', False):
-            raft_tris = (geometry.manifold_triangles(raft).astype(np.float32)
+            raft_tris = (geometry.manifold_triangles(raft, np.float32)
                          if raft is not None else np.empty((0, 3, 3), np.float32))
             clip_groups = {'model': np.asarray(model_triangles, dtype=np.float32),
-                           'support': (np.concatenate([geometry.manifold_triangles(s) for s in plan.solids])
-                                       .astype(np.float32) if plan.solids else np.empty((0, 3, 3), np.float32)),
+                           'support': (np.concatenate([geometry.manifold_triangles(s, np.float32) for s in plan.solids])
+                                       if plan.solids else np.empty((0, 3, 3), np.float32)),
                            'raft': raft_tris}
         with timer.stage('slice'):
             report = _slice(stl, output, settings, allow_unresolved=allow_unresolved,
