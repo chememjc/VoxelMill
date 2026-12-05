@@ -22,7 +22,7 @@ Verification > Show Island Truncations.... See
 ## Install (beta binaries)
 
 Download the matching asset from the [GitHub Releases](https://github.com/chememjc/VoxelMill/releases) page.
-The latest [verification record](reports/releases/v0.6.6.md) (0.6.6) documents artifact
+The latest [verification record](reports/releases/v0.7.0.md) (0.7.0) documents artifact
 provenance, per-platform acceptance and coverage limits; earlier releases are
 under [reports/releases/](reports/releases/).
 
