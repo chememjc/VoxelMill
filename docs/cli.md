@@ -10,7 +10,7 @@ writes to stderr instead and the two can be redirected separately.
 | --- | --- |
 | `0` | The command succeeded and, where it validates, validation passed. |
 | `2` | The command ran and the answer is no: validation failed, or an export was withheld or warned. The report is still written. |
-| `3` | A structured `VoxelMillError`. A JSON `{"error": …}` object goes to stderr with a stable `code` field. |
+| `3` | A structured `VoxelMillError`. A JSON `{"error": ...}` object goes to stderr with a stable `code` field. |
 | `64` | The command line could not be parsed (unknown option, missing argument). Usage goes to stderr; nothing ran. |
 | `130` | Canceled with SIGINT. |
 
@@ -145,7 +145,7 @@ export and reslices it independently before accepting it.
 | Option | Effect |
 | --- | --- |
 | `--rotate RX RY RZ` | Extrinsic X, Y, Z degrees about the original bounding-box center. The word `auto` runs the orientation search. Omitted preserves the incoming orientation. Refused together with a nonidentity `--scale`/`--mirror`; see below. |
-| `--scale FACTOR [FACTOR FACTOR]` | One uniform factor or three per-axis factors (`X Y Z`). Must be positive — mirroring is `--mirror`, never a negative scale — and within `[MIN_SCALE, MAX_SCALE]` (0.01 to 100.0; see [geometry.md](geometry.md#scale-and-mirror)). A part is never scaled unless this is given. |
+| `--scale FACTOR [FACTOR FACTOR]` | One uniform factor or three per-axis factors (`X Y Z`). Must be positive -- mirroring is `--mirror`, never a negative scale -- and within `[MIN_SCALE, MAX_SCALE]` (0.01 to 100.0; see [geometry.md](geometry.md#scale-and-mirror)). A part is never scaled unless this is given. |
 | `--mirror AXIS [AXIS...]` | Mirror the model on `x`, `y` and/or `z`. Reverses triangle winding on the affected axes so the part stays solid; see [geometry.md](geometry.md#scale-and-mirror) for why that matters. |
 | `--center-offset X Y` | Final rotated bounding-box center relative to plate center. |
 | `--model-lift-mm` | Gap between plate and the lowest model point. Defaults to 5. |
@@ -176,7 +176,7 @@ export and reslices it independently before accepting it.
 
 Scale is never changed to make a part fit. A failed search is reported as
 `no_feasible_placement`, which means the finite search found nothing, not that
-no orientation exists — unless `--clip-to-build-volume` is on, in which case
+no orientation exists -- unless `--clip-to-build-volume` is on, in which case
 `prepare` keeps the unrotated pose instead of raising and records
 `stages.build_volume.mode: auto_search_exhausted`.
 
@@ -186,7 +186,7 @@ recorded in `report['placement']` and `stages.transform`, never in a `.ptr`
 profile. A `--project` archive embeds that same placement as evidence, and,
 like rotation, centering, lift and contacts (see [below](#prepare-an-edited-project-without-the-gui)),
 reopening that archive with `voxelmill prepare edited.voxmil` restores it as
-the default — give `--scale`/`--mirror` explicitly on that command line to
+the default -- give `--scale`/`--mirror` explicitly on that command line to
 override the archive's transform instead. The editor's own `.voxmil` save/load
 round-trips them the same way; see [gui.md](gui.md).
 
@@ -201,7 +201,7 @@ is a current limitation of the search, not a design goal.
 A run that does scale or mirror the part always records `stages.transform`
 (`scale`, `mirror`, a human-readable `note`, `source_size_mm`,
 `placed_size_mm`) and appends a `model_transformed` diagnostic at
-**warning** severity — never blocking — so an export the user explicitly
+**warning** severity -- never blocking -- so an export the user explicitly
 asked for still proceeds; `prepare` also prints a one-line `WARNING:` banner
 to stderr naming the transform. See [geometry.md](geometry.md#scale-and-mirror)
 for the mirror/winding correctness argument and the scale guardrails.
@@ -225,7 +225,7 @@ regardless of which assembly path ran. `resin_usage` reports `volume_mm3`,
 `volume_ml`, `mass_g`, `cost`, `currency`, `density_g_cm3`, `cost_per_liter`,
 `source`, `note` and `breakdown`; `mass_g`/`cost` (and the density/price fields that produced
 them) are `null` when the resin profile leaves `density_g_cm3`/
-`cost_per_liter` at `0.0`, meaning "not supplied" — see
+`cost_per_liter` at `0.0`, meaning "not supplied" -- see
 [configuration.md](configuration.md). An unset density never fails the run:
 `note` then reads `"set resin density_g_cm3 to compute grams"` (it is `null`
 once a density is configured). The bundled `sunlu-abs-like-gray` resin
@@ -276,7 +276,7 @@ gate, and on the raster union path, with no exact part solid, the metrics say
       --report output/left-measure.json
 
 Sizes a part has, and would have under a proposed pose, scale and mirror.
-Writes nothing — no STL, no `.voxmil` — and touches no output path; it is the
+Writes nothing -- no STL, no `.voxmil` -- and touches no output path; it is the
 question a scale flag actually raises, answered without running a
 preparation. `--rotate RX RY RZ`, `--scale`, `--mirror`, `--center-offset`
 and `--model-lift-mm` take the same values as the matching `prepare` flags,
@@ -291,19 +291,19 @@ The payload reports, for the requested pose:
 | --- | --- |
 | `source_size_mm`, `source_center_mm` | Size and center of the untransformed mesh, from its own bounds. |
 | `placed_size_mm`, `placed_bounds_mm` | Size and bounds after scale, mirror, rotation, centering and lift. |
-| `diagonal_mm` | Norm of `placed_size_mm` — one number for "will this fit through a doorway"-style checks. |
+| `diagonal_mm` | Norm of `placed_size_mm` -- one number for "will this fit through a doorway"-style checks. |
 | `scale`, `mirror`, `transform_note` | The resolved per-axis factors and flips, and `scale_note`'s one-line hazard summary (`null` at the identity). |
 | `fits`, `overflow_mm` | Whether the placed bounds fit the usable envelope, and by how much they don't, from the same `envelope_overflow_mm` `prepare` uses. |
 | `usable_build_mm` | The clearance-reduced X/Y extents and the machine height. |
 | `layers_at_current_height` | `placed` top-Z divided by `process.layer_height_mm`, rounded up. |
-| `establishes`, `does_not_establish` | States the boundary directly: this establishes the size and plate fit of this pose; it does **not** establish printability — run `prepare` and `validate` for that. |
+| `establishes`, `does_not_establish` | States the boundary directly: this establishes the size and plate fit of this pose; it does **not** establish printability -- run `prepare` and `validate` for that. |
 
 `--target-mm X Y Z` answers the question in reverse: given a wanted size,
 what scale factor reaches it. `0` on an axis leaves that axis unconstrained
 rather than demanding zero size, so a part can be sized on one critical
 dimension alone; all axes zero is rejected. The response adds
 `per_axis_factor` (the factor each constrained axis alone would need) and
-`uniform_factor`, which is the **smallest** of the per-axis factors — scaling
+`uniform_factor`, which is the **smallest** of the per-axis factors -- scaling
 up to the largest one would overshoot every other constrained axis. Neither
 factor is applied; `--target-mm` only computes what `--scale` would need to
 be on a follow-up `measure` or `prepare` call.
@@ -342,7 +342,7 @@ envelope makes `slice` fail with `goo_envelope`, whose details carry
 physical LCD panel and machine height, and `validation.metrics.clipped`
 records `overflow_mm`, `clipped_to` (panel/machine-height vs. the smaller
 usable envelope the overflow is measured against), `clipped_triangles`,
-`clipped_layers`, and the exact pixel counts from one extra raster pass —
+`clipped_layers`, and the exact pixel counts from one extra raster pass --
 `source_pixels`, `retained_pixels`, `clipped_pixels`,
 `clipped_pixels_above_machine_z`; see [algorithms.md](algorithms.md). The
 `clipped_geometry` diagnostic this adds is error-severity, so the export is
@@ -358,7 +358,7 @@ no source raster to lean on.
 
 The payload's `resin_usage` field is the same `config.resin_usage` output
 `prepare`'s `stages.resin_usage` carries, computed from
-`validation.metrics['raster_volume_mm3']` — the raster volume measured
+`validation.metrics['raster_volume_mm3']` -- the raster volume measured
 during this same reslice, so it already includes supports and any raft, and
 is not a mesh's signed volume. It is `null`-valued the same way: `mass_g`
 and `cost` are `null` whenever the resin profile leaves density or price
@@ -377,7 +377,7 @@ is how many layers the ramp actually shrank (`0` when compensation is off or
 rounds to zero pixels), `pixels_removed` sums the removed pixels across every
 compensated layer, and `per_layer` lists one record per compensated layer
 with its `radius_px` and exact pixel counts. `resin_usage` and the layer
-analysis in `validation` both describe the *uncompensated* raster — see
+analysis in `validation` both describe the *uncompensated* raster -- see
 [algorithms.md](algorithms.md#elephant-foot-first-layer-compensation) for why
 that raster figure, not the smaller compensated exposure, is the one
 reported. A request that would erase an entire layer raises
@@ -546,10 +546,10 @@ uses, on a grid built from the header's `resolution_x`/`resolution_y` and
 `position_z` field. Unmirroring matters because layer topology survives an
 axis flip but a diagnostic's `position_mm` does not.
 
-Where a setting can be read from the file — `printer.pixels`,
+Where a setting can be read from the file -- `printer.pixels`,
 `printer.build_mm`, `printer.pixel_pitch_mm`, `printer.image_mirror_x/y`,
 `process.layer_height_mm`, `process.bottom_layers`, `process.transition_layers`,
-`process.normal_exposure_s`, `process.bottom_exposure_s` — it is taken from the
+`process.normal_exposure_s`, `process.bottom_exposure_s` -- it is taken from the
 file, not from the supplied profile; those values appear in the payload's
 `settings_from_file`. A disagreement between file and profile is listed in
 `settings_mismatches`, raises a `goo_settings_differ` warning diagnostic in the
@@ -572,8 +572,8 @@ exposes, plus a one-pixel border, rather than the full LCD lattice above:
 `GooLayerStream` is built with a `crop` window from `occupied_crop`, which
 costs one extra decode pass over the file and removes most of the labeling
 cost of `analyze_layers` for any part that doesn't fill the panel. The result
-is identical to the uncropped run — same checks, same metrics, same
-enclosed-void count, same diagnostic positions — because the crop only moves
+is identical to the uncropped run -- same checks, same metrics, same
+enclosed-void count, same diagnostic positions -- because the crop only moves
 the grid's origin; `grid.xy` still returns plate millimeters. `--full-panel`
 disables the crop and analyzes the whole LCD instead, at the cost of that
 labeling time; a file that exposes nothing anywhere falls back to the full
@@ -581,7 +581,7 @@ panel and fails with `empty_raster` either way. `report.metrics.goo` records:
 
 | Field | Meaning |
 | --- | --- |
-| `shape_px` | The file's own panel size. Not the analyzed window — see `analysis_window_px`. |
+| `shape_px` | The file's own panel size. Not the analyzed window -- see `analysis_window_px`. |
 | `analysis_window_px` | Width and height of the window actually analyzed. Equal to `shape_px` under `--full-panel`. |
 | `analysis_origin_px` | The window's column/row offset into the file's panel. `[0, 0]` under `--full-panel`. |
 | `decode_passes` | `2` cropped (one to find the window, one to analyze it), `1` full-panel. |
@@ -605,10 +605,10 @@ is available. Exit codes match `validate` and `slice`: `0` on a passing report,
 
 Runs one `OPERATION` over many `INPUT` files, one after another in this
 process. `OPERATION` is one of `prepare`, `slice`, `validate`, `islands`,
-`measure`, `inspect`, `verify` — the keys of `BATCH_OUTPUTS`. `info`,
+`measure`, `inspect`, `verify` -- the keys of `BATCH_OUTPUTS`. `info`,
 `profile`, `resin`, `preset`, `completion`, `manpage`, `report-html`, `gui`
 and `batch` itself cannot be batched. Each item is parsed by `build_parser()`
-— the same subparser a direct `voxelmill OPERATION ...` call would use — and dispatched
+-- the same subparser a direct `voxelmill OPERATION ...` call would use -- and dispatched
 to that operation's own `func`, so an option cannot exist for a single run
 and not for a batched one. An argument that operation's parser rejects
 raises `SystemExit`, which `batch` catches and records as an `invalid_option`
@@ -618,7 +618,7 @@ whole run.
 Every item's report is written to `DIR/<stem>.<operation>.json`, where
 `<stem>` is the input's filename without its suffix. Two inputs with the
 same stem write to the same report path, and the later one silently
-overwrites the earlier — the manifest still records both runs, but only one
+overwrites the earlier -- the manifest still records both runs, but only one
 report survives on disk. `prepare` and `slice` also get a named geometry
 output; the other five operations write only their report, since none of
 them produce geometry:
@@ -641,7 +641,7 @@ default `batch-manifest.json` is then not written; per-item reports always go
 under `--output-dir` regardless.
 
 `--extra ...` passes everything after it to each item, to be parsed by that
-operation's own parser — an `--extra` flag an operation does not accept is
+operation's own parser -- an `--extra` flag an operation does not accept is
 rejected the same way it would be on a direct call. `--report` and
 `--output` are named by the batch for every item, so neither may appear in
 `--extra`: either literal token anywhere in the pass-through list is
@@ -664,12 +664,12 @@ item ran with, so what was forwarded is a recorded fact rather than a claim.
 Exit code `0` only when `failed` is `0` and `stopped_early` is false; `2`
 otherwise, whether the failures were structured or the run stopped short.
 
-Items share one process, not one process per item. A structured failure —
-a `VoxelMillError`, or an operation's own nonzero exit — is recorded on that
+Items share one process, not one process per item. A structured failure --
+a `VoxelMillError`, or an operation's own nonzero exit -- is recorded on that
 item's `exit_code`/`error`, and the batch continues to the next input when
 `--continue-on-error` is given (default: stop there). A process-level
-failure — a crash or a killed worker in the native extension, for
-instance — takes the whole batch process down with it; there is no
+failure -- a crash or a killed worker in the native extension, for
+instance -- takes the whole batch process down with it; there is no
 per-item subprocess boundary to contain it. When that happens the batch
 simply stops, and whatever `batch-manifest.json` was written for the items
 that finished first is the only evidence of how far the run got before it
@@ -713,7 +713,7 @@ plane (SVD; default `0.05` mm). Exact-coordinate welding finds the loops;
 each planar loop is triangulated with winding opposite the directed boundary
 so the cap matches neighbouring face orientation. A closed input is a no-op
 success. Loops that are not planar enough are refused with `cap_incomplete`
-and counts of capped versus remaining loops — nothing is written. Does not
+and counts of capped versus remaining loops -- nothing is written. Does not
 run voxel repair or invent a surface for a jagged hole. With the default
 explicit repair policy, zero-area/non-finite input triangles are dropped and
 counted as `dropped_invalid_triangles`; `--repair none` keeps strict rejection.
@@ -785,18 +785,18 @@ and exit `0`.
 Island-only connectivity scan of an STL: `pipeline.scan_islands` runs the same
 `analyze_layers` pass `validate` does, with void tracking switched off, so it
 gets `raster_connectivity`, `overlap` and `growth_span` for free and skips the
-`enclosed_voids`/`transient_traps` empty-space search — the expensive part of
+`enclosed_voids`/`transient_traps` empty-space search -- the expensive part of
 a full validation. `--max-examples` (default 64) caps the `islands` list of
 reported positions; `island_count` is never capped, and `truncated` says
 whether positions were dropped from the list.
 
 This is **not** a substitute for `validate`. The payload's `other_checks`
 carries every check this pass ran, each stating its own status including
-`not_run` — `enclosed_voids` and `transient_traps` read `not_run` because
+`not_run` -- `enclosed_voids` and `transient_traps` read `not_run` because
 void tracking was off, while `overlap` and `growth_span` read a real
 `pass`/`fail` from the same pass. `not_examined` is a different list: checks
-this pass never attempted at all — `drainage_bottlenecks`, `support_routes`,
-`plate_fit`, `union_raster_parity` — so it has no status to report, not even
+this pass never attempted at all -- `drainage_bottlenecks`, `support_routes`,
+`plate_fit`, `union_raster_parity` -- so it has no status to report, not even
 `not_run`. `voxelmill validate` is the command that runs all of them.
 
 Exit codes match `validate` and `slice`: `0` when `check` (raster
@@ -826,7 +826,7 @@ stderr. The exit code still describes the raw file, before truncation.
       --resin profiles/sunlu-abs-like-gray.res
 
 Prints the fully resolved settings, the exposure schedule (including the
-interpolated transition layers), and `resin_usage_per_ml` — the same
+interpolated transition layers), and `resin_usage_per_ml` -- the same
 `resin_usage` computation `prepare`/`slice` write, evaluated at exactly 1 mL
 so `mass_g`/`cost` read as per-milliliter figures, `null` when the resin
 profile supplies no density or price. No mesh, no output file.
@@ -862,13 +862,13 @@ positional argument or `--resin` names the resin identifier or path.
 
 | Action | Flags | Effect |
 | --- | --- | --- |
-| `list` | (none; `resin` has no `--kind` flag) | The resin subset of the profile library — equivalent to `voxelmill profile list --kind resin`. |
+| `list` | (none; `resin` has no `--kind` flag) | The resin subset of the profile library -- equivalent to `voxelmill profile list --kind resin`. |
 | `show` | | `resin` identity, `bound_printers` (sorted printer ids its processes cover), and the full `processes` table. |
 | `save` | `--printer PATH_OR_ID`, `--resin PATH_OR_ID`, `--set ...`, `--output PATH` (required), `--name NAME` | Writes a standalone `.res` containing the resolved resin metadata and the current printer's `process` and `support` blocks. The staged file is resolved again with the current printer before replacement. |
 | `bind` | `--from PRINTER_ID`, `--to PRINTER_ID` (required), `--output PATH` (required) | Copies `processes[--from]` verbatim onto `processes[--to]` and writes the result to `--output`. `--from` defaults to the resin's only bound printer; omitting it when more than one is bound is an error naming the printers it does bind. |
 
-`bind` copies the process block exactly as written — exposures, layer
-height, support geometry — onto the new printer id. The result states this
+`bind` copies the process block exactly as written -- exposures, layer
+height, support geometry -- onto the new printer id. The result states this
 directly: the carried-over exposure is a **starting point**, **not a
 calibration for the target machine**. `bind` also refuses to write over the
 resin profile it just read: `--output` resolving to the same file as the
@@ -879,12 +879,12 @@ source is an error, not an in-place update. See [profiles.md](profiles.md).
     voxelmill completion bash --output ~/.local/share/bash-completion/completions/voxelmill
     voxelmill manpage --output voxelmill.1
 
-Both are generated from the live `build_parser()`, in `shellhelp.py` — there
+Both are generated from the live `build_parser()`, in `shellhelp.py` -- there
 is no checked-in completion script or man page to fall out of date. A
 subcommand or flag that exists in the parser appears in the next
 `completion`/`manpage` output automatically.
 
-Neither takes the settings parser common to every other command — no
+Neither takes the settings parser common to every other command -- no
 `--printer`, `--resin`, `--set`, and so on: the output depends only on the
 parser's structure, not on resolved settings. Both write plain text, not
 JSON, unlike every other command, and both write to stdout by default and
@@ -903,8 +903,8 @@ shell. To install one:
 
 `manpage` prints a roff man page. `--section N` sets the manual section
 number in the `.TH` line (default `1`). Install it under a `man1`
-directory and refresh the index —
-`voxelmill manpage --output ~/.local/share/man/man1/voxelmill.1 && mandb` —
+directory and refresh the index --
+`voxelmill manpage --output ~/.local/share/man/man1/voxelmill.1 && mandb` --
 or render it without installing: `voxelmill manpage | groff -man -Tascii |
 less`.
 
@@ -912,8 +912,8 @@ The man page's `NAME` line uses a fixed program summary
 (`shellhelp.DEFAULT_SUMMARY`, "prepare, support, slice and verify a single
 part for a masked stereolithography printer") rather than the parser's own
 `description`. `build_parser()` sets `description` from
-`__doc__.splitlines()[0]` — this module's first docstring line, "Command
-line entry point." — which names the file, not the program; a man page's
+`__doc__.splitlines()[0]` -- this module's first docstring line, "Command
+line entry point." -- which names the file, not the program; a man page's
 `NAME` line is what `apropos`/`man -k` search, so `manpage` supplies a real
 summary instead of that line.
 
@@ -928,7 +928,7 @@ HTML page: a pass/fail banner, then diagnostics grouped by severity
 and supports in mL and grams, cost when priced, the density, and why the split
 is unavailable when it is) wherever the report keeps a `resin_usage`, then the
 scalar metrics. It reads no mesh and touches no
-project state — a report-to-report transform for skimming a result without
+project state -- a report-to-report transform for skimming a result without
 a JSON viewer. `--output` is required.
 
 ## `support-example`
@@ -1018,7 +1018,7 @@ CLI. Needs the `gui` extra. See [gui.md](gui.md).
 | Option | Effect |
 | --- | --- |
 | `--view {front,back,left,right,top,bottom,iso}` | Sets the initial camera view on startup, same views as the `View` menu. Front is the −Y face the green plate edge marks. |
-| `--goo PATH` | Opens this GOO file for layer inspection on startup, as if **File → Open GOO or CTB for inspection…** were used immediately after launch. |
+| `--goo PATH` | Opens this GOO file for layer inspection on startup, as if **File → Open GOO or CTB for inspection...** were used immediately after launch. |
 | `--screenshot PNG` | Writes a PNG of the editor window, 3D view included, then exits with the capture's status. |
 | `--screenshot-delay-ms N` | How long to let the window settle first; default 1500. |
 
@@ -1205,7 +1205,7 @@ and do not silently attach to a neighbour. Projects written with
 `prepare --project` preserve rotation, centering, lift (including zero), both
 contact lists, and the per-contact parameter records for GUI reopening.
 
-The editor's **Tasks → Run operation (all options)…** exposes all noninteractive
+The editor's **Tasks → Run operation (all options)...** exposes all noninteractive
 commands and switches, including full correction passes and component exports.
 It executes this same CLI in a separate process; see [gui.md](gui.md).
 
@@ -1228,7 +1228,7 @@ The input archive cannot also be the STL output or new project destination.
 Scale and mirror restore the same way as rotation, centering and lift: the
 archive's saved `scale_factors`/`mirror_axes` become the defaults here unless
 `--scale`/`--mirror` is given explicitly on this command line, which then
-overrides the saved transform — see [above](#prepare).
+overrides the saved transform -- see [above](#prepare).
 
 Added parts restore the same way. They were the one edit this command used to
 drop, so a multi-part plate saved in the editor silently prepared as a single

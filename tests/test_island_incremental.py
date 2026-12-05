@@ -69,7 +69,7 @@ def routed_nodes(plan):
 
 
 def keys_near(plan, positions):
-    """Contact keys of ``plan`` at report positions, which are rounded to 0.1 µm."""
+    """Contact keys of ``plan`` at report positions, which are rounded to 0.1 um."""
     nodes = list(contacts_of(plan).items())
     return {key for key, node in nodes for position in positions
             if np.allclose(node.position_mm, position, atol=1e-3)}

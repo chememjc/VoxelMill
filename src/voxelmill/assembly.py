@@ -424,7 +424,7 @@ class GroupVolumeTap:
                     future.cancel()
 
     def volumes(self):
-        """Model, support and total cured volume in mm³; model + supports == total."""
+        """Model, support and total cured volume in mm3; model + supports == total."""
         g, height = self.grid, self.layer_height
         supports = self.total_pixels - self.model_pixels
         # Same expression order as analyze_layers' raster_volume_mm3, so the

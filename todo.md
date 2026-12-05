@@ -1,4 +1,4 @@
-# VoxelMill — local recovery ledger
+# VoxelMill -- local recovery ledger
 
 This file only records **the task in flight**, so work can
 resume after a context reset or an interrupted session. Everything else lives

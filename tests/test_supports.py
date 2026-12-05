@@ -284,7 +284,7 @@ def test_shaft_through_a_hole_is_rejected_or_rerouted():
     settings = resolve_settings(overrides={'support': {
         'automatic': False, 'auto_bracing': False, 'base_type': 'none',
         'drop_attached_unroutable': False}})
-    # On the solid ring next to the bore. A 45° branch into the empty hole
+    # On the solid ring next to the bore. A 45 deg branch into the empty hole
     # column would run a shaft through the wall.
     contact = [4.0, 0.0, 20.0]
     plan, _ = plan_supports(triangles, bounds, settings, extra_contacts=[contact])
@@ -309,7 +309,7 @@ def test_overlapping_branch_candidates_emit_only_one_shaft():
     plan, _ = plan_supports(triangles, bounds, settings, extra_contacts=contacts)
     shafts = [e for e in plan.graph.edges if e.kind in ('vertical', 'branched')]
     # Extra/island contacts are density-exempt, so both may plant. They must
-    # not weave a 45° branch to dodge each other; that is what failed drainage.
+    # not weave a 45 deg branch to dodge each other; that is what failed drainage.
     assert plan.metrics['routing'].get('branched', 0) == 0
     assert len(shafts) >= 1
     assert plan.metrics['contacts_routed'] >= 1

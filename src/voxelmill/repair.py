@@ -62,7 +62,7 @@ def choose_voxel_size(bounds, settings, budget):
     # Half the voxel diagonal equals max_deviation with no headroom: any
     # well-composedness addition then exceeds the stated bound. Derive 10%
     # finer so the bound is a ceiling, not an equality. When the derived
-    # pitch does not fit the memory budget, coarsen toward — but never past —
+    # pitch does not fit the memory budget, coarsen toward -- but never past --
     # the no-headroom deviation ceiling; an explicit voxel_size_mm never coarsens.
     deviation_ceiling = 2.0 * float(repair['max_deviation_mm']) / math.sqrt(3.0)
     derived = deviation_ceiling * 0.9

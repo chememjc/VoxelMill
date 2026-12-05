@@ -383,7 +383,7 @@ def _iso_name(position):
 
 
 def _edge_name(position):
-    """View name for a pick on one of the twelve 45° bevel facets.
+    """View name for a pick on one of the twelve 45 deg bevel facets.
 
     The axis the bevel is flat along is the smallest coordinate and reads as
     ``0``, so the front-right vertical bevel is ``edge_+-0``.
@@ -470,7 +470,7 @@ def cube_hit_at(position, tolerance=0.15):
     """Classify a navigation-cube pick.
 
     A 3-vector is cube-local: ``('face', 'Front')``, ``('edge', 'edge_+-0')``
-    for one of the twelve 45° bevels, ``('corner', 'iso_+-+')``,
+    for one of the twelve 45 deg bevels, ``('corner', 'iso_+-+')``,
     ``('arrow', 'right')`` for a point clearly outside the body, or ``None``
     when the hit is too close to the centre. A 2-vector is a normalized
     marker-viewport coordinate and names a roll button or an orbit arrow.
@@ -500,7 +500,7 @@ def cube_hit_at(position, tolerance=0.15):
     if max(others) <= CUBE_FACE_HALF + 0.02:
         sign = 1 if position[axis] > 0 else -1
         return ('face', _CUBE_FACES[(axis, sign)])
-    # Two axes out at the chamfer and one flat: a 45° bevel facet. The cube
+    # Two axes out at the chamfer and one flat: a 45 deg bevel facet. The cube
     # has drawn these twelve since the start; only the classifier was missing
     # them, so clicking one did nothing while its corners and faces worked.
     if ordered[1] > CUBE_FACE_HALF + 0.02:
@@ -720,7 +720,7 @@ def _arrow_triangle_uv(direction):
 
 
 def _roll_chevron_uv(turn):
-    """Two stacked triangles reading as a 45° in-plane turn.
+    """Two stacked triangles reading as a 45 deg in-plane turn.
 
     A curved arrow is not worth the vertex count in a 2D mapper; a chevron
     pointing the way the view will roll says the same thing.
@@ -768,7 +768,7 @@ def navigation_arrow_actors():
 
 
 def navigation_roll_actors():
-    """Screen-space 45° roll buttons flanking the up arrow."""
+    """Screen-space 45 deg roll buttons flanking the up arrow."""
     return [_screen_triangle_actor(_roll_chevron_uv(turn), 'nav_roll', turn)
             for turn in ROLL_TURNS]
 
@@ -778,7 +778,7 @@ def navigation_cube_prop():
 
     ``vtkAnnotatedCubeActor`` extracts edges on first render; on Cocoa that
     ran inside a synchronous expose and hung the 0.5.0 Intel editor. Static
-    polydata plus ``vtkVectorText`` is the same pickable 1×1×1 body
+    polydata plus ``vtkVectorText`` is the same pickable 1x1x1 body
     ``cube_hit_at`` already understands.
     """
     assembly = vtk.vtkAssembly()
@@ -1016,7 +1016,7 @@ class Scene:
         """Non-pickable colored spheres for fault markers (``role='faults'``).
 
         ``points_with_colors`` is an iterable of dicts with ``position_mm`` and
-        ``color`` (0–255 RGB), or ``(position, color)`` pairs. Entries without a
+        ``color`` (0-255 RGB), or ``(position, color)`` pairs. Entries without a
         usable position are skipped. The actor is never pickable so it cannot
         steal support placement from the model.
         """
@@ -1526,7 +1526,7 @@ class Viewport(QtWidgets.QWidget):
     def rotate_view(self, turn, animate=True, degrees=NAV_STEP_DEG):
         """Orbit in view space, matching a named view when the roll agrees.
 
-        The step is 45° so an arrow click lands on a facet the cube itself
+        The step is 45 deg so an arrow click lands on a facet the cube itself
         shows, which is also why the twelve bevel views are named: most steps
         now snap rather than leaving the camera between views.
         """

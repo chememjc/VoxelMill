@@ -53,7 +53,7 @@ _BUILTIN_SUPPORT = {
     # here, not 'none'. ('none' is bare pillars with no foot at all.) The old
     # plan2.md summary line said "including base = none", meaning the raft.
     #
-    # Grayed raft defaults include Thickness 1.00 mm and Slope 30°. With the
+    # Grayed raft defaults include Thickness 1.00 mm and Slope 30 deg. With the
     # raft disabled those values do not apply as a slab. VoxelMill's own
     # base_edge_slope_deg is signed and measured from vertical, and its default
     # -30 (an undercut pry lip) is kept here rather than mapping CHITUBOX's

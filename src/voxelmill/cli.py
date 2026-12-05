@@ -884,8 +884,8 @@ def _shared_batch_arguments(args):
 def cmd_measure(args):
     """Sizes before and after a proposed pose, with nothing written.
 
-    This is the question a scale flag actually raises — what will the part
-    measure — answered without running a preparation. It is also how a scale
+    This is the question a scale flag actually raises -- what will the part
+    measure -- answered without running a preparation. It is also how a scale
     factor is chosen: measure, compute the ratio, then prepare.
     """
     from .pipeline import measure_stl
@@ -1914,7 +1914,7 @@ def _desktop_argv(argv):
         return argv
     # Frozen OR PySide6: CLI-only source installs must not rewrite.
     # On win32, Explorer launches have no parent console so argparse errors
-    # are invisible — rewrite must not depend on a probe that can fail after
+    # are invisible -- rewrite must not depend on a probe that can fail after
     # freeze (sys._MEIPASS / delayed PySide6 import).
     if not (_is_frozen() or _gui_is_importable()):
         return argv

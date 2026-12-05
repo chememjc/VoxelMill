@@ -296,7 +296,7 @@ def _infill_mask(cavity, pitch_mm, origin, kind, infill_pitch_mm):
         z = origin[2] + (kk + 0.5) * pitch_mm
         sx, sy, sz = scale * x, scale * y, scale * z
         field = np.sin(sx) * np.cos(sy) + np.sin(sy) * np.cos(sz) + np.sin(sz) * np.cos(sx)
-        # Half-voxel band ≈ one-voxel-thick sheet.
+        # Half-voxel band ~ one-voxel-thick sheet.
         band = 0.6
         struts = np.abs(field) <= band
     else:

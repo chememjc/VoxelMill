@@ -69,15 +69,15 @@ finds nothing does it keep the unrotated pose and record
 `geometry.scale_matrix` rejects a `--scale`/`--mirror` request before any
 triangle is transformed. `invalid_scale` covers a nonpositive factor (use
 `--mirror` to flip an axis, never a negative scale), a factor outside
-`[MIN_SCALE, MAX_SCALE]` (0.01 to 100.0 — see
+`[MIN_SCALE, MAX_SCALE]` (0.01 to 100.0 -- see
 [geometry.md](geometry.md#scale-and-mirror) for why that range and not
 "finite"), or a value that is not one or three finite numbers.
 `invalid_mirror` covers anything other than three booleans, one per axis;
 the CLI's own `--mirror {x,y,z}` choices make an unparseable value
 unreachable from the command line, so this is mostly an API-caller concern.
 
-A factor outside the guardrail is nearly always a units mistake — a
-meter-to-millimeter slip most commonly — rather than a genuine intention to
+A factor outside the guardrail is nearly always a units mistake -- a
+meter-to-millimeter slip most commonly -- rather than a genuine intention to
 resize a part 200-fold. A caller that actually wants that scales twice.
 
 ## `invalid_placement`: `--rotate auto` with a transform
@@ -94,8 +94,8 @@ RY RZ` angles when resizing or mirroring a part.
 
 `slice_stl` raises this when the placed mesh's bounds fall outside the usable
 build envelope and `assembly.clip_to_build_volume` is `false` (the default).
-The error's details carry `overflow_mm` — the per-axis millimeters by which
-the bounds exceed the envelope, from `geometry.envelope_overflow_mm` — and an
+The error's details carry `overflow_mm` -- the per-axis millimeters by which
+the bounds exceed the envelope, from `geometry.envelope_overflow_mm` -- and an
 `enable_with` hint pointing at `assembly.clip_to_build_volume = true`. Turning
 that setting on does not make the part fit; it makes the export proceed
 against the geometry the printer can actually reach, discarding the rest. See
@@ -106,11 +106,11 @@ against the geometry the printer can actually reach, discarding the rest. See
 Appears only when `assembly.clip_to_build_volume` is `true` and the mesh does
 not fit. It is an **error**-severity diagnostic, so `slice_stl`'s
 `build_volume_clip` check is `fail` and the export is still withheld unless
-`--allow-unresolved` (or the GUI's **Allow warned export**) is also given —
+`--allow-unresolved` (or the GUI's **Allow warned export**) is also given --
 enabling clipping makes an oversized export possible, not automatic.
 
 The diagnostic's details are the report's `metrics.clipped` object:
-`overflow_mm` and `clipped_to` state what was measured against — the
+`overflow_mm` and `clipped_to` state what was measured against -- the
 overflow is against the smaller *usable* envelope (which additionally
 reserves `printer.edge_clearance_mm`), while what is actually clipped is the
 physical LCD panel and machine height, and `clipped_to` records that
@@ -119,17 +119,17 @@ vertex outside the usable envelope. `clipped_layers`, `source_pixels`,
 `retained_pixels`, `clipped_pixels`, and `clipped_pixels_above_machine_z` come
 from one extra raster pass on a grid extended past the panel; see
 [algorithms.md](algorithms.md) for exactly how that pass is measured. Nothing
-is scaled or repositioned to reduce these numbers — they describe what was
+is scaled or repositioned to reduce these numbers -- they describe what was
 left out, not a target to hit.
 
 ## `goo_elephant_foot`
 
 `slice_stl` raises this when `process.elephant_foot_compensation_mm` shrinks
-a bottom layer's mask down to nothing — the erosion radius removed every
+a bottom layer's mask down to nothing -- the erosion radius removed every
 pixel of a layer that had material before compensation. The error's details
 carry `layer`, `radius_px`, and `pixels_before`. No file is written: the
 staged export is discarded and, unlike a validation-failure export, this is
-not something `--allow-unresolved` can override — it is raised while writing
+not something `--allow-unresolved` can override -- it is raised while writing
 the layers, not returned as a warned report. Any previous file at the output
 path is left exactly as it was.
 
@@ -137,7 +137,7 @@ This means the compensation radius is larger than the bottom layer's own
 footprint at that point in the ramp. Reduce
 `process.elephant_foot_compensation_mm`, shorten `process.elephant_foot_layers`
 so the full radius applies to fewer layers, or check whether the bottom
-layer in question is meant to be that thin — a raft or a small contact point
+layer in question is meant to be that thin -- a raft or a small contact point
 can be eroded away well before a 1.0 mm compensation request would be.
 `validate_settings` already refuses any `elephant_foot_compensation_mm`
 above 1.0 mm for the same reason, before a single triangle is rasterized;
@@ -158,7 +158,7 @@ Every `slice_stl` export appends this diagnostic while
 `printer.image_mirror_verified` is `false` (the default), and `voxelmill slice`
 also prints a one-line stderr banner. It is **warning**-severity, so
 `validation.checks['image_orientation']` reads `warn` and the export is not
-blocked — the report cannot judge which physical orientation is correct, so it
+blocked -- the report cannot judge which physical orientation is correct, so it
 states the uncertainty instead of refusing. Its details carry the profile's
 own `image_mirror_x`/`image_mirror_y`, plus `REFERENCE_MIRRORS`, the two
 reference GOO files' own flags, which disagree: CHITUBOX Basic v2.3.1
@@ -175,12 +175,12 @@ against both reference files, using each one's own source STL
 (`right_temporal_bone_mars5_oriented.stl`), and came back **inconclusive**
 (`conclusive: false` in both reports). The source mesh is shared, but each
 slicer posed the model itself, and the check has no way to recover an unknown
-rotation about Z — centroid alignment removes translation only. Best mean IoU
+rotation about Z -- centroid alignment removes translation only. Best mean IoU
 across the four sampled layers was 0.21 for the CHITUBOX file and 0.13 for the
 SatelLite file; the four layers picked three different flips in each file, and
 widening the Z search window from 1 mm to 3 mm changed the CHITUBOX winner.
 Our slices held 1.0–2.1 M candidate pixels against references of 1.1–5.3 M, so
-real material was being sliced in every case — the shapes just do not align,
+real material was being sliced in every case -- the shapes just do not align,
 which is a pose mismatch, not a small Z error. See
 `reports/plan2/mirror-chitubox.json` and `reports/plan2/mirror-satellite.json`
 for the full per-layer results. That offline check is superseded for the
@@ -195,7 +195,7 @@ The occupancy grid could not be closed, so drainage cannot be certified. Check
 This is the expected result for an open surface. Four of the seven supplied
 originals are open, with 5,500 to 9,400 boundary edges, and they produce roughly
 90,000 unclosed scanline rows each. They are not printable until a repair closes
-their cut faces — `--repair aggressive` with an explicit `--max-deviation-mm`.
+their cut faces -- `--repair aggressive` with an explicit `--max-deviation-mm`.
 
 A `not_run` is never upgraded to a pass by rerunning.
 
@@ -205,16 +205,16 @@ Look at `bottleneck_examples`. Volumes in the hundredths of a cubic millimeter
 with roughly 0.67 mm² of clearance are tip/model crevices (or, on dense real
 parts, base-dependent pockets), not a defect in the solid model alone. Options:
 
-- `--support-void-policy ignore` (the default) — records support-class
+- `--support-void-policy ignore` (the default) -- records support-class
   bottlenecks under `ignored_support_bottlenecks` and does not fail that check;
   model-class findings still fail. `validate`, `slice` and `verify` cannot
   classify a single file, so under this policy they warn
   (`unattributed_drainage_bottleneck`) unless a sealed chamber is larger than
   one drainage-grid cell.
-- Change tip geometry — on the synthetic sphere, `contact_diameter_mm=0.9` or
+- Change tip geometry -- on the synthetic sphere, `contact_diameter_mm=0.9` or
   `tip_base_diameter_mm=0.4` (equal to contact, no taper) closed the crevice;
   longer tips were not proven.
-- Set `repair.min_void_volume_mm3` deliberately — the ignored population is
+- Set `repair.min_void_volume_mm3` deliberately -- the ignored population is
   reported as `ignored_bottlenecked_components` rather than dropped. Do not
   raise it silently to obtain a pass.
 
@@ -239,21 +239,21 @@ its `position_mm` is the first one, so the Faults view can jump to it.
 Each `support_unroutable` says in its message why the contact has no route,
 and `details` carries the same as data:
 
-- `reason` — the decision that ended the search (table below).
-- `plate` — why the contact's own column was not a vertical pillar:
+- `reason` -- the decision that ended the search (table below).
+- `plate` -- why the contact's own column was not a vertical pillar:
   `model_below` (with `material_from_z_mm` and `material_top_z_mm`),
   `contact_inside_material` (the 0.15 mm analysis cell is already solid at the
   contact's height: it sits on a wall or edge), or `wall_beside_pillar`.
-- `branch` — the angled search: `tip_base_z_mm` (where a branch would start,
+- `branch` -- the angled search: `tip_base_z_mm` (where a branch would start,
   one `tip_length_mm` below the contact), `search_radius_mm` (twice
   `spacing_mm`), how many columns were free to the plate, how many were
   reachable at `pillar_angle_deg`, and how many were tested and blocked.
-- `anchor` — the model-anchor attempt: `gap_mm` and `surface_z_mm` of the
+- `anchor` -- the model-anchor attempt: `gap_mm` and `surface_z_mm` of the
   material below, `min_gap_mm`, and `why` it was refused.
-- `stub` — for island births and manual or correction contacts only, why no
+- `stub` -- for island births and manual or correction contacts only, why no
   stub fitted (see below).
-- `obstruction_z_mm` — the top of the material that blocked the contact.
-- `suggest` — `support` settings worth changing, in order.
+- `obstruction_z_mm` -- the top of the material that blocked the contact.
+- `suggest` -- `support` settings worth changing, in order.
 
 | `reason` | What it means | Try |
 | --- | --- | --- |
@@ -272,7 +272,7 @@ and `details` carries the same as data:
 
 A contact anchors on already-printed model material through a shortened tip
 whenever the gap to the material below allows it, which is what routes most of
-what used to fail on the float-valve parts — see
+what used to fail on the float-valve parts -- see
 [algorithms.md](algorithms.md#supports) for the measured before/after counts.
 
 **Knife-edge islands and stubs.** Where a slightly overhanging wall meets a
@@ -502,7 +502,7 @@ lifted when a fixed release ships (VM-126).
 Both are warnings from the collision audit (`support_collisions: warn`); they
 do not block an export. `support_overlap` means two support graph edges come
 closer than their radii without the graph joining them. Its message names the
-two kinds in plain words (for example "a contact tip … and a vertical pillar"),
+two kinds in plain words (for example "a contact tip ... and a vertical pillar"),
 `position_mm` is the midpoint of their closest approach, and each example in
 `details.examples` carries `kinds`, `position_mm`, `distance_mm`, `radii_mm` and
 a `description`. Raising `support_clearance_mm` or changing `spacing_mm` moves
@@ -605,7 +605,7 @@ the result.
 ## A `verify` failure is a real result
 
 `voxelmill verify` exits `2` when the decoded layers fail the configured layer
-topology rules — an unclosed layer, an enclosed void, a transient trap. This is
+topology rules -- an unclosed layer, an enclosed void, a transient trap. This is
 not a bug in the check: it means the file that was opened has those layers.
 The JSON report is written regardless (to stdout, or to `--report PATH`), and
 it is the thing to read, the same as any other `2` in this project. Remember

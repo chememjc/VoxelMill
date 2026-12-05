@@ -4,13 +4,13 @@ Distances are millimeters. The plate center is X=Y=0; the plate is Z=0 and posit
 
 `placement_for_triangles` rotates about the original bounding-box center using extrinsic X, then Y, then Z (matrix `Rz @ Ry @ Rx`). It translates the rotated bounding-box XY center to the requested offset and the lowest point to the model lift. The input array is never mutated. All final bounds use every original triangle, scanned in chunks of 65,536 triangles using float64 arithmetic. A homogeneous matrix applies to column vectors. Row-oriented NumPy arrays use `vertices @ matrix[:3,:3].T + matrix[:3,3]`.
 
-Fit includes a conservative XY reserve equal to pillar radius plus raft expansion, alongside plate-edge clearance. This reserve applies to vertical support feet under the model. The caller must check the generated complete model/support/raft bounds again: angled routing can exceed this envelope. There is no scaling or cutting. Failure says “no feasible placement found” because a finite search is not an impossibility proof.
+Fit includes a conservative XY reserve equal to pillar radius plus raft expansion, alongside plate-edge clearance. This reserve applies to vertical support feet under the model. The caller must check the generated complete model/support/raft bounds again: angled routing can exceed this envelope. There is no scaling or cutting. Failure says "no feasible placement found" because a finite search is not an impossibility proof.
 
 `envelope_overflow_mm(bounds, settings, reserve_mm=0.)` returns `[x, y, z]` millimeters: on each axis, the larger of the two single-side excursions past the usable envelope, not their sum, so it answers "how far past the edge does this reach" rather than "how much total width is missing." X and Y are measured against the edge-clearance-reduced half extents; Z against the plate at zero and the machine height (`printer.build_mm[2]`). An axis that fits reads zero.
 
 `placement_or_overflow` is the non-raising counterpart to `placement_for_triangles`: instead of raising `no_feasible_placement`, it always returns `(placement, fits, overflow_mm)`, with a pose identical to what the raising variant would produce from the same inputs. `pipeline.prepare` uses it when `assembly.clip_to_build_volume` is `true`, and the editor's `gui/services.load_and_place` uses it unconditionally, so a part that does not fit is still placed and can be inspected, rotated, or exported rather than refused outright.
 
-Placement and this module never cut a mesh — `envelope_overflow_mm` only measures, and `placement_or_overflow` only reports. Clipping geometry to what the printer can reach happens later, in `goo.slice_stl`, and only when `assembly.clip_to_build_volume` is `true`: it clips to the physical LCD panel in X/Y and the machine height in Z, which is a **larger** volume than the usable envelope this module checks against (the usable envelope additionally reserves `printer.edge_clearance_mm`). The overflow reported here is always against the smaller usable envelope; what actually gets discarded at export is measured separately and is documented in [algorithms.md](algorithms.md). Nothing is ever scaled, with clipping on or off.
+Placement and this module never cut a mesh -- `envelope_overflow_mm` only measures, and `placement_or_overflow` only reports. Clipping geometry to what the printer can reach happens later, in `goo.slice_stl`, and only when `assembly.clip_to_build_volume` is `true`: it clips to the physical LCD panel in X/Y and the machine height in Z, which is a **larger** volume than the usable envelope this module checks against (the usable envelope additionally reserves `printer.edge_clearance_mm`). The overflow reported here is always against the smaller usable envelope; what actually gets discarded at export is measured separately and is documented in [algorithms.md](algorithms.md). Nothing is ever scaled, with clipping on or off.
 
 ## Scale and mirror
 
@@ -22,13 +22,13 @@ carried on `Placement.scale`/`Placement.mirror`, not in a `.ptr` profile
 (see [configuration.md](configuration.md)), because they describe the part,
 not the machine.
 
-`scale_matrix(scale, mirror)` builds the linear part of the transform —
+`scale_matrix(scale, mirror)` builds the linear part of the transform --
 per-axis scale with mirrored axes folded in as negative factors on the
-diagonal — and enforces the guardrails. Factors must be positive; mirroring
+diagonal -- and enforces the guardrails. Factors must be positive; mirroring
 an axis is the separate `mirror` argument, never a negative scale. Factors
 must also lie within `[MIN_SCALE, MAX_SCALE]` (`0.01` to `100.0`): a factor
-outside that range is far more likely a unit mistake — a meter-to-millimeter
-slip — than an intention, and it would silently produce a part no build
+outside that range is far more likely a unit mistake -- a meter-to-millimeter
+slip -- than an intention, and it would silently produce a part no build
 volume can hold or one that quantises to nothing at printer pitch. A caller
 that genuinely wants more scales twice and says so. `_placement` applies
 scale and mirror about the model's own original bounding-box center, then
@@ -46,12 +46,12 @@ mirrored part's triangles would be wound the wrong way: the nonzero-winding
 rasterizer (`native/raster.cpp`; see [algorithms.md](algorithms.md)) would
 read the whole part as empty air, and the exact Manifold union would read it
 as a hole cut from whatever it overlaps, rather than as solid material.
-Mirroring two axes composes to a proper rotation — the product of two
-negative determinants is positive — so nothing is reversed in that case;
+Mirroring two axes composes to a proper rotation -- the product of two
+negative determinants is positive -- so nothing is reversed in that case;
 the check is on the determinant of the whole matrix, not on individual axis
 flips, so this composition is handled correctly with no special case. A
 mirrored threaded or keyed part is still geometrically sound after this
-correction — it stays solid — but it will not assemble: winding is
+correction -- it stays solid -- but it will not assemble: winding is
 preserved, handedness is not.
 
 `scale_note(factors, flips)` turns a scale/mirror pair into the one-line
@@ -61,14 +61,14 @@ at all rather than a note saying nothing happened. A non-uniform scale gets
 an explicit callout that it changes every fit, thread pitch and clearance in
 the part, since a single number cannot carry that warning on its own.
 
-Automatic orientation evaluates 192 distributed directions with 12 spins, then three rounds of refinements from eight best candidates, including initially infeasible candidates. That first pass ranks on a convex hull of a vertex sample and on sampled face normals: downward projected area, a support-volume proxy, height and XY footprint. Full original triangles verify each accepted placement. A support reserve may be relaxed explicitly in the report; the final assembly envelope remains authoritative. The search does not consider scale or mirror at all — it always ranks the unscaled, unmirrored part — so `prepare` refuses `--rotate auto` together with a nonidentity `--scale`/`--mirror` rather than silently searching on the wrong shape; see [cli.md](cli.md#prepare).
+Automatic orientation evaluates 192 distributed directions with 12 spins, then three rounds of refinements from eight best candidates, including initially infeasible candidates. That first pass ranks on a convex hull of a vertex sample and on sampled face normals: downward projected area, a support-volume proxy, height and XY footprint. Full original triangles verify each accepted placement. A support reserve may be relaxed explicitly in the report; the final assembly envelope remains authoritative. The search does not consider scale or mirror at all -- it always ranks the unscaled, unmirrored part -- so `prepare` refuses `--rotate auto` together with a nonidentity `--scale`/`--mirror` rather than silently searching on the wrong shape; see [cli.md](cli.md#prepare).
 
 The hull score cannot see whether an orientation traps resin, seals a cavity or leaves a face no pillar can reach, so the feasible candidates are re-ranked. Refinement clusters candidates around the same seeds, so accepted finalists must differ by at least `min_separation_deg` (20 by default) of geodesic rotation; that test runs before the full-resolution bounds pass, which is what the loop actually spends its time on. Each finalist is then measured on its own coarse occupancy grid, whose pitch keeps the long axis near 150 cells and is reported:
 
-- `trapped_resin_mm3` — air that cannot shed toward +Z. Gravity points toward increasing Z, so resin leaves along a path whose Z never decreases; a sweep from the far Z boundary back marks everything that can drain, and the rest is resin the part keeps when it comes off the plate. Sealed cavities are excluded here and counted separately, because sealing fixes those and rotating does not.
-- `enclosed_cavity_count` / `enclosed_cavity_mm3` — air that never reaches the exterior.
-- `support_accessible_fraction` — of the downward-facing cells, the share with nothing but air beneath them in the same column, which is the only kind a vertical pillar from the plate can reach.
-- `center_of_mass_overhang` — the lever arm from the center of mass to the centroid of the supportable area, over the part's XY half-extent. It is not normalized by the model's own first-layer footprint: the model hangs from supports rather than standing on the plate, so that footprint is often a single cell.
+- `trapped_resin_mm3` -- air that cannot shed toward +Z. Gravity points toward increasing Z, so resin leaves along a path whose Z never decreases; a sweep from the far Z boundary back marks everything that can drain, and the rest is resin the part keeps when it comes off the plate. Sealed cavities are excluded here and counted separately, because sealing fixes those and rotating does not.
+- `enclosed_cavity_count` / `enclosed_cavity_mm3` -- air that never reaches the exterior.
+- `support_accessible_fraction` -- of the downward-facing cells, the share with nothing but air beneath them in the same column, which is the only kind a vertical pillar from the plate can reach.
+- `center_of_mass_overhang` -- the lever arm from the center of mass to the centroid of the supportable area, over the part's XY half-extent. It is not normalized by the model's own first-layer footprint: the model hangs from supports rather than standing on the plate, so that footprint is often a single cell.
 
 Finalists are ordered by the cheap composite plus a weighted penalty over those terms. **A finalist whose occupancy grid could not be closed forfeits the two void terms**, keeping only accessibility and stability: holes let the flood escape, so an unclosed grid understates trapped resin and would otherwise let the orientation win on the strength of its own defect. The weights are uncalibrated starting points and every term is reported alongside the decision.
 
@@ -165,7 +165,7 @@ file shorter than the declared span is read for as many complete 50-byte
 records as exist (`stl_truncated`); zero complete triangles still fail as
 `empty_stl`. Clean `84 + 50n` payloads remain binary even when the 80-byte
 header begins with `solid`; messy solid-headed files still take the ASCII path.
-Nonfinite coordinates are still rejected on write and counted on inspect — load
+Nonfinite coordinates are still rejected on write and counted on inspect -- load
 recovery does not invent or repair vertex data. Warnings are attached to
 `STLMesh.diagnostics` and appear in `inspect_mesh`, `validate_stl`, and
 `prepare` reports.

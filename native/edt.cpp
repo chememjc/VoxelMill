@@ -1,5 +1,5 @@
 // 3D Euclidean distance transform. Separable 1-D lower envelope of parabolas
-// (Maurer 2003 / Felzenszwalb–Huttenlocher), specialised to a C-contiguous
+// (Maurer 2003 / Felzenszwalb-Huttenlocher), specialised to a C-contiguous
 // (z, y, x) volume. Distances are recovered from integer feature coordinates
 // with scipy's formula so the float64 field matches
 // `ndi.distance_transform_edt` bit for bit, including tie-breaks.

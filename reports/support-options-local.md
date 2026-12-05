@@ -1,4 +1,4 @@
-# Configurable support options — local verification
+# Configurable support options -- local verification
 
 Verified on Linux, 2026-09-20. This is an unreleased update after `0e977f2`.
 The application version remains 0.5.3. No push, tag, or release was performed.

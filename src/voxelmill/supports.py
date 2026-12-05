@@ -1164,13 +1164,13 @@ def _plate_route(field, column, contact_index, point, base_z, spec, spacing, cle
     plate_kind = plate_anchor = plate_elbow = None
     # A free column is a vertical plate route. Capsule-testing that run
     # against neighbouring cells treats local curvature (a sphere) as a
-    # collision and forces a 45° branch that then fails drainage. The
+    # collision and forces a 45 deg branch that then fails drainage. The
     # hole-clip case is an angled shaft; those still use _usable_shaft.
     if _free_to_plate(field, column, contact_index, clearance):
         occupied = _hits_occupied(field, (x, y, 0.0), (x, y, base_z), pillar_r, clearance_mm)
         if occupied and not exempt:
             # A second vertical on top of an existing shaft. Skip it rather
-            # than weaving a 45° branch that fails drainage.
+            # than weaving a 45 deg branch that fails drainage.
             return None, None, None, True
         # The central column being free is not enough: a contact on a part's
         # edge would stand its pillar half inside the wall below. Test the
@@ -5105,13 +5105,13 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
     #
     # 'model_anchor' is the kind route_contacts gives the vertical (or angled)
     # shaft of a pillar that anchors on the model, not just its buried bottom
-    # connector — the two share a kind because both come from the same route.
+    # connector -- the two share a kind because both come from the same route.
     # brace_model_pillars lets that shaft into the grounding walk too, seeded
     # below from the top of the pillar's own bottom connector rather than from
     # a plate foot. 'small_model' (a whole thin model-to-model pillar) is left
     # excluded unconditionally: its one edge runs directly between a buried
     # 'model_anchor' foot and the top 'contact' node, so admitting it would
-    # always mean grounding through a contact — exactly what this walk must
+    # always mean grounding through a contact -- exactly what this walk must
     # never do, with or without the option. A model pillar with no separate
     # bottom connector (bottom_used == 0) has the same shape for the same
     # reason: its shaft edge starts at the buried 'model_anchor' node itself,
@@ -5127,7 +5127,7 @@ def _brace(pillars, settings, solids, limit=20000, *, field=None, evidence=None,
                 if node.kind == 'foot' and abs(node.position_mm[2]) <= 1e-8}
     if admit_model_pillars:
         # 'anchor_junction' is the node route_contacts places at the top of a
-        # model pillar's own bottom connector, above its buried foot — the
+        # model pillar's own bottom connector, above its buried foot -- the
         # same role a plate foot plays for a plate-grounded pillar.
         grounded.update(node.id for node in graph.nodes if node.kind == 'anchor_junction')
     remaining = list(shaft_edges)

@@ -1,0 +1,85 @@
+{
+  "src/voxelmill/gui/editors.py": [
+    "'Branch angle from horizontal (\u00b0)'",
+    "'Connections per node (1\u20138)'",
+    "'Fan / alternating rotation (\u00b0)'",
+    "f'{section}.{key} \u2014 CLI: --set {section}.{key}=VALUE\\n'"
+  ],
+  "src/voxelmill/gui/notifications.py": [
+    "'\u00d7'"
+  ],
+  "src/voxelmill/gui/operations.py": [
+    "'; display limited to 16 MiB \u2014 use --report for the complete report'",
+    "'Canceling; waiting for operation cleanup\u2026'",
+    "'Save displayed report\u2026'",
+    "'\u2026'"
+  ],
+  "src/voxelmill/gui/preferences.py": [
+    "'Browse\u2026'"
+  ],
+  "src/voxelmill/gui/printer_monitor.py": [
+    "\"Discovering printers\u2026\"",
+    "\"Download selected time-lapse\u2026\"",
+    "\"Loading print history\u2026\"",
+    "\"Opening live camera\u2026\"",
+    "f\"Connected to {self.host.text()}; refreshing telemetry\u2026\"",
+    "f\"Connecting to {target.host}\u2026\"",
+    "f\"Downloading time-lapse to {path}\u2026\"",
+    "f\"Downloading time-lapse\u2026 {current * 100 // total}%\"",
+    "f\"Downloading time-lapse\u2026 {current} bytes\"",
+    "f\"{item.name} \u2014 {item.host}\""
+  ],
+  "src/voxelmill/gui/profiles.py": [
+    "f\"{entry['id']} \u2014 {entry['name'] or entry['path']}\""
+  ],
+  "src/voxelmill/gui/truncation_view.py": [
+    "'Volume (mm\u00b3)'",
+    "f\"{rec.get('first_layer', '')}\u2013{rec.get('last_layer', '')}\"",
+    "f'{reason}: {count} island{\"\" if count == 1 else \"s\"}, {volume:.2f} mm\u00b3'",
+    "f'{total} island{\"\" if total == 1 else \"s\"} truncated, {volume:.2f} mm\u00b3 removed'"
+  ],
+  "src/voxelmill/gui/window.py": [
+    "'(on macOS pick FreeCAD.app \u2014 the bundle, not a file inside it), '",
+    "'Locate\u2026'",
+    "'search settings: label, path, help text or --flag\u2026'",
+    "f'#{rank}  RX/RY/RZ {angles}\u00b0  {score} ({basis})'",
+    "f'{Path(self.project_path).name} \u2014 VoxelMill[*]'"
+  ],
+  "src/voxelmill/gui/wizard.py": [
+    "'You can change them later from File \u2192 Profile library.'",
+    "f\"{entry['id']} \u2014 {entry.get('name') or entry['path']}\""
+  ],
+  "src/voxelmill/presets.py": [
+    "'feet remain enabled (circular frustum at 10 mm / 0.80 mm / 30\u00b0 from the plate).'"
+  ],
+  "src/voxelmill/raster.py": [
+    "'Supersampled mask is not an exact levels\u00d7levels multiple'"
+  ],
+  "src/voxelmill/settings_schema.py": [
+    "'Maximum distinct neighbour connections per vertical spacing interval, 1\u20138. Incoming connections count too. Each X pair consumes one slot. Clearance can reduce the result.'",
+    "'g/cm\u00b3'",
+    "'mm\u00b2'",
+    "'mm\u00b3'"
+  ],
+  "src/voxelmill/timing.py": [
+    "'bottom_/normal lift/retract height\u00f7speed (including *2 stages); '"
+  ],
+  "tests/test_gui.py": [
+    "'foo.voxmil \u2014 VoxelMill*'",
+    "'\u25cf'",
+    "f'{path.name} \u2014 VoxelMill'"
+  ],
+  "tests/test_gui_truncation_view.py": [
+    "'keepout: 1 island, 8.00 mm\u00b3'",
+    "'threshold: 2 islands, 10.50 mm\u00b3'"
+  ],
+  "tests/test_profiles.py": [
+    "'e\u20acu'"
+  ],
+  "tests/test_resin_breakdown.py": [
+    "'<td>total</td><td>25.00</td><td>\u2014</td></tr>'"
+  ],
+  "tests/test_support_segments.py": [
+    "'\u25cf'"
+  ]
+}

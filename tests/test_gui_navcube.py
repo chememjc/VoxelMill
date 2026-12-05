@@ -73,7 +73,7 @@ def test_eight_corners_map_to_eight_distinct_views():
 
 
 def test_centre_picks_are_refused_but_bevels_are_not():
-    # A bevel used to fall through to None, which is why clicking a 45° side
+    # A bevel used to fall through to None, which is why clicking a 45 deg side
     # did nothing while its corners and faces both worked.
     assert cube_hit_at((0.40, 0.40, 0.0)) == ('edge', 'edge_++0')
     assert cube_hit_at((0.0, 0.0, 0.0)) is None
@@ -233,7 +233,7 @@ def test_arrow_and_roll_steps_are_45_degrees():
         angle = np.degrees(np.arccos(
             np.clip(float(np.dot(_unit(direction), _unit(VIEWS['front'][0]))), -1, 1)))
         assert abs(angle - NAV_STEP_DEG) < 1e-6, (turn, angle)
-        # A 45° step lands on a named bevel view, so it snaps like a face pick.
+        # A 45 deg step lands on a named bevel view, so it snaps like a face pick.
         assert named_view_near(direction, up).startswith('edge_')
     for turn in ROLL_TURNS:
         direction, up = roll_view_by(*VIEWS['front'], turn)

@@ -408,7 +408,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - **GOO framing is length-based.** RLE payloads can contain CR/LF; use the declared length and require the delimiter at every exact layer boundary. The V3 checksum covers only bytes after `0x55` through the final payload byte. The decoder also needs image/blob limits and contiguous bytes to remain bounded under malformed input.
 - **Reference GOO motion is evidence, not calibration.** The Mars 5 Ultra values in the default profile were observed in the immutable GOO and make export serializable, but their units, tilt-release behaviour, physical orientation, and total print duration remain unverified. Keep `PrintTime` at zero unless a caller supplies a calibrated/manual estimate; do not infer it from those fields.
 - **Failed support routes must reach the export report.** Exact raster connectivity alone does not prove that planned contacts were placed or are removable. Keep capped diagnostic counts in metrics and propagate them to validation.
-- **A sample hull is not the full mesh hull.** Automatic placement is a finite, sampled search followed by a full-triangle bounds check; failure is “no feasible placement found,” never a proof that no orientation fits. The supported assembly needs a second envelope check.
+- **A sample hull is not the full mesh hull.** Automatic placement is a finite, sampled search followed by a full-triangle bounds check; failure is "no feasible placement found," never a proof that no orientation fits. The supported assembly needs a second envelope check.
 - **Preview decimation is for display only.** Layer checks and final geometry must retain all triangles and native printer pitch. Block-max decimation preserves thin supports better than striding but can make growth-distance checks lenient; report its resolution.
 
 - **Full-panel growth checks need tiled EDT, not a second full-panel array.** A
@@ -448,14 +448,14 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   `repair.min_void_volume_mm3` now applies to drainage bottlenecks as well as
   layer voids, still defaulting to zero and still counting the ignored
   population explicitly. **Corrected 2026-09-07: this entry used to say the
-  crevice was where a pillar meets the raft. It is not** — see the entry below.
+  crevice was where a pillar meets the raft. It is not** -- see the entry below.
 - **Sample the downward faces even when automatic contacts are off.** Coverage is measured against those samples, and a manual-only run is exactly when an overhang gets missed, so skipping the sampling makes the check unanswerable in the case that needs it most.
 - **Contact coverage and anchor load are geometric, not mechanical.** Coverage says a contact sits within reach of an overhang; load says how much downward area leans on it by nearest assignment. Neither says the pillar holds. Coverage failure blocks an export; load exceedance is a warning until pillar mechanics are calibrated against real prints.
 - **`docs/gui.md` claimed GOO export could not run.** It said the Mars 5 Ultra profile "intentionally leaves those values empty", but the profile carries all 18 `printer.motion` fields from the reference GOO and export works. A doc that describes a blocked path readers can actually walk is worse than no doc; `goo_motion` is raised only when a profile is genuinely missing a field. Re-check profile claims against `voxelmill profile` rather than against memory of an earlier state.
 
 - **A 255-valued layer wraps to a plausible grey, not to an obvious error.**
   `mask_to_image` did `mask * 220` on uint8. A geometry raster holds 0/1 and
-  renders 220; a decoded GOO frame holds 0/255 and `255 * 220 mod 256` is 228 —
+  renders 220; a decoded GOO frame holds 0/255 and `255 * 220 mod 256` is 228 --
   eight units brighter than correct, which no one would ever notice by eye.
   Normalise with `mask != 0` before scaling. The same class of bug hides
   anywhere occupancy and intensity share a code path.
@@ -466,7 +466,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   feeding the decoded full-panel frames back through `analyze_layers` costs a
   full labelling pass over 36.8 Mpx per layer to produce an identical result.
   Record the equivalence (`verification.layer_topology`) and ship the standalone
-  `voxelmill verify` for the case that genuinely needs it — holding only the
+  `voxelmill verify` for the case that genuinely needs it -- holding only the
   file, with no source raster to lean on.
 
 - **A GOO describes its own machine; a profile on the command line may not.**
@@ -478,7 +478,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 - **Unmirror a decoded layer before analysing it.** Islands, growth spans and
   enclosed voids are invariant under an axis flip, so a mirrored frame passes or
-  fails identically — but every `position_mm` in the resulting diagnostics lands
+  fails identically -- but every `position_mm` in the resulting diagnostics lands
   on the wrong side of the plate, which is worse than no diagnostic at all.
 
 - **A stream's layer count is derived from bounds, so clamping one stream
@@ -539,7 +539,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   router exactly is what makes the attribution trustworthy.
 
 - **New supports create new single-voxel voids.** Adding 85 short anchors to the
-  nut introduced one enclosed component of 1.62e-5 mm3 — exactly one pixel at
+  nut introduced one enclosed component of 1.62e-5 mm3 -- exactly one pixel at
   one layer (0.018 x 0.018 x 0.05). It is real raster evidence and it fails the
   export by default, as it should. Expect a routing improvement to surface void
   and drainage findings that more sparsely supported geometry did not reach.
@@ -692,14 +692,14 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - **Eroding the cropped mask is the same answer as eroding the full frame.**
   Everything outside `RasterGrid.for_bounds`'s crop is empty, so
   `binary_erosion(..., border_value=0)` on the crop equals the erosion of the
-  36.8 Mpx panel restricted to that window — at a few thousand pixels instead
+  36.8 Mpx panel restricted to that window -- at a few thousand pixels instead
   of tens of millions. `test_erosion_of_the_crop_equals_erosion_of_the_whole_frame`
   pins the equivalence rather than leaving it as a comment.
 
 - **A mirror without a winding reversal produces an empty part, not a mirrored
   one.** A negative-determinant transform turns every outward normal inward.
   The nonzero-winding rasterizer then reads the whole model as outside and
-  fills nothing, and the exact union treats it as a hole rather than a solid —
+  fills nothing, and the exact union treats it as a hole rather than a solid --
   a failure that looks like the file being wrong rather than the transform.
   `iter_transformed_triangles` now reverses each triangle's vertex order
   whenever `det < 0`, which is the single place every transform in the program
@@ -726,14 +726,14 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   inside the placement record, but `cmd_prepare` restores an authored decision
   from the *top-level* `scale_factors` / `mirror_axes` keys that only
   `Document.manifest` wrote. Reopening a CLI-authored project therefore
-  prepared the part at 1.0 while the archive still showed 2.0 as history —
+  prepared the part at 1.0 while the archive still showed 2.0 as history --
   the same failure mode as the earlier "CLI-prepared projects were losing the
   editor's decisions" entry, in a new field. A matrix inside a placement record
   is history of what was done; the authored decision needs its own key, and the
   two writers of a manifest must write the same keys.
 
 - **A generated man page is a documentation audit.** Rendering one immediately
-  produced twenty-seven "No description." entries — real flags with no `help=`
+  produced twenty-seven "No description." entries -- real flags with no `help=`
   text, which had been equally missing from `--help` and nobody had noticed
   because `--help` shows the flag name and moves on. A `.SS` heading with
   nothing under it is impossible to ignore. `test_shellhelp.py` now asserts
@@ -770,8 +770,8 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - **Undo changed the document and left every control showing the old value.**
   `MainWindow.undo`/`redo` refreshed the undo labels and restarted the
   pipeline but never called `_sync_widgets_from_document`, so an undone
-  settings edit reverted `document.settings` while the Setup fields — and the
-  new modified dots — still showed the value that had just been undone. The
+  settings edit reverted `document.settings` while the Setup fields -- and the
+  new modified dots -- still showed the value that had just been undone. The
   viewport was right and the panel was wrong, which is the worst combination
   because the panel is what the next edit is built from. Found while
   documenting the markers, not by a test: nothing asserted that a control
@@ -781,7 +781,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   pillar/raft one.** The entry above blamed the pillar-to-raft junction for
   years' worth of reading. Measured on the same synthetic sphere now that the
   base is a strategy: `plate`, `pad` and `none` give a **bit-identical**
-  result — two components, 0.013303 mm³, areas 0.667 and 0.886 mm² — and
+  result -- two components, 0.013303 mm³, areas 0.667 and 0.886 mm² -- and
   `none` builds no raft at all, so the raft cannot be what forms them. The
   seeds sit at z = 4.61 mm, which is 0.4 mm *below* the sphere's underside at
   z = 5.0 and within ~1 mm of a support contact; a raft top would be at
@@ -790,14 +790,14 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   tip base leaves none, and zero penetration leaves one of 0.033 mm³. The
   model alone has none. So the trapped pocket is the narrowing gap between a
   tapering tip and the curved surface it lands on, and no base strategy can
-  remove it — only the tip geometry can. `tests/test_support_segments.py`
+  remove it -- only the tip geometry can. `tests/test_support_segments.py`
   pins this so the attribution cannot drift back.
 
 - **An identical number across three configurations is evidence, not a
   coincidence to move past.** The three base strategies returned
   `0.013302749787049376` to the last digit. Two of them build different solids
   and one builds nothing at all, so identical-to-the-ULP output meant the
-  measured quantity did not depend on what changed — which is what located the
+  measured quantity did not depend on what changed -- which is what located the
   real cause. A result that refuses to move when the input does is pointing at
   the wrong input.
 
@@ -821,14 +821,14 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   the boolean's precision produces a footprint that renders as one piece and
   decomposes into several.
 
-- **On a real part the base does change trapped resin — the synthetic sphere
+- **On a real part the base does change trapped resin -- the synthetic sphere
   said it did not.** Measured on `floatvalveR7-nut.stl` (101 unique feet,
   identical settings otherwise): `plate` reports 6 bottlenecked components
   totalling 0.399 mm³, `skate` 3 totalling 0.126 mm³, and `skeleton` and `grid`
   agree to the last digit at 4 totalling 0.0266 mm³. The earlier entry above is
-  still right about its own measurement — on a sphere with a handful of
+  still right about its own measurement -- on a sphere with a handful of
   well-separated feet the base contributes nothing and the tip crevice is
-  everything — but it must not be read as "the base never contributes". With
+  everything -- but it must not be read as "the base never contributes". With
   101 feet at 3 mm spacing the slab closes gaps that a porous base leaves open.
   None of the four clears `drainage_bottlenecks`, so this changes the size of
   the problem, not the verdict, and the mechanism behind the differing component
@@ -836,16 +836,16 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 - **Porous bases save what they claim to, and the number is worth stating in
   resin.** Same part, same supports, base volume only: `plate` 965.80 mm³,
-  `skate` 472.94, `grid` 452.37, `skeleton` 293.90 — 51% to 70% less than the
+  `skate` 472.94, `grid` 452.37, `skeleton` 293.90 -- 51% to 70% less than the
   slab, at 0.31 to 0.55 measured open-area fraction. Every support metric other
-  than elapsed seconds — 195 contacts routed, 34 failed, the same coverage
-  figures and the same four failing checks — is identical across all four,
+  than elapsed seconds -- 195 contacts routed, 34 failed, the same coverage
+  figures and the same four failing checks -- is identical across all four,
   which is what makes this a comparison of bases and nothing else. It is still
   geometry: no printed part has yet been pulled off any of these bases.
 
 - **A honeycomb is not a cheaper grid.** At equal pitch and wall width the two
-  lattices open exactly the same fraction of their frame — `((p-w)/p)²` for
-  both — because the honeycomb's 15.5% higher cell density cancels its 13.4%
+  lattices open exactly the same fraction of their frame -- `((p-w)/p)²` for
+  both -- because the honeycomb's 15.5% higher cell density cancels its 13.4%
   smaller cells. Measured on the float-valve nut at the same settings: `grid`
   452.37 mm³ against `hex` 458.92 mm³, 1.4% apart and the honeycomb slightly
   heavier once the rim and foot tree are counted. `hex` earns its place on wall
@@ -859,7 +859,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   volume, but `decompose()` returned two components, so the base's own
   connectivity gate rejected it. The count does not follow the band count: the
   same footprint gives one body at 2 and 4 bands and two from 8 bands up, so it
-  is band *height* — how thin the coincident-face contact gets — that decides,
+  is band *height* -- how thin the coincident-face contact gets -- that decides,
   which makes it a precision artifact rather than a rule. Extruding every band
   from the plate to its own top instead makes successive bands overlap in
   volume, which unions to one body and produces the identical staircase to the
@@ -872,13 +872,13 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   and reporting a smooth angle would then describe something the machine never
   built. The report carries `edge_steps`, `edge_step_mm` and `edge_setback_mm`,
   and a slope that eats the footprint before reaching the configured thickness
-  fails with the height it reached rather than quietly emitting a short base —
+  fails with the height it reached rather than quietly emitting a short base --
   0.5 mm struts at 20° run out at 0.45 mm of a 0.80 mm base.
 
 - **Tapering the base costs nothing at the plate.** Because the taper starts
   from the untouched plate section and only removes material above it, the
-  measured contact area is bit-identical with and without slope — 565.46 mm²
-  for the nut's grid either way — while base volume falls another 14%
+  measured contact area is bit-identical with and without slope -- 565.46 mm²
+  for the nut's grid either way -- while base volume falls another 14%
   (452.37 to 391.07 mm³ at 70°). That is the whole argument for the setting:
   the adhesion-side geometry is unchanged and the removal-side geometry is not.
   Whether a tapered edge is actually easier to get a blade under is still
@@ -891,7 +891,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   skate` with `base_edge_slope_deg=30` (angle from the plate, same convention
   as CHITUBOX raft slope) emits the upside-down trapezoid putty-knife foot;
   `base_skate_length_mm=0` keeps it circular because elongation was never
-  measured. Do not invent spacing, elongation, or small-pillar max length —
+  measured. Do not invent spacing, elongation, or small-pillar max length --
   those stay in `CHITUBOX_UNSET`. Prefer `grid` when resin/suction matter;
   keep `plate` when a solid option is required. `plate`'s own bevel is the
   fixed `min(0.25, raft_thickness_mm/4)` top edge from `raft_from_feet`, not
@@ -1030,7 +1030,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   deleted and `pip install -e .` is rerun, `import voxelmill` fails while the
   old name keeps resolving, so a green suite would prove nothing. This venv's
   pip is 22.0.2: it has neither `-D` nor `--config-settings`, so the pybind11
-  pin goes through the environment instead —
+  pin goes through the environment instead --
   `SKBUILD_CMAKE_DEFINE="pybind11_DIR=$(.venv/bin/python -c 'import pybind11;
   print(pybind11.get_cmake_dir())')" .venv/bin/pip install -e . --no-build-isolation`.
   Confirm CUDA survived by checking `_native.cuda_status` still exists, not by
@@ -1051,7 +1051,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   CLI verb needs a GUI route, not a stale assertion to relax.
 
 - **The symbolic icon variant is white-on-transparent.** It carries no colour
-  of its own — 14120 of 65536 pixels at 256 px, all pure white with an alpha
+  of its own -- 14120 of 65536 pixels at 256 px, all pure white with an alpha
   ramp. It is legible only on a dark ground or where the toolkit recolours it,
   so it is not a drop-in for the dark full-colour icon in an arbitrary small
   context. The application icon stays the dark full-colour variant at every
@@ -1062,7 +1062,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   URL returns directory entries with only `name` and `type`. Reading capacity
   off a directory listing yields `None` forever, and the specification's single
   field table hides the split. `storage()` uses the root listing; `list_files()`
-  does not pretend to carry sizes. Unknown sizes stay `None` — a printer that
+  does not pretend to carry sizes. Unknown sizes stay `None` -- a printer that
   omits `totalSize` has not reported zero free bytes.
 
 - **An empty `/usb/` listing is not empty.** With `UsbDiskStatus` 0 the Mars 5
@@ -1240,13 +1240,13 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   `wrap_angle` of the total against the drag's start caps a drag at half a
   turn and flips its sign past that.
 
-## v0.2.0 — native core and threading
+## v0.2.0 -- native core and threading
 
 - **`prepare` spends 97% of its time in `validation.py`, not in the
   rasterizer.** A cProfile of `prepare fixtures/shapes/overhang_bracket.stl`
   (85.5 s under the profiler) puts 83.1 s inside `analyze_layers`: 74.5 s in
   the `_consume` per-layer body, 31.6 s in `_growth_pixels`, 29.7 s in
-  `VoidTracker.add`, and 27.4 s of *tottime* in `numpy.ufunc.reduce` — dense
+  `VoidTracker.add`, and 27.4 s of *tottime* in `numpy.ufunc.reduce` -- dense
   `.any()` reductions, 32 617 of them reached through `block_any`.
   `raster.slice_coverage`, the actual scan conversion, is 1.3 s. Optimize the
   per-layer analysis; do not start with the rasterizer, and do not put it on a
@@ -1254,7 +1254,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 - **`execution_limits` pinned every thread to one physical core.** It took
   `sorted(os.sched_getaffinity(0))[:budget.workers]`, and cpu numbering puts
-  SMT siblings adjacently, so the default `workers=2` selected cpu0 and cpu1 —
+  SMT siblings adjacently, so the default `workers=2` selected cpu0 and cpu1 --
   the two hyperthreads of a single P-core, with 23 cores idle. Selecting two
   *distinct* cores instead took the bracket `prepare` from 73.7 s to 61.3 s
   with no other change. Choose cpus through `topology.select_cpus`, never by
@@ -1286,7 +1286,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   kernel in `mesh.cpp`, `raster.cpp`, `voxel.cpp`, `intersections.cpp` or
   `distance.cpp` calls `tbb::parallel_for`. Linking TBB is not using it.
 
-- **Only the `manifold3d` Python wheel exists on this machine — no C++
+- **Only the `manifold3d` Python wheel exists on this machine -- no C++
   headers.** Moving boolean operations into a native core means vendoring
   upstream Manifold through CMake `FetchContent` at a version matching the
   pinned wheel, which is build-system work, not a code port. Roughly 38 call
@@ -1327,7 +1327,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 - **`scipy.ndimage` releases the GIL; NumPy reductions do not.** Measured with
   8 Python threads on layer-sized masks: `distance_transform_edt` 4.3x,
-  `binary_erosion` 5.0x, `ndi.label` 3.3x, and `ndarray.any()` 0.28x — slower
+  `binary_erosion` 5.0x, `ndi.label` 3.3x, and `ndarray.any()` 0.28x -- slower
   than serial. Per-layer scipy work can therefore be threaded in Python before
   any native port; the dense `.any()` reductions cannot, and have to be
   removed by making layers sparse instead of by threading them.
@@ -1379,7 +1379,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - **A spin box range has to admit a derive sentinel, or the GUI silently
   overwrites it.** `PreferencesDialog`'s worker spin box was `setRange(1, 32)`.
   Once the default became 0, `setValue(0)` clamped to 1, the dialog showed 1,
-  and Apply wrote `workers = 1` into the document — single-worker mode, the
+  and Apply wrote `workers = 1` into the document -- single-worker mode, the
   slowest possible setting, for anyone who merely opened Preferences. The range
   now starts at 0 with `setSpecialValueText('auto (N)')` so the sentinel is
   both representable and legible. Check every widget bound to a setting whose
@@ -1405,7 +1405,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   Normalizing only `path` made every `prepare` and `slice` compare as DIFFERS
   for a reason that had nothing to do with the code under test.
 
-- **A green equivalence tally is not coverage — read the step columns.** The
+- **A green equivalence tally is not coverage -- read the step columns.** The
   harness stopped a scenario at the first nonzero returncode, and `prepare`
   exits 2 on many fixtures, so six of the thirteen never reached `slice` and
   the GOO encoder was compared on two shapes while the summary line said
@@ -1461,7 +1461,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   inside `VoidForest.merge` at the top of the list, and that was the right line.
   Three different sort-free rewrites of it then measured 4.40 s, 7.94 s and
   20.80 s on the same dumped label arrays. The one that looked obviously right
-  on paper — compacting the label space before scattering — was 33 % *slower*
+  on paper -- compacting the label space before scattering -- was 33 % *slower*
   end to end than the sort it replaced, because it needs four fancy-index passes
   over the chunk before it can scatter, and NumPy fancy indexing runs at 2-4
   ns/element, dearer per element than the ufunc passes and the sort together.
@@ -1469,9 +1469,9 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 - **Union-find accumulation order is part of the reported number.**
   `VoidForest.union` does `volume[a] += volume[b]` and `trapped += ...` in
-  floating point, which is not associative. The sequence of union calls — the
+  floating point, which is not associative. The sequence of union calls -- the
   pairs, their order, and the duplicates that arise when one label pair straddles
-  several row chunks — therefore has to be preserved exactly by any rewrite of
+  several row chunks -- therefore has to be preserved exactly by any rewrite of
   `merge`. Hoisting the per-chunk dedup to once per layer looks like an
   optimization and silently drops those duplicates. The evidence this is real:
   the bracket fixture reports
@@ -1483,7 +1483,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 - **The worker pool being idle is not the same as it being the bottleneck.**
   After the layer analysis was parallelized, 110.9 s of the pool's 190.2
-  thread-seconds was `SimpleQueue.get` — idle wait — while one serial stage held
+  thread-seconds was `SimpleQueue.get` -- idle wait -- while one serial stage held
   61 % of wall clock. Eight workers bought 2.90x, not 8x. Look at the serial
   remainder before adding more parallelism.
 
@@ -1513,7 +1513,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 
 - **A test can assert on a field and still be no coverage.**
   `tests/test_raster.py:45` asserted `d.details.get('pixels') == 1` on a
-  single-pixel island — a value that survives almost any wrong implementation of
+  single-pixel island -- a value that survives almost any wrong implementation of
   the count, including one that returns a constant. The eager-bincount removal
   was checked against it, passed, and was still unverified until three tests
   with hand-countable distinct areas (1, 4, 7, 12, 15, 20 px) were added and
@@ -1530,8 +1530,8 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   not a speedup.** Computing CCL/counts/overlap in run space and then writing
   a full-panel int32 label image cost 15.6 s over 900 layers against 0.11 s
   for the run kernels, and measured 1.06x end to end. The unit of value is
-  keeping the whole per-layer path — both CCLs, overlap, border, extent, and
-  `VoidForest.merge` pair extraction — in run space. `run_scatter` is for
+  keeping the whole per-layer path -- both CCLs, overlap, border, extent, and
+  `VoidForest.merge` pair extraction -- in run space. `run_scatter` is for
   tests and the rare mixed-representation merge, never the hot path.
   `VOXELMILL_NATIVE_RUNS=0` is the A/B kill-switch; it must not change
   results, only representation.
@@ -1749,7 +1749,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   vertical wall 0.5 mm away pass as a 60° slope on a coarse grid.
 
 
-## 0.6.2 — island correction
+## 0.6.2 -- island correction
 - **`analyze_layers` keeps 128 diagnostics unless told otherwise.** The island scan read its
   positions from those diagnostics, so each correction pass could add at most 128 contacts however
   many islands the count metric reported. `scan_assembly_islands` now passes `max_examples=4000`.
@@ -1763,7 +1763,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   margin/2 apart, and the query radius is margin plus spacing/sqrt(3), so a point is never missed
   for lying between samples; it can be blocked up to ~0.29 margin early.
 
-## 0.6.2 — support export
+## 0.6.2 -- support export
 
 - A strict STL re-import fails on the exact union mostly because of float32, not the boolean: slivers of 1e-11 mm²
   survive in float64 and collapse to zero area on write. Snap to float32 and `simplify(1e-5)` before judging
@@ -1773,14 +1773,14 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - Planner solids carry no edge tag. `support_export.solid_owners` assigns each by bounding-box centre to the
   nearest edge axis; ties at a node go to a non-brace edge.
 
-## 0.6.2 — plate fit, validation profile, calibration
+## 0.6.2 -- plate fit, validation profile, calibration
 
 - `printer.goo_reader_header_mirror = ignore` in a profile applies to every GOO read with that profile, not only files whose machine name matches. A test or tool that reads another machine's file under the Mars 5 Ultra profile and wants header-driven unflipping must set `auto` or `apply`.
 - A calibration pattern's "raised" layers must not contain the tab: layers above the tab hold only the glyph. Drawing tab plus glyph gave a top layer identical to the tab layer.
 - `trim_by_plane(normal, offset)` keeps the side where `dot(normal, p) >= offset`. Raft autofit clips at `limit - 2e-5` mm because STL stores float32 and a cut exactly on the limit can round past `envelope_fits`.
 - The pipeline reads raft autofit from `plan.metrics['base']['raft_autofit']`; it is recorded on every base (applied or not), so the base record gains a key even when nothing changes.
 
-## 0.6.2 — plate-first routing
+## 0.6.2 -- plate-first routing
 
 - `_brace_clear` tests each column under an inclined shaft over the whole height the shaft spans within reach, so a 45 degree segment above a ledge needs about twice `pillar_r + support_clearance_mm` of vertical room. The route lattice squashes Z in its distance transform by `1 / (1 + tan a)`; without that, lattice routes over a ledge were proposed and then refused.
 - Padding routed shafts on the lattice by even 0.25 cell closed the gaps in a 3 mm row of pillars that a 0.9 mm route passes at full resolution. Tips are padded (0.75 cell), shafts are not.
@@ -1790,18 +1790,18 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - A replacement post-pass (route every contact like `allow`, then swap anchors for plate routes) did worse than deferring on a full CT-derived `prepare`: 861 anchors against 791, 37 trunk joins against 92, 7 multi-segment routes against 30. With every anchor placed, trunk links and plate routes find far less free space. Measure on the full `prepare` of a real job, not a routing-only harness with cached contacts; the harness showed the post-pass beating `allow` and hid that it lost to deferral.
 - The short-gap solid pillar is gated by `support.short_gap_pillars` (default off, on in the anatomical overlay): it welds the two surfaces, which would print a mechanical slot or hinge shut.
 
-## 0.6.2 — reslice
+## 0.6.2 -- reslice
 - `prepare --project` now stores `supports/solids.npz` (float32 vertices, int32 faces, per-solid counts and owner tree id, plan feet) and `support_store` in the manifest. It holds the plan AFTER `--exclude-trees`; the raft is rebuilt from the feet. A GUI re-save drops it (save_project removes `support_store` when no arrays are passed), so those projects fall back to re-routing.
 - Reslice snaps the raft top UP to whole new layers and moves model and supports by the same delta, so the gap is preserved by construction. It refuses a delta that would push stored pillars below z=0 (thinner raft) and a `lift_above_raft_mm` that differs from the stored gap.
 - Island correction on the new grid calls `plan_supports` with `support.automatic=False` on a copy: only the guard's correction contacts are routed, in a column field built from model + stored supports, so new pillars avoid the old ones. New tree ids start past every stored id (excluded numbers are not reused).
 - float32 STL storage: a gap measured from the written file is exact only to ~1e-6 at z~10; the report's gap is computed in float64.
 
-## 0.6.2 — perf
+## 0.6.2 -- perf
 
 - `union_cleanup.clean_union`'s simplify costs 2 to 4 times the exact union at 2 to 10 M faces (sphere plus 60 thin cylinders): 5.5 s on a 2.9 s union at 2 M, 17 s on 7.5 s at 5 M, 61 s on 16 s at 10 M, peak RSS 12.2 GiB at 10 M. The skip for solids with no zero-area triangle and no edge under 10 nm only fires on very clean solids; 4 short edges in 5 M faces were enough to run the full simplify.
 - Before 0.6.2 only `slice_stl` measured clipped pixels. `prepare` now does, from the separated model, support and raft groups, when `assembly.clip_to_build_volume` is on and the union does not fit. The clip is to the physical panel, not the edge clearance, so a raft that overshoots only the clearance reports zero clipped pixels.
 
-## 0.6.5 — GOO motion and island passes
+## 0.6.5 -- GOO motion and island passes
 
 - GOO `per_layer_settings = 1` makes the Mars 5 Ultra obey every layer record's lift and retract. CHITUBOX writes 0.05 mm at 0.05 mm/min there as placeholders and sets the flag to 0, so the printer runs its own tilt release. Copying the placeholders with the flag at 1 let early layers peel by tilt alone, then larger layers bound to the film. Compare any GOO change against a CHITUBOX slice of the same mesh with `scripts/goo_diff.py`.
 - The fast and slow release modes of the Mars 5 Ultra are chosen on its touchscreen; no GOO field selects them, and CHITUBOX's profile for it hides every lift field.
@@ -1813,7 +1813,7 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - The island guard stops with `no_progress` when a pass can place no new contact, whatever `support.island_until_converged` says. On the half skull with the print job's paint and removals, setting it to false gave a byte-identical plate.
 - `verify` on a GOO alone cannot see paint or removed contacts, so it counts islands left on purpose under them; compare files with the same `--model-class` and `--set` values, not against `prepare`'s residual.
 
-## 0.6.6 — island truncation and presets
+## 0.6.6 -- island truncation and presets
 
 - An island root is every unsupported component that touches it, measured against pixels in **no** root. Classifying against "kept" pixels instead makes membership depend on the decisions, and removing one island can then expose a new one above it.
 - Island births sit on the same contact key as the removed contacts of a job whose own island correction placed them. An "exact removed position" veto therefore vetoes exactly the islands a user removed contacts from; with `removed_contacts_as_keepouts` the island's decision must govern there too.

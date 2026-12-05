@@ -1057,8 +1057,8 @@ def test_scale_and_mirror_round_trip_through_the_setup_tab(application, tmp_path
     window.apply_settings()
     assert window.document.scale_factors == [1.25, 1.0, 1.0]
     assert window.document.mirror_axes == [False, False, True]
-    # Applying the Setup tab is three commands — settings, transform, then
-    # orientation — so reverting the transform takes two undos, not one.
+    # Applying the Setup tab is three commands -- settings, transform, then
+    # orientation -- so reverting the transform takes two undos, not one.
     # Undo syncs the widgets itself; no explicit refresh is needed here.
     assert window.document.undo_label == 'orientation'
     window.undo()

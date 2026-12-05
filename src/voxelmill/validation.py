@@ -152,7 +152,7 @@ def _scatter_run_layer(field):
 def occupancy_mask(mask):
     """Binary material mask for connectivity / growth / voids.
 
-    Any nonzero sample is material. Coverage grayscale (1–255) and CTB 7-bit
+    Any nonzero sample is material. Coverage grayscale (1-255) and CTB 7-bit
     grays must not punch holes in a connected blob; AA fringe expands slightly
     rather than birthing islands.
     """
@@ -792,7 +792,7 @@ def _analyze_layer_runs(previous, mask, grid, settings, decimate, min_overlap,
 
     One `extract_runs` of the current occupancy serves material CCL, overlap,
     growth and (via `complement_runs`) voids. The predecessor is extracted
-    only as occupancy runs — a mask, not a second labeling. Returning None
+    only as occupancy runs -- a mask, not a second labeling. Returning None
     after a failed predecessor extract drops the whole layer onto the dense
     path rather than mixing representations inside one 8-tuple.
     """
@@ -847,8 +847,8 @@ def _analyze_layer(previous, mask, grid, settings, decimate, min_overlap, track_
     The only cross-layer input is the immediately preceding layer's occupancy,
     so this is a sliding *pair*, not a prefix: given mask[i-1] and mask[i],
     every quantity here is independent of every other layer. That is what lets
-    a worker pool cover the expensive work — both labelings and the growth
-    distance transform — instead of just the island labeling, and scipy
+    a worker pool cover the expensive work -- both labelings and the growth
+    distance transform -- instead of just the island labeling, and scipy
     releases the GIL throughout, so plain threads do scale here.
 
     When native row-RLE kernels are available and the layer is sparse enough,
@@ -907,7 +907,7 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
     of the work runs concurrently across layers (``resources.workers``): both
     labelings, the overlap bincount and the growth distance transform all sit
     in `_analyze_layer` on the pool. What stays ordered here is the arithmetic
-    — accumulators, bounded diagnostics, and the VoidForest union-find, whose
+    -- accumulators, bounded diagnostics, and the VoidForest union-find, whose
     identity is temporal. Concurrency is capped so the in-flight full-panel
     copies fit the memory budget. Every nonzero grayscale AA sample is material
     for topology.

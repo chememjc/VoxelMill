@@ -20,7 +20,7 @@ when one exists (label without ellipsis); without a path it falls through to
 **Save project as...**. Dirty **New project**, **Open**, or **Quit** asks
 Save / Discard / Cancel; headless discards. The window title shows the
 project file name and a modified flag. Save/export dialogs append the right
-extension whenever the typed filename has none of its own — a name already
+extension whenever the typed filename has none of its own -- a name already
 ending in an extension, even a different one chosen on purpose, is left
 exactly as typed. For the plain **Export supported STL...** dialog, the
 extension added is whichever format filter was selected (STL, GOO or CTB),
@@ -82,7 +82,7 @@ and the first normal value, then an ellipsis. Transition values are
 intermediate and exclude both endpoints.
 
 Below the exposure schedule, the **visibility tier** combo (Simple / Advanced
-/ Expert) does not gate the compact controls above it — those always show —
+/ Expert) does not gate the compact controls above it -- those always show --
 it gates how much of the *generated* settings table appears beneath them.
 Every leaf of `config.DEFAULTS` has a typed row somewhere, built from
 `settings_schema.FIELDS` by `gui/settings_table.py`, so its tooltip, unit,
@@ -94,21 +94,21 @@ as `hollow.voxel_size_mm` or `resources.post_slice_hook`); and `printer.motion`
 (all eighteen uncalibrated reference values) and the handful of `repair`
 fields not already on a compact control are two Expert-only overflow pages.
 Editing a typed row and pressing **Apply and rebuild** reaches
-`Document.settings` the same way a compact control does — before the raw
+`Document.settings` the same way a compact control does -- before the raw
 JSON box's own text is even parsed, so the JSON box is never the source of
 truth for a value that has its own row. `printer` (outside `printer.motion`)
 and `resin` have no typed Setup row; open their Configuration dialogs
 instead.
 
-The **search settings** box above the JSON box ranks every setting — across
-its dotted path, its label, its help text, and its CLI flag — and filters the
+The **search settings** box above the JSON box ranks every setting -- across
+its dotted path, its label, its help text, and its CLI flag -- and filters the
 generated pages down to the matches, highlighting and scrolling to the best
 one; a **N settings match** label reports the count. Matching is fuzzy and
 ranked, in this order: an exact or whole-word hit, then a prefix, then a
 substring, then every word of a multi-word query present in any order, then a
 looser subsequence, and finally typo tolerance, so a misspelled or partial
 query such as "brase spacing" still finds `support.brace_spacing_mm`. The box
-works in every tier, not only Expert — when the best matches live on a page
+works in every tier, not only Expert -- when the best matches live on a page
 hidden at the current tier, the count label still reports them honestly and a
 clickable note offers to switch tier, rather than the query silently finding
 nothing. In Expert mode the box also jumps the raw JSON text to the first
@@ -176,7 +176,7 @@ uses CUDA only after a successful runtime and device probe; an explicit
 
 ## The 3D-view gizmo
 
-A part shows a translate/rotate manipulator only while it is selected — opening
+A part shows a translate/rotate manipulator only while it is selected -- opening
 an STL never drops a manipulator on the model. It is built from plain VTK
 actors rather than `vtkBoxWidget`, in the shape FreeCAD and Fusion use: three
 colored arrows along X/Y/Z for translation, and three colored rings for
@@ -184,8 +184,8 @@ rotation about each axis, sized to the selected part and centered on it.
 Hovering a handle brightens it and dims the rest, so the axis under the
 cursor is unambiguous.
 
-Dragging a handle moves or rotates the part live — the same preview path a
-Move/Rotate slider drag uses — and commits the delta once, on release, as one
+Dragging a handle moves or rotates the part live -- the same preview path a
+Move/Rotate slider drag uses -- and commits the delta once, on release, as one
 undoable edit. A translated part's gizmo stays anchored to its new position
 so the next drag starts from there. Every dragged rotation is rounded to the
 editor's rotation snap increment; a typed value in the object panel is taken
@@ -240,14 +240,14 @@ contact list and not against the supports mesh.
 
 The object panel lists every part on the plate: its name, whether it is the
 **primary** or **added N**, its attachment state (`none`, `stale`, or
-`routed`), and a check box that hides a part in the 3D view only — a hidden
+`routed`), and a check box that hides a part in the 3D view only -- a hidden
 part is still placed, still checked, and still exported. Selecting a row
 selects the same part a click in the 3D view would. The list allows selecting
 several rows at once (Shift/Ctrl-click); a Move or Rotate edit made with more
 than one row selected applies to every selected part, each keeping its
 position relative to the others, exactly as a multi-part drag in the 3D view
 would. A Scale or Mirror edit with several rows selected sets every selected
-part to the same absolute scale and mirror rather than the same delta —
+part to the same absolute scale and mirror rather than the same delta --
 there is no meaningful "delta" for a multiplier.
 
 Move X/Y/Z and Rotate X/Y/Z each have a slider and an absolute field that are
@@ -257,7 +257,7 @@ and the Move rows have nudge buttons sized to the arrow-key step described
 below. Dragging the part in the 3D view (the gizmo) or a slider writes the
 same numbers, live: every step of a slider drag moves the part on screen
 immediately, and the edit commits once, as a single undoable command, when
-the drag ends — there is no debounce delay between letting go and the commit
+the drag ends -- there is no debounce delay between letting go and the commit
 landing. Every dragged rotation is rounded to the nearest multiple of the
 rotation snap increment, whether it was dragged on the axis slider or on the
 object itself; a typed angle is taken exactly, because someone who types 37.5
@@ -314,7 +314,7 @@ the view again.
 
 Scale X/Y/Z and the Mirror X/Y/Z boxes here are per-part: they apply to
 whichever row is selected, including the primary part, and are the same
-`voxelmill prepare --scale`/`--mirror` factors and the same guardrails — the
+`voxelmill prepare --scale`/`--mirror` factors and the same guardrails -- the
 spin boxes are range-limited to `[MIN_SCALE, MAX_SCALE]` (0.01 to 100.0) and
 a nonpositive or out-of-range factor is refused with `invalid_scale`. **Reset
 scale** sets X/Y/Z back to 1. **Uniform** keeps the three scale axes equal;
@@ -328,7 +328,7 @@ result.
 **Drop to plate** zeros the selected part's lift, resting it on the bed. The
 lift is already defined as the height of the part's lowest point in its
 current rotation, so dropping to plate is exactly setting that number to
-zero — there is no separate geometry computation. The Setup tab's **model
+zero -- there is no separate geometry computation. The Setup tab's **model
 lift** is the plate floor: the minimum of every part's `lift_mm`. Changing
 it shifts every part by the same delta and commits immediately on the
 spinbox. **Parts → Reset all parts to this lift** writes that value onto
@@ -369,7 +369,7 @@ so the packer places them and they can then be moved like anything else.
 Nothing is attached on import: the editor forces `support.automatic` off for
 its own document at construction, regardless of the profile's resolved
 value, so a part can be positioned before anything is routed to it. This is
-an editor-only default — the command line is unchanged, `voxelmill prepare`
+an editor-only default -- the command line is unchanged, `voxelmill prepare`
 still routes supports automatically, and `support.automatic` still defaults
 to true in resolved settings. **Parts → Compute attachments** (Ctrl+R), or the
 **Compute attachments** button in the object panel, routes supports for the
@@ -385,7 +385,7 @@ them, because sliding it across the plate changes neither which of its faces
 point down nor how far a support must reach. Raising or lowering it (Z), or
 rotating it, drops them back to `none` instead, because changing its height
 changes every support length and rotating it changes which faces need
-supporting at all — neither can be salvaged by translating what was already
+supporting at all -- neither can be salvaged by translating what was already
 routed. Scaling or mirroring a part also drops its attachments to `none`: a
 resized or mirrored part is a different shape from whatever was routed for
 it. Arranging a `routed` plate also marks it `stale`, since arranging only
@@ -436,7 +436,7 @@ editor tab is
 destination (`supports`, `base`, or `both`), pattern (`single`, `alternating`,
 or `x`), per-node connection limit, angle, minimum origin height, azimuth, and
 diameter. The separate **Part-to-part** tab contains model-anchor settings and
-a nearby selectable model-gap example. The “Show part-to-part supports” action explicitly enables primary
+a nearby selectable model-gap example. The "Show part-to-part supports" action explicitly enables primary
 part-to-part routing and sets plate avoidance to 0 in the draft. Export example STL
 writes this illustrative geometry only; it has no print validation or strength
 claim. Cancellation and stale-job results are discarded.
@@ -488,7 +488,7 @@ progress, or `support.max_island_passes` passes have run.
 
 The first and last scans always cover the whole build. A pass in between
 scans only a padded crop around the pillars the previous pass just added,
-because that is far cheaper than relabeling the whole panel on every pass —
+because that is far cheaper than relabeling the whole panel on every pass --
 but a cropped scan cannot tell a component that was cut off by the crop edge
 from a real island, so any component touching the crop edge is discarded
 rather than counted. The verdict always comes from a full scan: if a cropped
@@ -520,7 +520,7 @@ in-memory assembly, without writing anything: **Check islands now**,
 default), then **Verify GOO or CTB (deep check)...**, **Inspect STL...**, and
 **Validate STL...**. Results replace the Report dock's diagnostics and jump the
 layer view's diagnostic filter to the codes just found. None of these is an
-export decision — **Export supported STL** and **Export Elegoo GOO** always run
+export decision -- **Export supported STL** and **Export Elegoo GOO** always run
 the full validation regardless of what Verification last found, the same way a
 green island badge is never an export gate.
 
@@ -530,9 +530,9 @@ validation:
 
 | Menu item | What it runs | What it does and does not establish |
 | --- | --- | --- |
-| Islands | The same `analyze_layers` pass and `island_summary` the island badge uses. | Raster layer connectivity only — see [Island badge](#island-badge) below. |
+| Islands | The same `analyze_layers` pass and `island_summary` the island badge uses. | Raster layer connectivity only -- see [Island badge](#island-badge) below. |
 | Enclosed voids | The same layer pass, with void tracking turned on. | Enclosed empty space in the raster, not whether it can drain. |
-| Overhangs | `overhangs.apply_overhang_check` — see below. | A configured-distance coverage check, not a strength or sag proof. |
+| Overhangs | `overhangs.apply_overhang_check` -- see below. | A configured-distance coverage check, not a strength or sag proof. |
 | Suction cups | `peel.apply_peel_check`, the same advisory as `validate`'s `peel_risk`. | An uncalibrated geometric screen for broad flat undersides; see [algorithms.md](algorithms.md#surface-peel-risk-advisory). |
 | Drainage | `validation.analyze_drainage`/`drainage_check`, exactly as export validation computes it. | Circular-equivalent path clearance on the analysis grid, not a physical drain test. |
 
@@ -540,7 +540,7 @@ validation:
 (`src/voxelmill/overhangs.py`): every downward-facing sample the router itself
 would look at is checked against the routed contacts, and one that has no
 contact within `support.spacing_mm` is flagged. It is a **warning**, never an
-export gate — `unsupported_overhangs` can read `warn` and the export still
+export gate -- `unsupported_overhangs` can read `warn` and the export still
 proceeds. The match radius is the configured support spacing, so a sparse
 support field weakens this check rather than failing it: fewer contacts mean
 a larger gap has to open up before a sample counts as unsupported, not that
@@ -565,7 +565,7 @@ Ctrl+Shift+[) do the same from anywhere in the window.
 type (Islands, Enclosed voids, Transient traps, Growth span, Unsupported
 overhangs, Suction cups, Drainage bottlenecks), all on by default. Clearing
 one hides its markers in the Layers tab, removes it from the issue strip, and
-excludes it from what Prev/Next issue jump between — it does not remove the
+excludes it from what Prev/Next issue jump between -- it does not remove the
 finding from the Report dock. A diagnostic code the menu does not yet name
 (a check added to the pipeline later) still gets a usable label and starts
 visible, rather than being silently unrepresented.
@@ -577,7 +577,7 @@ per-axis transform `voxelmill prepare --scale`/`--mirror` take, and the same
 guardrails apply: the scale spin boxes are range-limited to `[MIN_SCALE,
 MAX_SCALE]` and a request outside that or a nonpositive factor is refused
 with `invalid_scale`, leaving the document unchanged rather than clamping
-silently. They apply to the primary part only — see
+silently. They apply to the primary part only -- see
 [The object panel](#the-object-panel-move-rotate-scale-and-mirror) above for
 the per-part controls that also cover added parts and multi-select. See
 [geometry.md](geometry.md#scale-and-mirror) for why mirroring reverses
@@ -585,15 +585,15 @@ triangle winding and why the scale range exists.
 
 The **measured size** row is read from the document's real placement
 matrix, so it already reflects rotation, scale and mirror together, not
-just the raw scale factors — it is the same number `voxelmill measure` would
+just the raw scale factors -- it is the same number `voxelmill measure` would
 report for this pose. It reads **no placement yet** before anything has
 been placed, rather than showing a stale or zero size. Once a transform is
 applied it also shows the one-line hazard note (`scale_note`) that would
 appear as a report warning, e.g. `1.60 x 1.60 x 0.80 mm (mirrored on X)`.
 
 Applying the Setup tab (`apply_settings`) issues three separate undoable
-commands in sequence — **settings**, then **transform**, then
-**orientation** — because each edits a different part of the document and
+commands in sequence -- **settings**, then **transform**, then
+**orientation** -- because each edits a different part of the document and
 each has to be independently revertible. A consequence worth knowing:
 reverting only a scale or mirror change made through the Setup tab takes
 **two** undos, not one, because the orientation command pushed after it
@@ -669,11 +669,11 @@ matches those pixels. Cavity filling remains unavailable without an exact solid.
 
 ## Setup tab: config keys, CLI flags, and the modified baseline
 
-`MainWindow.SETTING_KEYS` names fifteen compact Setup controls — layer height,
+`MainWindow.SETTING_KEYS` names fifteen compact Setup controls -- layer height,
 bottom and normal exposure, bottom and transition layer counts, support
 spacing, overhang angle, base type, automatic support contacts, automatic
 bracing, brace model pillars, repair mode, seal cavities, minimum orifice
-area, and clip-to-build-volume — and for each one its resolved-settings
+area, and clip-to-build-volume -- and for each one its resolved-settings
 section and key and, for most of them, a dedicated CLI flag. Each control's
 tooltip states its `section.key` and how to set it from
 the command line: with the dedicated flag when one exists (e.g.
@@ -685,26 +685,26 @@ named key against `voxelmill.config.DEFAULTS` and every named flag against the
 argument parsers `voxelmill.gui.operations.operation_parsers` builds, so a
 tooltip cannot name a config key that does not exist or a flag the CLI does
 not accept. The **scale X Y Z**, **mirror axes**, rotation, center offset,
-and lift controls are not part of this set — they are placement decisions
+and lift controls are not part of this set -- they are placement decisions
 for this part, not profile settings, and carry their own tooltips instead.
 
 Beside each of the fifteen controls sits a dot and a circular-arrow revert
 button. The dot appears only when the control's current value differs from
-`Document.baseline_settings` — the settings the printer/resin profile stack
-resolved to before any editor edit — and its tooltip names both the old and
+`Document.baseline_settings` -- the settings the printer/resin profile stack
+resolved to before any editor edit -- and its tooltip names both the old and
 the new value, e.g. `support.spacing_mm was changed from the profile value
 3.0 to 5.0.`. A control that matches the baseline shows no dot and its revert
 button is disabled.
 
 The baseline is not the same as "whatever the editor opened with" once a
-profile has been applied: **Configuration → Profile library… → Apply to editor**
+profile has been applied: **Configuration → Profile library... → Apply to editor**
 calls `Document.adopt_baseline`, so after that a dot means changed from the
 profile just chosen, not from the settings the editor started with.
 Applying the Setup tab itself (`apply_settings`) never moves the baseline,
 so a dot placed by an edit stays until reverted or until a profile is
 applied again. Opening a new STL or `.voxmil` project also re-baselines,
 because each creates a fresh `Document` and a `Document`'s baseline is
-always the settings it was constructed with — for a newly opened STL that is
+always the settings it was constructed with -- for a newly opened STL that is
 the previous document's current (possibly already-modified) settings, and
 for a `.voxmil` project it is the settings recorded in that archive, not a
 fresh profile resolution. Either way, "modified" always means "differs from
@@ -714,8 +714,8 @@ named profile."
 Reverting one control (the `↺` button, or `revert_setting`) restores
 just that setting to its baseline value as one more undoable `settings`
 command, then reruns the pipeline the same way **Apply and rebuild** does
-when a model is open. A key that the baseline does not have at all — for
-example one removed from a hand-edited baseline — raises `invalid_setting`
+when a model is open. A key that the baseline does not have at all -- for
+example one removed from a hand-edited baseline -- raises `invalid_setting`
 rather than reverting to a guessed value; this is deliberately a different
 outcome from the dot being absent, which means the key is present in the
 baseline and currently equal to it.
@@ -735,14 +735,14 @@ before publishing the `.goo` file.
 
 It needs every one of the 18 machine motion settings under `printer.motion`. The
 supplied Mars 5 Ultra profile does provide them, taken from the immutable
-reference GOO, so an export succeeds — but they are observed values, not a
+reference GOO, so an export succeeds -- but they are observed values, not a
 hardware-calibrated motion recipe, and their units and tilt-release behavior
 remain unverified. Review or override them before a physical print. A profile
 missing any of them raises `goo_motion` and the GUI shows that error rather than
 inventing a value. `PrintTime` stays zero unless a caller supplies a measured
 estimate.
 
-**Tasks → Printer monitor…** opens independently of the current model
+**Tasks → Printer monitor...** opens independently of the current model
 and does not require a print task. It can discover or connect to a known SDCP
 printer, refresh status and attributes, show release-film/device telemetry,
 open the printer-supplied RTSP camera URL (embedded playback or an explicit
@@ -755,7 +755,7 @@ loopback simulator.
 ## A model that does not fit
 
 The editor always opens and places a model, whether or not it fits the build
-volume and regardless of the `clip_to_build_volume` setting — a part too big
+volume and regardless of the `clip_to_build_volume` setting -- a part too big
 to print is exactly the one somebody needs to see and rotate, not an error
 message and an empty viewport. Triangles with any vertex outside the usable
 envelope (X/Y against the edge-clearance-reduced panel, Z against 0 and
@@ -783,7 +783,7 @@ printer cannot reach and records exactly how much; nothing is ever scaled.
 
 A chamfered orientation cube sits in the top-right corner of the 3D view
 (viewport 0.80, 0.76 to 1.0, 1.0), inside a `vtkOrientationMarkerWidget`. It is
-built from static polydata — faces, truncated corners, and edges — with
+built from static polydata -- faces, truncated corners, and edges -- with
 face-centered `vtkVectorText` captions (**Front, Back, Left, Right, Top,
 Bottom**). It does not use `vtkAnnotatedCubeActor` or `vtkFeatureEdges`.
 **Front is −Y**, the same face the green build-volume edge marks. The widget
@@ -851,7 +851,7 @@ Side views use +Z view-up; top and bottom use ±Y, because a view-up parallel
 to the view direction leaves roll undefined. Selecting a view orients the
 camera, then lets the renderer fit the scene along that direction
 (`ResetCamera` moves along the current view vector, so only the framing
-changes) — framing always suits whatever is loaded, not a distance guessed in
+changes) -- framing always suits whatever is loaded, not a distance guessed in
 advance. `Fit to scene` reframes without changing the view direction.
 
 Snapping to a view interpolates over 12 frames at 16 ms: the view direction
@@ -860,7 +860,7 @@ swings around the model instead of cutting through it. Exactly-opposite views
 have no defined interpolation plane and still arrive. The transition always
 lands exactly on the named pose and reframes at the end, so it can never stop
 almost-but-not-quite square on. `MainWindow.set_view` raises
-`VoxelMillError('invalid_view', …)` for an unknown name.
+`VoxelMillError('invalid_view', ...)` for an unknown name.
 
 The `voxelmill gui --view {front,back,left,right,top,bottom,iso}` option sets
 the initial view on startup; see [cli.md](cli.md).
@@ -871,7 +871,7 @@ the initial view on startup; see [cli.md](cli.md).
 shortcut, one row per action, with the current key sequence and a
 `QKeySequenceEdit` field to type a new one. The `View` menu's camera keys
 (the table above) and the navigation cube's own bindings stay fixed and are
-shown grayed out with "(fixed)" instead of an edit field — remapping them
+shown grayed out with "(fixed)" instead of an edit field -- remapping them
 would desync the cube's printed labels from what pressing them actually
 does. Typing a sequence already used by another action, or by one of those
 fixed camera keys, is refused inline (a red label explains why and the field
@@ -894,13 +894,13 @@ does not reappear.
 
 The window's geometry (position and size) and its dock/toolbar layout persist
 across sessions in `~/.config/voxelmill/editor.json`, the same file the
-rotation snap increment and the motion mode (relative/absolute) live in —
+rotation snap increment and the motion mode (relative/absolute) live in --
 this is editor preference, not project or profile state. The very first run, or after
 **View → Reset layout**, uses the editor's built-in default instead: docks
 tabbed together on the right at a width sized to the Setup page's controls,
 capped at a share of the window so the 3D view never disappears.
 **View → Reset layout** discards the remembered layout, retabs the docks in
-their default order and position, and resizes the window to 1400×900 — the
+their default order and position, and resizes the window to 1400×900 -- the
 way out for a dock that has been dragged somewhere unusable, without hand-
 editing `editor.json`.
 
@@ -911,9 +911,9 @@ launch; an unknown or malformed value falls back to `system` or on.
 
 ## GOO inspection
 
-**File → Open GOO or CTB for inspection…** and **Close opened slice file** load
+**File → Open GOO or CTB for inspection...** and **Close opened slice file** load
 or dismiss a finished slice file. **Verification → Verify GOO or CTB (deep
-check)…** runs exactly `verify_goo`, the same function `voxelmill verify` calls,
+check)...** runs exactly `verify_goo`, the same function `voxelmill verify` calls,
 so a result reached in the editor is the same result the CLI would report on
 that file.
 
@@ -925,7 +925,7 @@ pans; a **Fit** button shows the whole frame and resumes fitting on resize.
 Zoom moves along a fixed ladder rather than scaling continuously: every step
 at or above 1:1 is an integer and every step below it is 1/n, so a printer
 pixel is always a whole block of screen pixels, or a whole block of printer
-pixels is one screen pixel — fractional scaling would blur the one thing this
+pixels is one screen pixel -- fractional scaling would blur the one thing this
 view exists to show. Only the visible crop is rendered, so the cost of a
 paint is bounded by the viewport rather than by the zoom factor. At 5x and
 above (`PIXEL_GRID_MIN_SCALE`) each printer pixel is drawn as its own square
@@ -953,8 +953,8 @@ Layers tab is first shown and whenever the source changes, because the slider
 does not emit a signal at value 0 and the tab would otherwise look dead until
 dragged.
 
-When a layer cannot be produced — no GOO open when the GOO source is selected,
-no assembly built yet when the union source is selected — the status bar says
+When a layer cannot be produced -- no GOO open when the GOO source is selected,
+no assembly built yet when the union source is selected -- the status bar says
 why instead of the tab returning silently. A full-panel decoded frame (8520 ×
 4320 on the Mars 5 Ultra) is decimated for display the same way a union slice
 is, by block maximum rather than striding so a narrow support tip survives the
@@ -973,11 +973,11 @@ A cached layer is redrawn with no background job.
 
 ## STL inspection and validation
 
-**Verification → Inspect STL (mesh inventory)…** and **Validate STL (reslice
-and check)…** run `pipeline.inspect_stl` and `pipeline.validate_stl`, the same
+**Verification → Inspect STL (mesh inventory)...** and **Validate STL (reslice
+and check)...** run `pipeline.inspect_stl` and `pipeline.validate_stl`, the same
 functions `voxelmill inspect` and `voxelmill validate` call, so a result reached
 in the editor is the same result the CLI would report on that file. Neither
-writes anything, and neither touches the currently loaded document — the picked
+writes anything, and neither touches the currently loaded document -- the picked
 file is independent of whatever is open in the editor.
 
 Results go to the Report tab as JSON, and the validate one also populates the
@@ -985,8 +985,8 @@ selectable diagnostic list. The inspect status line reports triangles,
 connected components, degenerate triangles, nonmanifold edges, and
 self-intersections.
 
-**Parts → Measure STL...** is the same shape of command — writes nothing,
-independent of the open document — but answers a size/fit question rather
+**Parts → Measure STL...** is the same shape of command -- writes nothing,
+independent of the open document -- but answers a size/fit question rather
 than a topology or validation one; see
 [Scale, mirror and the measurement row](#scale-mirror-and-the-measurement-row)
 above.
@@ -1002,14 +1002,14 @@ the bare model, so its count is every overhang, not a defect; the badge then
 reads **islands before supports: N** and its tooltip says to run Compute
 attachments for the real count. Once supports exist the wording is **islands:
 N** again. It answers one
-question — is there unsupported material — and says how old the answer is;
+question -- is there unsupported material -- and says how old the answer is;
 its tooltip names the checks it did not examine.
 
 `services.scan_islands` is `pipeline.scan_islands`'s counterpart for the
 editor: it rasterizes `document.derived.union`, the in-memory assembly,
 directly, rather than reading a file. It is the identical `analyze_layers`
 pass with void tracking off, run through the same `validation.island_summary`
-— same analysis, different source of layers, so the badge and a `voxelmill
+-- same analysis, different source of layers, so the badge and a `voxelmill
 islands` run on an equivalent exported STL cannot disagree about islands.
 Nothing is written and no export decision is taken from the scan; a green
 badge is **never** an export gate. **Export supported STL** and **Export
@@ -1017,7 +1017,7 @@ Elegoo GOO** always run the full validation regardless of what the badge
 says.
 
 Any edit invalidates the last scan: `mark_islands_stale()` runs at the start
-of `reload()` and `rebuild()` — before the pipeline restarts — and grays the
+of `reload()` and `rebuild()` -- before the pipeline restarts -- and grays the
 badge out and appends `(stale)` rather than continuing to show a result that
 now describes geometry the user has since changed. The grayed color applies
 whether the badge is showing `not checked` or a stale count. Once the new
@@ -1173,33 +1173,33 @@ After any change the preset menus and the Islands combo are refreshed.
 
 ## Profile library
 
-**Configuration → Profile library…** opens `ProfileLibraryDialog`, the editor's
+**Configuration → Profile library...** opens `ProfileLibraryDialog`, the editor's
 view onto the same discoverable printer/resin library and provenance/diff/save
-machinery `voxelmill profile` and `voxelmill resin` use from the command line —
+machinery `voxelmill profile` and `voxelmill resin` use from the command line --
 both sides call the same `voxelmill.profiles` functions, so a profile picked
 here resolves identically to the same reference passed to `--printer`/
 `--resin`. The dialog lists every discovered profile with its layer and any
 shadowed file, and offers **Apply to editor**, **Diff against editor**,
-**Provenance**, **Save printer profile…**, **Bind resin to printer…**, and
+**Provenance**, **Save printer profile...**, **Bind resin to printer...**, and
 **Refresh**. Full detail on every button and on the search path, provenance,
 and resin-bind semantics behind them is in [profiles.md](profiles.md).
 
 The dialog tracks the document's dirty state independently of the main
 window: a label appears (and the dialog's own title gains its `*`) once the
 editor has unsaved edits. **Apply to editor** then asks first, mirroring the
-main window's Save/Discard/Cancel close prompt — Save goes through the parent
+main window's Save/Discard/Cancel close prompt -- Save goes through the parent
 window's own save when the dialog was opened from it; opened without a parent
 that can save (as the standalone dialog is in tests, or would be if embedded
 anywhere else with no save path), the choice narrows to Apply-and-discard or
-Cancel, since there is nothing here to save *to*. **Save printer profile…**
-and **Bind resin to printer…** separately ask before overwriting a profile
+Cancel, since there is nothing here to save *to*. **Save printer profile...**
+and **Bind resin to printer...** separately ask before overwriting a profile
 file that already exists on disk.
 
 ## Testing the editor
 
-The editor splits into a Qt-free `Scene` and a widget, so almost everything —
+The editor splits into a Qt-free `Scene` and a widget, so almost everything --
 documents, undo/redo, job staleness, contact hit testing, layer images, export
-gating — is exercised headlessly under `QT_QPA_PLATFORM=offscreen`.
+gating -- is exercised headlessly under `QT_QPA_PLATFORM=offscreen`.
 
 Tests that drive real render windows run in a **subprocess under
 `xvfb-run`**, and skip cleanly when `xvfb-run` is absent. VTK opens a genuine X
@@ -1214,7 +1214,7 @@ Follow both rules for any new test that touches a render window.
 
 ## Complete operation options
 
-**Tasks → Run operation (all options)…** offers every noninteractive CLI
+**Tasks → Run operation (all options)...** offers every noninteractive CLI
 operation and its complete argument form. This includes preparation correction
 passes (`--max-passes`, 1–10), component STLs, manual and suppressed contact JSON
 files, `.voxmil` project output, analysis switches (including

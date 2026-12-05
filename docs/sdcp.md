@@ -1,4 +1,4 @@
-# SDCP (Smart Device Control Protocol) V3.0.0 — Implementation Reference
+# SDCP (Smart Device Control Protocol) V3.0.0 -- Implementation Reference
 
 Reference for writing a printer adapter (target device: ELEGOO Mars 5 Ultra) against the
 SDCP V3.0.0 specification published by Shenzhen CBD Technology Co., Ltd.
@@ -16,7 +16,7 @@ SDCP V3.0.0 specification published by Shenzhen CBD Technology Co., Ltd.
 | Date consulted | 2026-09-06 |
 
 Complete repository contents at that commit (there are **no** attachments, examples, schemas
-or sample code in the repo — only two documents):
+or sample code in the repo -- only two documents):
 
 | Type | Size | Name | Blob SHA |
 |:--|--:|:--|:--|
@@ -24,7 +24,7 @@ or sample code in the repo — only two documents):
 | file | 31764 | `SDCP(Smart Device Control Protocol)_V3.0.0_ZH.md` | `f2f1bff51f7f419f3f44c1c9740a2a7fbd166ab3` |
 
 The Chinese document was also consulted; it is a straight translation with the same section
-structure and the same content (including the same typos — see Ambiguities).
+structure and the same content (including the same typos -- see Ambiguities).
 
 **Scope note:** The specification is generic to CBD mainboards. It never mentions ELEGOO, the
 Mars series, or the Mars 5 Ultra, and it never mentions the `.goo` file format. Anything
@@ -94,7 +94,7 @@ it can be re-confirmed after connecting.
 - Whether the reply is a single UDP datagram or may be fragmented across datagrams.
 - Whether the reply JSON is compact or pretty-printed, and whether it has a trailing NUL/newline.
 - The literal `Id` value semantics (it is called a "32-bit UUID" but the example is `"xxx"`; a
-  UUID is 128 bits / 32 hex characters — see Ambiguities).
+  UUID is 128 bits / 32 hex characters -- see Ambiguities).
 - Whether the reply's top-level shape includes a `Topic` field (the example does not have one,
   unlike every WebSocket message).
 - Any authentication, pairing, or access control whatsoever. There is none in the protocol.
@@ -152,7 +152,7 @@ RFC 6455 ping/pong control frames instead is **not specified**.
 
 The topic is carried **inside the JSON message** as the `Topic` field. There is no separate
 subscribe/publish mechanism; it is a plain WebSocket connection and `Topic` is how a receiver
-demultiplexes message kinds. There is **no subscribe command** in the protocol — status and
+demultiplexes message kinds. There is **no subscribe command** in the protocol -- status and
 attribute messages are pushed unsolicited (see §5).
 
 ### Common JSON envelope
@@ -179,7 +179,7 @@ attribute messages are pushed unsolicited (see §5).
 | `Id` | top level | Machine brand identifier, 32-bit UUID |
 | `Data.Cmd` | request body | Numeric request command (see §3) |
 | `Data.Data` | request body | Command-specific payload object; `{}` when the command takes no arguments |
-| `Data.RequestID` | request body | Request ID — the correlation token |
+| `Data.RequestID` | request body | Request ID -- the correlation token |
 | `Data.MainboardID` | request body | Motherboard ID |
 | `Data.TimeStamp` | request body | Timestamp |
 | `Data.From` | request body | Source of the command (enum below) |
@@ -206,7 +206,7 @@ attribute messages are pushed unsolicited (see §5).
 
 Unsolicited messages (status, attributes, error, notice) use a **flatter** envelope: `Id`,
 a payload object (`Status` / `Attributes`, or `Data.Data` for error and notice), `MainboardID`,
-`TimeStamp`, `Topic` — with **no** `Cmd`, **no** `RequestID` and **no** `From`. See §5 and §6 for
+`TimeStamp`, `Topic` -- with **no** `Cmd`, **no** `RequestID` and **no** `From`. See §5 and §6 for
 the exact shapes.
 
 #### `From` enumeration
@@ -247,7 +247,7 @@ request, and the mainboard echoes the same `RequestID` in `Data.RequestID` of th
 ## 3. Command set
 
 Every command is sent on `sdcp/request/${MainboardID}` with the envelope of §2 and a numeric
-`Data.Cmd`. This is the **complete** list of commands defined by V3.0.0 — there are 16.
+`Data.Cmd`. This is the **complete** list of commands defined by V3.0.0 -- there are 16.
 
 | Cmd | Name | Inner `Data` payload | Response `Data` |
 |--:|:--|:--|:--|
@@ -260,30 +260,30 @@ Every command is sent on `sdcp/request/${MainboardID}` with the envelope of §2 
 | 132 | Stop feeding material | `{}` | `{ "Ack": 0 }` |
 | 133 | Skip preheating | `{}` | `{ "Ack": 0 }` |
 | 192 | Change printer name | `{ "Name": "newName" }` | `{ "Ack": 0 }` |
-| 255 | Terminate file transfer | `{ "Uuid": "ffff…", "FileName": "xxxxx" }` | `{ "Ack": <file-transfer ack> }` |
+| 255 | Terminate file transfer | `{ "Uuid": "ffff...", "FileName": "xxxxx" }` | `{ "Ack": <file-transfer ack> }` |
 | 258 | Retrieve file list | `{ "Url": "/usb/yourPath" }` | `{ "Ack": 0, "FileList": [...] }` |
 | 259 | Batch delete files | `{ "FileList": [...], "FolderList": [...] }` | `{ "Ack": 0, "ErrData": [...] }` |
 | 320 | Retrieve historical tasks | `{}` | `{ "Ack": 0, "HistoryData": [taskId, ...] }` |
 | 321 | Retrieve task details | `{ "Id": ["taskId", ...] }` | `{ "Ack": 0, "HistoryDetailList": [...] }` |
-| 386 | Enable/disable video stream | `{ "Enable": 0\|1 }` | `{ "Ack": <video ack>, "VideoUrl": "…" }` |
+| 386 | Enable/disable video stream | `{ "Enable": 0\|1 }` | `{ "Ack": <video ack>, "VideoUrl": "..." }` |
 | 387 | Enable/disable time-lapse photography | `{ "Enable": 0\|1 }` | `{ "Ack": 0\|1 }` |
 
 **There is no "upload file" WebSocket command.** File upload is an HTTP POST (§4); the only
 WebSocket command in the file-transfer family is **Cmd 255, terminate file transfer**.
 
-### 3.1 Cmd 0 — request status refresh
+### 3.1 Cmd 0 -- request status refresh
 
 Payload `{}`. On receipt the mainboard re-reports the latest status to
-`sdcp/status/${MainboardID}`. The response itself only carries `Ack` — the actual status arrives
+`sdcp/status/${MainboardID}`. The response itself only carries `Ack` -- the actual status arrives
 as a separate status message. **The ordering of the `Ack` response versus the status push is not
 specified.**
 
-### 3.2 Cmd 1 — request attribute message
+### 3.2 Cmd 1 -- request attribute message
 
 Payload `{}`. On receipt the mainboard re-reports the latest attributes to
 `sdcp/attributes/${MainboardID}`. Same ordering caveat as Cmd 0.
 
-### 3.3 Cmd 128 — start printing
+### 3.3 Cmd 128 -- start printing
 
 ```json
 "Data": {
@@ -292,9 +292,9 @@ Payload `{}`. On receipt the mainboard re-reports the latest attributes to
 }
 ```
 
-- `Filename` — "File Name or File Path". The spec does not say which form is required, nor
+- `Filename` -- "File Name or File Path". The spec does not say which form is required, nor
   whether the path prefixes of Cmd 258 (`/usb/`, `/local/`) apply here. **Not specified.**
-- `StartLayer` — "Start Printing Layer Number". Whether it is 0-based or 1-based is
+- `StartLayer` -- "Start Printing Layer Number". Whether it is 0-based or 1-based is
   **not specified**; the example uses `0` for a normal start.
 
 Note the capitalisation: `Filename` (lowercase `n`) in Cmd 128, matching `PrintInfo.Filename`
@@ -316,7 +316,7 @@ spec and must be reproduced exactly.
 
 (The symbol misspellings `INVLAID`, `UNKNOW` are verbatim from the spec.)
 
-### 3.4 Cmd 129 / 130 / 131 — pause, stop, resume
+### 3.4 Cmd 129 / 130 / 131 -- pause, stop, resume
 
 All three take `"Data": {}` and respond with `{ "Ack": 0 }`. Mapping:
 
@@ -324,7 +324,7 @@ All three take `"Data": {}` and respond with `{ "Ack": 0 }`. Mapping:
 - **Stop / cancel** = Cmd **130** (there is no separate "cancel" command)
 - **Resume / continue** = Cmd **131**
 
-**The spec does not attach an Ack enumeration to 129, 130 or 131** — each response example simply
+**The spec does not attach an Ack enumeration to 129, 130 or 131** -- each response example simply
 shows `"Ack": 0`. Whether they can return the print-control Ack codes above (e.g. `1` Busy when
 pausing an idle machine) is **not specified**. Treat any non-zero `Ack` as a failure of unknown
 kind and fall back to the status stream for ground truth.
@@ -332,16 +332,16 @@ kind and fall back to the status stream for ground truth.
 Pause and stop are asynchronous: the print sub-status passes through `PAUSING` (5) before
 `PAUSED` (6), and `STOPPING` (7) before `STOPED` (8). The `Ack` only acknowledges receipt.
 
-### 3.5 Cmd 132 — stop feeding material / Cmd 133 — skip preheating
+### 3.5 Cmd 132 -- stop feeding material / Cmd 133 -- skip preheating
 
 Both take `{}` and respond `{ "Ack": 0 }`. No Ack enumeration; no preconditions stated.
 
-### 3.6 Cmd 192 — change printer name
+### 3.6 Cmd 192 -- change printer name
 
 `"Data": { "Name": "newName" }`. Name length limits, allowed characters, and whether the change
 persists across reboot are **not specified**.
 
-### 3.7 Cmd 255 — terminate file transfer
+### 3.7 Cmd 255 -- terminate file transfer
 
 ```json
 "Data": {
@@ -350,7 +350,7 @@ persists across reboot are **not specified**.
 }
 ```
 
-`Uuid` is the "UUID for File Sending" — the same `Uuid` value used across all HTTP upload packets
+`Uuid` is the "UUID for File Sending" -- the same `Uuid` value used across all HTTP upload packets
 (§4). This is how an in-progress upload is aborted.
 
 **File transfer Ack codes** (`sdcp_file_transfer_ack_t`):
@@ -362,10 +362,10 @@ persists across reboot are **not specified**.
 | 2 | `SDCP_FILE_TRANSFER_ACK_CHECKING` | The printer is already in the file verification phase |
 | 3 | `SDCP_FILE_TRANSFER_ACK_NOT_FOUND` | **File not found** |
 
-Note `Ack: 2` — once the device has entered MD5 verification the transfer can no longer be
+Note `Ack: 2` -- once the device has entered MD5 verification the transfer can no longer be
 aborted.
 
-### 3.8 Cmd 258 — retrieve file list
+### 3.8 Cmd 258 -- retrieve file list
 
 ```json
 "Data": { "Url": "/usb/yourPath" }
@@ -402,12 +402,12 @@ Response (the mainboard "will automatically filter out files that cannot be prin
 | `storageType` | `0`: Internal Storage, `1`: External Storage |
 | `type` | `0`: Folder, `1`: File |
 
-Note the lowercase field names here — unlike every other message, which uses PascalCase. Units
+Note the lowercase field names here -- unlike every other message, which uses PascalCase. Units
 for `usedSize`/`totalSize` are **not specified** (the attributes message separately gives
 `RemainingMemory` in "bit"). Whether the listing recurses into subfolders, is paginated, or has a
 size limit is **not specified**. There is no per-file size, mtime, or MD5 in the listing.
 
-### 3.9 Cmd 259 — batch delete files
+### 3.9 Cmd 259 -- batch delete files
 
 ```json
 "Data": {
@@ -426,19 +426,19 @@ Response:
 ```
 
 `ErrData` lists files that failed to be deleted; "if there are no failures, no return is
-necessary" — i.e. **`ErrData` may be absent entirely**, so a client must not assume the key
+necessary" -- i.e. **`ErrData` may be absent entirely**, so a client must not assume the key
 exists. Whether `Ack` is non-zero when some deletions fail is **not specified**; a partial
 failure appears to be reported as `Ack: 0` with a populated `ErrData`. Whether folder deletion is
 recursive is **not specified**. Whether both `FileList` and `FolderList` are required (vs one of
 them) is **not specified**.
 
-### 3.10 Cmd 320 — retrieve historical tasks
+### 3.10 Cmd 320 -- retrieve historical tasks
 
-Payload `{}`. Response `{ "Ack": 0, "HistoryData": ["taskId", ...] }` — "an ordered list of
+Payload `{}`. Response `{ "Ack": 0, "HistoryData": ["taskId", ...] }` -- "an ordered list of
 historical records, where the array elements are the taskid (UUID) of the historical records".
 The sort order (newest first or last) and the maximum number retained are **not specified**.
 
-### 3.11 Cmd 321 — retrieve task details
+### 3.11 Cmd 321 -- retrieve task details
 
 ```json
 "Data": { "Id": ["xxxxxxxxxxx", "xxxxxxxxxxx"] }
@@ -453,19 +453,19 @@ Response `Data.HistoryDetailList` is an array of:
 | `BeginTime` | Start time (Unix seconds) |
 | `EndTime` | End time (Unix seconds) |
 | `TaskStatus` | `0`: Other status, `1`: Completed, `2`: Exceptional status, `3`: Stopped |
-| `SliceInformation` | Slice information (an object; **its contents are not specified — the spec shows `{}`**) |
+| `SliceInformation` | Slice information (an object; **its contents are not specified -- the spec shows `{}`**) |
 | `AlreadyPrintLayer` | Printed layer count |
 | `TaskId` | Task ID |
 | `MD5` | MD5 of the sliced file |
 | `CurrentLayerTalVolume` | Total volume of printed layers (ml) |
 | `TimeLapseVideoStatus` | `0`: Not shot, `1`: File exists, `2`: Deleted, `3`: Generating, `4`: Generation failed |
 | `TimeLapseVideoUrl` | URL for the time-lapse video |
-| `ErrorStatusReason` | Status code — see §6.3 |
+| `ErrorStatusReason` | Status code -- see §6.3 |
 
 Note the inner key is `Id` (a list of task IDs), which collides in name with the top-level
 envelope `Id`. The `Thumbnail` and `TimeLapseVideoUrl` URL forms are **not specified**.
 
-### 3.12 Cmd 386 / 387 — video stream and time-lapse
+### 3.12 Cmd 386 / 387 -- video stream and time-lapse
 
 See §7.
 
@@ -485,7 +485,7 @@ The mainboard acts as an HTTP server dedicated to file transfer.
 ### Request parameters
 
 The spec lists these verbatim (it does **not** state which are HTTP headers and which are
-multipart form fields — see Ambiguities):
+multipart form fields -- see Ambiguities):
 
 | Name | Example | Meaning |
 |:--|:--|:--|
@@ -504,9 +504,9 @@ Notes taken directly from the text:
 - `Uuid` identifies the upload session: "The UUID for each packet is the same". This is the value
   passed to Cmd 255 to abort the transfer.
 - `Offset` is the byte offset of this chunk within the file. Error code `-2` ("offset not match")
-  implies the server tracks the expected next offset and rejects out-of-order chunks — so upload
+  implies the server tracks the expected next offset and rejects out-of-order chunks -- so upload
   chunks **sequentially**, not in parallel.
-- `Check` is shown quoted (`'1'`) — it is a string-valued flag.
+- `Check` is shown quoted (`'1'`) -- it is a string-valued flag.
 - The units of `TotalSize` and `Offset` are **not stated** but are only coherent as bytes.
 
 ### Response
@@ -777,14 +777,14 @@ conditions (MD5 failure is Ack `3` but ErrorNumber `1`). Do not share one enum b
 | `ReleaseFilmMax` | Maximum number of uses (service life) for the release film |
 | `TempOfUVLEDMax` | Maximum operating temperature for UVLED (°C) |
 | `CameraStatus` | Camera connection. `0`: Disconnected, `1`: Connected |
-| `RemainingMemory` | Remaining file storage space — the spec says the unit is **bit** |
+| `RemainingMemory` | Remaining file storage space -- the spec says the unit is **bit** |
 | `TLPNoCapPos` | Model height threshold above which time-lapse is not performed (mm) |
 | `TLPStartCapPos` | Print height at which time-lapse begins (mm) |
 | `TLPInterLayers` | Time-lapse shooting interval, in layers |
 
 The `Capabilities` array is the negotiation mechanism: check for `PRINT_CONTROL`,
 `FILE_TRANSFER`, `VIDEO_STREAM` before using those commands. `SupportFileType` is the only
-authoritative statement of which slice formats the device accepts — the `"CTB"` in the example is
+authoritative statement of which slice formats the device accepts -- the `"CTB"` in the example is
 just an example. **The spec does not enumerate the possible values of `SupportFileType`.**
 
 ---
@@ -793,7 +793,7 @@ just an example. **The spec does not enumerate the possible values of `SupportFi
 
 There are **four distinct, non-overlapping** error/ack numbering spaces. Keep them separate:
 
-1. Command Ack codes (per-command, §3) — three different enums.
+1. Command Ack codes (per-command, §3) -- three different enums.
 2. `Status.PrintInfo.ErrorNumber` (§5.5).
 3. `sdcp/error` `ErrorCode` (§6.1).
 4. `ErrorStatusReason` in task details (§6.3).
@@ -823,7 +823,7 @@ SDCP_ERROR_CODE_FORMAT_FAILED = 2,  // File format is incorrect
 ```
 
 Only these two error codes are defined. The example shows `ErrorCode` as a **string**
-(`"xxxxxx"`) while the enum values are integers — parse defensively (accept both).
+(`"xxxxxx"`) while the enum values are integers -- parse defensively (accept both).
 
 ### 6.2 Notification message (`sdcp/notice/${MainboardID}`)
 
@@ -874,9 +874,9 @@ defined value is `1`: History synchronization successful.
 | 22 | `SDCP_PRINT_CAUSE_AIC_MODEL_WARP` | Warping of the model detected |
 | 23 | `SDCP_PRINT_CAUSE_HOME_FAILED_Y` | **Deprecated** |
 | 24 | `SDCP_PRINT_CAUSED_FILE_ERROR` | Error file |
-| 25 | `SDCP_PRINT_CAUSED_CAMERA_ERROR` | Camera error — check connection, or disable the feature to continue printing |
-| 26 | `SDCP_PRINT_CAUSED_NETWORK_ERROR` | Network connection error — or disable the feature to continue printing |
-| 27 | `SDCP_PRINT_CAUSED_SERVER_CONNECT_FAILED` | Server connection failed — or disable the feature to continue printing |
+| 25 | `SDCP_PRINT_CAUSED_CAMERA_ERROR` | Camera error -- check connection, or disable the feature to continue printing |
+| 26 | `SDCP_PRINT_CAUSED_NETWORK_ERROR` | Network connection error -- or disable the feature to continue printing |
+| 27 | `SDCP_PRINT_CAUSED_SERVER_CONNECT_FAILED` | Server connection failed -- or disable the feature to continue printing |
 | 28 | `SDCP_PRINT_CAUSED_DISCONNECT_APP` | Printer not bound to an app; enable remote control for time-lapse, or disable the feature |
 | 29 | `SDCP_PIRNT_CAUSED_CHECK_AUTO_RESIN_FEEDER` | Check the installation of the automatic material extraction / feeding machine |
 | 30 | `SDCP_PRINT_CAUSED_CONTAINER_RESIN_LOW` | Resin in the container is running low |
@@ -885,7 +885,7 @@ defined value is `1`: History synchronization successful.
 | 33 | `SDCP_PRINT_CAUSE_TANK_TEMP_SENSOR_OFFLINE` | Resin vat temperature sensor not connected |
 | 34 | `SDCP_PRINT_CAUSE_TANK_TEMP_SENSOR_ERRO` | Resin vat temperature sensor over-temperature |
 
-(Symbol misspellings `SDCP_PIRNT_…`, `…_ERRO`, and the truncated "lease check" text at 29 are
+(Symbol misspellings `SDCP_PIRNT_...`, `..._ERRO`, and the truncated "lease check" text at 29 are
 verbatim from the spec.) These codes are documented **only** as a field of the Cmd 321 task
 details response. The spec does **not** state that they appear anywhere in the live status
 message, so a live print failure reason may only be retrievable after the fact via Cmd 320 → 321.
@@ -909,7 +909,7 @@ HTTP upload API.
 
 ## 7. Camera / video stream
 
-### Enabling the stream — Cmd 386
+### Enabling the stream -- Cmd 386
 
 Request:
 
@@ -926,11 +926,11 @@ Response:
 }
 ```
 
-- `VideoUrl` — "When opening the video stream, return the RTSP protocol address." The stream is
+- `VideoUrl` -- "When opening the video stream, return the RTSP protocol address." The stream is
   RTSP ("video stream data employing the RTSP protocol for real-time communication").
 - **The URL form is not specified.** The spec gives only the placeholder `"xxxx"`; it does not
   state the scheme prefix, port, path, or whether credentials are embedded. Do not construct the
-  URL yourself — use whatever string `VideoUrl` contains, verbatim.
+  URL yourself -- use whatever string `VideoUrl` contains, verbatim.
 - Whether `VideoUrl` is present in the `Enable: 0` (disable) response is **not specified**.
 
 Ack codes for Cmd 386:
@@ -951,7 +951,7 @@ Three independent signals:
 2. **Cmd 386 response:** `Ack` = `2`, "Camera does not exist".
 3. **Capabilities:** absence of `"VIDEO_STREAM"` from `Attributes.Capabilities` means the
    mainboard does not support video stream transmission at all. (The spec does not explicitly
-   tie `Capabilities` to the camera's physical presence — treat it as a support flag, and
+   tie `Capabilities` to the camera's physical presence -- treat it as a support flag, and
    `CameraStatus` as the presence flag.)
 
 Stream slot accounting is via `Attributes.NumberOfVideoStreamConnected` and
@@ -960,7 +960,7 @@ Stream slot accounting is via `Attributes.NumberOfVideoStreamConnected` and
 
 A camera fault during printing surfaces as `ErrorStatusReason` = 25.
 
-### Time-lapse — Cmd 387
+### Time-lapse -- Cmd 387
 
 ```json
 "Data": { "Enable": 0 }   // 0: Disable, 1: Enable
@@ -1002,7 +1002,7 @@ resolve on first matching response, and **discard** later duplicates rather than
 `Ack: 0` for Cmd 128 confirms only that the command was accepted. The spec defines **no** timeout
 for the transition into printing, and the sub-status is sticky (§5.4) so it may still read
 `COMPLETE` (9) or `STOPED` (8) from the previous job at the moment the Ack arrives. There is also
-no `TaskId` in the Cmd 128 response — the new task's ID appears only later in the status stream.
+no `TaskId` in the Cmd 128 response -- the new task's ID appears only later in the status stream.
 
 **Defensive handling:** treat `Ack: 0` as "accepted", not "started". Confirm the start by watching
 `sdcp/status` for `CurrentStatus` becoming `1` (Printing) **and** `PrintInfo.Status` moving into a
@@ -1027,7 +1027,7 @@ stored, or whether a partially uploaded file is resumable or garbage-collected.
 - Treat a Cmd 128 `Ack` of `2` (File Not Found) or `3` (MD5 Verification Failed) as "re-upload
   required", not as a transient error to retry.
 - Consider sending Cmd 255 with the stored `Uuid` before restarting an upload, and be ready for
-  `Ack: 1` ("not currently transferring") — that is a benign no-op — or `Ack: 2` ("already in the
+  `Ack: 1` ("not currently transferring") -- that is a benign no-op -- or `Ack: 2` ("already in the
   verification phase"), which means the abort was too late and you must wait for the verification
   result on `sdcp/status` / `sdcp/error`.
 
@@ -1052,9 +1052,9 @@ log the raw value; never map an undocumented value onto the Cmd 128 enum.
 ### 8.7 Documentation typos to code around
 
 - **Cmd 258's response example says `"Cmd": 192`.** This is a copy-paste error, present
-  identically in both the EN and ZH documents. Do not match responses by `Cmd` alone — match on
+  identically in both the EN and ZH documents. Do not match responses by `Cmd` alone -- match on
   `RequestID` and tolerate a wrong `Cmd` echo.
-- `Filename` (Cmd 128, `PrintInfo`) vs `FileName` (Cmd 255) — inconsistent capitalisation, both
+- `Filename` (Cmd 128, `PrintInfo`) vs `FileName` (Cmd 255) -- inconsistent capitalisation, both
   as-specified.
 - Cmd 258's `FileList` entries use lowercase keys (`name`, `usedSize`, `totalSize`,
   `storageType`, `type`) while the rest of the protocol uses PascalCase.
@@ -1063,7 +1063,7 @@ log the raw value; never map an undocumented value onto the Cmd 128 enum.
 - `Id` is described as a "32-bit UUID" throughout, but a UUID is 128 bits / 32 hex characters;
   `MainboardID` is described as "16 bit" while the example `000000000001d354` is 16 hex
   characters. Read these as *character counts*, not bit counts.
-- Cmd 387's response example has a trailing comma after `"Ack": 0,` — invalid JSON in the doc
+- Cmd 387's response example has a trailing comma after `"Ack": 0,` -- invalid JSON in the doc
   only; use a tolerant or standard parser as appropriate but do not emit trailing commas.
 - The Cmd 258 `Url` field is spelled `Url`, not `URL` or `Path`.
 
@@ -1078,12 +1078,12 @@ shows a quoted value.
 
 ### 8.9 Transport-level gaps
 
-- **No authentication, authorisation, or encryption of any kind** — anyone on the LAN who can
+- **No authentication, authorisation, or encryption of any kind** -- anyone on the LAN who can
   reach port 3030 has full control including delete and start-print. Treat the device as
   unauthenticated infrastructure and confine it to a trusted network segment.
 - No maximum WebSocket message size, no fragmentation rules, no statement about whether messages
   are sent as text or binary frames (they are JSON, so text is the reasonable choice).
-- No sequence numbers or delivery guarantees on the status/attribute push streams — a status
+- No sequence numbers or delivery guarantees on the status/attribute push streams -- a status
   update can be missed. Poll with Cmd 0 / Cmd 1 after every reconnect and periodically as a
   safety net.
 - No defined behavior for multiple simultaneous clients (e.g. the printer's own touchscreen
@@ -1262,7 +1262,7 @@ specification's field list mixes both into one table, which is why
 bytes total and 4 303 093 760 used (63.8%).
 
 `type` is 0 for a root or directory and 1 for a file. `/local/` listed 53
-entries — 50 `.goo` and 3 `.ctb` — and every name carried a doubled separator
+entries -- 50 `.goo` and 3 `.ctb` -- and every name carried a doubled separator
 after the storage prefix (`/local//name.goo`), so consumers must normalize
 rather than assume a single slash.
 

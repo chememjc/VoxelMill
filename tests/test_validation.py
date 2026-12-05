@@ -602,7 +602,7 @@ def _assert_edt_matches_scipy(mask, sampling):
 
 
 def test_native_edt_matches_scipy_on_random_3d_fields():
-    """Felzenszwalb–Huttenlocher distances must equal scipy bit for bit."""
+    """Felzenszwalb-Huttenlocher distances must equal scipy bit for bit."""
     rng = np.random.default_rng(20260917)
     pitch = 0.18806319451591877
     for _ in range(24):

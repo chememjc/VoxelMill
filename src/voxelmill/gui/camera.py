@@ -127,7 +127,7 @@ def rotate_view_by(direction, up, turn, degrees=NAV_STEP_DEG):
         raise ValueError('an orbit step must be a finite number of degrees')
     direction = _unit(direction)
     up = orthonormal_up(direction, up)
-    # VTK view-right: ViewUp × (Position - FocalPoint).
+    # VTK view-right: ViewUp x (Position - FocalPoint).
     right = _unit(np.cross(up, direction))
     step = math.radians(degrees)
     if turn == 'right':
@@ -169,7 +169,7 @@ def roll_view_by(direction, up, turn, degrees=NAV_STEP_DEG):
 def named_view_near(direction, up, max_degrees=12.0):
     """Named view matching both direction and roll, or None.
 
-    Direction-only matching would "unroll" a 90° orbit that left a side face
+    Direction-only matching would "unroll" a 90 deg orbit that left a side face
     with Y up (the honest result of turning right from top) onto the canned
     Z-up ``right`` view. Both vectors have to agree.
     """

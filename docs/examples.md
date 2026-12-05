@@ -48,7 +48,7 @@ A solid sphere with default supports exits `2`:
 No STL is written. The evidence is, and it names the cause: two bottlenecked
 components of 0.0200 and 0.0067 mm³. Those are the crevices between each tapering
 support tip and the curved surface it lands on, not a defect in the sphere and
-not the raft — selecting `--base-type none`, which builds no raft at all, leaves
+not the raft -- selecting `--base-type none`, which builds no raft at all, leaves
 the same two components bit-identical (see `gotchas.md`).
 
 Two honest responses. Accept those pockets explicitly:
@@ -93,8 +93,8 @@ Supply it only from a measured print.
 ## The full chain on a real part
 
 `prepare`, `slice` and `verify` run in sequence against two real, defective
-CSG-exported parts — `floatvalveR7-nut.stl` (raster assembly path) and
-`floatvalveR7-cover.stl` (exact assembly path) — in their original pose, 5 mm
+CSG-exported parts -- `floatvalveR7-nut.stl` (raster assembly path) and
+`floatvalveR7-cover.stl` (exact assembly path) -- in their original pose, 5 mm
 lift, one correction pass, `--allow-unresolved` throughout:
 
 ```sh
@@ -109,7 +109,7 @@ The cover runs the same three commands against `floatvalveR7-cover.stl`. With
 the current defaults (`repair.support_void_policy="ignore"`, the CHITUBOX
 Light-style bracing and the multi-part collision audit), all three commands
 exit `0` for both parts: every check passes or warns, none fails. A failing
-check would exit `2` — see the exit-code table in [cli.md](cli.md): `2` is a
+check would exit `2` -- see the exit-code table in [cli.md](cli.md): `2` is a
 result, not a crash, and the report is written whether or not the geometry
 file was. `--allow-unresolved` is what keeps a warned export instead of
 withholding it; without it `slice` writes no file and the report says why.
@@ -153,7 +153,7 @@ shortcut above.
 `verify` for the identical geometry, and the difference is itself worth
 reading carefully. `prepare`'s reslice can attribute each enclosed void to the
 geometry that produced it (`void_class`), so the nut's twelve void components
-— all sitting under support tips — are recorded as `ignored_support_voids`:
+-- all sitting under support tips -- are recorded as `ignored_support_voids`:
 the default `repair.support_void_policy="ignore"` treats a support-class void
 as a support byproduct, not a model defect, so `enclosed_voids` reads `pass`.
 `slice` and `verify` reslice one file, with no such attribution available.
@@ -170,13 +170,13 @@ twelve components:
 `1.62e-5 mm3` is exactly one pixel at one layer: `0.018 x 0.018 x 0.05 mm =
 1.62e-5 mm3`, this printer's pixel pitch and layer height. It is created by
 the support tips, not present in the model.
-`repair.min_void_volume_mm3` defaults to `0` deliberately — every enclosed
+`repair.min_void_volume_mm3` defaults to `0` deliberately -- every enclosed
 void is counted, however small. Raising it to make this specific check pass
 would be choosing a threshold to clear a gate, not fixing anything; if a
 threshold is set anyway, the report says what it excluded rather than hiding
 it (`negligible_count` and `negligible_volume_mm3` here,
 `ignored_bottlenecked_components` and `ignored_bottlenecked_volume_mm3` for
-the equivalent drainage case — see
+the equivalent drainage case -- see
 [drainage_bottlenecks: fail](troubleshooting.md)).
 
 Drainage follows the same shape: `prepare` records the nut's one support-tip
@@ -185,7 +185,7 @@ crevice (~0.0067 mm3) and the cover's sixteen (~0.12 mm3) as
 `slice`, unable to attribute them, warns on the same components
 (`unattributed_drainage_bottleneck`); the cover's four sealed chambers are
 each a single drainage-grid cell, which no model cavity can be.
-Support routing itself is clean on both parts under current defaults —
+Support routing itself is clean on both parts under current defaults --
 `contacts_failed` is `0` for both. Of the sampled contacts, the nut routes 104
 of 221 (72 dropped as already attached one layer below, 45 skipped by the
 density cap) and the cover routes 441 of 824 (259 dropped as attached, 124
@@ -201,8 +201,8 @@ geometry, on both the raster and exact assembly paths, and that the file it
 writes is byte-verified against its own source. It does not establish that
 either part would print: nothing has been printed,
 `goo_orientation_unverified` rides on every export from this printer profile
-— the LCD mirroring is unresolved, so a mirrored threaded or keyed part is
-scrap and looks correct until it is assembled — and support mechanics are
+-- the LCD mirroring is unresolved, so a mirrored threaded or keyed part is
+scrap and looks correct until it is assembled -- and support mechanics are
 uncalibrated.
 
 ## Compare base strategies on that same part
@@ -220,8 +220,8 @@ done
   --output output/bases/nut-plate.stl --report output/bases/nut-plate.json
 ```
 
-`plate` takes no `base_touch_diameter_mm` or `base_thickness_mm` — it is sized
-by `raft_expansion_mm` and `raft_thickness_mm` — and passing them exits `3`
+`plate` takes no `base_touch_diameter_mm` or `base_thickness_mm` -- it is sized
+by `raft_expansion_mm` and `raft_thickness_mm` -- and passing them exits `3`
 with `invalid_profile` rather than ignoring them.
 
 All five route the same 195 contacts, fail the same 34, and fail the same four
@@ -245,8 +245,8 @@ the default since 0.7.0 is a -30 degree undercut, which keeps each top outline
 but shrinks the plate contact area by the pry lip (0.577 mm on a 1 mm base) on
 every outer side. Adding `--set support.base_edge_slope_deg=20` chamfers the
 wall inward from the plate (the same shape `70` meant before 0.7.0, when the angle was
-measured from the plate) in whole printed layers. The contact area does not move — 565.46 mm² for
-the grid with and without it — while base volume falls to 391.07 mm³ for the
+measured from the plate) in whole printed layers. The contact area does not move -- 565.46 mm² for
+the grid with and without it -- while base volume falls to 391.07 mm³ for the
 grid and 396.35 mm³ for the honeycomb, another 14%.
 
 Trapped resin moves too: `plate` reports 6 bottlenecked components totalling
@@ -255,7 +255,7 @@ Trapped resin moves too: `plate` reports 6 bottlenecked components totalling
 `drainage_bottlenecks`, so the base changes the size of that problem and not
 the verdict.
 
-These are measurements of emitted geometry — footprint, openings, volume,
+These are measurements of emitted geometry -- footprint, openings, volume,
 connectivity. None of them says how hard the base is to remove or whether it
 holds the part down; no part has been printed on any of these bases.
 

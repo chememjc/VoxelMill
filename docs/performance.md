@@ -32,9 +32,9 @@ actually retries or hollows before you claim a win there.
 | + scatter dedup in `VoidForest.merge` | **18.3 s** | 780 MB | **4.02x vs v0.1.0**, 1.38x on top of the above
 | + island counts computed per diagnostic | **12.9 s** | 824 MB | **5.71x vs v0.1.0**, 1.43x on top of the above
 | + RLE per-layer analysis in `validation.py` | **3.45 s** | 545 MB | **21.4x vs v0.1.0**, 3.7x on top of 12.9 s; validation 0.93 s |
-| + UnionLayerStream `slice_into` OR | **2.84 s** | — | island_guard 1.24 → 0.83 s |
+| + UnionLayerStream `slice_into` OR | **2.84 s** | -- | island_guard 1.24 → 0.83 s |
 | + native 3D EDT | **2.32 s** | 350 MB | **31.8x vs v0.1.0**; drainage 0.75 → 0.23 s |
-| `78cb860` re-measured 2026-09-23 (wall, best of 2) | 3.15 s | — | Same commit as the row above, timed as process wall time on today's machine state; use this as the comparable baseline |
+| `78cb860` re-measured 2026-09-23 (wall, best of 2) | 3.15 s | -- | Same commit as the row above, timed as process wall time on today's machine state; use this as the comparable baseline |
 | + default grounded bracing (`ad1186c`, 0.5.3) | 4.25 s | 477 MB | **+35 %, bisected.** 186 → 394 support edges and +21 % triangles, but island_guard +62 %. With `support.auto_bracing=false` HEAD runs 3.23 s. See ISSUES.md VM-029 |
 
 Record a new row after every performance change so the curve stays visible.
@@ -59,10 +59,10 @@ Saturn 4 Ultra 16K geometry (15120×6230, 0.014 mm), 8 workers, a plate-filling 
 | Step | prepare | slice |
 | --- | --- | --- |
 | before | 96.5 s, 2.7 GB | 46.0 s |
-| drainage bisections share labelings (46.4 → 4.2 s of drainage, single-threaded) | — | — |
-| capsule XY index (VM-013) | — | — |
+| drainage bisections share labelings (46.4 → 4.2 s of drainage, single-threaded) | -- | -- |
+| capsule XY index (VM-013) | -- | -- |
 | exact growth tiles sized to their halo | 36.0 s | 40.5 s |
-| codec applies binary intensity; vectorized exact verify | — | 34.4 s, 1.9 GB |
+| codec applies binary intensity; vectorized exact verify | -- | 34.4 s, 1.9 GB |
 
 Reports are identical at every step. Drainage's per-pocket bisection was the single worst cost at this size: 386 whole-volume labelings for 48 pockets.
 
@@ -218,7 +218,7 @@ and while only its size changes it repaints the old image re-centred and
 rebuilds once the size has held 80 ms: 79 → 3 layer images per 80-step drag
 with the Layers tab showing. A fitted full-panel frame costs 40-90 ms to build.
 
-## Where the time actually goes — re-measured 2026-09-17 after the 2.74x
+## Where the time actually goes -- re-measured 2026-09-17 after the 2.74x
 
 The v0.1.0 profile that used to sit here was stale and was steering decisions
 wrong. Fresh numbers, machine otherwise idle:
@@ -227,7 +227,7 @@ wrong. Fresh numbers, machine otherwise idle:
 | --- | --- | --- |
 | default 8 workers, `--max-passes 1` | 25.21 / 25.04 / 25.13 s | 810 MB |
 | `--workers 1`, `--max-passes 1` | 72.53 / 73.03 / 72.80 s | 513 MB |
-| default `--max-passes` (5) | 24.90 s | — |
+| default `--max-passes` (5) | 24.90 s | -- |
 
 **The parallel speedup is 2.90x on 8 workers, not 8x.** That gap is the finding.
 Default `--max-passes` measures the same as `--max-passes 1` because the island
@@ -245,7 +245,7 @@ that gives each pool thread its own profiler and merges the stats.
 | 8.455 s tottime | └ `{ndarray.sort}` via `np.unique` per 64-row chunk | the single biggest lever |
 | 6.934 s tottime | └ merge's own masking/indexing bookkeeping | |
 | 22.1 s CPU / 2700 calls | `ndi.label` (occupancy + void) | parallel, hidden by the pool |
-| 110.9 s of 190.2 thread-seconds | `_queue.SimpleQueue.get` — pool **idle** | starved, not the constraint |
+| 110.9 s of 190.2 thread-seconds | `_queue.SimpleQueue.get` -- pool **idle** | starved, not the constraint |
 | 9.35 s (workers=1) | `_growth_pixels` | |
 | 1.888 s | `raster.slice_coverage` | still ~2 % |
 
@@ -276,20 +276,20 @@ included):
 | `np.multiply` / `np.add` / `seen[chunk] = True` | **4.504 s** | **9.871 s (97.6 % of merge)** |
 | everything else in `merge` | 0.19 s | 0.19 s |
 
-**There was no "~5 s elsewhere in `merge`" — that guess was wrong.** Outside the
+**There was no "~5 s elsewhere in `merge`" -- that guess was wrong.** Outside the
 three dedup passes `merge` is 1.9 % of itself. The 4.4-vs-9.9 s gap is
 *environmental*: the identical loop costs 4.50 s solo and 9.87 s while eight
 pool threads compete for memory. Reproduced standalone at 4.40 s idle, 5.20 s
 under compute-only load, 9.68 s under memory streamers.
 
 **The union-find is free.** 24,234 `union` calls, 104,010 `find` calls,
-0.053 s — 0.5 % of `merge`, 0.3 % of the run. The cost here was always bytes,
+0.053 s -- 0.5 % of `merge`, 0.3 % of the run. The cost here was always bytes,
 never the algorithm. Do not "optimize" the union-find.
 
 **The dedup loop is saturated for the bytes it touches.** 41 B/px touched, 8 of
 which must leave cache; 29.0 GB/s solo against this machine's measured
 single-core ceilings (copy 54.4, scale 27.3, add 34.4, pure read 26.1,
-int32->int64 widen 18.5 GB/s). Reshaping the NumPy passes is pointless — int32
+int32->int64 widen 18.5 GB/s). Reshaping the NumPy passes is pointless -- int32
 keys measured 18 % *slower*, 2-D scatter and bincount dedup worse. Only a fused
 native kernel that reads 8 B/px once beats it (measured 21.8 GB/s, 84 % of the
 read ceiling, 3.8x, byte-identical keys on 18 dumped layers).
@@ -301,7 +301,7 @@ thread-seconds of compute against 44.7 idle.
 
 **More threads do not pay, and this retires layer-parallel `tbb::parallel_for`.** Parallel speedup
 is 3.52x (64.76 s at `--workers 1`), up from 2.90x. Worker sweep: 22.61 / 19.06
-/ **18.38** / 19.44 / 19.60 / 19.33 s at 4 / 6 / 8 / 12 / 16 / 24 — and still
+/ **18.38** / 19.44 / 19.60 / 19.33 s at 4 / 6 / 8 / 12 / 16 / 24 -- and still
 flat at 8 even with `merge` made nearly free (11.63 / 11.88 / 11.67 at 8 / 12 /
 16). **The pool is bandwidth-limited, not thread-limited**, so
 `tbb::parallel_for` across layers has nothing left to win. Touch fewer pixels
@@ -316,7 +316,7 @@ against dumped label arrays found that. Benchmark the candidate, not the theory.
 
 **Not exercised by this fixture at all**, so unmeasurable here: Rasterizer
 Z-interval persistence across passes, the `hollow.py` loops, and support KD-tree
-caching — this fixture runs one pass and never hollows. Benchmark those on a
+caching -- this fixture runs one pass and never hollows. Benchmark those on a
 shape that actually retries or hollows before spending effort on them.
 
 
@@ -343,7 +343,7 @@ shape that actually retries or hollows before spending effort on them.
   `brace_spacing_mm`, `brace_max_length_mm`, `brace_diameter_mm`,
   `brace_max_distance_mm` (`config.DEFAULTS` and `supports._brace`).
   Version 0.5.3 removes the former bottom-up start-height setting.
-  The GUI exposes all five by construction — both
+  The GUI exposes all five by construction -- both
   `settings_table.build_descriptors()` and `ConfigurationEditor` are generated
   from `config.DEFAULTS`, and tests assert 1:1 coverage. The CLI has dedicated
   flags for the toggle and all four dimensions, as well as generic `--set`.
@@ -405,20 +405,20 @@ Compiled 2026-09-07 from competitor and open-source slicer research (see
 The evidence, in order of weight:
 
 1. **No production slicer uses the GPU for slicing math.** CHITUBOX lets you
-   pick Direct3D/OpenGL/Metal — for the *viewport*. PrusaSlicer's SLA
+   pick Direct3D/OpenGL/Metal -- for the *viewport*. PrusaSlicer's SLA
    rasterizer is the AGG software scanline rasterizer, CPU-only. Lychee is
    closed but community reports are consistently CPU/RAM-bound.
 2. **Every GPU slicer found is a research prototype**, all using the same
    3-pass OpenGL stencil-buffer trick (Matt Keeter's, Formlabs' WebGL one,
-   brettlajzer's, a PySLM prototype). The best documented number — 5 M
-   triangles into ~4,000 layers in ~3 minutes on a GTX 1080 — is measured
+   brettlajzer's, a PySLM prototype). The best documented number -- 5 M
+   triangles into ~4,000 layers in ~3 minutes on a GTX 1080 -- is measured
    against unspecified "previous software," not a tuned CPU baseline.
 3. **The fastest actively maintained open-source MSLA slicer uses no GPU at
    all.** `mslicer` (Rust, 2026) claims 20–120× over competing slicers from
    three CPU-side choices: multithreading, spatial acceleration structures, and
    **slicing directly into RLE-compressed output** instead of materializing
    dense bitmaps.
-4. `OpenSLAice` (2026) is CPU-only and gets its wins from adaptive slicing —
+4. `OpenSLAice` (2026) is CPU-only and gets its wins from adaptive slicing --
    doing less work, not doing the same work faster.
 
 So: **parallelize, then restructure the representation, then prune, and only
@@ -426,7 +426,7 @@ then consider offloading.** The one workload where the GPU is clearly the right
 answer is orientation search (F7), because it is embarrassingly parallel across
 candidates and multiplies a per-candidate cost by tens of trials.
 
-CUDA is permitted here with a mandatory CPU fallback, which is the right policy —
+CUDA is permitted here with a mandatory CPU fallback, which is the right policy --
 but note that on this machine (i9-13900HX, 24 cores / 32 threads, AVX2 + VNNI,
 62 GB RAM) the CPU items below will likely deliver more than the GPU items, for
 less risk, and will benefit every user rather than only NVIDIA ones.

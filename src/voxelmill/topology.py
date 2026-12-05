@@ -304,7 +304,7 @@ def default_workers(topology=None):
 def select_cpus(count, *, policy='performance', topology=None):
     """Choose `count` cpus, distinct physical cores first, fastest class first.
 
-    Taking the lowest `count` cpu numbers instead — as this code used to —
+    Taking the lowest `count` cpu numbers instead -- as this code used to --
     lands on the SMT siblings of a single physical core on any machine that
     numbers siblings adjacently, which is the worst available choice.
 

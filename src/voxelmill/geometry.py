@@ -73,8 +73,8 @@ def scale_matrix(scale=(1.0, 1.0, 1.0), mirror=(False, False, False)):
     """Per-axis scale with mirrored axes folded in as negative factors.
 
     Scale is bounded rather than merely finite: a factor outside
-    ``[MIN_SCALE, MAX_SCALE]`` is far more likely to be a unit mistake — a
-    meter-to-millimeter slip, say — than an intention, and it would silently
+    ``[MIN_SCALE, MAX_SCALE]`` is far more likely to be a unit mistake -- a
+    meter-to-millimeter slip, say -- than an intention, and it would silently
     produce a part that no build volume can hold or that quantises to nothing.
     A caller that genuinely wants more scales twice and says so.
     """

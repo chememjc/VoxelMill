@@ -110,7 +110,7 @@ if _native is not None and _native.origin and Path(_native.origin).is_file():
     binaries.append((_native.origin, 'voxelmill'))
 
 # Package data (profiles, icons, STEP helper) when collect_all missed the tree.
-# Analysis.datas must be (src, dest) pairs — a Tree() object unpacks as many
+# Analysis.datas must be (src, dest) pairs -- a Tree() object unpacks as many
 # 3-tuples and raises ValueError: too many values to unpack (expected 2).
 _package_data = SRC / 'voxelmill' / 'data'
 if _package_data.is_dir():

@@ -1,7 +1,7 @@
 # Profile library
 
-`voxelmill.profiles` turns a printer or resin reference — on the command line
-or in the editor — into a resolved file, and adds discovery, provenance,
+`voxelmill.profiles` turns a printer or resin reference -- on the command line
+or in the editor -- into a resolved file, and adds discovery, provenance,
 comparison and writing on top of `config.resolve_settings`. It never relaxes
 that resolver: discovery only *locates* a `.ptr`/`.res` file, and
 `resolve_settings` remains the single validator and the single resolution
@@ -20,7 +20,7 @@ layers, highest priority first:
 | `system` | `/etc/voxelmill/profiles`. |
 | `builtin` | The profiles packaged with the installed VoxelMill (`voxelmill/data`). |
 
-A directory that does not exist is still listed — `profile list` and the
+A directory that does not exist is still listed -- `profile list` and the
 editor's search-path line show where a profile *would* be found, not only
 where one was.
 
@@ -41,15 +41,15 @@ the listing.
 {
   "schema_version": 1,
   "search_path": [
-    {"layer": "user", "directory": "/home/…/.config/voxelmill/profiles", "exists": false},
+    {"layer": "user", "directory": "/home/.../.config/voxelmill/profiles", "exists": false},
     {"layer": "system", "directory": "/etc/voxelmill/profiles", "exists": false},
-    {"layer": "builtin", "directory": "/…/voxelmill/data", "exists": true}
+    {"layer": "builtin", "directory": "/.../voxelmill/data", "exists": true}
   ],
   "profiles": [
     {"id": "mars5-ultra", "name": "Elegoo Mars 5 Ultra", "kind": "printer",
-     "path": "/…/voxelmill/data/mars5-ultra.ptr", "layer": "builtin",
+     "path": "/.../voxelmill/data/mars5-ultra.ptr", "layer": "builtin",
      "error": null, "shadows": []},
-    "…"
+    "..."
   ]
 }
 ```
@@ -67,14 +67,14 @@ never by trying one and falling back to the other:
 - A reference is a **path** if it contains a path separator, starts with
   `.`, or its suffix (case-insensitively) matches the profile kind's
   extension (`.ptr` for a printer, `.res` for a resin). A path reference is
-  never searched for in the library — `~` is expanded, and a missing file is
+  never searched for in the library -- `~` is expanded, and a missing file is
   the whole error.
 - Anything else is a **library identifier**. It is never guessed at as a
   path, even if a same-named file happens to sit in the current directory.
 
 One consequence worth knowing: a bare filename that ends in `.ptr`/`.res`
-with no directory component — `mars5-ultra.ptr` typed from a directory other
-than `profiles/` — is still a *path* reference by this rule, resolved
+with no directory component -- `mars5-ultra.ptr` typed from a directory other
+than `profiles/` -- is still a *path* reference by this rule, resolved
 relative to the current directory, and fails with "No printer profile at
 mars5-ultra.ptr" rather than falling through to the identifier `mars5-ultra`.
 Drop the extension to get the library lookup:
@@ -103,25 +103,25 @@ voxelmill profile save --output my-printer.ptr [--name "My Mars"] [--hardware-on
 
 The action is the first positional argument; default is `show`.
 
-- **`show`** (default) — prints the same resolved-settings payload
+- **`show`** (default) -- prints the same resolved-settings payload
   `voxelmill profile` always has, plus `resin_usage_per_ml`: `resin_usage`
   called with exactly 1000 mm³ (1 mL), so `mass_g`/`cost` there are the
   per-milliliter figures, `null` when the resin profile supplies no density
   or price. `--provenance` adds a `provenance` key; see below.
-- **`list`** — the library report above (`search_path`, `profiles`).
+- **`list`** -- the library report above (`search_path`, `profiles`).
   `--kind printer` or `--kind resin` restricts it to one kind.
-- **`diff`** — `--against PROFILE` (required) is a profile identifier, a
+- **`diff`** -- `--against PROFILE` (required) is a profile identifier, a
   path, or the literal word `defaults`. The left side is the settings
   resolved from the command's own `--printer`/`--resin`/`--set` stack; the
   right side is `defaults` resolved with no printer or resin file, or the
-  named profile resolved *alone* — a printer profile against the built-in
+  named profile resolved *alone* -- a printer profile against the built-in
   defaults, or a resin profile against the built-in default printer, since a
   resin's process blocks are printer-scoped and cannot be resolved without
   one. `--kind` selects which kind `--against` names when it is not a path
   (default `printer`). `differences` is leaf-by-leaf; a leaf present on only
   one side is reported as `"<absent>"` rather than omitted, because a
   missing key and an equal key are different answers.
-- **`save`** — `--output PATH` (required) writes the command's resolved
+- **`save`** -- `--output PATH` (required) writes the command's resolved
   settings as a `.ptr`. `--name` overrides `printer.name` in the written file.
   `--hardware-only` writes only the `printer` table so process, support, and
   other settings inherit when the file is used. The writer validates a staged
@@ -133,7 +133,7 @@ The action is the first positional argument; default is `show`.
 
 `--provenance` (on `profile show`) reports which resolution layer last set
 each resolved leaf value. It is computed by calling `resolve_settings`
-repeatedly with one more layer applied each time —
+repeatedly with one more layer applied each time --
 
 ```
 defaults → resolve_settings(printer, None, None)
@@ -141,11 +141,11 @@ defaults → resolve_settings(printer, None, None)
          → resolve_settings(printer, resin, overrides)
 ```
 
-— and, for every leaf, walking that sequence and recording the last stage at
+-- and, for every leaf, walking that sequence and recording the last stage at
 which the value changed from the one before it. The reported layer names are
 `default`, `printer`, `resin`, `override`. Because this reuses
 `resolve_settings` itself rather than reimplementing its merge order, the
-provenance answer cannot drift from the settings it describes — the two are
+provenance answer cannot drift from the settings it describes -- the two are
 computed by the exact same function calls.
 
 One consequence: a value a profile *sets* but which happens to equal the
@@ -177,7 +177,7 @@ The TOML writer's one limitation: TOML has no null literal. The only nullable
 field in the resolved schema is `resources.scratch_dir` (default `null`,
 meaning "use the system default"). A `null` value is written as a comment
 (`# scratch_dir is unset`) instead of a key, and on reload the loader falls
-back to the same default — which is `null` — so this specific field's round
+back to the same default -- which is `null` -- so this specific field's round
 trip is correct today only because its default already matches what a
 `null` means. There is no other nullable field in the current schema.
 
@@ -193,24 +193,24 @@ voxelmill resin save --printer mars5-ultra --resin sunlu-abs-like-gray \
 ```
 
 The action is the first positional argument; default is `list` (`profile`'s
-default is `show` — the two commands differ here). A second positional
+default is `show` -- the two commands differ here). A second positional
 argument, or `--resin`, names the resin identifier or path; `bind` and `show`
 both accept it either way.
 
-- **`list`** — the library report restricted to resin profiles
+- **`list`** -- the library report restricted to resin profiles
   (`voxelmill resin list` is `voxelmill profile list --kind resin` plus a
   different `command` label).
-- **`show`** — reads the resin file directly (not through
+- **`show`** -- reads the resin file directly (not through
   `resolve_settings`, so it works without a matching printer) and reports
   `resin` identity, `bound_printers` (the sorted printer ids its
   `processes` table covers), and the full `processes` table.
-- **`save`** — writes a standalone `.res` from the command's fully resolved
+- **`save`** -- writes a standalone `.res` from the command's fully resolved
   settings. It contains the resin metadata and the current printer's
   `process` and `support` blocks, keyed by that printer id. `--name` changes
   only the saved resin display name. The file is validated against the current
   printer before publication; copied process and support values are a starting
   point, not a hardware calibration.
-- **`bind`** — copies one printer's process block onto another printer id
+- **`bind`** -- copies one printer's process block onto another printer id
   within the same resin file and writes the result to `--output`
   (required). `--from PRINTER_ID` names the source; if omitted, the resin
   must bind exactly one printer or the command fails naming the ones it does
@@ -219,7 +219,7 @@ both accept it either way.
 
 Be explicit about what `bind` does and does not establish:
 
-- The copy is **verbatim** — the entire `process` and `support` blocks are
+- The copy is **verbatim** -- the entire `process` and `support` blocks are
   deep-copied onto the new printer id unchanged. Nothing is rescaled or
   re-derived for the new machine.
 - The resulting exposure times and support geometry are a **starting
@@ -227,7 +227,7 @@ Be explicit about what `bind` does and does not establish:
   output says so in a `calibration` field: `"copied verbatim from
   <source>; exposures are a starting point, not a calibration for the
   target machine"`.
-- `bind` **refuses to overwrite its own source file** — if `--output`
+- `bind` **refuses to overwrite its own source file** -- if `--output`
   resolves to the same path as the resin profile being read, it fails with
   `"Refusing to overwrite the source resin profile; choose another
   --output"` rather than silently appending to the file it just read.
@@ -251,7 +251,7 @@ command in [cli.md](cli.md).
 
 **Configuration → Profile library...** opens `ProfileLibraryDialog`
 (`src/voxelmill/gui/profiles.py`), which calls the same `voxelmill.profiles`
-functions the CLI does — a printer or resin chosen in the editor and one
+functions the CLI does -- a printer or resin chosen in the editor and one
 chosen with `--printer`/`--resin` cannot resolve to different settings. The
 dialog shows the search-path line, a table of every discovered profile
 (kind, id, name, layer, path, and shadowed files or a parse error), and two
@@ -261,18 +261,18 @@ combo boxes to pick a printer and a resin profile from that table.
 | --- | --- |
 | Apply to editor | Resolves the selected printer/resin pair (no CLI-style overrides) and hands it to the document as one undoable edit. Closing the dialog after an apply refreshes the Setup tab from the new settings. |
 | Diff against editor | Resolves the selected pair and diffs it against the editor's current settings; shows the leaf differences (empty means identical). |
-| Provenance | Shows `library.provenance` for the selected pair. The dialog passes no overrides, so `override` never appears from this button — only `default`, `printer`, or `resin`. |
+| Provenance | Shows `library.provenance` for the selected pair. The dialog passes no overrides, so `override` never appears from this button -- only `default`, `printer`, or `resin`. |
 | Save printer profile... | Writes the **editor's current settings** (not the selected pair) as a self-contained `.ptr`, via a file-save dialog. Same round-trip check as `profile save`. |
 | Bind resin to printer... | Takes the resin profile from the selected table row if it is a resin row, else from the Resin profile combo; prompts for the target printer id (defaulting to the editor's current printer id) and an output path; then calls the same `bind_resin_process` as `voxelmill resin bind`, with the same verbatim-copy and self-overwrite refusal. |
 | Refresh | Re-runs discovery and repopulates the table and both combos. |
 
 The dialog has no field to pick a source printer for **Bind resin to
-printer...** — it always calls `bind_resin_process` with
+printer...** -- it always calls `bind_resin_process` with
 `source_printer=None`, the same as the CLI's `bind` with `--from` omitted.
 For a resin that already binds exactly one printer this is the common case
 and needs no extra input; for a resin that already binds more than one, the
 button fails with the same `--from is required` error the CLI would give,
-and the dialog has no way to supply `--from` — use `voxelmill resin bind
+and the dialog has no way to supply `--from` -- use `voxelmill resin bind
 --from PRINTER_ID` from the command line in that case.
 
 Results and errors from every button are shown as JSON in the dialog's

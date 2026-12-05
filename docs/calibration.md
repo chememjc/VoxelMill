@@ -22,7 +22,7 @@ sampling basis, and whether the grid closed.
 `scripts/benchmark.py` is where any runtime or peak-RSS figure for this
 project comes from. Each scenario runs in its own fresh child process, which
 reports its own `RUSAGE_SELF` peak, so the numbers are per-scenario and
-comparable with each other — unlike the project's earlier performance
+comparable with each other -- unlike the project's earlier performance
 figures, which were measured sequentially in one process and are cumulative
 high-water marks. Wall time measured this way is still not a calibrated
 number: on a shared machine it is a smoke alarm for a regression, not a

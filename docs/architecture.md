@@ -39,7 +39,7 @@ VoxelMill is a Linux single-part resin 3D-print preparation tool that transforms
 | `src/voxelmill/gui/editors.py` | Dedicated printer, resin/process and support draft editors; shared validation and portable saves, undoable Apply, cancellable VTK support examples |
 | `src/voxelmill/gui/objects.py` | Object panel: the plate's part list and per-part move/rotate/scale/mirror controls with multi-select and arrow-key nudge (`ObjectPanel`), per-part attachment overrides (`AttachmentSettings`), and the 3D-view tool strip for Select/Add point/Remove point/Paint enforced/Paint blocked (`ToolSelector`) |
 | `src/voxelmill/gui/gizmo.py` | `TransformGizmo`: the FreeCAD-style translate/rotate manipulator (axis arrows, rotation rings) built from plain VTK actors, replacing `vtkBoxWidget`; pick/drag math is free functions testable without a render window |
-| `src/voxelmill/gui/appprefs.py` | Editor-only preferences that change nothing about the output — the rotation snap increment, the arrow-key translate step, motion mode (relative/absolute, which changes only what the Move/Rotate fields display), and the remembered window geometry/dock layout — persisted to `~/.config/voxelmill/editor.json`, never to a printer profile or a `.voxmil` project |
+| `src/voxelmill/gui/appprefs.py` | Editor-only preferences that change nothing about the output -- the rotation snap increment, the arrow-key translate step, motion mode (relative/absolute, which changes only what the Move/Rotate fields display), and the remembered window geometry/dock layout -- persisted to `~/.config/voxelmill/editor.json`, never to a printer profile or a `.voxmil` project |
 | `src/voxelmill/gui/settings_table.py` | One typed Setup-page row per leaf of `config.DEFAULTS`, built from `settings_schema.FIELDS`: tooltip, unit, numeric range and dropdown choices, grouped into per-section pages gated by visibility tier (Simple/Advanced/Expert) |
 | `src/voxelmill/gui/settings_search.py` | Fuzzy, ranked search over every setting's dotted path, label, help text and CLI flag for the Setup tab's search box; pure and Qt-free, unit tested without a display |
 | `native/mesh.cpp` | Exact-coordinate topology: triangle welding, edge manifold inspection |
@@ -62,8 +62,8 @@ The `voxelmill prepare` command follows this sequence:
 4. **Support**: `supports.plan_supports()` builds a column-field raster, samples downward faces, routes contacts to the plate or model via `supports.route_contacts()`, generating a support graph and optional raft.
 5. **Union**: `assembly.assemble()` tries a Manifold boolean union, or retains independent model and generated-support/raft groups for occupancy OR. GUI services call the same implementation.
 6. **Stage**: `mesh.write_stl()` streams exact triangles or a sequence of soup groups to a **scratch** path, never to the caller's destination. Nothing the user already has is touched yet.
-7. **Reslice**: On the raster path, `RasterParity` compares fresh grouped occupancy with the reopened carrier on its exact grid. For a grouped assembly, `assembly.volume_tap` wraps the same layer stream and records `metrics.raster_volume_by_group`, the model/support pixel split behind `resin_usage.breakdown`. `pipeline._reslice()` reopens that staged STL and validates it independently — `validation.analyze_layers()` for layer connectivity and island births, `validation.analyze_drainage()` for void escape — so the checks run against the written bytes rather than the in-memory solid.
-8. **Correction**: When automatic contacts are enabled, `island_guard.route_without_islands` (shared with the editor's Compute attachments) repeats steps 4 to 7: route, assemble, scan for islands, and if any are found, add contacts under them and route again — up to `max_passes` (`support.max_island_passes`, default 5) and stopping early on success or on no progress. See [algorithms.md](algorithms.md#island-correction-passes).
+7. **Reslice**: On the raster path, `RasterParity` compares fresh grouped occupancy with the reopened carrier on its exact grid. For a grouped assembly, `assembly.volume_tap` wraps the same layer stream and records `metrics.raster_volume_by_group`, the model/support pixel split behind `resin_usage.breakdown`. `pipeline._reslice()` reopens that staged STL and validates it independently -- `validation.analyze_layers()` for layer connectivity and island births, `validation.analyze_drainage()` for void escape -- so the checks run against the written bytes rather than the in-memory solid.
+8. **Correction**: When automatic contacts are enabled, `island_guard.route_without_islands` (shared with the editor's Compute attachments) repeats steps 4 to 7: route, assemble, scan for islands, and if any are found, add contacts under them and route again -- up to `max_passes` (`support.max_island_passes`, default 5) and stopping early on success or on no progress. See [algorithms.md](algorithms.md#island-correction-passes).
 9. **Publish**: Only a passing validation, or an explicit `--allow-unresolved`, copies the staged file to the destination with `atomic_copy`. Otherwise the geometry is withheld and `export.written` is `false` with the failed check names. **A failing run never overwrites or deletes an existing output file.**
 10. **Report**: The evidence JSON is written either way. The report is the product; the STL is the by-product. `prepare` always records a per-stage wall-time map in `report['timing']`; CLI `--timing` prints that table to stderr. Equivalence treats `timing` as volatile (alongside `seconds` and similar run-cost fields), so golden diffs stay geometry-focused.
 
@@ -124,9 +124,9 @@ STL loading, hashing, and writing; full-resolution mesh queries.
 |------|-----------|---------|---------|
 | `open_stl(path, budget=None, cancel=None, progress=no_progress)` | Path, optional budget/cancel/progress | `STLMesh` context manager | Open an STL file (auto-detects ASCII or binary; recovers count mismatch, trailing garbage, truncation with warnings) |
 | `STLMesh.__init__(path, budget, cancel, progress)` | (same) | Instance | Constructor; validates file, memory-maps or converts ASCII to binary |
-| `STLMesh.triangles` | — | `ndarray` (n,3,3) float32 | Read-only memory-mapped triangle array |
-| `STLMesh.asset` | — | `MeshAsset` | File metadata (path, SHA256, count, bounds) |
-| `STLMesh.diagnostics` | — | `list[Diagnostic]` | Warning-severity load recoveries (`stl_count_mismatch`, `stl_trailing_garbage`, `stl_truncated`) |
+| `STLMesh.triangles` | -- | `ndarray` (n,3,3) float32 | Read-only memory-mapped triangle array |
+| `STLMesh.asset` | -- | `MeshAsset` | File metadata (path, SHA256, count, bounds) |
+| `STLMesh.diagnostics` | -- | `list[Diagnostic]` | Warning-severity load recoveries (`stl_count_mismatch`, `stl_trailing_garbage`, `stl_truncated`) |
 | `inspect_mesh(mesh, budget=None, cancel=None, progress=no_progress, self_intersections=True)` | Mesh or path, optional budget/cancel/progress, bool | `dict` | Topology inspection: unique vertices, boundaries, manifold edges, component count, winding, intersections |
 | `weld_mesh(triangles, budget=None, cancel=None, progress=no_progress)` | Triangles array, optional budget/cancel/progress | `(vertices, faces)` tuple | Exact-coordinate vertex deduplication; raises if invalid |
 | `write_stl(path, triangles, cancel=None, progress=no_progress)` | Output path, triangles array | None | Atomic binary STL export; normals computed; raises on nonfinite |
@@ -152,7 +152,7 @@ Full-resolution placement search, orientation ranking, and manifold construction
 | `mesh_to_manifold(triangles, budget=None, repair=None, cancel=None)` | Triangles, optional budget/repair dict/cancel | `(solid, report)` tuple | Exact vertex dedup only; rejects invalid topology; raises on zero-area or self-intersections |
 | `manifold_triangles(solid)` | manifold3d solid object | `ndarray` (n,3,3) float64 | Extract triangle mesh from Manifold solid |
 | `cylinder_between(start, end, radius_start, radius_end=None, segments=24)` | Start and end [x,y,z], radii, segments | manifold3d solid | Create a tapered or cylindrical support pillar |
-| `raft_from_feet(feet_xy, pillar_radius=0.6, expansion_mm=2.0, thickness_mm=1.0, bevel_mm=0.25)` | Feet [(x,y), …], radius, expansion, thickness, bevel | manifold3d solid | Create a connected convex raft with top-edge bevel |
+| `raft_from_feet(feet_xy, pillar_radius=0.6, expansion_mm=2.0, thickness_mm=1.0, bevel_mm=0.25)` | Feet [(x,y), ...], radius, expansion, thickness, bevel | manifold3d solid | Create a connected convex raft with top-edge bevel |
 | `fill_enclosed_cavities(solid)` | manifold3d solid | `(solid, report)` tuple | Fill inward-closed shells in an already-valid solid |
 
 ### supports.py
@@ -160,7 +160,7 @@ Support detection, routing, and geometry.
 
 | Name | Parameters | Returns | Purpose |
 |------|-----------|---------|---------|
-| `ColumnField` | — | Class | CSR-style per-column run occupancy from raster analysis |
+| `ColumnField` | -- | Class | CSR-style per-column run occupancy from raster analysis |
 | `ColumnField.index_of(x, y)` | World X, Y coords | Column index or None | Map world coordinates to grid column |
 | `ColumnField.layer_of(z)` | World Z | Layer index | Map Z to layer index |
 | `ColumnField.reachable(column, layer_index)` | Column, layer index | `bool` | True if gap below layer drains to exterior |
@@ -176,7 +176,7 @@ Support detection, routing, and geometry.
 | `stub_solid(foot, contact, top, radius, segments=24)` | Three points, radius | manifold3d solid | Hull of three horizontal discs forming one stub rod |
 | `plan_supports(triangles, bounds, settings, *, field=None, budget=None, cancel=None, progress=no_progress, extra_contacts=(), removed_contacts=(), branch_attempts=8, max_diagnostics=256, contact_parameters=(), paint=None, object_groups=None)` | Triangles, bounds, settings, optional field/budget/cancel/progress/lists/params | `(SupportPlan, raft_or_None)` tuple | Convenience: builds field if needed, then calls select and route |
 | `apply_support_validation(report, plan, settings)` | ValidationReport, SupportPlan, settings | ValidationReport | Merge support routing evidence into validation checks |
-| `SupportPlan` | — | Class | Result: graph, feet, solids, diagnostics, metrics |
+| `SupportPlan` | -- | Class | Result: graph, feet, solids, diagnostics, metrics |
 
 ### support_routing.py
 Multi-segment plate routes for deferred contacts (used when `model_anchor_policy` is not `allow`).
@@ -238,8 +238,8 @@ Pixel-center scan conversion.
 | `RasterGrid.xy(row, column)` | Row, column integers | `[x, y]` list | Center of a pixel in world coordinates |
 | `RasterGrid.for_bounds(bounds, settings, crop=True)` | Bounds (2,3) array, settings, crop bool | `RasterGrid` | Construct grid aligned to printer pixels, optionally cropped to model bounds |
 | `MeshLayerStream(triangles, bounds, settings, budget=None, cancel=None, progress=no_progress, crop=True, rule='nonzero', strict=False)` | Triangles, bounds, settings, optional params | Instance | Construct a layer iterator |
-| `MeshLayerStream.__iter__()` | — | Generator of `Layer` objects | Slice the mesh at each layer height; yields (index, z, mask) |
-| `MeshLayerStream.diagnostics()` | — | List of `Diagnostic` | Empty unless open contours were found |
+| `MeshLayerStream.__iter__()` | -- | Generator of `Layer` objects | Slice the mesh at each layer height; yields (index, z, mask) |
+| `MeshLayerStream.diagnostics()` | -- | List of `Diagnostic` | Empty unless open contours were found |
 
 ### validation.py
 Layer connectivity, void analysis, and drainage checking.
@@ -259,7 +259,7 @@ labels for callers such as support routing.
 | Name | Parameters | Returns | Purpose |
 |------|-----------|---------|---------|
 | `block_any(mask, factor)` | Boolean mask, decimation factor | Boolean mask | Block-maximum decimate (never stride) to keep features |
-| `VoidForest` | — | Class | Union-find over per-layer empty components; tracks volume, exterior reach, birth layer |
+| `VoidForest` | -- | Class | Union-find over per-layer empty components; tracks volume, exterior reach, birth layer |
 | `void_components(occupied)` | Occupancy mask | `(labels, total, counts, outside)` | Label one layer's empty space. Pure, so it runs on a worker thread; the ordered merge is separate |
 | `VoidForest.add(mask, index, cancel)` | Empty-space mask, layer index, cancel | `(labels, ids)` tuple | Label and merge in one step; the entry point for callers outside `analyze_layers` |
 | `VoidForest.merge(components, index, cancel)` | `void_components` result, layer index, cancel | `(labels, ids)` tuple | Union one layer's components into the forest. Order-dependent: void identity is temporal |
@@ -291,7 +291,7 @@ End-to-end orchestration.
 
 ### project.py
 `.voxmil` project I/O. A project is a **version 2 ZIP** holding `manifest.json`
-and optionally `source/original.stl` — not a bespoke binary format. Limits and
+and optionally `source/original.stl` -- not a bespoke binary format. Limits and
 the reader's rejection rules are in [configuration.md](configuration.md).
 
 Schema 2 moved paint from plate-coordinate centroids to one record per plate
@@ -316,18 +316,18 @@ Offline SDCP adapter. No device traffic has occurred; see [calibration.md](calib
 | Name | Parameters | Returns | Purpose |
 |------|-----------|---------|---------|
 | `discover(*, timeout=1.0, broadcast_address='255.255.255.255', ...)` | Timeout, broadcast address | `list[Discovery]` | Explicit, opt-in LAN broadcast. Never called implicitly by construction or connect. |
-| `Discovery` | — | Dataclass | One discovered machine: address, id, attributes. |
-| `SDCPPrinterAdapter` | — | Class | The adapter itself; methods below. |
+| `Discovery` | -- | Dataclass | One discovered machine: address, id, attributes. |
+| `SDCPPrinterAdapter` | -- | Class | The adapter itself; methods below. |
 | `SDCPPrinterAdapter.connect(target=None)` | `Discovery`, mapping, address string, or `None` | `dict` | Open the transport and read attributes. Does not discover. |
 | `SDCPPrinterAdapter.status(*, refresh=True)` | Refresh flag | `dict` | Machine status. `refresh` forces a new generation; a cached status is not a refresh. |
 | `SDCPPrinterAdapter.upload(path, cancel=None, progress=None, ...)` | File path, cancel, progress | `dict` | Upload a file. Completion is not verification: the protocol has no positive MD5-complete response. |
-| `SDCPPrinterAdapter.pause()` / `.resume()` / `.cancel()` | — | `None` | Job control, each a separate explicit command. |
+| `SDCPPrinterAdapter.pause()` / `.resume()` / `.cancel()` | -- | `None` | Job control, each a separate explicit command. |
 | `SDCPPrinterAdapter.ping(*, timeout=None)` | Timeout | `None` | Liveness check. |
-| `SDCPPrinterAdapter.close()` | — | `None` | Close the transport. |
-| `SDCPPrinterAdapter.connected` / `.attributes` | — | `bool` / `dict\|None` | Read-only properties. |
-| `WebSocketTransport`, `LoopbackTransport` | — | Classes | Real and in-process transports. |
-| `LoopbackPrinterSimulator` | — | Class | Offline firmware stand-in used by the tests. |
-| `create_loopback_adapter(**kwargs)` | — | `(SDCPPrinterAdapter, LoopbackPrinterSimulator)` | Wire an adapter to a simulator with no network. |
+| `SDCPPrinterAdapter.close()` | -- | `None` | Close the transport. |
+| `SDCPPrinterAdapter.connected` / `.attributes` | -- | `bool` / `dict\|None` | Read-only properties. |
+| `WebSocketTransport`, `LoopbackTransport` | -- | Classes | Real and in-process transports. |
+| `LoopbackPrinterSimulator` | -- | Class | Offline firmware stand-in used by the tests. |
+| `create_loopback_adapter(**kwargs)` | -- | `(SDCPPrinterAdapter, LoopbackPrinterSimulator)` | Wire an adapter to a simulator with no network. |
 
 ### goo.py
 GOO v3 writing, reading and verification. Behavior is in [algorithms.md](algorithms.md)
@@ -338,7 +338,7 @@ and the format itself in [goo-format.md](goo-format.md).
 | `slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None, progress=no_progress, scratch_dir=None, previews=None, print_time_s=0)` | Prepared STL path, output path, resolved settings | `dict` report | The whole stage-4 entry point: validate the source, stream a candidate, then reopen it and compare every decoded LCD pixel and per-layer timing against a freshly sliced source before the final rename. `allow_unresolved` permits only a warned *source* validation; it never bypasses framing, timing or pixel checks. |
 | `GooWriter(path, settings, layer_count, *, volume_mm3=0.0, print_time_s=0, previews=None, cancel=None, progress=no_progress)` | Destination, settings, layer count | Context manager | Streams to a scratch path and renames atomically, so a failed write never destroys an existing file. |
 | `GooReader(path)` | GOO path | Instance | Bounded reader; every framing rule is checked before any data is trusted. |
-| `GooLayer` | — | Dataclass | `index`, `offset`, `values`, `data_length`, `blob_offset`. |
+| `GooLayer` | -- | Dataclass | `index`, `offset`, `values`, `data_length`, `blob_offset`. |
 | `GooLayerStream(reader, *, cancel=None, budget=None, progress=no_progress, crop=None)` | GOO reader, optional cancel/budget/progress, optional `(r0, r1, c0, c1)` crop window | Instance | Decoded GOO frames as `Layer` records, unmirrored to plate orientation. `crop=None` builds the grid on the full LCD lattice; a crop window builds a `RasterGrid` over just that window (origin moved, pitch unchanged) and every yielded frame is decoded then sliced to it. |
 | `occupied_crop(reader, *, cancel=None, progress=no_progress, margin=1)` | GOO reader, optional cancel/progress, border width in pixels | `(r0, r1, c0, c1)` tuple or `None` | One extra decode pass to find the window every exposed pixel falls inside across every layer, plus a `margin`-pixel border. Returns `None` if the file exposes nothing anywhere. Used by `verify_goo` to crop the analysis window unless `full_panel=True`. |
 | `header_from_settings(settings, layer_count, *, volume_mm3=0.0, print_time_s=0, ...)` | Resolved settings, layer count | `dict` | Build the header. Requires all 18 `printer.motion` values; raises `goo_motion` rather than inventing one. |
@@ -374,7 +374,7 @@ per-field explanations that the generated Setup rows and the dedicated
 editors both read, looked up through `help_for('section.field')`.
 
 ### gui/profiles.py
-`ProfileLibraryDialog`, opened from **Configuration → Profile library…** in
+`ProfileLibraryDialog`, opened from **Configuration → Profile library...** in
 `gui/window.py`. Lists every profile `voxelmill.profiles.discover` finds, and
 puts `config.resolve_settings`, `profiles.diff_settings`,
 `profiles.provenance`, `profiles.save_printer_profile`, and
@@ -395,8 +395,8 @@ All functions are bound via pybind11 in `native/module.cpp` and called from Pyth
 | `Rasterizer.slice(z, width, height, x0, y0, dx, dy, callback=None, rule='nonzero')` | Z height, grid dimensions/origin/pitch, optional callback, rule ('nonzero' or 'evenodd') | `dict` with keys `mask` (uint8 [height,width]), `odd_rows`, `segments`, `active_triangles`, `filled_pixels`, `spans`, `negative_winding_crossings`, `rule`, `crossings` | Scan-convert at height z. `odd_rows` counts rows whose winding never closed, which means the mask has holes; callers must not treat such a mask as solid evidence. |
 | `VoxelVolume(nx, ny, nz, x0, y0, z0, dx, dy, dz)` | Grid dimensions and origin, cell size | Instance | Occupancy grid for repair |
 | `VoxelVolume.set_slice(index, mask)` | Layer index, uint8 mask array | None | Set occupancy for one Z layer |
-| `VoxelVolume.occupied()` | — | uint8 occupancy array | Full 3D occupancy grid |
-| `VoxelVolume.voxel_count` | — | Integer (read-only) | Total number of voxels |
+| `VoxelVolume.occupied()` | -- | uint8 occupancy array | Full 3D occupancy grid |
+| `VoxelVolume.voxel_count` | -- | Integer (read-only) | Total number of voxels |
 | `VoxelVolume.make_well_composed(max_passes=64, callback=None)` | Max iterations, optional callback | `dict` (added_voxels, passes, boundary_blocked, converged) | Apply well-composedness repair |
 | `VoxelVolume.extract_surface(callback=None)` | Optional callback | `(vertices, faces)` tuple | Extract triangulated surface from repaired occupancy |
 | `verify_surface_deviation(original, repaired, tolerance_mm, callback=None)` | Original triangles (n,3,3), repaired triangles (m,3,3), tolerance float, optional callback | `dict` with `passed`, `status`, `certified_upper_bound_mm`, `sampled_lower_bound_mm`, `distance_queries`, `target_degenerate_triangles_skipped`, `method` | Bidirectional surface-distance check. A triangle's center distance plus its covering radius bounds every point on it, so `certified_upper_bound_mm` is a proof, not a sample. Failing to certify counts as failing. |
@@ -404,7 +404,7 @@ All functions are bound via pybind11 in `native/module.cpp` and called from Pyth
 | `goo_decode_layer(blob, width, height)` | GOO v3 blob bytes, width, height integers | uint8 (height,width) image | Decode layer; raises on checksum or framing error |
 | `extract_runs(mask, want=1, cap=RUN_TABLE_CAP)` | uint8 occupancy panel, want 0/1, optional cap | `(starts, ends, row_offsets)` | Row-RLE of a binary panel; raises when the run table would exceed the cap. Dense fallback is the caller's decision |
 | `WorkerLimit(n)` | Worker count (1–32) | Instance | Ceiling on native parallel loops while the object lives: `tbb::global_control` with TBB, the `std::thread` fallback's limit without |
-| `HAS_TBB` | — | `bool` | Whether this build links oneTBB (otherwise `native/parallel.hpp` uses `std::thread`) |
+| `HAS_TBB` | -- | `bool` | Whether this build links oneTBB (otherwise `native/parallel.hpp` uses `std::thread`) |
 
 ## Where to Change What
 

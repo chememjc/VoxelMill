@@ -340,7 +340,7 @@ class LayerCanvas(QtWidgets.QWidget):
         return self._fit
 
     def set_color_for(self, color_for):
-        """Override the diagnostic-code → RGB mapping used when painting markers."""
+        """Override the diagnostic-code -> RGB mapping used when painting markers."""
         self._color_for = color_for
         self._generation += 1
         self.update()

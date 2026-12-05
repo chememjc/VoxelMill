@@ -20,7 +20,7 @@ Still open in plan2 (software, no print required):
 
 User UI test comes at the end.
 
-## Completed — D2 paint, grid default, plate bevel, extra models (2026-09-09)
+## Completed -- D2 paint, grid default, plate bevel, extra models (2026-09-09)
 
 - [x] Manual paint-on **block** and **enforce** (nothing automatic). Centroids
       in plate mm, island births never blocked, block wins over enforce.
@@ -32,7 +32,7 @@ User UI test comes at the end.
       shared support field so parts can anchor on each other. Extra models are
       path records, not yet extra ZIP members.
 
-## Completed this session — drop, voids, faults, skate (2026-09-08)
+## Completed this session -- drop, voids, faults, skate (2026-09-08)
 
 - [x] Drop unroutable already-attached/near-vertical contacts after routing
       (`support.drop_attached_unroutable`, default on). Island and
@@ -40,7 +40,7 @@ User UI test comes at the end.
       fail `support_routes`. GUI `build_supports` now calls `plan_supports`.
 - [x] `repair.support_void_policy` fail|ignore|fill. Classification is
       model-only absence. Fill is exact-path enclosed shells; raster reports
-      `not_run`. Tip crevices are drainage necks — less taper / wider contact
+      `not_run`. Tip crevices are drainage necks -- less taper / wider contact
       closed them on the sphere, not a longer tip. GUI export applies the
       same policy as CLI prepare.
 - [x] Faults tab: 2D + shared 3D, same color per class, key, Z clipping.
@@ -52,7 +52,7 @@ User UI test comes at the end.
 - [ ] D2 paint-on enforcers/blockers, then D1 branch/tree.
 - [ ] Process presets / profile embedding (A8), C6/C7, remaining Tier 1/3.
 
-## Completed — CHITUBOX skate frustum + preset (2026-09-09)
+## Completed -- CHITUBOX skate frustum + preset (2026-09-09)
 
 - [x] Skate with `base_edge_slope_deg` is a plate-widest frustum (shared
       printed-layer staircase); slope 0 keeps the vertical capsule.
@@ -63,7 +63,7 @@ User UI test comes at the end.
       `min(0.25, t/4)` bevel; no raft-slope key) vs per-foot 30° via
       `base_edge_slope_deg`. Global default `base_type` remains `plate`.
 
-## Completed — D3 per-support editing (2026-09-08)
+## Completed -- D3 per-support editing (2026-09-08)
 
 - [x] Per-contact geometry parameters in the shared routing loop, with global
       defaults unchanged and unmatched overrides reported explicitly.
@@ -79,7 +79,7 @@ User UI test comes at the end.
       peel table.
 - [x] Full suite after D3 close-out: **579 passed, 10 skipped** in 59.30 s.
 
-## Completed — C5 surface peel-risk advisory (2026-09-08)
+## Completed -- C5 surface peel-risk advisory (2026-09-08)
 
 - [x] Full-resolution downward triangle scan and exact shared-edge connected
       regions, with projected/surface areas, bounds and physical layer spans.
@@ -123,7 +123,7 @@ Next implementation: D3/D2 manual/painted support controls and D1 branch/tree
 supports. Physical score/force calibration and passing-print gates remain open;
 printing remains forbidden by the current user instruction.
 
-## Completed — C10 candidate controls and read-only printer inspection (2026-09-08)
+## Completed -- C10 candidate controls and read-only printer inspection (2026-09-08)
 
 - [x] Expose ranked feasible finalists with exact transforms, term values,
       weights, contributions, full-resolution bounds and assessment limits.
@@ -166,7 +166,7 @@ Remaining next items:
 - [ ] Sync the externally published roadmap Artifact when its editing tool
       becomes available; only the local roadmap is updated here.
 
-## Completed — Tier 2.1 support architecture (2026-09-08)
+## Completed -- Tier 2.1 support architecture (2026-09-08)
 
 - [x] Triangle-connected bases: sorted Delaunay edges, perimeter rim and
       measured footprint; degenerate layouts use a connected foot tree.
@@ -218,7 +218,7 @@ Remaining reference and physical acceptance (not implementation claims):
 Next code work is Tier 2.2. Named process presets/profile embedding remain
 Tier 1 backlog and are separate from this support-geometry completion.
 
-## Completed — reporting and offline workflow gaps (2026-09-08)
+## Completed -- reporting and offline workflow gaps (2026-09-08)
 
 - [x] Standalone GOO verification records caller-supplied overlap, growth-span,
       and minimum-void-volume thresholds in `settings_from_caller`, plus the
@@ -239,7 +239,7 @@ or performance-path changes; the benchmark baseline was not rerun.
 The subsequent Tier 2.1 completion is recorded above. Real-part passing-print
 acceptance and physical mirroring remain open.
 
-## Completed — Tier 2.1 honeycomb and sloped base edges (2026-09-08)
+## Completed -- Tier 2.1 honeycomb and sloped base edges (2026-09-08)
 
 Continues the block below. Full suite **487 passed, 10 skipped** in 52.03 s;
 release gate green with zero benchmark regressions and no missing baselines
@@ -286,7 +286,7 @@ Independent model anchors and triangle connections were completed in the
 checkpoint above. Whether a tapered edge is easier to get a blade under is
 untested; nothing here has been printed.
 
-## Completed — Tier 2.1 base strategies (2026-09-08)
+## Completed -- Tier 2.1 base strategies (2026-09-08)
 
 Baseline entering this block: **430 passed, 10 skipped**; original samples
 **9 passed**. Final: **475 passed, 10 skipped** in 52.88 s, and the opt-in
@@ -316,8 +316,8 @@ original-fixture suite (`CHOPCHOP_SAMPLES=1`, `test_samples.py` plus
 Production preparation path, `inputstl/floatvalveR7-nut.stl`, one correction
 pass, `--allow-unresolved`, 101 unique feet under 110 routed feet, one
 connected base in every case. Every support metric other than elapsed seconds
-is identical across the four runs — 195 contacts routed, 34 failed, the same
-four failing checks — so the differences below belong to the base alone:
+is identical across the four runs -- 195 contacts routed, 34 failed, the same
+four failing checks -- so the differences below belong to the base alone:
 
 | Base | Volume mm³ | Contact area mm² | Open fraction | Bottlenecks |
 | --- | --- | --- | --- | --- |
@@ -329,9 +329,9 @@ four failing checks — so the differences below belong to the base alone:
 51% to 70% less base resin than the slab. Each run reopened its export and
 matched the recorded sha256. `drainage_bottlenecks` still fails for all four:
 the base changes the size of that problem, not the verdict. Worked commands
-and this table are in `docs/examples.md`; the two new findings — that the base
+and this table are in `docs/examples.md`; the two new findings -- that the base
 *does* move trapped resin on a real part, unlike on the synthetic sphere, and
-that a hull-clipped grid is not automatically one connected solid — are in
+that a hull-clipped grid is not automatically one connected solid -- are in
 `gotchas.md`.
 
 Release/performance gate passed: full suite green, all six isolated benchmarks
@@ -356,7 +356,7 @@ new: `docs/examples.md` still blamed the pillar/raft junction for the sphere's
 drainage bottleneck, which `gotchas.md` had already corrected to the tip/model
 crevice; and `docs/support-presets.md` listed three built-in presets when
 `list_presets()` returns four. The `chitubox-mars5` preset deliberately stays
-on `base_type = 'pad'` now that `skate` exists — the CHITUBOX table names the
+on `base_type = 'pad'` now that `skate` exists -- the CHITUBOX table names the
 shape but gives no elongation, and `skate` with an underived length is the
 same round foot under a name implying a measurement nobody has. The reason is
 recorded in `presets.py` and `docs/support-presets.md`.
@@ -365,7 +365,7 @@ The subsequent checkpoints above complete the remaining base and anchor
 geometry. No base has been printed on; adhesion, removal force and peel
 stability remain uncalibrated.
 
-## Completed — Tier 2.1 and configuration editors (2026-09-08)
+## Completed -- Tier 2.1 and configuration editors (2026-09-08)
 
 - [x] Recovered interrupted work: independent tip diameter, branch angle,
       short-pillar class, the original brace spacing/start-height experiment,
@@ -419,12 +419,12 @@ native source was changed in this continuation and no rebuild was required.
 All background commands and delegated work have finished. Restart an existing
 GUI to load the Python changes; open Configuration → Printer/Resin/Support editor.
 
-## Prior work — Tier 1: profiles, resin economics, compensation, islands, transforms (2026-09-07)
+## Prior work -- Tier 1: profiles, resin economics, compensation, islands, transforms (2026-09-07)
 
 Baseline entering this session: **281 passed, 8 skipped**.
 
 - [x] `A3` profile discovery and the system/user split. New `profiles.py` owns a
-      four-layer search path — `CHOPCHOP_PROFILE_PATH` entries, then
+      four-layer search path -- `CHOPCHOP_PROFILE_PATH` entries, then
       `$XDG_CONFIG_HOME/chopchop/profiles`, then `/etc/chopchop/profiles`, then
       the profiles packaged with chopchop. A higher layer shadows a lower one by
       identifier and `profile list` names the shadowed files rather than hiding
@@ -470,7 +470,7 @@ Baseline entering this session: **281 passed, 8 skipped**.
       layer is refused rather than exported, and the report names the pixels
       removed per layer.
 - [x] Editor parity: File > Profile library... reaches everything `profile` and
-      `resin` do — browse with shadowing and parse errors shown, apply a
+      `resin` do -- browse with shadowing and parse errors shown, apply a
       printer/resin pair as one undoable edit, diff against the editor's
       settings, show provenance, save a `.ptr`, bind a resin. The compensation
       settings reach the editor through the Setup tab's settings box and the
@@ -494,7 +494,7 @@ Baseline entering this session: **281 passed, 8 skipped**.
       `geometry.scale_matrix` owns the bounds and the sign rule; scale must be
       positive within [0.01, 100] and mirroring is a separate per-axis flag,
       never a negative factor. **`iter_transformed_triangles` now reverses
-      triangle winding on any negative determinant** — without it a mirrored
+      triangle winding on any negative determinant** -- without it a mirrored
       part rasterizes as empty. `prepare --scale/--mirror` records
       `stages.transform` and a `model_transformed` **warning** diagnostic plus a
       stderr banner; nothing is scaled automatically and the warning does not
@@ -525,7 +525,7 @@ Baseline entering this session: **281 passed, 8 skipped**.
       `bash -n` and the man page rendered with `groff -ww` in the test suite;
       zsh and fish are checked when those shells are installed and skipped
       otherwise. **Generating the man page immediately exposed 27 flags with no
-      `help=` text** — equally missing from `--help` — and all 27 now have it;
+      `help=` text** -- equally missing from `--help` -- and all 27 now have it;
       a test asserts `'No description.'` never appears again.
 - [x] Bug found while documenting: a CLI-saved `.chop` lost its scale and
       mirror on reopen, because `prepare` wrote them only inside
@@ -546,7 +546,7 @@ Baseline entering this session: **281 passed, 8 skipped**.
       guessing a value.
 - [x] Third bug found while documenting: `undo`/`redo` refreshed the undo
       labels and restarted the pipeline but never re-synced the Setup controls,
-      so an undone settings edit left every field — and every new modified dot —
+      so an undone settings edit left every field -- and every new modified dot --
       showing the value that had just been reverted. The viewport was right and
       the panel was wrong, which is the worse half to get wrong because the next
       edit is built from the panel.
@@ -554,7 +554,7 @@ Baseline entering this session: **281 passed, 8 skipped**.
       from the shared parser and never read, so a named manifest destination was
       silently ignored; it now names where the manifest goes. And
       `_shared_batch_arguments` enumerated the flags it forwarded, silently
-      dropping every boolean toggle and half the numeric ones — a batch accepted
+      dropping every boolean toggle and half the numeric ones -- a batch accepted
       a flag and then ran every item without it. Forwarding is now **derived**
       from the same `_overrides` dictionary a single run builds, so a new flag
       joins the batch the moment it joins the CLI. The test asserts an item and
@@ -562,7 +562,7 @@ Baseline entering this session: **281 passed, 8 skipped**.
       appear.
 
 Session hygiene: no printer traffic, no device connection, no native code
-changed and no rebuild needed. Documentation moved with the code — four lesser
+changed and no rebuild needed. Documentation moved with the code -- four lesser
 subagents wrote `docs/profiles.md` and the `cli`, `configuration`, `gui`,
 `geometry`, `algorithms`, `architecture`, `examples` and `troubleshooting`
 updates, never more than one running beside the primary agent. Three of the
@@ -582,7 +582,7 @@ Now: **374 passed, 10 skipped**, from the 281 this session started at.
 Opt-in samples suite: **9 passed** over the original meshes, no regression.
 `scripts/check.py` passed on the final build: full suite green and all six
 isolated small-fixture benchmarks inside their checked-in time and memory
-tolerances — zero regressions and no missing baselines. Measured this run:
+tolerances -- zero regressions and no missing baselines. Measured this run:
 inspect_small 0.20 s / 53 MiB, prepare_small 12.82 s / 167 MiB, validate_small
 12.59 s / 147 MiB, slice_small 34.76 s / 166 MiB, verify_small 15.60 s /
 130 MiB, prepare_bracket 59.69 s / 508 MiB. `git diff --check` and Python
@@ -597,7 +597,7 @@ settings-marker tests in `tests/test_gui.py`. Sixteen gotchas recorded, includin
 that discovery would have turned into a `goo_motion` refusal and a mirror that
 would have rasterized as empty.
 
-## Prior work — CLI/GUI completion and layer crash (2026-09-07)
+## Prior work -- CLI/GUI completion and layer crash (2026-09-07)
 
 - [x] Reproduced Preview → Layers SIGSEGV with `Latch_fat_finger.stl`.
       GDB identified stale pybind11 thread state at `PyEval_AcquireThread`.
@@ -656,7 +656,7 @@ Standing decisions (2026-09-06 user):
 Historical 2026-09-07 restriction: the printer was in use and connections were
 forbidden. Superseded 2026-09-08 by permission for communication, but no printing.
 
-## Prior checkpoint — plan2.md Tier 0 (2026-09-07)
+## Prior checkpoint -- plan2.md Tier 0 (2026-09-07)
 
 The current request prioritizes `plan2.md`; its Tier 0 supersedes the older
 stage-2-before-GUI sequencing above. That checkpoint used no device traffic;
@@ -754,7 +754,7 @@ Remaining, in restart order:
 - [ ] The remaining unroutable contacts (nut 34, cover 51, body 91) are all
       already attached. On the printer lattice, every one of the nut's and body's
       and 50 of the cover's 51 have material within their own 3x3 pixel
-      neighbourhood one layer below — a 0.054 mm window — which is the same
+      neighbourhood one layer below -- a 0.054 mm window -- which is the same
       attachment `raster_connectivity` certifies and which passes on all three
       parts. They are downward samples on near-vertical walls falling either side
       of the surface boundary. The open question is now **mechanical**: does a
@@ -783,14 +783,14 @@ Remaining, in restart order:
       paths. All three `.goo` files passed every post-write check including
       every decoded LCD pixel against a fresh source raster, and neither
       reported a settings mismatch. Running `chopchop verify` on each file alone
-      — no source mesh, different grid, different path into the same analysis —
+      -- no source mesh, different grid, different path into the same analysis --
       reached exactly the same verdict as the source-raster analysis on all five
-      shared checks, for every part — three parts, two assembly paths, 2,673
+      shared checks, for every part -- three parts, two assembly paths, 2,673
       layers, no disagreement. That corroborates the `layer_topology =
       equivalent_to_source` claim `slice_stl` records instead of recomputing it.
       Evidence and the numbers: `reports/plan2/chain-acceptance.md`.
       Tier 0.1 is still **not** met: its gate is a `.goo` that *passes*, and all
-      three are warned — the nut on one single-voxel enclosed void plus routing
+      three are warned -- the nut on one single-voxel enclosed void plus routing
       and drainage; the cover on growth span, enclosed voids, 51 routes and
       drainage; the body on enclosed voids, 91 routes, coverage and drainage.
       The cover's `support_coverage` now passes. The body's slenderness and
@@ -885,7 +885,7 @@ are the two deliberate exceptions.
       assembly parts. Only that one face and one camera pose are covered; the
       other five faces are covered headlessly through `cube_face_at` only.
 
-## Stage 1 — geometry, placement, cavity analysis
+## Stage 1 -- geometry, placement, cavity analysis
 - [ ] Orientation weights (`TRAPPED_WEIGHT`, `CAVITY_WEIGHT`, `ACCESS_WEIGHT`,
       `STABILITY_WEIGHT`) are uncalibrated guesses. Only `actual_support_volume`
       is still listed as unassessed, and it needs a real routing pass per
@@ -901,7 +901,7 @@ are the two deliberate exceptions.
       peak RSS stayed at 1.15 GiB against a 32 GiB default budget, but the
       allocation is not budget-checked and `auto_placement` takes no budget.
 
-## Stage 2 — supports, STL export, independent post-check
+## Stage 2 -- supports, STL export, independent post-check
 - [ ] No tiled / disk-backed layer records; full-resolution validation holds one
       layer plus label images in RAM (~500 MB at 8520x4320).
 - [ ] Correction passes are not yet exercised against a case that needs them;
@@ -912,20 +912,20 @@ are the two deliberate exceptions.
 - [ ] Bracing remains a stiffness heuristic keyed to the slenderness limit, with
       no independent check that a brace helps.
 
-## Stage 3 — GUI
+## Stage 3 -- GUI
 - [ ] Implemented. The real-render test now runs in a subprocess under
       `xvfb-run`; without it the fatal X error killed the whole session.
 - [x] Full-resolution latch load/support/Preview → Layers is covered under
       real VTK in a fresh process.
 - [ ] Full-resolution skull/temporal-bone originals still need editor coverage.
 
-## Stage 4 — GOO
+## Stage 4 -- GOO
 - [ ] Implemented and verified against the immutable reference by decode.
       Antialiasing beyond binary masks is not implemented.
 - [ ] Machine `motion` fields, tilt semantics, physical orientation and print
       duration remain unverified. `PrintTime` stays zero.
 
-## Stage 5 — printer
+## Stage 5 -- printer
 - [x] Authorized read-only discovery, fresh status, attributes and file listing
       on 2026-09-08; `reports/plan2/printer-readonly.json` records idle state.
       No upload, print, motion, camera or settings commands were sent.

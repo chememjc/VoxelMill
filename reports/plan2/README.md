@@ -1,6 +1,6 @@
-# Tier 0 implementation evidence — 2026-09-07
+# Tier 0 implementation evidence -- 2026-09-07
 
-## Tier 2.1 continuation — 2026-09-08
+## Tier 2.1 continuation -- 2026-09-08
 
 The support-policy and configuration-editor block finished with **430 passed,
 10 skipped** (51.61 s). The opt-in original-fixture suite passed all **9** tests,

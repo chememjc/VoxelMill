@@ -1,4 +1,4 @@
-# ELEGOO GOO v3.0 slice file — binary format
+# ELEGOO GOO v3.0 slice file -- binary format
 
 Everything below is written so that an encoder and a decoder can be implemented
 from this document alone. Every offset, size, type and endianness claim was
@@ -9,8 +9,8 @@ checked byte-for-byte against a real file (see
 
 | # | Source | Consulted | Revision pinned |
 |---|--------|-----------|-----------------|
-| 1 | ELEGOO official format description — <https://github.com/elegooofficial/GOO> , document `Goo Format Spec V1.2.pdf` (<https://raw.githubusercontent.com/elegooofficial/GOO/main/Goo%20Format%20Spec%20V1.2.pdf>) | 2026-09-06 | branch `main`; PDF is 116 764 bytes |
-| 2 | UVtools independent implementation — <https://raw.githubusercontent.com/sn4k3/UVtools/master/UVtools.Core/FileFormats/GooFile.cs> | 2026-09-06 | repo `master` HEAD `3e3c62faef56a4ae77e2c652cf4914472ec7aa66` (2026-09-05); the file itself was last changed in `be94ce79a62d4b30efa015e0b3db26c08646ac97` ("v6.2.0", 2026-07-26) |
+| 1 | ELEGOO official format description -- <https://github.com/elegooofficial/GOO> , document `Goo Format Spec V1.2.pdf` (<https://raw.githubusercontent.com/elegooofficial/GOO/main/Goo%20Format%20Spec%20V1.2.pdf>) | 2026-09-06 | branch `main`; PDF is 116 764 bytes |
+| 2 | UVtools independent implementation -- <https://raw.githubusercontent.com/sn4k3/UVtools/master/UVtools.Core/FileFormats/GooFile.cs> | 2026-09-06 | repo `master` HEAD `3e3c62faef56a4ae77e2c652cf4914472ec7aa66` (2026-09-05); the file itself was last changed in `be94ce79a62d4b30efa015e0b3db26c08646ac97` ("v6.2.0", 2026-07-26) |
 | 3 | Reference file `right_temporal_bone_mars5_oriented_1_202609061627_04h20m_77ml_uvtools-good.goo`, 190 971 963 bytes, ELEGOO Mars 5 Ultra | 2026-09-06 | n/a |
 
 The official specification is the normative description of V3.0. UVtools and
@@ -38,7 +38,7 @@ layer's `DataLength` to find the next one. The header's `LayerDefAddress`
 points at the first `LayerDef`; in every file seen it equals the fixed header
 size, 195 477.
 
-## Endianness — verified, not assumed
+## Endianness -- verified, not assumed
 
 GOO is **big-endian for every multi-byte numeric field**, including the
 IEEE-754 `float32`s and the RGB565 preview pixels. Raw bytes from the reference
@@ -77,7 +77,7 @@ delimiter/magic byte arrays.
 | Delimiter | `0D 0A` (CR LF) | after the small preview (+27106), after the big preview (+195308), inside every `LayerDef` at layer-relative +64, and after every layer's RLE blob |
 | Layer RLE magic | `0x55` | first byte of every layer's RLE blob |
 
-The delimiter is a fixed constant, not a terminator to be searched for — never
+The delimiter is a fixed constant, not a terminator to be searched for -- never
 scan for `0D 0A`, always use the fixed offsets / lengths. (RLE payloads
 routinely contain `0D 0A` internally.)
 
@@ -160,7 +160,7 @@ Total: 195 475 + 2 = **195 477 bytes**, which is exactly the observed
 `GrayScaleLevel` semantics are worth a warning: the reference file stores `0`
 ("0x0–0xF") while its layers actually contain 8-bit grays `0x00` and `0xFF`.
 Treat this field as an informational slicer hint, not as something that changes
-how the RLE is decoded — the RLE always carries full 8-bit values. See
+how the RLE is decoded -- the RLE always carries full 8-bit values. See
 [disagreements](#where-the-official-document-and-uvtools-disagree).
 
 ## Layer records
@@ -173,7 +173,7 @@ LayerDef (70 bytes, fixed)  |  RLE blob (DataLength bytes)  |  0x0D 0x0A
 
 Chaining: `offset[0] = header.LayerDefAddress`,
 `offset[i+1] = offset[i] + 70 + DataLength[i] + 2`.
-After the last layer comes the 11-byte footer, and nothing else — this is a
+After the last layer comes the 11-byte footer, and nothing else -- this is a
 strong integrity check (see verification output below: `bytes after that: 11`).
 
 Offsets are relative to the start of the `LayerDef`.
@@ -199,7 +199,7 @@ Offsets are relative to the start of the `LayerDef`.
 | 62 | 2 | uint16 BE | `LightPWM` | LED power for this layer, 0–255 | `255` / `255` |
 | 64 | 2 | byte[2] | `Delimiter` | Fixed `0D 0A` | `0d 0a` |
 | 66 | 4 | uint32 BE | `DataLength` | Size of the RLE blob that follows, **including** the `0x55` magic byte and the trailing checksum byte | `376392` / `23` |
-| 70 | `DataLength` | bytes | RLE blob | See below | — |
+| 70 | `DataLength` | bytes | RLE blob | See below | -- |
 | 70+`DataLength` | 2 | byte[2] | trailing delimiter | Fixed `0D 0A` | `0d 0a` |
 
 ### Layer z convention
@@ -244,13 +244,13 @@ bytes 1 .. N-2         : chunk stream (payload)
 byte N-1               : checksum
 ```
 where `N = DataLength`. The checksum is
-`(~(sum of bytes 1..N-2)) & 0xFF` — an 8-bit wrapping sum of the payload,
+`(~(sum of bytes 1..N-2)) & 0xFF` -- an 8-bit wrapping sum of the payload,
 bitwise-inverted. **The magic byte 0x55 is not included in the sum, and neither
 is the checksum byte itself.** The trailing `0D 0A` after the blob is outside
 `DataLength` and outside the checksum.
 
 The chunk stream must decode to exactly `ResolutionX × ResolutionY` pixels and
-must consume exactly the payload — the byte after the last chunk is the
+must consume exactly the payload -- the byte after the last chunk is the
 checksum. Pixels are laid down row-major, left to right, top to bottom; runs
 wrap freely across row boundaries (a single run may span the whole image).
 
@@ -266,23 +266,23 @@ Byte 0 of every chunk:
       TYPE  LEN   low nibble of the run length (or the diff value)
 ```
 
-`byte0[7:6]` — chunk type:
+`byte0[7:6]` -- chunk type:
 
 | Value | Meaning |
 |---|---|
 | `00` | Run of pixels with value `0x00` |
-| `01` | Run of pixels with a gray value in `0x01`–`0xFE`; **the gray value is the byte immediately after byte 0** |
+| `01` | Run of pixels with a gray value in `0x01`-`0xFE`; **the gray value is the byte immediately after byte 0** |
 | `10` | Run whose value is the previous pixel value ± a 0–15 delta (see below) |
 | `11` | Run of pixels with value `0xFF` |
 
-`byte0[5:4]` — run-length form, for types `00`, `01`, `11` only:
+`byte0[5:4]` -- run-length form, for types `00`, `01`, `11` only:
 
 | Value | Extra length bytes | Run length |
 |---|---|---|
-| `00` | none | `byte0[3:0]` — 4 bits, 0–15 |
-| `01` | 1 (`byte1`) | `(byte1 << 4) \| byte0[3:0]` — 12 bits |
-| `10` | 2 (`byte1`,`byte2`) | `(byte1 << 12) \| (byte2 << 4) \| byte0[3:0]` — 20 bits |
-| `11` | 3 (`byte1`,`byte2`,`byte3`) | `(byte1 << 20) \| (byte2 << 12) \| (byte3 << 4) \| byte0[3:0]` — 28 bits, max 268 435 455 |
+| `00` | none | `byte0[3:0]` -- 4 bits, 0–15 |
+| `01` | 1 (`byte1`) | `(byte1 << 4) \| byte0[3:0]` -- 12 bits |
+| `10` | 2 (`byte1`,`byte2`) | `(byte1 << 12) \| (byte2 << 4) \| byte0[3:0]` -- 20 bits |
+| `11` | 3 (`byte1`,`byte2`,`byte3`) | `(byte1 << 20) \| (byte2 << 12) \| (byte3 << 4) \| byte0[3:0]` -- 28 bits, max 268 435 455 |
 
 Note the ordering: the extra bytes are most-significant-first, and byte 0's low
 nibble supplies the *least* significant 4 bits. For type `01`, the length bytes
@@ -305,7 +305,7 @@ is `0x00`, after `11` it is `0xFF`, after `01` it is the gray byte, and after a
 difference chunk it is the newly computed value. Arithmetic is 8-bit and wraps
 (`(prev ± d) & 0xFF`), matching the reference implementation.
 
-Worked examples (from the official document, corrected — see disagreements):
+Worked examples (from the official document, corrected -- see disagreements):
 
 | Bytes | Decodes to |
 |---|---|
@@ -392,7 +392,7 @@ emits one chunk per run. The reference (UVtools) encoder picks, for a run of
 `stride` pixels of color `cur` following color `prev`:
 
 1. **difference chunk** if `abs(cur-prev) <= 15` and `stride <= 255` and
-   `0 < cur < 0xFF` — `byte0 = 0b10<<6 | (delta & 0xF)`, set bit 4 and append
+   `0 < cur < 0xFF` -- `byte0 = 0b10<<6 | (delta & 0xF)`, set bit 4 and append
    the stride byte when `stride > 1`, set bit 5 when `cur < prev`;
 2. otherwise a type `00` / `01` / `11` chunk with the smallest run-length form
    that fits (`<=0xF` → 4-bit, `<=0xFFF` → 12-bit, `<=0xFFFFF` → 20-bit,
@@ -410,7 +410,7 @@ but uses it for `.goo`.
 
 Two uncompressed bitmaps live inside the header. Both are **RGB565,
 big-endian** (`RRRRRGGG GGGBBBBB`, high byte first), row-major, top-to-bottom,
-no header, no padding, no stride alignment. Dimensions are **fixed** — an
+no header, no padding, no stride alignment. Dimensions are **fixed** -- an
 encoder must scale/letterbox its thumbnail to exactly these sizes:
 
 | Preview | Dimensions | Bytes | Header offset | Followed by |
@@ -574,15 +574,15 @@ rule lives. The writer is unaffected by this key.
 | Topic | ELEGOO spec v1.2 | UVtools `GooFile.cs` | Reference file supports |
 |---|---|---|---|
 | Header field 24 name/meaning | "Common exposure time" | `ExposureTime` | Same field; agree. |
-| Header fields 27–29 / 30–32 naming | "Bottom before lift time / after lift time / after retract time"; "Before lift time / After lift time / After retract time" | `BottomWaitTimeAfterCure` / `AfterLift` / `BeforeCure` and `WaitTimeAfterCure` / `AfterLift` / `BeforeCure` | **Both, they are the same three slots in the same order** — "before lift" == "after cure" and "after retract" == "before cure". Values `0.5 / 0 / 0.5` are consistent either way. Naming only. |
-| `MachineType` (field 6) content | "Printer type" | Written as the literal string `"DLP"` | The file contains `ELEGOO Mars 5 Ultra`, i.e. the printer name, not `"DLP"`. **Treat it as a free-form string; do not validate it against `"DLP"`.** (`"DLP"` does appear in the file — but as part of the 8-byte magic at +4, which is where the ELEGOO PDF's garbled table also puts it.) |
+| Header fields 27–29 / 30–32 naming | "Bottom before lift time / after lift time / after retract time"; "Before lift time / After lift time / After retract time" | `BottomWaitTimeAfterCure` / `AfterLift` / `BeforeCure` and `WaitTimeAfterCure` / `AfterLift` / `BeforeCure` | **Both, they are the same three slots in the same order** -- "before lift" == "after cure" and "after retract" == "before cure". Values `0.5 / 0 / 0.5` are consistent either way. Naming only. |
+| `MachineType` (field 6) content | "Printer type" | Written as the literal string `"DLP"` | The file contains `ELEGOO Mars 5 Ultra`, i.e. the printer name, not `"DLP"`. **Treat it as a free-form string; do not validate it against `"DLP"`.** (`"DLP"` does appear in the file -- but as part of the 8-byte magic at +4, which is where the ELEGOO PDF's garbled table also puts it.) |
 | Light PWM range | "0 ~ 255", stored as `short int` (2 bytes) | `ushort`, 2 bytes | 2-byte big-endian field holding `255`. Agree on layout; the useful range is 0–255 even though the field is 16 bits. |
 | `GrayScaleLevel` (field 60) | `bool`: 0 → grays 0x0–0xF, 1 → grays 0x00–0xFF | Same field, but UVtools *defaults* it to `1` and never uses it when decoding | Reference file stores **`0`** yet contains `0xFF` pixels, so the field does **not** control RLE decoding. UVtools' behavior (ignore it) is what works. |
 | `AntiAliasingLevel` | "Anti-aliasing level setting by slicer" | Defaults to `8` | Reference stores `0` (with `GreyLevel` 0 and `BlurLevel` 0) while producing purely 1-bit black/white layers. Informational only; do not derive decode behavior from it. |
 | RLE example "run-length is 0xccbbaaff1" | Lists 4 bytes (`0xcc 0xbb 0xaa 0xff`) after a `11110001` byte 0 and claims a 36-bit length | Implements 3 length bytes → `0xCCBBAA1` | **UVtools.** The spec's own `byte0[5:4]` table caps the run at 28 bits; that example is a typo in the PDF. Its other examples (`0x555657F`, `0xBBCC155`) match UVtools exactly. |
-| Layer-record field numbering | Layer-definition indices start at 1, and "Data size" and "Image data" are listed as *separate child fields* after the delimiter | One `LayerDef` struct: … `LightPWM`, `Delimiter[2]`, `DataLength` (u32), then the blob | Identical bytes on disk: `…, LightPWM@+62, 0D 0A@+64, DataLength@+66, blob@+70`. Presentation difference only. |
+| Layer-record field numbering | Layer-definition indices start at 1, and "Data size" and "Image data" are listed as *separate child fields* after the delimiter | One `LayerDef` struct: ... `LightPWM`, `Delimiter[2]`, `DataLength` (u32), then the blob | Identical bytes on disk: `..., LightPWM@+62, 0D 0A@+64, DataLength@+66, blob@+70`. Presentation difference only. |
 | Ending string | Mentioned ("header-info, layer-content and ending-string") but the layout is not given in the extractable text of the PDF | 3 padding bytes + the 8-byte file magic = 11 bytes | UVtools: the file ends `00 00 00 07 00 00 00 44 4C 50 00` and the layer chain stops exactly 11 bytes before EOF. |
-| Header size | Not stated | Implied 195 477 (a code comment says so) | 195 477 — equals the observed `LayerDefAddress` and the first `LayerDef` starts there. |
+| Header size | Not stated | Implied 195 477 (a code comment says so) | 195 477 -- equals the observed `LayerDefAddress` and the first `LayerDef` starts there. |
 | File version scope | Document covers V3.0 | `GooFile` accepts only version 30 (`V3.0`) and explicitly rejects `V5*`, which a separate `GooV5File` handles | Reference is `V3.0`. **A V5.x `.goo` is a different layout and is out of scope for this document.** |
 
 ## Fields that could not be confirmed
@@ -590,19 +590,19 @@ rule lives. The writer is unaffected by this key.
 These are documented from the two written sources but are **unconfirmed**
 against the reference file, because the file does not exercise them:
 
-- **Chunk type `01` (gray `0x01`–`0xFE`) and chunk type `10` (difference)** —
+- **Chunk type `01` (gray `0x01`-`0xFE`) and chunk type `10` (difference)** --
   the reference file's layers use only types `00` and `11` (806 755 and 806 727
   chunks across a 28-layer sample; zero of the other two). Their layout comes
   from the spec + UVtools and was validated only by a synthetic round trip
   (`goo_probe.py --selftest`), which exercises all four types and all four
   length forms.
-- **`Pause` / `PausePositionZ`** — `Pause` is `0` on every layer; the
+- **`Pause` / `PausePositionZ`** -- `Pause` is `0` on every layer; the
   pause-at-Z behavior is unconfirmed.
-- **`PerLayerSettings`** — `0` in the reference file, so the "advance mode"
+- **`PerLayerSettings`** -- `0` in the reference file, so the "advance mode"
   behavior (firmware honouring per-layer values) is unconfirmed.
-- **`AntiAliasingLevel`, `GreyLevel`, `BlurLevel`** — all `0` in the reference file; VoxelMill writes the level into `AntiAliasingLevel` only for grayscale exports; their encodings
+- **`AntiAliasingLevel`, `GreyLevel`, `BlurLevel`** -- all `0` in the reference file; VoxelMill writes the level into `AntiAliasingLevel` only for grayscale exports; their encodings
   and effect on the printer are unconfirmed.
-- **`GrayScaleLevel`** — stored `0` while the data is 8-bit; the intended
+- **`GrayScaleLevel`** -- stored `0` while the data is 8-bit; the intended
   meaning is unconfirmed (it is safe to ignore when decoding).
 - **`MirrorX` = 1 / `MirrorY` = 0 (Mars 5 Ultra)** -- **hardware-verified
   2026-11.** A file with unmirrored pixels and these header bytes printed
@@ -616,10 +616,10 @@ against the reference file, because the file does not exercise them:
   sets `image_mirror_verified = true`; other profiles still ship the
   `goo_orientation_unverified` warning. See
   [troubleshooting.md](troubleshooting.md#goo_orientation_unverified).
-- **`DelayMode` = 1** — the `0` (light-off-delay) path and the per-layer
+- **`DelayMode` = 1** -- the `0` (light-off-delay) path and the per-layer
   `LightOffDelay` semantics are unconfirmed.
-- **Footer `Padding1..3`** — observed `00 00 00`; purpose unconfirmed.
-- **`MachineType`** — observed to hold the printer name; whether firmware
+- **Footer `Padding1..3`** -- observed `00 00 00`; purpose unconfirmed.
+- **`MachineType`** -- observed to hold the printer name; whether firmware
   parses it at all is unconfirmed.
 - **`PriceCurrencySymbol` encoding** for non-ASCII currency symbols is
   unconfirmed (only `"$"` observed).
@@ -634,7 +634,7 @@ Decoder/verifier: `scripts/goo_probe.py` in the v0.1.0 tree (and this repo; no
 third-party dependencies; uses numpy only when present, for statistics). It
 parses every header field, walks the whole layer chain checking all 3664
 delimiters and the chain-to-footer arithmetic, and fully decodes the first three
-and last three layers. It exits non-zero if anything fails — confirmed by
+and last three layers. It exits non-zero if anything fails -- confirmed by
 feeding it a copy of the last layer with one checksum byte flipped, which
 reported `FAIL: layer 0: checksum mismatch` and exit status 1.
 

@@ -89,7 +89,7 @@ def install_focused_wheel_filter(app):
 class ZClipSlider(QtWidgets.QWidget):
     """Vertical range slider: bottom handle is Zmin, top handle is Zmax.
 
-    Emitting ``(None, None)`` means "show everything" — the scene should drop
+    Emitting ``(None, None)`` means "show everything" -- the scene should drop
     its clip planes rather than clip at the exact bounds, which is cheaper
     and visually identical. ``Show all`` (the button, a double-click, or
     dragging both handles to the ends) is how that state is reached.

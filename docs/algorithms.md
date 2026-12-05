@@ -18,7 +18,7 @@ rules. `nonzero` accumulates the signed crossing direction and fills where the
 winding is not zero; `evenodd` counts crossings. They agree exactly for a
 closed, consistently oriented, non-self-intersecting solid, and `nonzero`
 additionally tolerates inverted components, overlapping shells and
-self-intersections — which every supplied original contains.
+self-intersections -- which every supplied original contains.
 
 Two details keep the mask honest:
 
@@ -33,7 +33,7 @@ Two details keep the mask honest:
   cross-section is not closed there. The row is reported and the last span is
   never extended to the crop edge, so an open mesh underfills rather than
   inventing material. Callers must treat a nonzero count as evidence that the
-  mask has holes — see drainage below.
+  mask has holes -- see drainage below.
 
 ### Pixel centres and the CHITUBOX lattice (VM-144)
 
@@ -100,7 +100,7 @@ it, so the GOO layer count, the total height and every scan agree (VM-151).
 `goo._measure_clip` reports exactly how many exposed pixels that removes.
 It rasterizes once more, on a grid the same pitch as the printer's own but
 extended past the panel on all four sides by enough padding to cover the
-mesh's full XY bounds, with cell centers aligned to the panel grid's — so the
+mesh's full XY bounds, with cell centers aligned to the panel grid's -- so the
 in-panel window is an exact contiguous sub-array (`[pad_bottom:pad_bottom +
 height, pad_left:pad_left + width]`) of the extended grid rather than a
 resampling of it. For every layer up to the mesh's unclamped top, it counts
@@ -113,8 +113,8 @@ count to `clipped_pixels_above_machine_z`. `clipped_pixels` is
 `panel_origin_px` (`[pad_left, pad_bottom]`, where the real panel starts
 inside the extended grid).
 
-This pass runs only when clipping was explicitly requested — losing geometry
-is not something to estimate — and it is a genuine second full rasterization
+This pass runs only when clipping was explicitly requested -- losing geometry
+is not something to estimate -- and it is a genuine second full rasterization
 of the mesh, not a cheap derivation from the first.
 
 `goo._clipped_triangles` separately counts source triangles with **any**
@@ -160,19 +160,19 @@ Union bounds are roughly 57 × 57 × 86 mm.
 
 The only lossless pitch is the one that cannot be afforded. Worse,
 `extract_surface` (`native/voxel.cpp`) emits one quad per exposed voxel face
-through an `unordered_map` — at 0.0577 mm that is ~12M triangles, a ~600 MB STL,
+through an `unordered_map` -- at 0.0577 mm that is ~12M triangles, a ~600 MB STL,
 a deviation tree over 990k against 12M triangles, and a full-resolution
 re-slice of 12M triangles. And it destroys the geometry that matters most:
 `contact_diameter_mm` is 0.4, so a contact disc becomes 7 voxels across and the
 0.15 mm penetration under 3. The supports are exact today; voxelizing trades
 certainty for nothing.
 
-The raster path's deviation is exactly zero — its only quantisation is the
+The raster path's deviation is exactly zero -- its only quantisation is the
 printer's own lattice, which the output gets regardless.
 
 **Escalation, if ever needed:** voxel-repair the *model only*, leaving supports
 exact, then union through the normal Manifold path. Confines all approximation
-to geometry that was already broken. Do not implement it yet — do not add dead
+to geometry that was already broken. Do not implement it yet -- do not add dead
 config keys; settings validation already hard-rejects unimplemented options.
 
 ## Layer analysis
@@ -200,7 +200,7 @@ support class, not closed shells.
 | --- | --- |
 | `fail` | Any enclosed void or drainage bottleneck fails export. |
 | `ignore` (default) | Support-class findings are recorded (`ignored_support_voids`, `ignored_support_bottlenecks`) as warnings and do not fail those checks; model-class still fails. |
-| `fill` | After an exact union, `fill_enclosed_cavities` seals enclosed shells on the union solid and the export is re-validated. The raster path reports `support_cavity_fill.status=not_run` and must not claim those voids passed. Drainage necks are not shells — fill is not a crevice fix; prefer less tip taper / wider contact, then re-measure. |
+| `fill` | After an exact union, `fill_enclosed_cavities` seals enclosed shells on the union solid and the export is re-validated. The raster path reports `support_cavity_fill.status=not_run` and must not claim those voids passed. Drainage necks are not shells -- fill is not a crevice fix; prefer less tip taper / wider contact, then re-measure. |
 
 Growth and span use conservative coarse upper bounds with an exact
 pixel-distance fallback where the bound is inconclusive. The configured distance
@@ -237,13 +237,13 @@ radius, and the layer at index `elephant_foot_layers` (and every layer above
 it) gets none. `elephant_foot_layers=0` derives the ramp length from
 `process.bottom_layers` instead. The millimeter radius is converted to
 pixels separately for X and Y from `printer.pixel_pitch_mm`, each rounded
-independently — an anisotropic pitch therefore gets a different radius per
+independently -- an anisotropic pitch therefore gets a different radius per
 axis, not one radius applied to a square footprint.
 
 That per-layer rounding means the ramp is quantised to whole pixels, so
 adjacent layers can land on the same radius rather than a strictly
 decreasing sequence: 0.2 mm compensation over three layers on a 0.1 mm pitch
-rounds to 2, 1, 1 pixels, not three distinct rings — the last two layers are
+rounds to 2, 1, 1 pixels, not three distinct rings -- the last two layers are
 eroded by the identical footprint. A request whose millimeter radius rounds
 to zero pixels at the configured pitch is reported as `applied: false` with
 a `reason` naming why (`"rounds to zero pixels at this pixel pitch, so
@@ -254,7 +254,7 @@ Erosion uses an elliptical structuring element sized `(radius_x, radius_y)`
 with a zero-value border, not on the full LCD frame. That is the same
 answer as eroding the full frame: everything outside the crop is empty air,
 which is exactly what a zero border represents, so nothing at the crop
-boundary can erode differently. It is also far cheaper — the crop is a small
+boundary can erode differently. It is also far cheaper -- the crop is a small
 fraction of the Mars 5 Ultra's 36.8 Mpx panel, and eroding the full frame on
 every bottom layer would cost accordingly.
 
@@ -264,8 +264,8 @@ output, and the independent reopen-and-decode pass compares the decoded GOO
 pixels against a freshly recomputed `compensate_mask(...)` of the same
 layer, not against the uncompensated source mask. This is why
 `verification.decoded_pixels` still reads `pass` on a compensated export:
-that check proves the file matches the intended *exposure* — compensated
-geometry included — not the raw uncompensated geometry the mesh describes.
+that check proves the file matches the intended *exposure* -- compensated
+geometry included -- not the raw uncompensated geometry the mesh describes.
 
 If the requested radius would erase an entire bottom layer
 (`pixels_after == 0` on a nonempty layer), `slice_stl` raises
@@ -276,7 +276,7 @@ is left untouched. See
 
 The layer-topology analysis (`raster_connectivity`, `overlap`, `growth_span`,
 voids) and the reported cured `raster_volume_mm3`/`resin_usage` both describe
-the **uncompensated** raster measured from the source mesh — compensation is
+the **uncompensated** raster measured from the source mesh -- compensation is
 applied afterward, only to the bottom layers actually written to the GOO
 file. The sliced payload's `elephant_foot.per_layer` is the authoritative
 record of exactly which pixels compensation removed from the exposure; it is
@@ -290,21 +290,21 @@ and **before** elephant-foot erosion. It does not resize the source mesh, so
 the model stays dimensionally truthful and the compensation stays attached to
 the resin/process block where it belongs.
 
-- **`process.shrink_percent_xy`** — percentage scale about the plate center
+- **`process.shrink_percent_xy`** -- percentage scale about the plate center
   (crop center when the grid origin is unknown), then crop/pad back to the
   original mask shape. Positive values enlarge the exposure
   (`scale = 1 + percent/100`) so a part that would otherwise shrink lands
   closer to the designed size. `0` is a no-op.
-- **`process.shrink_percent_z`** — accepted in settings and echoed in the
+- **`process.shrink_percent_z`** -- accepted in settings and echoed in the
   report, but **not applied**. Scaling Z honestly would change which geometry
   lands on which layer and the layer count itself; the export leaves layers
   unchanged and records `applied: false` with that reason.
-- **`process.tolerance_offset_mm`** — morphological radius in millimeters.
+- **`process.tolerance_offset_mm`** -- morphological radius in millimeters.
   Positive erodes (compensate over-cure / light bleed); negative dilates.
   Millimeters convert to per-axis pixel radii from `printer.pixel_pitch_mm`
   the same way elephant-foot does, including the "rounds to zero pixels"
   report when the request is smaller than one pixel.
-- **`process.bottom_tolerance_offset_mm`** — when nonzero, replaces
+- **`process.bottom_tolerance_offset_mm`** -- when nonzero, replaces
   `tolerance_offset_mm` on layers below `process.bottom_layers`; otherwise
   every layer uses `tolerance_offset_mm`.
 
@@ -329,7 +329,7 @@ frames from an already-written file rather than over a rasterized mesh.
 `Layer(index, z_mm, frame)` on a grid built from the header's
 `resolution_x`/`resolution_y` and `display_width`/`display_height`; `z_mm` is
 each layer's own `position_z`. Unmirroring is required because layer
-topology — islands, growth spans, voids — survives an axis flip but a
+topology -- islands, growth spans, voids -- survives an axis flip but a
 diagnostic's `position_mm` does not, and a diagnostic pointing at the wrong
 side of the plate is worse than none.
 
@@ -341,7 +341,7 @@ therefore identifies both the file geometry and the caller's topology policy.
 
 By default that grid is not the full panel. `occupied_crop` makes one extra
 decode pass before the analysis pass, finds the window every exposed pixel
-falls inside across every layer, and adds a one-pixel border — the same
+falls inside across every layer, and adds a one-pixel border -- the same
 border `RasterGrid.for_bounds` leaves on the mesh path, so outside air stays
 connected all the way around the geometry and the void analysis sees the same
 connectivity it would on the full panel. `GooLayerStream`'s `crop` parameter
@@ -354,19 +354,19 @@ times faster on 9.9 times less memory for an identical result
 (`reports/bench/before-verify-crop.json` and `after-verify-crop.json`). The window's origin moves with the crop (`RasterGrid`'s
 `column_offset`/`row_offset`), not its pixel pitch or its zero point in plate
 millimeters, so `grid.xy` returns the same plate coordinates either way and
-every diagnostic's `position_mm` is identical to the uncropped run — a test
+every diagnostic's `position_mm` is identical to the uncropped run -- a test
 (`test_verify_crops_to_the_exposed_pixels_without_changing_the_answer`) asserts
 checks, the listed metrics, the enclosed-void count and every diagnostic
 position all agree between the cropped and full-panel runs on the same file.
 A file that exposes nothing anywhere makes `occupied_crop` return `None`,
 which falls back to the full panel and fails `empty_raster` there, since
-there is no window to define. `verify_goo(..., full_panel=True)` — and
-`voxelmill verify --full-panel` — skips `occupied_crop` and analyzes the whole
+there is no window to define. `verify_goo(..., full_panel=True)` -- and
+`voxelmill verify --full-panel` -- skips `occupied_crop` and analyzes the whole
 LCD lattice instead, for comparison or when the crop itself is suspected.
 
-Settings the file itself carries — panel resolution, physical build size, pixel
+Settings the file itself carries -- panel resolution, physical build size, pixel
 pitch, image mirroring, layer height, bottom/transition layer counts, and
-bottom/normal exposure — are taken from the file rather than from the supplied
+bottom/normal exposure -- are taken from the file rather than from the supplied
 profile, since a profile chosen on the command line may describe a different
 machine than the one that produced the file. Where file and profile disagree,
 the difference is recorded as a `goo_settings_differ` warning rather than
@@ -375,7 +375,7 @@ reconciled, and the file's values are the ones used for the check.
 This establishes that the file opens, frames and decodes, and that the decoded
 layers satisfy the configured layer topology rules. It does **not** establish
 that the pixels came from any particular source mesh, or that machine motion or
-exposure values are calibrated — the former is `slice_stl`'s job, and the
+exposure values are calibrated -- the former is `slice_stl`'s job, and the
 latter needs a real print.
 
 `slice_stl` never has to run this analysis on its own output. Its report
@@ -384,7 +384,7 @@ pixel-comparison step already proves every decoded LCD pixel equal to the
 source raster, and that raster was analyzed earlier in the same report, so
 repeating the analysis over full-panel decoded frames would only recompute an
 answer already known to be identical. `voxelmill verify` covers the
-complementary case — holding only the file, with no source raster to lean on —
+complementary case -- holding only the file, with no source raster to lean on --
 by running that same analysis there.
 
 ## Drainage
@@ -469,8 +469,8 @@ failed route is reported with a capped diagnostic count and reaches the export
 decision: exact raster connectivity alone does not prove the planned contacts
 were placed or are removable.
 
-Each routed contact is three segments — tip, pillar, and whatever it
-lands on — and `route_contacts` computes each one's geometry from
+Each routed contact is three segments -- tip, pillar, and whatever it
+lands on -- and `route_contacts` computes each one's geometry from
 `support` settings described in
 [configuration.md](configuration.md#support-geometry-three-segments-each-with-its-own-setting).
 Per-contact records (`contact_parameters.py`) overlay a subset of those
@@ -485,9 +485,9 @@ clipping the sphere.
 `tan(radians(pillar_angle_deg))`, and a candidate branch column at lateral
 distance `lateral` from the contact is only usable when its computed
 `drop = lateral * branch_tangent` is less than the available height above
-the plate (or above the model anchor) — a steeper angle shrinks that
-usable set. Which pillar radius (`run_r`) a routed run actually gets —
-`pillar_diameter_mm` or the thinner `small_pillar_diameter_mm` — is
+the plate (or above the model anchor) -- a steeper angle shrinks that
+usable set. Which pillar radius (`run_r`) a routed run actually gets --
+`pillar_diameter_mm` or the thinner `small_pillar_diameter_mm` -- is
 decided once, from that run's total length (elbow included), before any
 of its cylinders or graph edges are built, so a small-pillar run is thin
 along its whole length rather than only near the tip. Elbows get a union
@@ -542,10 +542,10 @@ the foot uses the selected base style. Full foot envelopes are checked before
 acceptance. Both attempted destinations and descending origins obey the work
 limit, including origins with no reachable candidate.
 
-`route_contacts`'s `metrics` records the resolved values actually used —
+`route_contacts`'s `metrics` records the resolved values actually used --
 `brace_spacing_mm`, `brace_max_length_mm`, `tip_base_diameter_mm`,
 `pillar_angle_deg`, `small_pillars` (how many routed runs used the thin
-class) — alongside `base`, `build_base`'s own record (see below).
+class) -- alongside `base`, `build_base`'s own record (see below).
 Branch evidence includes `braces`, `brace_new_feet`,
 `brace_candidates_examined`, `brace_origins_examined`, `braces_capped`, and
 `brace_rejections` by collision, bounds, foot, length, spacing, grounding and
@@ -607,7 +607,7 @@ after all other contacts have routed, lowest first. The stub is one rod of
 analysis cells within `max(2 * min_tip_length_mm, two cell diagonals)` (just
 `min_tip_length_mm` with no bottom connector) whose column is solid on a layer
 below the contact's; the contact's own column wins a tie. It is the hull of
-three horizontal discs — at the target cell sunk
+three horizontal discs -- at the target cell sunk
 `max(model_anchor_penetration_mm, penetration_mm)` into that material (the run
 must be that deep), at the contact, and `penetration_mm` above it. Horizontal
 caps matter: a tilted round cylinder's lowest layer is a sliver at one side of
@@ -693,7 +693,7 @@ fall back to the deterministic minimum-spanning tree, so they remain one
 connected base without inventing a zero-area triangle.
 
 At equal pitch and wall width the two lattices open the same fraction of their
-frame — `((pitch - width) / pitch)^2` for both, because the honeycomb's 15.5%
+frame -- `((pitch - width) / pitch)^2` for both, because the honeycomb's 15.5%
 higher cell density exactly cancels its 13.4% smaller cells. Choosing `hex`
 over `grid` changes wall orientation and cell shape, not resin. Prefer `grid`
 when less resin and less suction matter; keep `plate` when a solid slab is
@@ -790,7 +790,7 @@ quantity that decided each one; its routed/failed counts match the router
 exactly, and it exports nothing and changes nothing.
 
 Widening the branch search from 8 to 64 candidates recovered **zero** of the
-remaining failures on all three parts — that was measured, not assumed, so
+remaining failures on all three parts -- that was measured, not assumed, so
 search breadth is ruled out as their cause. The remaining failures (nut 34,
 cover 51, body 91) are a single different class: the contact lands in a column
 the 0.15 mm analysis grid reports as solid at that layer, so there is neither a
@@ -815,11 +815,11 @@ and the float-valve parts still fail validation.
 
 Two checks measure the result geometrically:
 
-- `support_coverage` — the distance from every sampled downward face to its
+- `support_coverage` -- the distance from every sampled downward face to its
   nearest contact, against `max_contact_gap_mm`. Exceeding it fails and blocks
   an export. The downward faces are sampled even when automatic selection is
   off, because a manual-only run is exactly when an overhang gets missed.
-- `support_anchor_load` — the downward area assigned to each contact by nearest
+- `support_anchor_load` -- the downward area assigned to each contact by nearest
   point, against `max_contact_load_mm2`. Exceeding it warns rather than fails: a
   share of area is not a strength result.
 
@@ -899,7 +899,7 @@ downward face shallower than `overhang_angle_deg`, and a lattice on faces
 wider than `spacing_mm`. That is the face-support type.
 
 `support.contour_supports` adds samples along edges that belong to only one
-downward face — the outer perimeter of an overhang cluster. Interior shared
+downward face -- the outer perimeter of an overhang cluster. Interior shared
 edges are skipped.
 
 `support.boundary_supports` adds samples along open mesh boundary edges that
@@ -942,7 +942,7 @@ strength result.
 
 `island_guard.route_without_islands` is one loop shared by `pipeline.prepare`
 and the editor's Compute attachments: route contacts, assemble, scan the
-assembly for islands, and — if the scan finds any — feed their positions back
+assembly for islands, and -- if the scan finds any -- feed their positions back
 in as extra contacts and route again. Both callers go through this same
 function, so a plate prepared from the command line and the identical plate
 routed in the editor cannot land on different attachments.
@@ -952,8 +952,8 @@ between scans only a padded crop around the pillars the previous pass just
 added, because relabeling the entire panel on every pass is far more raster
 work than a targeted correction needs. A cropped scan cannot tell a
 component that is genuinely small and unsupported from one that simply runs
-off the edge of the crop — both look identical to a scan that cannot see
-past that edge — so any island component that touches the crop boundary is
+off the edge of the crop -- both look identical to a scan that cannot see
+past that edge -- so any island component that touches the crop boundary is
 discarded as unknown rather than counted. This is what makes the cropped
 scan usable at all, and exactly why it is never allowed to be the final
 word: the verdict (`islands_remaining`, `resolved`) always comes from a full
@@ -967,7 +967,7 @@ grid origin, and comparing them exactly added and routed the same island once
 per pass.
 
 The loop stops early, before `max_passes`, the moment a pass makes no
-progress — its island count (compared against the last scan of the same
+progress -- its island count (compared against the last scan of the same
 kind, local or full, since the two are not directly comparable) does not
 improve on the one before it. When that happens with islands still present,
 the result reports `stopped: 'no_progress'` (or `'max_passes'` if the cap
@@ -1497,7 +1497,7 @@ mechanical output change slightly.
 editor) compares two things the pipeline already computes separately: the
 downward-face samples `supports.downward_contacts` says need support, and
 the contacts routing actually placed. A sample counts as reached when a
-routed contact lies within `support.spacing_mm` of it — the same distance
+routed contact lies within `support.spacing_mm` of it -- the same distance
 the sampler used to space those samples in the first place, so a gap here is
 a gap the router itself saw and did not fill, never a difference of
 definition. A sample resting within one layer height of the plate is
@@ -1514,6 +1514,6 @@ spacing was a good choice.
 
 The finding is a **warning**, never an export gate: `unsupported_overhangs`
 can read `warn` and the export still proceeds. A gap means no contact was
-placed within reach of that sample — it does not prove the part will fail
+placed within reach of that sample -- it does not prove the part will fail
 there, and a covered sample does not prove the pillar covering it is strong
 enough. Both are geometry, not mechanics.

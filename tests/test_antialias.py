@@ -44,7 +44,7 @@ def cube_triangles():
 
 
 def rotated_cube_triangles():
-    """45° about Z so XY slices have diagonal edges for grayscale coverage."""
+    """45 deg about Z so XY slices have diagonal edges for grayscale coverage."""
     tris = cube_triangles().copy()
     c = s = np.float32(np.sqrt(0.5))
     x, y = tris[..., 0].copy(), tris[..., 1].copy()
@@ -100,7 +100,7 @@ def test_levels_2_produces_gray_on_diagonal_edge():
 
 def test_analyze_layers_grayscale_stays_connected():
     settings = small_settings(antialias_levels=2)
-    # Solid interior 255 with a gray fringe — one component, not edge islands.
+    # Solid interior 255 with a gray fringe -- one component, not edge islands.
     mask = np.zeros((12, 12), np.uint8)
     mask[3:9, 3:9] = 255
     mask[2, 3:9] = 64
@@ -137,7 +137,7 @@ def test_slice_stl_levels_2_writes_and_verifies(tmp_path):
 def test_antialias_refuses_when_supersample_exceeds_budget():
     from voxelmill.contracts import VoxelMillError
     from voxelmill.raster import RasterGrid, require_supersample_buffer
-    # Full-panel 4× supersample must raise rather than silently stay binary.
+    # Full-panel 4x supersample must raise rather than silently stay binary.
     grid = RasterGrid(8520, 4320, 0.0, 0.0, 0.018, 0.018)
     with pytest.raises(VoxelMillError, match='memory budget'):
         require_supersample_buffer(ResourceBudget(memory_gib=0.25, workers=1), grid, 4)

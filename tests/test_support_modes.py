@@ -32,7 +32,7 @@ def test_boundary_supports_sample_open_edges_not_closed_solids():
     off_points, _ = downward_contacts(closed, off)
     assert len(closed_points) == len(off_points)
 
-    # Two triangles sharing an edge, no opposite face — an open ribbon.
+    # Two triangles sharing an edge, no opposite face -- an open ribbon.
     open_mesh = np.array([
         [[0, 0, 5], [10, 0, 5], [10, 4, 5]],
         [[0, 0, 5], [10, 4, 5], [0, 4, 5]],

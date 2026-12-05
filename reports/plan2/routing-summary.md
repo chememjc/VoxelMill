@@ -15,7 +15,7 @@ binding constraint was the router's own tip length.**
 `route_contacts` would anchor on already-printed model material only when the
 gap between the contact and the material below it exceeded a full
 `support.tip_length_mm` (2.0 mm). On these parts the overwhelming majority of
-blocked contacts sit 1.39–1.48 mm above the material below them — far enough
+blocked contacts sit 1.39–1.48 mm above the material below them -- far enough
 to need a support, too close to fit one the router would emit.
 
 The remaining failures are a different class: the contact lands in a column the
@@ -42,14 +42,14 @@ Binding constraint before the change:
 
 A what-if pass measured each candidate fix alone against the same failed
 contacts. Widening the branch search from 8 to 64 candidates recovered **zero**
-contacts on all three parts — the nearby columns are genuinely blocked, so
+contacts on all three parts -- the nearby columns are genuinely blocked, so
 search breadth was not the problem. Attributing a sample to a free column
 within two analysis cells recovered 9 on the cover and 7 on the body, and none
 on the nut.
 
 ## What was changed
 
-`support.min_tip_length_mm`, default 0.30 mm — the contact depth from the
+`support.min_tip_length_mm`, default 0.30 mm -- the contact depth from the
 known-good CHITUBOX configuration recorded in `docs/support-presets.md`. When a
 contact sits closer to the material below it than one full tip, the tip cone
 spans the whole gap and no cylindrical pillar section is emitted. Shorter than

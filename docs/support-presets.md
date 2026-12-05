@@ -311,16 +311,16 @@ joints per pillar per 10 mm). The preset now draws X pairs at 3.5 mm
 | --- | --- | --- | --- | --- |
 | Cube: contacts / pillars to the plate | 76 / 31 | 67 / 67 | 67 / 33 | 67 / 33 |
 | Cube: contacts hanging from a neighbour | 45 | 0 | 34 | 34 |
-| Cube: branches per receiving pillar | 1 to 4, at most 6 | — | 1 (28 pillars), 2 (3) | 1 (32 pillars), 2 (1) |
-| Cube: link length (median) | 3.3 mm | — | 4.8 mm | 4.5 mm |
-| Cube: link joint below the contact (median) | 6.2 mm | — | 7.8 mm | 6.6 mm |
+| Cube: branches per receiving pillar | 1 to 4, at most 6 | -- | 1 (28 pillars), 2 (3) | 1 (32 pillars), 2 (1) |
+| Cube: link length (median) | 3.3 mm | -- | 4.8 mm | 4.5 mm |
+| Cube: link joint below the contact (median) | 6.2 mm | -- | 7.8 mm | 6.6 mm |
 | Cube: cross joints per pillar per 10 mm | 1.89 | 2.15 | 1.00 | 2.27 |
 | Cube: lowest cross end above the plate | 5.1 mm (on a raft) | 3.9 mm | 3.7 mm | 4.8 mm |
 | Cube: unbraced pillars | 0 | 0 | 1 | 3 |
 | Cube: support volume | 1.80 ml (with raft) | 1.65 ml | 1.17 ml | 1.20 ml |
-| Bracket: pillars to the plate | — | 165 | 140 | 141 |
+| Bracket: pillars to the plate | -- | 165 | 140 | 141 |
 | Bracket: branch links into a neighbour's pillar | 27 | 0 | 25 | 26 |
-| Bracket: link joint below the contact (median) | 6.4 mm | — | 7.9 mm | 6.8 mm |
+| Bracket: link joint below the contact (median) | 6.4 mm | -- | 7.9 mm | 6.8 mm |
 | Bracket: tall pillars (over 20 mm) | 79 | 66 | 41 | 42 |
 | Bracket: cross joints per tall pillar per 10 mm | 1.16 (1.58 braced) | 2.13 | 2.03 | 3.87 |
 | Bracket: lowest cross end above the plate | 4.1 mm | 4.7 mm | 4.0 mm | 2.9 mm |
@@ -382,7 +382,7 @@ This is the known-good CHITUBOX configuration, transcribed from a working Mars 5
 | **Raft** | **Raft Shape** | **None** |
 
 **The Raft tab reads `Shape: None`, and every other raft field is greyed out.**
-The known-good print therefore uses **no raft at all** — supports land directly
+The known-good print therefore uses **no raft at all** -- supports land directly
 on the plate with a 10 mm "skate" foot, 0.80 mm thick. The greyed values are
 CHITUBOX's defaults for when a raft *is* enabled and are recorded here only as
 a starting point, explicitly uncalibrated: Area Ratio 110 %, Thickness 1.00 mm,

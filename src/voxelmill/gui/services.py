@@ -552,7 +552,7 @@ def scan_islands(document, union, token, progress, *, limit=64):
 
     It is the same ``analyze_layers`` pass and the same ``island_summary`` the
     ``islands`` command uses; only the source of the layers differs. Nothing is
-    written and no export decision is taken from it — export still requires the
+    written and no export decision is taken from it -- export still requires the
     full validation.
     """
     from ..validation import island_summary

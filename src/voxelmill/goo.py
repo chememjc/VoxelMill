@@ -506,7 +506,7 @@ def apply_dimensional_compensation(mask, settings, index, grid=None):
 
     Both the GOO write pass and the post-write verification pass must call this
     (via ``export_mask``) so ``decoded_pixels`` still matches the intended
-    exposure.  Defaults are zero and uncalibrated — nonzero values are flagged.
+    exposure.  Defaults are zero and uncalibrated -- nonzero values are flagged.
     """
     process = settings['process']
     z_percent = float(process['shrink_percent_z'])
@@ -1183,9 +1183,9 @@ class GooLayerStream:
     """Decoded GOO frames as :class:`Layer` records on the full LCD lattice.
 
     A deliberate structural counterpart to
-    :class:`~voxelmill.raster.MeshLayerStream` — same ``grid`` and
+    :class:`~voxelmill.raster.MeshLayerStream` -- same ``grid`` and
     ``layer_count`` attributes, the same ``Layer`` yield and the same
-    ``diagnostics()`` — so :func:`~voxelmill.validation.analyze_layers` consumes
+    ``diagnostics()`` -- so :func:`~voxelmill.validation.analyze_layers` consumes
     it with no change at all.
 
     Mirroring is undone before a frame is analyzed.  Layer topology survives an
@@ -2069,7 +2069,7 @@ def slice_stl(source, output, settings, *, allow_unresolved=False, cancel=None,
             # Slice-time dimensional compensation.  Defaults are zero and
             # uncalibrated; nonzero requests are flagged rather than treated as
             # measured resin properties.  Z shrinkage is recorded but not
-            # applied — changing it honestly would change the layer count.
+            # applied -- changing it honestly would change the layer count.
             'dimensional_compensation': {
                 'shrink_percent_xy': float(process['shrink_percent_xy']),
                 'shrink_percent_z': dimensional_z,

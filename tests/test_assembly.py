@@ -48,7 +48,7 @@ def test_antialias_model_ors_binary_supports_as_full_intensity():
                           'build_mm': [8., 8., 165.], 'edge_clearance_mm': 0})
     solid = m.Manifold.cube((1.2, 1.2, 1.2)).translate((-0.6, -0.6, 0))
     tri = triangles(solid)
-    # 45° about Z so the model edge produces partial coverage.
+    # 45 deg about Z so the model edge produces partial coverage.
     c = s45 = np.float32(np.sqrt(0.5))
     x, y = tri[..., 0].copy(), tri[..., 1].copy()
     tri[..., 0] = c * x - s45 * y

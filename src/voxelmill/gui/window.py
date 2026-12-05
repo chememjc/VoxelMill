@@ -1325,7 +1325,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ---- island badge --------------------------------------------------
     #
-    # The badge answers one question — is there unsupported material — and says
+    # The badge answers one question -- is there unsupported material -- and says
     # how old the answer is. It never claims more than the scan behind it: an
     # island scan examines connectivity and growth, not voids, drainage,
     # support routing or plate fit, so a green badge is never an export gate.

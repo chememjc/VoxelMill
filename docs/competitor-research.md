@@ -4,7 +4,7 @@ Competitive analysis compiled 2026-09-07. It explains *why* VoxelMill works the
 way it does and where it stands against the two dominant resin slicers. This is
 reference material: the open feature backlog that came from this research lives
 in [ISSUES.md](../ISSUES.md) (section "Feature backlog", keeping its original
-IDs A1–I4 and Diff/Imp scores). The full scored list and the per-item design notes
+IDs A1-I4 and Diff/Imp scores). The full scored list and the per-item design notes
 are in git history: `git show 92ea91a:nextsteps.md`.
 
 ## Research basis and its limits
@@ -23,7 +23,7 @@ Three caveats that affect specific claims below:
 2. **Both vendors restructured recently.** CHITUBOX merged Basic and Pro into
    one app with Basic/Advanced/Pro tiers (~Sept 2025); the old `chitubox-pro`
    docs tree is marked deprecated. Lychee renamed Free/Pro/Premium to
-   Lite/Plus/Library, and the current line is **7.x** (latest 7.6.5, May 2026) —
+   Lite/Plus/Library, and the current line is **7.x** (latest 7.6.5, May 2026) --
    there is no Lychee 8. Tier boundaries below are reconstructed from press
    coverage of the vendors' own announcements, because both live comparison
    pages are JavaScript-rendered and could not be fetched.
@@ -42,7 +42,7 @@ risk from a careless implementation of something in section 3.
 
 ### 1.1 Analysis is part of slicing, not a second tool
 
-Every slicer researched — CHITUBOX, Lychee, and PrusaSlicer's SLA path — treats
+Every slicer researched -- CHITUBOX, Lychee, and PrusaSlicer's SLA path -- treats
 "slice, done" as the finish line. Island detection, resin-trap detection,
 suction-cup detection and per-layer repair are pushed into **UVtools**, a
 separate application that operates on the already-written printer file and has
@@ -68,12 +68,12 @@ is the single strongest thing this program has.
 
 ### 1.3 A failed answer is a first-class result
 
-Exit code `2` means "the command ran and the answer is no" — validation failed,
+Exit code `2` means "the command ran and the answer is no" -- validation failed,
 or the export was withheld. The report is still written, with every diagnostic.
 Only exit `3` means the question went unanswered.
 
 The most-repeated qualitative complaint about CHITUBOX in the entire research
-pass is that it does not tell you *why* something failed — "it assumes you
+pass is that it does not tell you *why* something failed -- "it assumes you
 already know." Lychee's advantage over it, per the same sources, is almost
 entirely that Lychee complains before slicing. voxelmill's structured
 `VoxelMillError` codes and diagnostic lists are further along that axis than either.
@@ -83,8 +83,8 @@ entirely that Lychee complains before slicing. voxelmill's structured
 `.ptr` and `.res` are versioned TOML, in the repository, diffable, `git`-able,
 editable in `vi`. Meanwhile:
 
-- CHITUBOX splits profile export by product line — `.cfg` (Pro), `.cfgx`
-  (Basic), `.cfgd` (Dental) — and moving a profile between them requires
+- CHITUBOX splits profile export by product line -- `.cfg` (Pro), `.cfgx`
+  (Basic), `.cfgd` (Dental) -- and moving a profile between them requires
   exporting, importing into a third product, re-exporting, and **manually
   renaming the file extension**. Import fails silently if the destination has no
   matching printer preset.
@@ -111,7 +111,7 @@ shows the demand is unmet even at the FDM-leading vendor.
 
 ### 1.6 It refuses to lie to make a run succeed
 
-`no_feasible_placement` is reported when the finite search found nothing — and
+`no_feasible_placement` is reported when the finite search found nothing -- and
 the docs say exactly that, rather than implying no orientation exists. Scale is
 never reduced to fit. Skipped checks report `not_run` rather than passing.
 Uncalibrated numbers are labelled uncalibrated in `docs/calibration.md`, and
@@ -137,14 +137,14 @@ program's discipline is designed to prevent.
   bug that produces "the software writes blank layers on non-manifold geometry"
   complaints.
 - **`analyze_drainage` reports `not_run` on an unclosed grid** instead of a
-  confident false pass — which matters because four of the seven supplied
+  confident false pass -- which matters because four of the seven supplied
   originals are open surfaces, i.e. this was the normal path, not an edge case.
 
 ### 1.8 No account, no telemetry, no subscription, Linux-native
 
 CHITUBOX Pro **requires online account verification** and binds licences to 2
 (personal) or 5 (team) devices; an offline build has been promised but not
-shipped. Its Linux build is reported as second-class — the download page has
+shipped. Its Linux build is reported as second-class -- the download page has
 been observed serving the Windows executable even with Linux selected, and
 Gentoo/WineHQ threads exist because people had to fight it. Lychee's free tier
 carries ads and a pre-slice wait timer.
@@ -271,12 +271,12 @@ Claims to treat with care, all flagged where they appear above:
 - **Both vendors' live comparison pages are JavaScript-rendered** and could not
   be fetched. Tier boundaries come from press coverage of the vendors' own
   announcements, not from the primary tables.
-- **Version and naming corrections:** there is no Lychee 8 — the line is 7.x
+- **Version and naming corrections:** there is no Lychee 8 -- the line is 7.x
   (7.6.5, May 2026) and the tiers are now Lite/Plus/Library, not Free/Pro/
   Premium. CHITUBOX merged Basic and Pro into one app with Basic/Advanced/Pro
   tiers around September 2025; the `chitubox-pro` documentation tree is marked
   deprecated.
-- **Unconfirmed absences** — features neither documentation nor review could
+- **Unconfirmed absences** -- features neither documentation nor review could
   confirm exist, which may simply be undocumented: a Lychee wall-thickness
   heatmap ("Mesh Doctor" is third-party terminology), a distinct Lychee support
   blocker separate from its hollowing blockers, CHITUBOX profile file formats and

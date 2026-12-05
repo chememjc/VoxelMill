@@ -36,7 +36,7 @@ chmod +x VoxelMill-0.6.6-linux-x86_64.AppImage
 
 The editor needs host OpenGL and X11 or Wayland.
 
-**macOS** — Intel (`VoxelMill-0.6.6-macos-x86_64.dmg`) or Apple Silicon (`VoxelMill-0.6.6-macos-arm64.dmg`). Copy `VoxelMill.app` to Applications. The build is unsigned, so clear quarantine once:
+**macOS** -- Intel (`VoxelMill-0.6.6-macos-x86_64.dmg`) or Apple Silicon (`VoxelMill-0.6.6-macos-arm64.dmg`). Copy `VoxelMill.app` to Applications. The build is unsigned, so clear quarantine once:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/VoxelMill.app
@@ -45,7 +45,7 @@ open /Applications/VoxelMill.app
 
 If macOS still blocks it: System Settings → Privacy & Security → Open Anyway.
 
-**Windows x64** — unzip `VoxelMill-0.6.6-windows-x64.zip` and run `VoxelMill\VoxelMill.exe` (CLI subcommands work from that same exe). SmartScreen may warn; Open anyway.
+**Windows x64** -- unzip `VoxelMill-0.6.6-windows-x64.zip` and run `VoxelMill\VoxelMill.exe` (CLI subcommands work from that same exe). SmartScreen may warn; Open anyway.
 
 The editor's **Configuration** menu includes dedicated **Printer**, **Resin**,
 and **Support** editors with portable configuration saves. The support editor
@@ -61,10 +61,10 @@ single/alternating/X patterns, per-node connection limits, minimum origin
 height, and azimuth are configurable. The Support editor puts these controls
 on its Bracing tab and includes a separate Part-to-part tab with an explicit
 model-gap example action.
-Supports land on a selectable base —
+Supports land on a selectable base --
 default porous `grid`, the original convex `plate`, bare `none` feet, per-foot
 `pad` or `skate` shapes, a spanning-tree `skeleton`, or a `hex` lattice,
-with an undercut pry lip on the outer edge by default (`support.base_edge_slope_deg`, -30 degrees from vertical; positive chamfers, 0 is vertical) — and each reports its own measured
+with an undercut pry lip on the outer edge by default (`support.base_edge_slope_deg`, -30 degrees from vertical; positive chamfers, 0 is vertical) -- and each reports its own measured
 contact area, open area and resin volume. Tree supports can stand on a trunk
 thicker than their branches (`support.trunk_diameter_mm`, 1.2 mm by default).
 The `prepare` report splits cured resin into model, supports and total, in mL,

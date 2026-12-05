@@ -5,7 +5,7 @@ The crop is aligned to the physical printer grid, never downsampled. Masks use
 
 When ``process.antialias_levels`` is 2 or 4, occupancy is coverage grayscale:
 the same Rasterizer runs at ``levels`` times the printer pitch (same origin),
-then each levels×levels block is box-averaged into 0–255. This is supersample
+then each levelsxlevels block is box-averaged into 0-255. This is supersample
 coverage, not a blur. Levels 1 keeps binary 0/1 occupancy.
 """
 from __future__ import annotations
@@ -116,7 +116,7 @@ def antialias_factor(settings):
 
 
 def box_average_coverage(fine_mask, levels):
-    """Box-average each levels×levels binary block into uint8 coverage 0–255.
+    """Box-average each levelsxlevels binary block into uint8 coverage 0-255.
 
     Occupied fraction 1.0 maps to 255. ``fine_mask`` is 0/1 occupancy at the
     supersampled lattice; shape must be an exact multiple of ``levels``.

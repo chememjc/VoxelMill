@@ -22,7 +22,7 @@ MAX_TRIANGLE_CELLS = 20000
 
 
 def minimum_spanning_edges(points, *, cancel=None):
-    """Deterministic Euclidean Prim tree using O(n) memory, O(n²) work.
+    """Deterministic Euclidean Prim tree using O(n) memory, O(n^2) work.
 
     Caller supplies lexicographically sorted unique points. No distance matrix,
     Qhull perturbation, or nearest-neighbour approximation is needed, including
@@ -77,7 +77,7 @@ def triangulation_edges(points, *, cancel=None):
     except QhullError:
         # Collinear and otherwise rank-deficient foot layouts still need a
         # valid base.  The tree has no open triangular cells but joins every
-        # pad with bounded O(n²) work.
+        # pad with bounded O(n^2) work.
         return minimum_spanning_edges(points, cancel=cancel), 0
     simplices = np.asarray(mesh.simplices, dtype=int)
     if len(simplices) > MAX_TRIANGLE_CELLS:

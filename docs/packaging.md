@@ -35,7 +35,7 @@ Homebrew). Output is under `output/portable/`.
   ```
 
 - **Windows:** unzip `VoxelMill-windows-x64.zip` and run `VoxelMill.exe`
-  (`console=True` so `VoxelMill.exe prepare …` and other CLI subcommands work).
+  (`console=True` so `VoxelMill.exe prepare ...` and other CLI subcommands work).
 
 ### Icons
 
