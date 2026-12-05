@@ -473,7 +473,8 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
                 with timer.stage('union_cleanup'):
                     cleaned, info = clean_union(
                         union.solid,
-                        max_collapse_mm=float(settings['assembly']['union_cleanup_max_collapse_mm']))
+                        max_collapse_mm=float(settings['assembly']['union_cleanup_max_collapse_mm']),
+                        max_seconds=float(settings['assembly']['union_cleanup_max_seconds']))
             else:
                 cleaned, info = union.solid, {'status': 'skipped', 'triangles': faces,
                                               'reason': 'disabled' if not limit else 'too_large',

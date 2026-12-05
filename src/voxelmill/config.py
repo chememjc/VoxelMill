@@ -287,6 +287,8 @@ DEFAULTS = {
                  'union_cleanup_max_faces': 100_000_000,
                  # Longest edge the cleanup may collapse while repairing a fold, in mm.
                  'union_cleanup_max_collapse_mm': 0.05,
+                 # Wall-clock budget of the fold cleanup, in seconds. 0 = no limit.
+                 'union_cleanup_max_seconds': 600.0,
                  # Above this many triangles in model plus supports plus raft
                  # the exact union is skipped for the raster union. 0 = no limit.
                  'exact_union_max_faces': 0},
@@ -637,8 +639,8 @@ def _apply_island_preset(settings, source):
 
 def resolve_settings(printer_path=None, resin_path=None, overrides=None, *,
                      support_preset=None, island_preset=None):
-    """Resolve defaults → printer → resin process → named support preset →
-    model class overlay → island preset → overrides.
+    """Resolve defaults -> printer -> resin process -> named support preset ->
+    model class overlay -> island preset -> overrides.
 
     The named preset is ``support_preset`` when given, otherwise the
     ``support_preset`` the matched resin process names, if any.

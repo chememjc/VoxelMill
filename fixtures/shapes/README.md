@@ -25,12 +25,12 @@ regeneration changes nothing but `generated_utc` in `manifest.json`.
 
 | File | What it is for |
 | --- | --- |
-| `overhang_bracket.stl` | unsupported shelf at z = 30 and a 45° ramp — support planning |
-| `hollow_cup.stl` | sealed cavity, no drain — `drainage_check` must **fail** |
-| `drained_cup.stl` | the same shell with a drain hole — the passing control |
-| `thin_wall.stl` | 0.3 mm fin on a base — near-pixel raster behaviour |
-| `pin_array.stl` | plate plus nine pins starting in mid-air — islands |
-| `stepped_pyramid.stl` | five slabs — abrupt per-layer area changes |
+| `overhang_bracket.stl` | unsupported shelf at z = 30 and a 45° ramp -- support planning |
+| `hollow_cup.stl` | sealed cavity, no drain -- `drainage_check` must **fail** |
+| `drained_cup.stl` | the same shell with a drain hole -- the passing control |
+| `thin_wall.stl` | 0.3 mm fin on a base -- near-pixel raster behaviour |
+| `pin_array.stl` | plate plus nine pins starting in mid-air -- islands |
+| `stepped_pyramid.stl` | five slabs -- abrupt per-layer area changes |
 
 ## Intentionally invalid meshes (`invalid/`)
 

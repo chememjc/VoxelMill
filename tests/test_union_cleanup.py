@@ -135,3 +135,34 @@ def test_max_collapse_setting_is_validated_and_migrated():
     del old['assembly']['union_cleanup_max_collapse_mm']
     fill_settings_v1_gaps(old)
     assert old['assembly']['union_cleanup_max_collapse_mm'] == 0.05
+
+
+def test_max_seconds_setting_is_validated_and_migrated():
+    from voxelmill.config import resolve_settings, validate_settings
+    from voxelmill.versioning import fill_settings_v1_gaps
+    settings = resolve_settings()
+    assert settings['assembly']['union_cleanup_max_seconds'] == 600.0
+    settings['assembly']['union_cleanup_max_seconds'] = -1.0
+    with pytest.raises(Exception):
+        validate_settings(settings)
+    old = resolve_settings()
+    del old['assembly']['union_cleanup_max_seconds']
+    fill_settings_v1_gaps(old)
+    assert old['assembly']['union_cleanup_max_seconds'] == 600.0
+
+
+def test_time_budget_stops_the_repair_and_says_so():
+    import voxelmill.union_cleanup as uc
+    solid = SLIT_CASES['support_pad_over_model_face']
+    cleaned, info = clean_union(solid, max_seconds=1e-9)
+    assert info['status'] in ('partial', 'unresolved') and info['reason'] == 'time_budget'
+    assert total(folds(cleaned)) <= total(folds(solid))
+    assert uc.clean_union(solid, max_seconds=0)[1]['status'] == 'cleaned'
+
+
+def test_the_bracket_union_is_cleaned_in_seconds(tmp_path):
+    import time
+    start = time.monotonic()
+    report = prepare(SHAPES / 'overhang_bracket.stl', resolve_settings(), output=tmp_path / 'b.stl')
+    assert report['stages']['union_cleanup']['seconds'] < 30
+    assert time.monotonic() - start < 120

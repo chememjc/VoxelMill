@@ -46,6 +46,7 @@ resolved something is followed by a new scan.
 """
 from __future__ import annotations
 
+import os
 import time
 from collections import Counter
 
@@ -62,7 +63,7 @@ _CHUNK = 1 << 20
 _CELLS = (0.25, 2.0, 16.0)
 _MAX_CELLS = 4096
 _PLANE_MM = 0.05
-_LEAF = 1 << 20
+_LEAF = 1 << 14
 _EXAMPLE_CAP = 100
 _PASSES = 10
 _OFFSET = 1 << 20
@@ -248,45 +249,70 @@ def _split(ids, low, high):
     return left, right
 
 
+def _tiles(ids, low, high):
+    """Split ``ids`` into overlapping tiles of at most ``_LEAF`` triangles."""
+    out, stack = [], [ids]
+    while stack:
+        part = stack.pop()
+        halves = _split(part, low, high) if len(part) > _LEAF else None
+        if halves is None:
+            out.append(part)
+        else:
+            stack.extend(halves)
+    return out
+
+
 def _scan(vertices, faces, ids, low, high):
     """Triangle ids that take part in an intersecting pair, from tiles of at most ``_LEAF``.
 
     ``inspect_intersections`` reports only its first 100 pairs, so a tile with
-    that many is split again. Returns ``(ids, pairs_seen, tiles, pairs)``.
+    that many is split again. The native scan releases the GIL, so tiles run on
+    a thread pool. Returns ``(ids, pairs_seen, tiles, pairs)``.
     """
+    from concurrent.futures import ThreadPoolExecutor
     from . import _native
     found, pairs, tiles, links = set(), 0, 0, []
-    stack = [ids]
-    while stack:
-        part = stack.pop()
-        if len(part) > _LEAF:
-            halves = _split(part, low, high)
-            if halves is not None:
-                stack.extend(halves)
-                continue
-        tiles += 1
-        result = _native.inspect_intersections(vertices[faces[part]].astype(np.float32))
-        if not result['self_intersections']:
-            continue
-        examples = result['intersection_examples']
-        if len(examples) >= _EXAMPLE_CAP and len(part) > 64:
-            halves = _split(part, low, high)
-            if halves is not None:
-                stack.extend(halves)
-                continue
-        pairs += len(examples)
-        for a, b in examples:
-            found.add(int(part[a]))
-            found.add(int(part[b]))
-            links.append((int(part[a]), int(part[b])))
+
+    def run(part):
+        return part, _native.inspect_intersections(vertices[faces[part]].astype(np.float32))
+
+    wave = _tiles(ids, low, high) if len(ids) else []
+    workers = max(1, min(8, os.cpu_count() or 1))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        while wave:
+            tiles += len(wave)
+            again = []
+            for part, result in pool.map(run, wave):
+                if not result['self_intersections']:
+                    continue
+                examples = result['intersection_examples']
+                if len(examples) >= _EXAMPLE_CAP and len(part) > 64:
+                    halves = _split(part, low, high)
+                    if halves is not None:
+                        again.extend(halves)
+                        continue
+                pairs += len(examples)
+                for a, b in examples:
+                    found.add(int(part[a]))
+                    found.add(int(part[b]))
+                    links.append((int(part[a]), int(part[b])))
+            wave = again
     return found, pairs, tiles, links
 
 
-def _find_folds(state):
-    """The seeds: zero-area triangles, bad-edge triangles and intersecting triangles."""
+def _find_folds(state, around=None):
+    """The seeds: zero-area triangles, bad-edge triangles and intersecting triangles.
+
+    The edge check is always global (one sort). The crossing scan covers every
+    triangle, or with ``around`` (triangle ids) only the triangles whose boxes
+    touch those, which is all a rescan after a local repair needs.
+    """
     vertices, faces, alive = state['vertices'], state['faces'], state['alive']
     usable = np.flatnonzero(alive & ~state['zero'])
     bad = _bad_edge_triangles(faces, usable, len(vertices))
+    if around is not None:
+        near = state['index'].query_many(around, 1e-2)
+        usable = near[alive[near] & ~state['zero'][near]]
     crossing, pairs, tiles, links = _scan(vertices, faces, usable, state['low'], state['high'])
     state['links'] = links
     zero = np.flatnonzero(alive & state['zero'])
@@ -610,6 +636,7 @@ def _commit(state, region, kept, rows):
     alive[slots] = True
     index.refresh(region)
     state['zero'][region] = False
+    state['touched'].append(region)
 
 
 def _rebuild(state, volume):
@@ -633,7 +660,7 @@ def zero_area_after_float32(solid):
     return int(_zero_mask(vertices, faces).sum())
 
 
-def _repair(state, seeds, schedule, reasons):
+def _repair(state, seeds, schedule, reasons, deadline):
     """Run the operators over every region, smallest tolerance first. Returns ``(regions, resolved, used)``."""
     regions, _ = _regions(state, seeds)
     pending = list(range(len(regions)))
@@ -646,6 +673,9 @@ def _repair(state, seeds, schedule, reasons):
                 region = regions[number]
                 if not state['alive'][region].all():
                     continue
+                if deadline and time.monotonic() > deadline:
+                    state['timeout'] = True
+                    return len(regions), resolved, used
                 outcome = None
                 for method in ('collapse', 'sheets', 'open'):
                     outcome = _attempt(state, region, seeds, tolerance, method, reasons)
@@ -663,10 +693,12 @@ def _repair(state, seeds, schedule, reasons):
     return len(regions), resolved, used
 
 
-def clean_union(solid, *, max_collapse_mm=MAX_COLLAPSE_MM):
+def clean_union(solid, *, max_collapse_mm=MAX_COLLAPSE_MM, max_seconds=0.0):
     """Return ``(solid, info)``; the same solid comes back when it has no fold or cleanup is unsafe.
 
-    ``max_collapse_mm`` is the longest edge a repair may collapse. ``info`` has
+    ``max_collapse_mm`` is the longest edge a repair may collapse; ``max_seconds``
+    (0 is no limit) stops the repair when spent, leaving the rest as it was with
+    ``reason: time_budget``. ``info`` has
     ``status`` ``unchanged`` (no fold), ``cleaned``, ``partial`` (some regions
     could not be repaired and stay as they were) or ``rejected`` (the rebuilt
     solid was not valid or its volume moved by more than 1e-6 relative).
@@ -681,7 +713,9 @@ def clean_union(solid, *, max_collapse_mm=MAX_COLLAPSE_MM):
     faces, welded = _weld(vertices, faces)
     low, high = _boxes(vertices, faces)
     state = {'vertices': vertices, 'faces': faces, 'alive': np.ones(len(faces), dtype=bool),
-             'zero': _zero_mask(vertices, faces), 'low': low, 'high': high, 'exact': exact}
+             'zero': _zero_mask(vertices, faces), 'low': low, 'high': high, 'exact': exact,
+             'touched': [], 'timeout': False}
+    deadline = started + float(max_seconds) if max_seconds else 0.0
     seeds, before = _find_folds(state)
     before = {'triangles': triangles, 'welded_vertices': welded, **before}
     if not seeds.any():
@@ -691,22 +725,34 @@ def clean_union(solid, *, max_collapse_mm=MAX_COLLAPSE_MM):
     reasons = Counter()
     regions = resolved = 0
     used = 0.0
+    after = before
     for _ in range(_PASSES):
-        count, done, tolerance = _repair(state, seeds, schedule, reasons)
+        state['touched'] = []
+        count, done, tolerance = _repair(state, seeds, schedule, reasons, deadline)
         regions, resolved, used = regions + count, resolved + done, max(used, tolerance)
-        seeds, after = _find_folds(state)
-        if not seeds.any() or not done:
+        if not done or state['timeout']:
             break
+        # Only what the repairs moved, and the folds still open, can have changed.
+        base = np.unique(np.concatenate(state['touched'] + [np.flatnonzero(seeds & state['alive'])]))
+        base = base[state['alive'][base]]
+        seeds, after = _find_folds(state, around=base)
+        if not seeds.any():
+            break
+    if state['timeout']:
+        # The last repairs were not rescanned; count what the full checks still see.
+        base = np.unique(np.concatenate(state['touched'] + [np.flatnonzero(seeds & state['alive'])]))
+        seeds, after = _find_folds(state, around=base[state['alive'][base]])
     volume = float(solid.volume())
+    extra = {'reason': 'time_budget'} if state['timeout'] else {}
     if not resolved:
-        return solid, {'status': 'unresolved', 'before': before, 'after': after, 'regions': regions,
+        return solid, {'status': 'unresolved', **extra, 'before': before, 'after': after, 'regions': regions,
                        'failed': dict(reasons), 'seconds': elapsed()}
     candidate = _rebuild(state, volume)
     if candidate is None:
         return solid, {'status': 'rejected', 'before': before, 'regions': regions, 'failed': dict(reasons),
                        'seconds': elapsed()}
     left = int(seeds.sum())
-    return candidate, {'status': 'cleaned' if not left else 'partial', 'before': before, 'after': after,
+    return candidate, {'status': 'cleaned' if not left and not extra else 'partial', **extra, 'before': before, 'after': after,
                        'regions': regions, 'resolved': resolved, 'folds_left': left,
                        'max_collapse_used_mm': used, 'failed': dict(reasons),
                        'volume_change_mm3': float(candidate.volume()) - volume,

@@ -39,9 +39,9 @@ Resolved settings contain `schema_version` (2; older trees are upgraded on load,
 | `hollow` | `enabled=false`, `wall_thickness_mm=2.0`, `voxel_size_mm=0` (derives from wall thickness), `mode="inner"` (`inner` or `bottom_open`), `min_wall_thickness_mm=1.0`, `drain_diameter_mm=2.0`, `vent_diameter_mm=2.0`, `infill="none"` (`none` / `grid` / `hex` / `gyroid`), `infill_pitch_mm=4.0` |
 | `island_handling` | `mode="off"` (`off` / `physical` / `keepout`), `truncate_small=true`, `small_max_depth_mm=0.2`, `small_max_area_mm2=0`, `small_max_width_mm=0`, `in_keepout="auto"` (`auto` / `support` / `fine_tip` / `truncate`), `keepout_max_depth_mm=0.5`, `keepout_override_tip="fine_tip"` (`fine_tip` / `support`), `keepout_override_anchors=true`, `removed_contacts_as_keepouts=true`, `remaining="truncate"` (`truncate` / `keep` / `fail`), `remaining_max_volume_mm3=2.0`, `keepout_fallback_passes=2`, `keepout_fallback_max_volume_mm3=4.0`. See [Island handling](#island-handling). Not accepted in printer profiles. |
 
-`resin.density_g_cm3` and `resin.cost_per_liter` both default to `0.0`, meaning "not supplied": `config.resin_usage` treats `0.0` (or any value `<= 0`) as absent and reports the derived `mass_g`/`cost` (and the `density_g_cm3`/`cost_per_liter` it echoes) as `null` rather than as a fabricated number computed from an unset field. With no density the report still gives mL and adds `note: "set resin density_g_cm3 to compute grams"`; it never fails. The bundled `sunlu-abs-like-gray.res` sets `density_g_cm3 = 1.10` in its `[resin]` table, so a run with `--resin sunlu-abs-like-gray` reports grams (mL × 1.10); the built-in defaults above leave it at `0.0`. `resin_usage` also carries a `breakdown` of `total`, `model` and `supports` (volume in mL and mm³, grams, cost), measured from the reslice pixels; see [cli.md](cli.md). A negative value is rejected by `validate_settings` the same as any other resin setting; only `0.0` reads as "not supplied". `resin.currency` defaults to `"$"` and must be a nonempty ASCII string of at most 8 bytes, because it is written into the GOO header's `price_currency` field, a fixed 8-byte ASCII slot — a value that would not fit or would not encode is rejected at profile-resolution time rather than at export time. `voxelmill profile` runs `config.resin_usage(settings, 1000.0)` for its `resin_usage_per_ml`, and `pipeline.prepare` (through `config.resin_usage_from_metrics`, which adds the model/support split) and `goo.slice_stl` run it against the raster-measured cured volume for `stages.resin_usage`/the sliced payload's `resin_usage`; see [cli.md](cli.md). The same three fields also feed the GOO header directly: `header_from_settings` fills `material_grams`, `material_cost`, and `price_currency` from this computation, where every export previously wrote `0.0`, `0.0`, and `"$"` unconditionally regardless of the resin in use. See [profiles.md](profiles.md) for `voxelmill profile`/`voxelmill resin` and the profile library that resolves `--printer`/`--resin`.
+`resin.density_g_cm3` and `resin.cost_per_liter` both default to `0.0`, meaning "not supplied": `config.resin_usage` treats `0.0` (or any value `<= 0`) as absent and reports the derived `mass_g`/`cost` (and the `density_g_cm3`/`cost_per_liter` it echoes) as `null` rather than as a fabricated number computed from an unset field. With no density the report still gives mL and adds `note: "set resin density_g_cm3 to compute grams"`; it never fails. The bundled `sunlu-abs-like-gray.res` sets `density_g_cm3 = 1.10` in its `[resin]` table, so a run with `--resin sunlu-abs-like-gray` reports grams (mL × 1.10); the built-in defaults above leave it at `0.0`. `resin_usage` also carries a `breakdown` of `total`, `model` and `supports` (volume in mL and mm³, grams, cost), measured from the reslice pixels; see [cli.md](cli.md). A negative value is rejected by `validate_settings` the same as any other resin setting; only `0.0` reads as "not supplied". `resin.currency` defaults to `"$"` and must be a nonempty ASCII string of at most 8 bytes, because it is written into the GOO header's `price_currency` field, a fixed 8-byte ASCII slot -- a value that would not fit or would not encode is rejected at profile-resolution time rather than at export time. `voxelmill profile` runs `config.resin_usage(settings, 1000.0)` for its `resin_usage_per_ml`, and `pipeline.prepare` (through `config.resin_usage_from_metrics`, which adds the model/support split) and `goo.slice_stl` run it against the raster-measured cured volume for `stages.resin_usage`/the sliced payload's `resin_usage`; see [cli.md](cli.md). The same three fields also feed the GOO header directly: `header_from_settings` fills `material_grams`, `material_cost`, and `price_currency` from this computation, where every export previously wrote `0.0`, `0.0`, and `"$"` unconditionally regardless of the resin in use. See [profiles.md](profiles.md) for `voxelmill profile`/`voxelmill resin` and the profile library that resolves `--printer`/`--resin`.
 
-The key was renamed from `resin.cost_per_litre` to `resin.cost_per_liter` (US spelling, matching the rest of this codebase). There is no migration: a `.res` profile or a `.voxmil` project written with the old key name will not load — `validate_settings` rejects it as an unknown field — until that one field is renamed by hand.
+The key was renamed from `resin.cost_per_litre` to `resin.cost_per_liter` (US spelling, matching the rest of this codebase). There is no migration: a `.res` profile or a `.voxmil` project written with the old key name will not load -- `validate_settings` rejects it as an unknown field -- until that one field is renamed by hand.
 
 Five transition layers are intermediate values, excluding both endpoints. With the requested defaults, zero-based layers 0–3 receive 35 s; layers 4–8 receive 29.75, 24.5, 19.25, 14, and 8.75 s; layer 9 onward receives 3.5 s. These are the user's settings, independent of the reference GOO file.
 
@@ -51,7 +51,7 @@ a radius, in millimeters, that ramps linearly to zero over
 those layers get from bottom-layer overexposure. `0.0` (the default)
 disables it. `validate_settings` rejects any value above `1.0` mm, because a
 radius that large would erase a bottom layer's geometry rather than
-compensate it — see [algorithms.md](algorithms.md) for how the ramp, the
+compensate it -- see [algorithms.md](algorithms.md) for how the ramp, the
 per-axis pixel rounding, and the erasure refusal actually work.
 `process.elephant_foot_layers` is the integer layer count the ramp runs
 over; `0` (the default) derives it from `process.bottom_layers` instead of
@@ -68,8 +68,8 @@ enlarge the exposure. `process.shrink_percent_z` is accepted and reported,
 but is **not applied** at slice time: a honest Z scale would change the
 layer count, so the export leaves layers unchanged and records
 `not_applied` with that reason. `process.tolerance_offset_mm` is a
-morphological radius in millimeters — positive erodes (compensate
-over-cure / light bleed), negative dilates — converted to pixels per axis
+morphological radius in millimeters -- positive erodes (compensate
+over-cure / light bleed), negative dilates -- converted to pixels per axis
 the same way elephant-foot is. `process.bottom_tolerance_offset_mm`, when
 nonzero, replaces `tolerance_offset_mm` on the bottom layers only. All four
 default to `0.0` meaning off and **uncalibrated**; a nonzero request is
@@ -79,7 +79,7 @@ measured resin property. Reach them with
 [algorithms.md](algorithms.md#xy-shrinkage-and-tolerance-compensation) and
 [cli.md](cli.md).
 
-Support dimensions, span and slenderness limits, and maximum repair deviation are calibration starting points. `min_tip_length_mm` (default 0.3) is the shortest tip cone `route_contacts` may emit when anchoring a contact on already-printed model material; it is the contact depth from the known-good CHITUBOX configuration recorded in [support-presets.md](support-presets.md#the-reference-chitubox-configuration), a value observed on a working print, not a calibrated constant. Validation requires `penetration_mm < min_tip_length_mm <= tip_length_mm`. The layer-height range is a configurable software range pending firmware/profile verification. Image mirroring describes the canonical raster. `goo_header_mirror_x/y` (`"auto"`, `"on"` or `"off"`, default `"auto"`) set the GOO header mirror bytes independently of the pixel flips: `auto` copies `image_mirror_x/y`, which is the behaviour of every profile without the keys. The shipped `mars5-ultra.ptr` uses unmirrored pixels with `"on"`/`"off"` (header `mirror_x=1, mirror_y=0`) and `image_mirror_verified=true`, which a 2026-11 print confirmed; the bare defaults above stay unverified; machine-specific GOO orientation and tilt-release fields remain unverified. `image_mirror_verified` gates that specific uncertainty: it is boolean, validated the same way as `image_mirror_x`/`image_mirror_y` (`printer.image_mirror_verified must be boolean`), and defaults to `false` because the two reference GOO files for this machine disagree on the mirror flags (CHITUBOX Basic v2.3.1: `mirror_x=1, mirror_y=0`; ELEGOO SatelLite: `mirror_x=0, mirror_y=1`); the Mars 5 Ultra profile overrides it to `true`. While it is `false`, every GOO export from `slice_stl` appends a `goo_orientation_unverified` diagnostic at severity `warning` and sets `validation.checks['image_orientation'] = 'warn'`; `voxelmill slice` also prints a one-line stderr banner. It is a warning, not an error, so it does not block the export — the report cannot judge which orientation is physically correct, so it states that instead of refusing. Setting it `true` after checking a printed part suppresses the diagnostic and the check reads `pass`. See [troubleshooting.md](troubleshooting.md#goo_orientation_unverified) for the offline check that was run against both references and came back inconclusive. `output_formats` (default `["goo"]`) lists the file formats the printer accepts, from `goo` and `ctb`, each at most once; any other name is a settings error. It is enforced: `slice`, `reslice`, `convert` and the editor's export refuse to write a format the printer does not list, with `output_format_unsupported` naming the printer and the allowed formats, before any work or output file. Reading, `info` and `verify` of any supported file are unaffected. The shipped `mars5-ultra.ptr` lists only `goo`: the Mars 5 Ultra's own format is GOO (see [goo-format.md](goo-format.md); the only reference files for it are GOO, and nothing here records a CTB print on this machine). A printer that takes CTB lists `output_formats = ["goo", "ctb"]` in its profile, or one run can use `--set printer.output_formats='["goo","ctb"]'`. It records the printer format, not hardware verification status. The default `motion` table is copied from the immutable reference GOO so exports are serializable; it is not a calibrated motion recipe. Review or override every motion field manually before a physical print. Filling defaults do not imply that a geometry implementation has successfully completed the requested analysis: validation must report any missing or failed check.
+Support dimensions, span and slenderness limits, and maximum repair deviation are calibration starting points. `min_tip_length_mm` (default 0.3) is the shortest tip cone `route_contacts` may emit when anchoring a contact on already-printed model material; it is the contact depth from the known-good CHITUBOX configuration recorded in [support-presets.md](support-presets.md#the-reference-chitubox-configuration), a value observed on a working print, not a calibrated constant. Validation requires `penetration_mm < min_tip_length_mm <= tip_length_mm`. The layer-height range is a configurable software range pending firmware/profile verification. Image mirroring describes the canonical raster. `goo_header_mirror_x/y` (`"auto"`, `"on"` or `"off"`, default `"auto"`) set the GOO header mirror bytes independently of the pixel flips: `auto` copies `image_mirror_x/y`, which is the behaviour of every profile without the keys. The shipped `mars5-ultra.ptr` uses unmirrored pixels with `"on"`/`"off"` (header `mirror_x=1, mirror_y=0`) and `image_mirror_verified=true`, which a 2026-11 print confirmed; the bare defaults above stay unverified; machine-specific GOO orientation and tilt-release fields remain unverified. `image_mirror_verified` gates that specific uncertainty: it is boolean, validated the same way as `image_mirror_x`/`image_mirror_y` (`printer.image_mirror_verified must be boolean`), and defaults to `false` because the two reference GOO files for this machine disagree on the mirror flags (CHITUBOX Basic v2.3.1: `mirror_x=1, mirror_y=0`; ELEGOO SatelLite: `mirror_x=0, mirror_y=1`); the Mars 5 Ultra profile overrides it to `true`. While it is `false`, every GOO export from `slice_stl` appends a `goo_orientation_unverified` diagnostic at severity `warning` and sets `validation.checks['image_orientation'] = 'warn'`; `voxelmill slice` also prints a one-line stderr banner. It is a warning, not an error, so it does not block the export -- the report cannot judge which orientation is physically correct, so it states that instead of refusing. Setting it `true` after checking a printed part suppresses the diagnostic and the check reads `pass`. See [troubleshooting.md](troubleshooting.md#goo_orientation_unverified) for the offline check that was run against both references and came back inconclusive. `output_formats` (default `["goo"]`) lists the file formats the printer accepts, from `goo` and `ctb`, each at most once; any other name is a settings error. It is enforced: `slice`, `reslice`, `convert` and the editor's export refuse to write a format the printer does not list, with `output_format_unsupported` naming the printer and the allowed formats, before any work or output file. Reading, `info` and `verify` of any supported file are unaffected. The shipped `mars5-ultra.ptr` lists only `goo`: the Mars 5 Ultra's own format is GOO (see [goo-format.md](goo-format.md); the only reference files for it are GOO, and nothing here records a CTB print on this machine). A printer that takes CTB lists `output_formats = ["goo", "ctb"]` in its profile, or one run can use `--set printer.output_formats='["goo","ctb"]'`. It records the printer format, not hardware verification status. The default `motion` table is copied from the immutable reference GOO so exports are serializable; it is not a calibrated motion recipe. Review or override every motion field manually before a physical print. Filling defaults do not imply that a geometry implementation has successfully completed the requested analysis: validation must report any missing or failed check.
 
 ## Support geometry: three segments, each with its own setting
 
@@ -89,7 +89,7 @@ a top tip (`contact_diameter_mm`, `tip_base_diameter_mm`,
 `tip_length_mm`, `penetration_mm`, `tip_shape`, `break_point_diameter_mm`), a middle pillar
 (`pillar_diameter_mm`, `pillar_angle_deg`, and optionally
 `small_pillar_diameter_mm`/`small_pillar_max_length_mm`), and a bottom
-segment — the plate, a pad, or model material — governed by `base_type`
+segment -- the plate, a pad, or model material -- governed by `base_type`
 and, for `pad`, `base_touch_diameter_mm`/`base_thickness_mm`.
 
 `tip_shape` (`cone` default, or `cylinder`) is the top contact. A cone
@@ -123,7 +123,7 @@ one collision field.
 `pillar_angle_deg` (default 45) replaces a hard-coded 45 degrees that used
 to decide how steeply an angled branch may run. Reaching sideways by
 `lateral` costs `lateral * tan(pillar_angle_deg)` of vertical drop, so a
-steeper angle buys stiffness and costs reach — and fewer contacts have
+steeper angle buys stiffness and costs reach -- and fewer contacts have
 enough drop available to branch at all. The default reproduces the
 previous behavior exactly.
 
@@ -209,7 +209,7 @@ set, a model-anchored pillar that has its own bottom connector is treated as
 grounded from the top of that connector, so it can send and receive braces
 like a plate pillar. A model pillar with no separate bottom connector, and a
 thin whole model-to-model pillar (`small_pillar_mode="model"`), are still
-never braced regardless of this setting — admitting either would ground a
+never braced regardless of this setting -- admitting either would ground a
 brace through the same buried contact point a tip anchors on, which the
 bracing walk otherwise never crosses. With `brace_model_pillars` on,
 `brace_min_height_mm` is measured above each model pillar's own foot rather
@@ -314,7 +314,7 @@ grid lines are accepted; excess work raises structured `base_complexity`.
 None of this is a strength result. Slenderness, bracing, and anchor load
 remain configured heuristics (see [algorithms.md](algorithms.md#supports)),
 and `build_base`'s record states plainly that a base establishes its own
-shape and size, not plate adhesion — that needs a printed part.
+shape and size, not plate adhesion -- that needs a printed part.
 
 A `.voxmil` project is a version 2 ZIP containing `manifest.json` and, optionally, `source/original.stl` plus one `source/models/N.stl` per added part, so the archive stays portable after the original paths on disk disappear. Schema 2 stores `edits.paint` as one `{blocked, enforced}` record per plate object, primary first, with every mark in that object's own mesh frame; schema 1 stored a single plate-coordinate table and is refused rather than converted, because its marks cannot be attributed to a part after the fact. `save_project(path, manifest, source_path=None)` preserves supplied JSON state such as resolved settings, placement, edits, support graph, input hashes, and validation. Dataclasses and `Path` values are accepted; NumPy arrays must be converted with `.tolist()`. It embeds source bytes without modifying them, calculates SHA-256 in 1 MiB chunks, checks an optional supplied `source.sha256`, and saves atomically. Source metadata contains the original name/path, hash, byte count, and archive member name. The returned manifest is normalized JSON data.
 
@@ -372,10 +372,10 @@ if any, are each a single drainage-grid cell (`unattributed_drainage_bottleneck`
 A hollow part without a drain still fails. `fill` seals enclosed shells after an exact
 union and re-validates; on the raster path the fill stage is `not_run` and
 enclosed voids are not claimed as a pass. Fill does not close tip/model
-drainage necks — those need tip geometry (wider contact or less taper), not a
+drainage necks -- those need tip geometry (wider contact or less taper), not a
 volume floor.
 
-Drainage uses circular-equivalent path clearance; its sampled grid and bisection interval are in the report. Equality passes on that grid, which cannot certify sub-grid walls or arbitrary slot area — and sampling a round bore at cell centers reports less clearance than it has, so a bore needs roughly 15% over the nominal diameter to clear the default grid. The error always understates the opening, so marginal parts fail rather than pass.
+Drainage uses circular-equivalent path clearance; its sampled grid and bisection interval are in the report. Equality passes on that grid, which cannot certify sub-grid walls or arbitrary slot area -- and sampling a round bore at cell centers reports less clearance than it has, so a bore needs roughly 15% over the nominal diameter to clear the default grid. The error always understates the opening, so marginal parts fail rather than pass.
 
 `max_contact_gap_mm` is the furthest a sampled downward face may sit from a contact; exceeding it fails `support_coverage` and blocks an export. `max_contact_load_mm2` is the downward area a single contact may carry under nearest-point assignment; exceeding it warns rather than fails, because a share of area is not a strength result. Both derive from `spacing_mm` when left at zero, and both are geometric reach measures awaiting calibration against real prints.
 
@@ -390,7 +390,7 @@ older schema-1 projects that have no assembly section.
 `clip_to_build_volume` is off by default. Off, a part outside the usable
 envelope is refused (`goo_envelope`) rather than exported cut. On, `prepare`
 and `slice_stl` proceed against the geometry the printer can physically reach
-— the LCD panel in X/Y, the machine height in Z — and record exactly how much
+-- the LCD panel in X/Y, the machine height in Z -- and record exactly how much
 was discarded; the export is still withheld unless `--allow-unresolved` is
 also given, because the resulting `clipped_geometry` diagnostic is
 error-severity. Nothing is ever scaled, on or off.
@@ -408,8 +408,8 @@ dialog. `resources.post_slice_hook` (default `null`, meaning none) is an
 opt-in shell command run after a successful `slice`/GOO export, given the
 output and report paths as `VOXELMILL_OUTPUT`/`VOXELMILL_REPORT` environment
 variables with a 120 s timeout; it is never inherited from a printer or
-resin profile — a hook is arbitrary code, and a profile is not where arbitrary
-code belongs — and its failure never deletes an already-published GOO.
+resin profile -- a hook is arbitrary code, and a profile is not where arbitrary
+code belongs -- and its failure never deletes an already-published GOO.
 
 `repair.step_linear_deflection_mm` (default `0.1` mm) and
 `repair.weld_tolerance_mm` (default `0`, capped at `0.05` mm) govern STEP
@@ -544,7 +544,11 @@ largest union that gets this pass; it costs about 4.5 microseconds per triangle
 `disabled`). Otherwise `status` is `unchanged` (no fold), `cleaned`, `partial` or
 `unresolved` (folds no repair could fix stay, counted under `after`) or `rejected`.
 `assembly.union_cleanup_max_collapse_mm` (expert, default 0.05) is the longest
-edge a repair may collapse; repairs start at 10 nm and climb to it. When folds
+edge a repair may collapse; repairs start at 10 nm and climb to it.
+`assembly.union_cleanup_max_seconds` (advanced, default 600, 0 = no limit) is the
+wall-clock budget of the cleanup; the bracket takes about 3 s. When it is spent the
+rest is left as it was and `stages.union_cleanup` says `status: partial` with
+`reason: time_budget`. When folds
 are left (`partial`, `unresolved` or `rejected`), `prepare` adds the warning
 `union_folds_left`: the layer images are exact, but a strict importer may read
 the exported STL as non-manifold.

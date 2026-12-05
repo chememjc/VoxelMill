@@ -85,6 +85,7 @@ def fill_settings_v1_gaps(settings):
         settings['assembly'].setdefault('union_cleanup_max_faces', 0)
         settings['assembly'].setdefault('exact_union_max_faces', 0)
         settings['assembly'].setdefault('union_cleanup_max_collapse_mm', 0.05)
+        settings['assembly'].setdefault('union_cleanup_max_seconds', 600.0)
     support = settings.get('support')
     if isinstance(support, dict):
         for key, value in DEFAULTS['support'].items():

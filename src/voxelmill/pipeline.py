@@ -981,7 +981,8 @@ def _write_and_reslice(run, track_voids):
         if limit and faces <= limit:
             with run.timer.stage('union_cleanup'):
                 cleaned, info = clean_union(
-                    union.solid, max_collapse_mm=float(settings['assembly']['union_cleanup_max_collapse_mm']))
+                    union.solid, max_collapse_mm=float(settings['assembly']['union_cleanup_max_collapse_mm']),
+                    max_seconds=float(settings['assembly']['union_cleanup_max_seconds']))
         else:
             cleaned, info = union.solid, {'status': 'skipped', 'triangles': faces,
                                           'reason': 'disabled' if not limit else 'too_large',

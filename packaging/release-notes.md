@@ -27,7 +27,7 @@ An island, a patch of a layer with nothing under it, cannot print in resin. 0.6.
 - Each island pass still braces the whole plate again (VM-143). A 23.9 M-triangle half skull needs a 32 GiB machine.
 - The header mirror flags and gray-level output still need a calibration print to confirm them on hardware.
 
-This is a beta. The GUI editor, CLI (`prepare`, `slice`, …), and CPU-only native kernels are bundled. CUDA is not. Qt is used via PySide6 under LGPL v3; see `licenses/THIRD-PARTY.md`. Physical print strength has not been validated.
+This is a beta. The GUI editor, CLI (`prepare`, `slice`, ...), and CPU-only native kernels are bundled. CUDA is not. Qt is used via PySide6 under LGPL v3; see `licenses/THIRD-PARTY.md`. Physical print strength has not been validated.
 
 ## Install
 
@@ -55,4 +55,4 @@ If macOS still refuses: **System Settings → Privacy & Security → Open Anyway
 
 ### Windows x64
 
-Unzip `VoxelMill-{version}-windows-x64.zip` and run `VoxelMill\VoxelMill.exe`. The exe is a console program, so `VoxelMill.exe prepare …` and other CLI subcommands work. SmartScreen may warn on an unsigned zip; choose **Open anyway**.
+Unzip `VoxelMill-{version}-windows-x64.zip` and run `VoxelMill\VoxelMill.exe`. The exe is a console program, so `VoxelMill.exe prepare ...` and other CLI subcommands work. SmartScreen may warn on an unsigned zip; choose **Open anyway**.

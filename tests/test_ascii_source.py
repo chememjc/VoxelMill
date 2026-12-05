@@ -15,20 +15,9 @@ _spec.loader.exec_module(check_ascii)
 
 REASON = "swept after the union cleanup work"
 
-EXCLUDED_CODE = {
-    "src/voxelmill/union_cleanup.py",
-    "tests/test_union_cleanup.py",
-    "src/voxelmill/pipeline.py",
-    "src/voxelmill/reslice.py",
-    "src/voxelmill/config.py",
-    "src/voxelmill/settings_schema.py",
-    "src/voxelmill/versioning.py",
-}
-EXCLUDED_DOCS = {
-    "docs/configuration.md": REASON,
-    "fixtures/shapes/README.md": "fixtures/ is not swept by the ASCII pass",
-    "packaging/release-notes.md": "release notes are written by the orchestrator",
-}
+# Every file is swept; these stay as hooks for a future staged sweep.
+EXCLUDED_CODE = set()
+EXCLUDED_DOCS = {}
 
 
 def _params(paths, excluded):
