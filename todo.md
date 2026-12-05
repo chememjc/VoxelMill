@@ -17,11 +17,10 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.7.1: dispatch run 47558064785 (ecf7e10) tested on Linux, Win11 and the iMac (FreeCAD 26.3 there now);
-  record in reports/releases/v0.7.1.md. Next: commit the record, push, tag v0.7.1, watch the tag run,
-  recheck the four published assets and fill "Published assets".
+- Nothing. 0.7.1 is published (pre-release); see reports/releases/v0.7.1.md. Open from this round: VM-161,
+  VM-162, VM-164, VM-169, VM-170, VM-172.
 
 ## Deferred past beta
 
-- Open in ISSUES.md: VM-096 (partial: 7 crossing pairs left on the overhang bracket, and two-body edge contacts after the float32 snap), VM-121 and VM-126. `deferred (post-beta)`: VM-042, VM-043, VM-015, VM-014, VM-083, B3, E3, I1, F4, C8, D1, G13, C10, A8, G12 A/B diff, B8, VM-082, VM-085, F7, C11, A9, E6, E2, A10, A4, A5.
+- Open in ISSUES.md: VM-096 (partial: 7 crossing pairs left on the overhang bracket, and two-body edge contacts after the float32 snap) and VM-121. `deferred (post-beta)`: VM-042, VM-043, VM-015, VM-014, VM-083, B3, E3, I1, F4, C8, D1, G13, C10, A8, G12 A/B diff, B8, VM-082, VM-085, F7, C11, A9, E6, E2, A10, A4, A5.
 - Hardware-bound (`open (hardware)`, no printer available here): B5, E7, C5, D4, D6, H4, I3, VM-084.
