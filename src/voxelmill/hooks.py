@@ -6,10 +6,11 @@ when it fails.
 """
 from __future__ import annotations
 
-import os
 import shlex
 import subprocess
 from typing import Any
+
+from .childenv import clean_env
 
 
 HOOK_TIMEOUT_S = 120
@@ -36,7 +37,8 @@ def run_post_slice_hook(settings, output_path, report_path, cancel=None) -> dict
         'report': report or None,
         'timeout_s': HOOK_TIMEOUT_S,
     }
-    env = os.environ.copy()
+    # The hook is the user's program, not ours: no AppRun library paths.
+    env = clean_env()
     env['VOXELMILL_OUTPUT'] = output
     env['VOXELMILL_REPORT'] = report
     try:

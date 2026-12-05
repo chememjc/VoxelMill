@@ -24,7 +24,7 @@ from PySide6 import QtCore, QtWidgets  # noqa: E402
 
 from voxelmill.geometry import manifold_triangles  # noqa: E402
 from voxelmill.gui.window import MainWindow  # noqa: E402
-from test_gui import drain, small_settings, write_stl  # noqa: E402
+from test_gui import drain, settle, small_settings, write_stl  # noqa: E402
 
 SHAPES = Path(__file__).resolve().parents[1] / 'fixtures' / 'shapes'
 
@@ -61,15 +61,17 @@ def fake_step(tmp_path, monkeypatch):
     step = tmp_path / 'part.step'
     step.write_text('ISO-10303-21; not really\n')
     calls = []
+    threads = []
 
-    def tessellate(self, path):
+    def tessellate(self, path, settings=None, params=None, cancel=None, preferred=None):
         calls.append(str(path))
+        threads.append(QtCore.QThread.currentThread())
         out = tmp_path / f'tessellated-{len(calls)}.stl'
         shutil.copyfile(SHAPES / 'cylinder.stl', out)
         return out
 
     monkeypatch.setattr(MainWindow, '_tessellate_step_to_temp', tessellate)
-    return step, calls
+    return step, calls, threads
 
 
 def _choose(monkeypatch, paths):
@@ -87,9 +89,12 @@ def _offsets(window):
 
 
 def test_importing_step_onto_a_loaded_plate_adds_a_part(loaded, application, cube, fake_step):
-    step, calls = fake_step
+    step, calls, threads = fake_step
     assert loaded.import_step(step) is not None
+    settle(loaded, application, lambda: len(loaded.document.extra_models) == 1)
     assert calls == [str(step)]
+    # Tessellation ran on a pool thread, not the UI thread.
+    assert threads and threads[0] is not QtCore.QThread.currentThread()
     # The plate it was imported into is still there, with its primary.
     assert loaded.document.source == cube
     assert len(loaded.document.extra_models) == 1
@@ -100,19 +105,21 @@ def test_importing_step_onto_a_loaded_plate_adds_a_part(loaded, application, cub
 
 def test_the_import_step_dialog_takes_several_files(loaded, application, cube, fake_step,
                                                     monkeypatch):
-    step, calls = fake_step
+    step, calls, _threads = fake_step
     second = step.with_name('other.stp')
     second.write_text('ISO-10303-21; not really\n')
     _choose(monkeypatch, [step, second])
     assert loaded.import_step_dialog()
+    settle(loaded, application, lambda: len(loaded.document.extra_models) == 2)
     assert len(calls) == 2
     assert loaded.document.source == cube
     assert len(loaded.document.extra_models) == 2
 
 
 def test_importing_step_into_an_empty_editor_opens_it(empty, application, fake_step):
-    step, _calls = fake_step
+    step, _calls, _threads = fake_step
     assert empty.import_step(step) is not None
+    settle(empty, application, lambda: empty.document.source is not None)
     drain(empty, application)
     assert empty.document.source is not None
     assert _part_actors(empty) == ['model']
@@ -161,8 +168,9 @@ def test_a_second_drop_while_the_first_is_placing_joins_the_plate(empty, applica
     assert _part_actors(empty) == ['model', 'model:1']
 
 
-def test_step_is_dropped_only_when_freecad_can_tessellate_it(loaded, fake_step, monkeypatch):
-    step, calls = fake_step
+def test_step_is_dropped_only_when_freecad_can_tessellate_it(loaded, application, fake_step,
+                                                            monkeypatch):
+    step, calls, _threads = fake_step
     mime = QtCore.QMimeData()
     mime.setUrls([QtCore.QUrl.fromLocalFile(str(step))])
     monkeypatch.setattr('voxelmill.importers.find_freecad', lambda preferred=None: None)
@@ -174,8 +182,8 @@ def test_step_is_dropped_only_when_freecad_can_tessellate_it(loaded, fake_step, 
     assert loaded.object_panel._dropped_models(mime, loaded.object_panel.drop_suffixes) == [str(step)]
     loaded.reload = lambda: None
     loaded.dropEvent(_drop(mime))
+    settle(loaded, application, lambda: len(loaded.document.extra_models) == 1)
     assert calls == [str(step)]
-    assert len(loaded.document.extra_models) == 1
 
 
 def _drop(mime):
@@ -212,3 +220,103 @@ def test_gui_argument_that_is_a_project_opens_as_a_project(application, monkeypa
     calls.clear()
     window_module.run({}, SimpleNamespace(input='/plates/part.stl'))
     assert calls == [('source', '/plates/part.stl'), ('startup', None)]
+
+
+def test_obj_and_ply_are_accepted_by_drops_and_open(loaded, tmp_path):
+    for name in ('part.obj', 'part.ply', 'part.OBJ'):
+        mime = QtCore.QMimeData()
+        mime.setUrls([QtCore.QUrl.fromLocalFile(str(tmp_path / name))])
+        assert loaded._dropped_models(mime) == [str(tmp_path / name)]
+    assert '*.obj' in window_module_filter() and '*.ply' in window_module_filter()
+
+
+def window_module_filter():
+    from voxelmill.gui.window import MESH_FILE_FILTER
+    return MESH_FILE_FILTER
+
+
+def test_an_obj_file_opens_like_an_stl(empty, application, tmp_path, monkeypatch):
+    from voxelmill.mesh import open_stl
+    with open_stl(SHAPES / 'cube.stl') as mesh:
+        triangles = [t.tolist() for t in mesh.triangles]
+    vertices, faces = [], []
+    for triangle in triangles:
+        faces.append([])
+        for point in triangle:
+            vertices.append(point)
+            faces[-1].append(len(vertices))
+    path = tmp_path / 'cube.obj'
+    path.write_text(''.join(f'v {x!r} {y!r} {z!r}\n' for x, y, z in vertices)
+                    + ''.join(f'f {a} {b} {c}\n' for a, b, c in faces))
+    _choose(monkeypatch, [path])
+    assert empty.open_stl_dialog()
+    drain(empty, application)
+    assert str(empty.document.source) == str(path)
+    assert _part_actors(empty) == ['model']
+
+
+def test_step_import_runs_on_the_job_pool_and_cancel_discards_it(loaded, application, tmp_path,
+                                                                 monkeypatch):
+    import threading
+    step = tmp_path / 'slow.step'
+    step.write_text('ISO-10303-21; not really\n')
+    started = threading.Event()
+    seen = {}
+
+    def slow(self, path, settings=None, params=None, cancel=None, preferred=None):
+        seen['cancel'] = cancel
+        started.set()
+        for _ in range(200):
+            cancel.check()
+            threading.Event().wait(0.02)
+        raise AssertionError('never canceled')
+
+    monkeypatch.setattr(MainWindow, '_tessellate_step_to_temp', slow)
+    assert loaded.import_step(step) is True
+    assert 'step_import' in loaded.jobs.tokens
+    assert started.wait(5)
+    loaded.jobs.cancel_all()
+    settle(loaded, application, lambda: not loaded.jobs.busy)
+    assert loaded.document.extra_models == []
+    assert 'canceled' in loaded.statusBar().currentMessage()
+
+
+def test_the_prompt_is_skipped_headless_and_the_dialog_runs_otherwise(loaded, application,
+                                                                      fake_step, monkeypatch):
+    step, calls, _threads = fake_step
+    params = loaded._step_import_parameters([str(step)])
+    assert params == {'linear_deflection_mm': None, 'angular_deflection_deg': None,
+                      'apply_to_project': False}
+    loaded.headless = False
+    from voxelmill.gui import step_import_dialog
+    shown = []
+
+    def fake_exec(self):
+        shown.append(self.values())
+        self.dont_ask.setChecked(True)
+        self.apply_project.setChecked(True)
+        self.linear.setValue(0.05)
+        self.use_auto.setChecked(False)
+        return QtWidgets.QDialog.Accepted
+
+    monkeypatch.setattr(step_import_dialog.StepImportDialog, 'exec', fake_exec)
+    chosen = loaded._step_import_parameters([str(step)])
+    assert shown[0]['linear_deflection_mm'] == 'auto'
+    assert chosen['linear_deflection_mm'] == 0.05 and chosen['apply_to_project']
+    # "Don't ask again" persists in editor.json and the next import skips the dialog.
+    from voxelmill.gui.appprefs import load_preferences
+    assert load_preferences()['step_import_prompt'] is False
+    assert loaded._step_import_parameters([str(step)])['linear_deflection_mm'] is None
+    assert len(shown) == 1
+    loaded.headless = True
+
+
+def test_apply_to_project_settings_stores_the_choice(loaded, application, fake_step, monkeypatch):
+    step, _calls, _threads = fake_step
+    monkeypatch.setattr(MainWindow, '_step_import_parameters', lambda self, paths: {
+        'linear_deflection_mm': 0.02, 'angular_deflection_deg': 10.0, 'apply_to_project': True})
+    assert loaded.import_step(step)
+    settle(loaded, application, lambda: len(loaded.document.extra_models) == 1)
+    repair = loaded.document.settings['repair']
+    assert repair['step_linear_deflection_mm'] == 0.02
+    assert repair['step_angular_deflection_deg'] == 10.0

@@ -70,15 +70,48 @@ def _schema1_settings():
     return legacy
 
 
-def test_settings_are_at_schema_two():
-    assert CURRENT_VERSIONS['settings'] == 2
-    assert DEFAULTS['schema_version'] == 2
+def test_settings_are_at_schema_three():
+    assert CURRENT_VERSIONS['settings'] == 3
+    assert DEFAULTS['schema_version'] == 3
     assert 1 in versioning.MIGRATIONS['settings']
+    assert 2 in versioning.MIGRATIONS['settings']
+
+
+def _schema2_settings():
+    """A resolved tree as 0.7.0 wrote it: schema 2, no STEP angular key."""
+    tree = copy.deepcopy(DEFAULTS)
+    tree['schema_version'] = 2
+    del tree['repair']['step_angular_deflection_deg']
+    tree['repair']['step_linear_deflection_mm'] = 0.1
+    tree['assembly']['exact_union_max_faces'] = 0
+    return tree
+
+
+def test_a_schema_2_settings_tree_gains_the_fixed_step_angle():
+    stored = _schema2_settings()
+    upgraded = config.upgrade_settings(stored)
+    assert stored['schema_version'] == 2          # the caller's copy is untouched
+    assert upgraded['schema_version'] == 3
+    assert upgraded['repair']['step_angular_deflection_deg'] == 15.0
+    # Stored numbers stay as written.
+    assert upgraded['repair']['step_linear_deflection_mm'] == 0.1
+    assert upgraded['assembly']['exact_union_max_faces'] == 0
+    config.validate_settings(upgraded)
+
+
+def test_a_schema_2_project_loads(tmp_path):
+    from voxelmill.project import load_project, save_project
+    project = tmp_path / 'old070.voxmil'
+    save_project(project, {'settings': _schema2_settings()})
+    state = load_project(project)
+    assert state['settings']['schema_version'] == 3
+    assert state['settings']['repair']['step_angular_deflection_deg'] == 15.0
+    config.validate_settings(state['settings'])
 
 
 def test_a_schema_1_settings_tree_upgrades_with_historical_values():
     upgraded = upgrade('settings', _schema1_settings(), code='invalid_profile')
-    assert upgraded['schema_version'] == 2
+    assert upgraded['schema_version'] == CURRENT_VERSIONS['settings']
     assert upgraded['peel'] == DEFAULTS['peel']
     assert upgraded['island_handling'] == DEFAULTS['island_handling']
     assert upgraded['assembly']['model_class'] == 'mechanical'
@@ -100,7 +133,7 @@ def test_an_incomplete_current_settings_tree_is_still_refused():
 
 def test_a_newer_settings_tree_is_refused():
     newer = copy.deepcopy(DEFAULTS)
-    newer['schema_version'] = 3
+    newer['schema_version'] = 4
     with pytest.raises(VoxelMillError) as error:
         config.upgrade_settings(newer)
     assert 'newer VoxelMill' in str(error.value)
@@ -112,24 +145,24 @@ def test_a_schema_1_settings_file_loads_through_the_public_entry_point():
     stored = _schema1_settings()
     upgraded = config.upgrade_settings(stored)
     assert stored['schema_version'] == 1          # the caller's copy is untouched
-    assert upgraded['schema_version'] == 2
+    assert upgraded['schema_version'] == CURRENT_VERSIONS['settings']
     config.validate_settings(upgraded)
 
 
 def test_validate_settings_migrates_an_old_tree_in_place():
     legacy = _schema1_settings()
     config.validate_settings(legacy)
-    assert legacy['schema_version'] == 2
+    assert legacy['schema_version'] == CURRENT_VERSIONS['settings']
 
 
-def test_a_schema_1_project_loads_with_settings_at_schema_2(tmp_path):
+def test_a_schema_1_project_loads_with_current_settings(tmp_path):
     from voxelmill.project import load_project, save_project
     project = tmp_path / 'old.voxmil'
     # The archive keeps the settings stamp an older release used.
     save_project(project, {'settings': _schema1_settings()})
     state = load_project(project)
     assert state['schema_version'] == CURRENT_VERSIONS['project']
-    assert state['settings']['schema_version'] == 2
+    assert state['settings']['schema_version'] == CURRENT_VERSIONS['settings']
     assert state['settings']['peel'] == DEFAULTS['peel']
     assert state['settings']['support']['break_point_diameter_mm'] == 0.0
 
@@ -142,22 +175,22 @@ def test_a_project_with_newer_settings_is_refused(tmp_path):
         save_project(tmp_path / 'newer.voxmil', {'settings': newer})
 
 
-def test_save_and_load_round_trip_writes_schema_2(tmp_path):
+def test_save_and_load_round_trip_writes_the_current_schema(tmp_path):
     from voxelmill.project import load_project, save_project
     project = tmp_path / 'current.voxmil'
     saved = save_project(project, {'settings': config.resolve_settings()})
-    assert saved['settings']['schema_version'] == 2
+    assert saved['settings']['schema_version'] == CURRENT_VERSIONS['settings']
     state = load_project(project)
-    assert state['settings']['schema_version'] == 2
+    assert state['settings']['schema_version'] == CURRENT_VERSIONS['settings']
     assert state['settings'] == config.resolve_settings()
 
 
-def test_resolved_settings_carry_schema_2_whatever_the_profile_version_is():
+def test_resolved_settings_carry_the_current_schema_whatever_the_profile_version_is():
     printer = ROOT / 'profiles' / 'mars5-ultra.ptr'
     resin = ROOT / 'profiles' / 'sunlu-abs-like-gray.res'
     assert CURRENT_VERSIONS['profile'] == 1
     settings = config.resolve_settings(printer, resin)
-    assert settings['schema_version'] == 2
+    assert settings['schema_version'] == CURRENT_VERSIONS['settings']
 
 
 def test_a_schema_1_profile_loads_and_a_saved_one_keeps_its_own_version(tmp_path):
@@ -165,11 +198,11 @@ def test_a_schema_1_profile_loads_and_a_saved_one_keeps_its_own_version(tmp_path
     printer = ROOT / 'profiles' / 'mars5-ultra.ptr'
     assert 'schema_version = 1' in printer.read_text()
     settings = config.resolve_settings(printer)
-    assert settings['schema_version'] == 2
+    assert settings['schema_version'] == CURRENT_VERSIONS['settings']
     output = tmp_path / 'saved.ptr'
     profiles.save_printer_profile(output, settings, name='Saved')
     assert f"schema_version = {CURRENT_VERSIONS['profile']}" in output.read_text()
-    assert config.resolve_settings(output)['schema_version'] == 2
+    assert config.resolve_settings(output)['schema_version'] == CURRENT_VERSIONS['settings']
 
 
 def test_a_schema_1_preset_loads_and_a_saved_preset_is_current(tmp_path):
@@ -190,5 +223,5 @@ def test_a_schema_1_preset_loads_and_a_saved_preset_is_current(tmp_path):
 def test_the_deprecated_filler_still_completes_a_bare_dictionary():
     legacy = _schema1_settings()
     filled = config.fill_legacy_settings(legacy)
-    assert filled is legacy and filled['schema_version'] == 2
+    assert filled is legacy and filled['schema_version'] == CURRENT_VERSIONS['settings']
     assert config.validate_settings(filled)['peel'] == DEFAULTS['peel']

@@ -325,3 +325,29 @@ def test_search_offers_a_tier_switch_instead_of_finding_nothing(application):
     widget = window.resources_table.widget_for('resources.scratch_dir')
     assert not widget.isHidden()
     window.close()
+
+
+@pytest.mark.parametrize('path,typed,expected', [
+    ('assembly.exact_union_max_faces', '8000000', 8_000_000),
+    ('assembly.exact_union_max_faces', 'auto', 'auto'),
+    ('assembly.exact_union_max_faces', '0', 0),
+    ('assembly.exact_union_max_faces', 'lots', 'lots'),
+    ('repair.step_linear_deflection_mm', '0.02', 0.02),
+    ('repair.step_linear_deflection_mm', 'AUTO', 'auto'),
+    ('repair.step_linear_deflection_mm', 'fine', 'fine'),
+])
+def test_auto_or_number_fields_accept_typed_numbers(application, path, typed, expected):
+    from voxelmill.gui.settings_table import SettingsTableWidget
+    from voxelmill.contracts import VoxelMillError
+    from voxelmill.settings_schema import FIELDS, check_field
+    descriptor = next(d for d in SETTINGS_DESCRIPTORS if d.path == path)
+    assert descriptor.value_type in ('auto_int', 'auto_float')
+    edit = QtWidgets.QLineEdit()
+    edit.setText(typed)
+    value = SettingsTableWidget._get_widget(edit, descriptor)
+    assert value == expected and type(value) is type(expected)
+    if not isinstance(expected, str) or expected == 'auto':
+        check_field(path, value, FIELDS[path])
+    else:
+        with pytest.raises(VoxelMillError):
+            check_field(path, value, FIELDS[path])

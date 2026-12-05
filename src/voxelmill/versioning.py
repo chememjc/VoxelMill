@@ -24,7 +24,7 @@ from .contracts import VoxelMillError
 #: The version this build reads and writes, per kind.
 CURRENT_VERSIONS = {
     'profile': 1,    # printer .ptr and resin .res TOML
-    'settings': 2,   # a resolved settings tree (also embedded in projects)
+    'settings': 3,   # a resolved settings tree (also embedded in projects)
     'preset': 1,     # portable support/process preset JSON
     'project': 2,    # .voxmil archive manifest
 }
@@ -101,6 +101,9 @@ def fill_settings_v1_gaps(settings):
         repair.setdefault('weld_tolerance_mm', deepcopy(DEFAULTS['repair']['weld_tolerance_mm']))
         # Older releases never filled voids.
         repair.setdefault('fill_voids_max_mm3', 0.0)
+        # 0.7.1: the angular limit used to be fixed at 15 degrees.
+        repair.setdefault('step_angular_deflection_deg',
+                          deepcopy(DEFAULTS['repair']['step_angular_deflection_deg']))
         # 0.7.0 tuning keys of steps that stay off unless their switch is on
         # (remove_tiny_features, auto_drain_holes), so the defaults are inert.
         for key in ('tiny_feature_max_volume_mm3', 'tiny_feature_max_extent_mm',
@@ -171,6 +174,26 @@ def _settings_v1_to_v2(settings):
 
 
 MIGRATIONS['settings'][1] = _settings_v1_to_v2
+
+#: The STEP angular deflection 0.7.0 and older used (not a setting then).
+_V2_STEP_ANGULAR_DEFLECTION_DEG = 15.0
+
+
+def _settings_v2_to_v3(settings):
+    """Schema 2 -> 3 (0.7.1): the STEP angular deflection became a setting.
+
+    A schema-2 file never stored it; the fixed angle it imported with was 15
+    degrees. ``repair.step_linear_deflection_mm`` keeps its stored number (a
+    0.7.0 file holds 0.1 whether or not it was chosen), and an explicit
+    ``assembly.exact_union_max_faces`` of 0 stays unlimited.
+    """
+    repair = settings.get('repair') if isinstance(settings, dict) else None
+    if isinstance(repair, dict):
+        repair.setdefault('step_angular_deflection_deg', _V2_STEP_ANGULAR_DEFLECTION_DEG)
+    return settings
+
+
+MIGRATIONS['settings'][2] = _settings_v2_to_v3
 
 _LABELS = {'profile': 'Profile', 'settings': 'Resolved settings', 'preset': 'Preset',
            'project': 'Project'}

@@ -60,7 +60,7 @@ def test_a_migrated_v1_base_has_the_pre_change_volume(name):
     else:
         tree = v1_tree(base_type=kind, base_edge_slope_deg=old)
     settings = config.upgrade_settings(tree)
-    assert settings['schema_version'] == 2
+    assert settings['schema_version'] == 3
     assert 'raft_slope_deg' not in settings['support']
     assert settings['support']['base_edge_slope_deg'] == (90.0 - old if old else 0.0)
     assert settings['support']['base_min_foot_mm'] == 0.0

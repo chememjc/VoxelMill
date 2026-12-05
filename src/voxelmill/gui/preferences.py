@@ -104,6 +104,14 @@ class PreferencesDialog(QtWidgets.QDialog):
         freecad_row = QtWidgets.QHBoxLayout()
         freecad_row.addWidget(self.freecad_path, 1)
         freecad_row.addWidget(browse)
+        self.step_prompt = QtWidgets.QCheckBox('Ask before each STEP import')
+        self.step_prompt.setObjectName('step_import_prompt')
+        self.step_prompt.setChecked(bool(self.editor_preferences.get('step_import_prompt', True)))
+        self.step_prompt.setToolTip(
+            'Show the tessellation settings (linear and angular deflection) before a STEP '
+            'file is imported. Untick it, or tick "Don\'t ask again" in that dialog, to import '
+            'with the project settings (repair.step_linear_deflection_mm, default auto) '
+            'straight away. Editor preference: not stored in a profile or a project.')
         self.island_passes = QtWidgets.QSpinBox()
         self.island_passes.setObjectName('max_island_passes')
         self.island_passes.setRange(1, 10)
@@ -117,6 +125,7 @@ class PreferencesDialog(QtWidgets.QDialog):
         form.addRow('Nudge step', self.translate_step)
         form.addRow('Hover text delay', self.tooltip_delay)
         form.addRow('FreeCAD (STEP import)', freecad_row)
+        form.addRow('STEP import', self.step_prompt)
         form.addRow('Island correction passes', self.island_passes)
         form.addRow('Detected', self.status)
         buttons = QtWidgets.QDialogButtonBox(
@@ -187,7 +196,8 @@ class PreferencesDialog(QtWidgets.QDialog):
                                    'snap_angle_deg': float(self.snap_angle.currentData()),
                                    'translate_step_mm': float(self.translate_step.value()),
                                    'tooltip_delay_ms': int(self.tooltip_delay.value()),
-                                   'freecad_path': self.freecad_path.text().strip()}
+                                   'freecad_path': self.freecad_path.text().strip(),
+                                   'step_import_prompt': self.step_prompt.isChecked()}
         save_preferences(self.editor_preferences)
         # Retune the live style rather than waiting for a restart: a delay you
         # cannot feel immediately is a delay you cannot choose.

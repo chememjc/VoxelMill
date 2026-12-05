@@ -14,7 +14,9 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
+import tempfile
 import time
 
 
@@ -125,6 +127,109 @@ def _assert_release_settings(report, expected_version):
     }
 
 
+_CUBE_VERTS = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),
+               (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]
+_CUBE_QUADS = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+
+
+def _write_cube_meshes(folder: Path):
+    """An OBJ (quads, v/vt/vn faces) and an ASCII and a binary PLY of the same cube."""
+    folder.mkdir(parents=True, exist_ok=True)
+    obj = folder / "cube.obj"
+    obj.write_text("# cube\nvt 0 0\nvn 0 0 1\n"
+                   + "".join(f"v {x} {y} {z}\n" for x, y, z in _CUBE_VERTS)
+                   + "".join("f " + " ".join(f"{i + 1}/1/1" for i in quad) + "\n"
+                             for quad in _CUBE_QUADS))
+    head = ("ply\nformat {fmt} 1.0\nelement vertex 8\nproperty float x\nproperty float y\n"
+            "property float z\nelement face 6\nproperty list uchar int vertex_indices\n"
+            "end_header\n")
+    ascii_ply = folder / "cube-ascii.ply"
+    ascii_ply.write_text(head.format(fmt="ascii")
+                         + "".join(f"{x} {y} {z}\n" for x, y, z in _CUBE_VERTS)
+                         + "".join(f"4 {a} {b} {c} {d}\n" for a, b, c, d in _CUBE_QUADS))
+    binary_ply = folder / "cube-binary.ply"
+    body = b"".join(struct.pack("<fff", *vertex) for vertex in _CUBE_VERTS)
+    body += b"".join(struct.pack("<Biiii", 4, *quad) for quad in _CUBE_QUADS)
+    binary_ply.write_bytes(head.format(fmt="binary_little_endian").encode("ascii") + body)
+    return obj, ascii_ply, binary_ply
+
+
+def _find_freecad(args):
+    raw = args.freecad or os.environ.get("VOXELMILL_FREECAD") or os.environ.get("FREECAD")
+    return Path(raw).expanduser().resolve() if raw and Path(raw).expanduser().exists() else None
+
+
+def _make_step(freecad: Path, destination: Path):
+    """Write a cylinder STEP with FreeCAD itself (not through the AppImage under test)."""
+    with tempfile.TemporaryDirectory(prefix="voxelmill-accept-") as scratch:
+        script = Path(scratch) / "make_step.py"
+        script.write_text("import os\nimport Part\n"
+                          "Part.makeCylinder(6.0, 12.0).exportStep(os.environ['VM_STEP_OUT'])\n"
+                          "os._exit(0)\n")
+        env = {key: value for key, value in os.environ.items() if key != "QT_QPA_PLATFORM"}
+        env.update(VM_STEP_OUT=str(destination), FREECAD_QT_QPA_PLATFORM="offscreen")
+        if freecad.name.lower().endswith(".appimage"):
+            command = [freecad, "freecadcmd", "-c", script]
+        else:
+            env["QT_QPA_PLATFORM"] = "offscreen"
+            command = [freecad, "-c", script]
+        subprocess.run([str(item) for item in command], env=env, stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, timeout=300, check=False)
+    if not destination.is_file() or destination.stat().st_size <= 0:
+        raise RuntimeError(f"could not write a STEP file with {freecad}")
+
+
+def _import_cases(artifact: Path, output: Path, app_env, args):
+    """OBJ, PLY and STEP import through the built AppImage (the 0.7.0 STEP failure)."""
+    folder = output / "import-cases"
+    obj, ascii_ply, binary_ply = _write_cube_meshes(folder)
+    evidence = {"mesh": [], "step": None}
+    commands = []
+    for path in (obj, ascii_ply, binary_ply):
+        report = folder / f"{path.name}.json"
+        _, record = _run(_app_command(artifact, "inspect", path, "--no-self-intersections",
+                                      "--report", report), cwd=output, env=app_env)
+        commands.append(record)
+        count = _json(report)["meshes"][0]["triangle_count"]
+        if count != 12:
+            raise RuntimeError(f"{path.name}: expected 12 triangles, inspect found {count}")
+        evidence["mesh"].append({"file": path.name, "triangles": count})
+    freecad = _find_freecad(args)
+    if freecad is None:
+        evidence["step"] = {"skipped": "no FreeCAD (pass --freecad or set VOXELMILL_FREECAD); "
+                                       "the STEP import case did not run"}
+        print("NOTE: " + evidence["step"]["skipped"])
+        return evidence, commands
+    step = folder / "cylinder.step"
+    _make_step(freecad, step)
+    runs = {}
+    # 1: --freecad. 2: the editor's saved path in editor.json, no flag, no variable.
+    for label, extra, env in (
+            ("flag", ["--freecad", freecad], dict(app_env)),
+            ("editor_json", [], None)):
+        if env is None:
+            env = {key: value for key, value in app_env.items()
+                   if key not in ("VOXELMILL_FREECAD", "FREECAD")}
+            prefs = Path(env["XDG_CONFIG_HOME"]) / "voxelmill"
+            prefs.mkdir(parents=True, exist_ok=True)
+            (prefs / "editor.json").write_text(json.dumps({"freecad_path": str(freecad)}))
+        stl = folder / f"cylinder-{label}.stl"
+        report = folder / f"step-{label}.json"
+        _, record = _run(_app_command(artifact, "import-step", step, *extra, "--output", stl,
+                                      "--report", report), cwd=output, env=env, timeout=600)
+        commands.append(record)
+        payload = _json(report)
+        if payload["triangle_count"] <= 0 or not stl.is_file():
+            raise RuntimeError(f"STEP import ({label}) wrote no triangles")
+        if payload["linear_deflection_source"] != "auto":
+            raise RuntimeError("the default STEP deflection should be auto")
+        runs[label] = {"triangles": payload["triangle_count"],
+                       "linear_deflection_mm": payload["linear_deflection_mm"],
+                       "engine": payload["engine"]}
+    evidence["step"] = runs
+    return evidence, commands
+
+
 def run_acceptance(args):
     artifact = Path(args.appimage).resolve()
     source = Path(args.source).resolve()
@@ -212,6 +317,9 @@ def run_acceptance(args):
         if verified["report"]["checks"].get(check) != "pass":
             raise RuntimeError(f"published slice failed {check}")
 
+    imports, import_commands = _import_cases(artifact, output, app_env, args)
+    commands.extend(import_commands)
+
     appdir, extraction = _extract(artifact, output)
     runtime_env = _runtime_environment(appdir, output)
     gui_report = output / "gui.json"
@@ -257,6 +365,7 @@ def run_acceptance(args):
             "checks": verified["report"]["checks"],
         },
         "gui": gui,
+        "imports": imports,
         "commands": commands,
         "extraction": extraction,
         "gui_command": gui_evidence,
@@ -553,6 +662,9 @@ def build_parser():
                         help="only for hosts without Xvfb; records unavailable render coverage")
     parser.add_argument("--support-options", action="store_true",
                         help="also test configurable brace styles, tree tips, and model anchors in the packaged editor")
+    parser.add_argument("--freecad", help="FreeCAD binary or AppImage for the STEP import case "
+                                          "(default: $VOXELMILL_FREECAD); the case is skipped, "
+                                          "with a note, when there is none")
     parser.add_argument("--inside-appdir", help=argparse.SUPPRESS)
     return parser
 

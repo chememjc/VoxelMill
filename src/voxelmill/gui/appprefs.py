@@ -51,6 +51,9 @@ DEFAULTS = {'snap_angle_deg': DEFAULT_SNAP_ANGLE_DEG, 'motion_mode': DEFAULT_MOT
            'window_geometry': None, 'window_state': None,
            # Empty means unset; FreeCAD is only needed for STEP import.
            'freecad_path': '',
+           # Show the STEP tessellation dialog before each STEP import. The
+           # dialog's "Don't ask again" box clears it; Preferences sets it again.
+           'step_import_prompt': True,
            # Colour theme of the editor (one of window.THEMES) and whether the
            # supports and the base (raft) are drawn; the Supports and Base
            # toggles, the Setup checkboxes and the View menu all follow these.
@@ -152,6 +155,8 @@ def load_preferences() -> dict:
     freecad = data.get('freecad_path')
     if isinstance(freecad, str) and freecad:
         values['freecad_path'] = freecad
+    if isinstance(data.get('step_import_prompt'), bool):
+        values['step_import_prompt'] = data['step_import_prompt']
     shortcuts = data.get('shortcuts')
     if isinstance(shortcuts, dict):
         values['shortcuts'] = {name: text for name, text in shortcuts.items()

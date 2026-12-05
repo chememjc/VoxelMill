@@ -133,6 +133,22 @@ def _ascii_to_binary(path, scratch_dir, cancel):
         raise
 
 
+def _triangles_to_scratch(triangles, scratch_dir):
+    """Write ``(n, 3, 3)`` triangles as a binary STL in a scratch file; return its path."""
+    scratch = tempfile.NamedTemporaryFile(prefix="voxelmill-mesh-", suffix=".stl", dir=scratch_dir, delete=False)
+    path = Path(scratch.name)
+    try:
+        with scratch:
+            records = np.zeros(len(triangles), dtype=STL_DTYPE)
+            records["vertices"] = triangles
+            scratch.write(b"voxelmill imported mesh".ljust(80, b"\0") + struct.pack("<I", len(triangles)))
+            scratch.write(records.tobytes())
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return path
+
+
 class STLMesh:
     def __init__(self, path, budget=None, cancel=None, progress=no_progress):
         self.path = Path(path)
@@ -147,10 +163,24 @@ class STLMesh:
             with self.path.open("rb") as source:
                 header = source.read(84)
             declared = struct.unpack("<I", header[80:84])[0] if len(header) == 84 else -1
+            from .importers import sniff_mesh_format
+            imported = sniff_mesh_format(self.path)
             recovered = _binary_triangle_recovery(size, declared) if declared >= 0 else None
+            solid_ok = recovered is not None and ((size - 84) % 50 == 0 or not header.startswith(b"solid"))
+            if imported is None and not solid_ok and not header.startswith(b"solid"):
+                # Not an STL by length or header: an OBJ embedded in a project
+                # under an .stl member name still reads.
+                imported = sniff_mesh_format(self.path, content=True)
+            if imported is not None:
+                # OBJ / PLY: read with numpy, then map a scratch binary STL so
+                # every consumer sees the same float32 (n, 3, 3) triangles.
+                from .importers import read_mesh_triangles
+                triangles = read_mesh_triangles(self.path, self.cancel)
+                self._scratch = _triangles_to_scratch(triangles, self.budget.scratch_dir)
+                count, mapped_path, source_format = len(triangles), self._scratch, imported
             # Clean 84+50n payloads are binary even when the header says "solid".
             # Messy solid-headed files stay on the ASCII path.
-            if recovered is not None and ((size - 84) % 50 == 0 or not header.startswith(b"solid")):
+            elif solid_ok:
                 count, diagnostic = recovered
                 mapped_path, source_format = self.path, "binary_stl"
                 if diagnostic is not None:

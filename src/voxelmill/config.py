@@ -265,7 +265,10 @@ DEFAULTS = {
         # Fill sealed voids up to this volume solid in the sliced file. 0 = off.
         # Never part of a model-class overlay: filling changes the anatomy.
         'fill_voids_max_mm3': 0.0,
-        'step_linear_deflection_mm': 0.1,
+        # STEP tessellation. 'auto' (or a positive number of mm) is the linear
+        # deflection; auto is half the smaller printer pixel pitch, so the
+        # chord error of a curved face stays under half a pixel.
+        'step_linear_deflection_mm': 'auto', 'step_angular_deflection_deg': 15.0,
         # 0 = exact-coordinate weld; positive (capped at 0.05 mm) is an explicit
         # STEP/CAD import repair for near-duplicate tessellation vertices.
         'weld_tolerance_mm': 0.0,

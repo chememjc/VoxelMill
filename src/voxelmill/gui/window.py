@@ -38,6 +38,9 @@ from .notifications import NotificationBanner, NotificationCenter
 from .viewport import Viewport
 from .widgets import ReportParameterView, ZClipSlider, install_focused_wheel_filter
 
+#: File dialog filter for every place a mesh is chosen (STL plus OBJ and PLY).
+MESH_FILE_FILTER = 'Meshes (*.stl *.obj *.ply);;STL (*.stl);;OBJ (*.obj);;PLY (*.ply)'
+
 STAGES = ('place', 'model', 'supports', 'union', 'validate')
 THEMES = ('system', 'light', 'dark')
 #: View role -> the editor.json key that remembers it, and -> the tool strip
@@ -181,8 +184,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.document.settings['resources']['workers']))
         self.jobs.progress.connect(self._on_progress)
         self.jobs.completed.connect(self._on_completed)
-        self.jobs.stale.connect(lambda result: self.statusBar().showMessage(
-            f'discarded stale {result.name} result', 3000))
+        self.jobs.stale.connect(self._on_stale_job)
+        self.step_reports = {}
+        self._step_import = None
+        self._step_dialog = None
         self.headless = headless
         self.allow_unresolved = False
         self.last_error = None
@@ -408,11 +413,11 @@ class MainWindow(QtWidgets.QMainWindow):
         return ObjectPanel._dropped_models(mime, self.object_panel.drop_suffixes)
 
     def _refresh_drop_suffixes(self):
-        """STL always; STEP too when FreeCAD is there to tessellate it."""
-        from ..importers import find_freecad
+        """STL, OBJ and PLY always; STEP too when FreeCAD is there to tessellate it."""
+        from ..importers import MESH_IMPORT_SUFFIXES, find_freecad
         step_ok = find_freecad(preferred=self._freecad_preferred()) is not None
-        self.object_panel.drop_suffixes = (('.stl', '.step', '.stp') if step_ok
-                                           else ('.stl',))
+        meshes = ('.stl',) + tuple(MESH_IMPORT_SUFFIXES)
+        self.object_panel.drop_suffixes = (meshes + ('.step', '.stp') if step_ok else meshes)
 
     # ---- construction --------------------------------------------------
     def _build_ui(self):
@@ -1107,7 +1112,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return action
 
         add(file_menu, 'new_project', 'New project...', self.new_project, QtGui.QKeySequence.New)
-        add(file_menu, 'open', 'Open STL...', self.open_stl_dialog, QtGui.QKeySequence.Open)
+        add(file_menu, 'open', 'Open model (STL, OBJ, PLY)...', self.open_stl_dialog, QtGui.QKeySequence.Open)
         add(file_menu, 'import_step', 'Import STEP...', self.import_step_dialog)
         add(file_menu, 'open_project', 'Open project...', self.open_project_dialog)
         add(file_menu, 'save_project', 'Save project...', self.save_project, QtGui.QKeySequence.Save)
@@ -1743,7 +1748,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return True
 
     def add_keepout_dialog(self):
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, 'Add keep-out mesh', '', 'STL (*.stl)')
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, 'Add keep-out mesh', '', MESH_FILE_FILTER)
         if not path:
             return None
         from ..keepout import MODES
@@ -3807,7 +3812,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ---- whole-file checks -----------------------------------------------
     def measure_stl_dialog(self):
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, 'Measure STL', '', 'STL (*.stl)')
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, 'Measure STL', '', MESH_FILE_FILTER)
         if path:
             self.measure_stl(path)
 
@@ -3836,7 +3841,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def inspect_stl_dialog(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, 'Inspect STL', '', 'STL (*.stl)')
+            self, 'Inspect STL', '', MESH_FILE_FILTER)
         if path:
             self.inspect_stl_file(path)
 
@@ -3849,7 +3854,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def validate_stl_dialog(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, 'Validate STL', '', 'STL (*.stl)')
+            self, 'Validate STL', '', MESH_FILE_FILTER)
         if path:
             self.validate_stl_file(path)
 
@@ -4639,7 +4644,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """
         from ..importers import find_freecad
         step_ok = find_freecad(preferred=self._freecad_preferred()) is not None
-        filters = 'STL (*.stl);;STEP (*.step *.stp)' if step_ok else 'STL (*.stl)'
+        filters = MESH_FILE_FILTER + (';;STEP (*.step *.stp)' if step_ok else '')
         paths, _ = QtWidgets.QFileDialog.getOpenFileNames(self, 'Add model', '', filters)
         if not paths:
             return None
@@ -4752,7 +4757,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def open_stl_dialog(self):
         """Open a new plate; every further file chosen joins it."""
-        paths, _ = QtWidgets.QFileDialog.getOpenFileNames(self, 'Open STL', '', 'STL (*.stl)')
+        paths, _ = QtWidgets.QFileDialog.getOpenFileNames(self, 'Open model', '', MESH_FILE_FILTER)
         if paths:
             return self._open_or_add(paths, replace=True)
         return None
@@ -4783,7 +4788,18 @@ class MainWindow(QtWidgets.QMainWindow):
         opening = replace or not self.document.source
         if opening and self.document.source and not self._confirm_discard_or_save():
             return False
-        resolved = self._model_paths_to_stl(paths)
+        steps = [path for path in paths if Path(path).suffix.lower() in ('.step', '.stp')]
+        if not steps:
+            return self._place_models(paths, opening)
+        params = self._step_import_parameters(steps)
+        if params is None:
+            self.statusBar().showMessage('STEP import canceled', 4000)
+            return None
+        self._start_step_import(paths, steps, params, opening)
+        return True
+
+    def _place_models(self, resolved, opening):
+        """Open ``resolved`` as a new plate or add it to the loaded one."""
         if not resolved:
             return None
         if not opening:
@@ -4798,48 +4814,145 @@ class MainWindow(QtWidgets.QMainWindow):
         self._pending_adds = resolved[1:]
         return True
 
-    def _model_paths_to_stl(self, paths):
-        """STL paths as given; STEP tessellated to a temp STL, or dropped with a report."""
-        resolved = []
-        for path in paths:
-            if Path(path).suffix.lower() in ('.step', '.stp'):
-                stl = self._tessellate_step_to_temp(path)
-                if stl is not None:
-                    resolved.append(str(stl))
-            else:
-                resolved.append(path)
-        return resolved
+    def _step_import_parameters(self, step_paths):
+        """Tessellation choices for this import, or ``None`` when canceled.
 
-    def _tessellate_step_to_temp(self, path):
-        """Tessellate STEP to a durable temp STL using document repair settings."""
+        The dialog is skipped (project settings apply as they are) when the
+        person ticked "Don't ask again", and in headless runs, which must not
+        block on a modal. Returns ``linear_deflection_mm`` (``'auto'``, a
+        number, or ``None`` for the project setting), ``angular_deflection_deg``
+        (number or ``None``) and ``apply_to_project``.
+        """
+        params = {'linear_deflection_mm': None, 'angular_deflection_deg': None,
+                  'apply_to_project': False}
+        if self.headless or not self.editor_preferences.get('step_import_prompt', True):
+            return params
+        from .step_import_dialog import StepImportDialog
+        dialog = StepImportDialog(self.document.settings, step_paths, self)
+        self._step_dialog = dialog  # reachable from tests while it is open
+        try:
+            if dialog.exec() != QtWidgets.QDialog.Accepted:
+                return None
+            chosen = dialog.values()
+        finally:
+            self._step_dialog = None
+        if chosen['dont_ask_again']:
+            self.editor_preferences['step_import_prompt'] = False
+            save_preferences(self.editor_preferences)
+        params.update({key: chosen[key] for key in params})
+        return params
+
+    def _start_step_import(self, paths, steps, params, opening):
+        """Tessellate ``steps`` on the job pool, then place everything."""
+        settings = deepcopy(self.document.settings)
+        preferred = self._freecad_preferred()
+        self._step_import = {'paths': list(paths), 'opening': opening, 'params': params}
+
+        def run(token, progress):
+            done = []
+            try:
+                for index, step in enumerate(steps):
+                    progress(f'tessellating {Path(step).name} ({index + 1}/{len(steps)})',
+                             index, len(steps))
+                    done.append((step, self._tessellate_step_to_temp(
+                        step, settings, params, token, preferred)))
+            except BaseException:
+                for _step, stl in done:
+                    try:
+                        Path(stl).unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                raise
+            return done
+
+        self.statusBar().showMessage(f'importing {len(steps)} STEP file(s) with FreeCAD '
+                                     '(Esc cancels)...')
+        self.jobs.submit('step_import', run)
+
+    def _tessellate_step_to_temp(self, path, settings=None, params=None, cancel=None,
+                                 preferred=None):
+        """Tessellate one STEP file to a temp STL (runs on a worker thread).
+
+        ``params`` (the dialog's choices) override the settings'
+        ``repair.step_*`` values for this import. The import report is kept in
+        ``self.step_reports[path]``. Raises ``VoxelMillError`` on failure.
+        """
         from ..importers import tessellate_step
+        params = params or {}
         fd, stl = tempfile.mkstemp(suffix='.stl', prefix='voxelmill-step-')
         os.close(fd)
         stl_path = Path(stl)
         try:
-            tessellate_step(path, self.document.settings, stl_path,
-                            preferred=self._freecad_preferred())
-        except VoxelMillError as error:
+            report = tessellate_step(
+                path, settings if settings is not None else self.document.settings, stl_path,
+                cancel=cancel, preferred=preferred if preferred is not None else self._freecad_preferred(),
+                linear_deflection_mm=params.get('linear_deflection_mm'),
+                angular_deflection_deg=params.get('angular_deflection_deg'))
+        except BaseException:
             try:
                 stl_path.unlink(missing_ok=True)
             except OSError:
                 pass
-            self._report_error(error.to_dict(), 'import STEP')
-            return None
+            raise
+        self.step_reports[str(path)] = report
         return stl_path
+
+    def _finish_step_import(self, done):
+        """Every STEP file is an STL now: save the choices if asked, place the parts."""
+        context, self._step_import = self._step_import, None
+        if not context:
+            return
+        mapping = {str(step): str(stl) for step, stl in done}
+        resolved = [mapping.get(path, path) for path in context['paths']]
+        params = context['params']
+        if params.get('apply_to_project'):
+            settings = deepcopy(self.document.settings)
+            if params.get('linear_deflection_mm') is not None:
+                settings['repair']['step_linear_deflection_mm'] = params['linear_deflection_mm']
+            if params.get('angular_deflection_deg') is not None:
+                settings['repair']['step_angular_deflection_deg'] = params['angular_deflection_deg']
+            try:
+                self.document.set_settings(settings)
+            except VoxelMillError as error:
+                self._report_error(error.to_dict(), 'import STEP')
+            else:
+                self._sync_widgets_from_document()
+                self._refresh_undo()
+        reports = [self.step_reports.get(str(step)) for step, _stl in done]
+        counts = [report['triangle_count'] for report in reports if report]
+        first = next((report for report in reports if report), None)
+        self._place_models(resolved, context['opening'])
+        if first is not None:
+            self.statusBar().showMessage(
+                f'STEP import: {sum(counts)} triangles, linear deflection '
+                f'{first["linear_deflection_mm"]:.4g} mm ({first["linear_deflection_source"]}), '
+                f'angular {first["angular_deflection_deg"]:g} deg', 10000)
+
+    def _on_stale_job(self, result):
+        """A superseded result is dropped, except an STEP import that finished.
+
+        The tessellation took real time and its files exist; losing them
+        because some unrelated edit bumped the generation would mean asking
+        the person to start over. A canceled import just says so.
+        """
+        if result.name == 'step_import':
+            if result.ok and getattr(self, '_step_import', None):
+                return self._finish_step_import(result.value)
+            self._step_import = None
+            self.statusBar().showMessage('STEP import canceled', 4000)
+            return None
+        self.statusBar().showMessage(f'discarded stale {result.name} result', 3000)
+        return None
 
     def import_step(self, path):
         """Tessellate one STEP file onto the plate: added, or opened if it is empty.
 
-        This used to open the result as a new document, which discarded the
-        plate it was imported into.
+        The work runs on the job pool; the part appears when it finishes.
+        Returns ``True`` once the import has started, ``None`` when it was not
+        (canceled prompt, error).
         """
-        stl_paths = self._model_paths_to_stl([str(path)])
-        if not stl_paths:
-            return None
-        if self._open_or_add(stl_paths) is False:
-            return None
-        return Path(stl_paths[0])
+        result = self._open_or_add([str(path)])
+        return True if result else None
 
     def open_project_dialog(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, 'Open project', '', 'VoxelMill (*.voxmil)')

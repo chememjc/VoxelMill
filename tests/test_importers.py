@@ -151,7 +151,11 @@ def test_tessellate_box_step(tmp_path):
     assert report['engine'] == str(engine)
     assert report['freecad_version_string'] is not None
     assert report['warnings'] == []
-    assert report['linear_deflection_mm'] == pytest.approx(0.1)
+    # Default is auto: half the smaller pixel pitch of the default printer.
+    pitch = min(_settings()['printer']['pixel_pitch_mm'])
+    assert report['linear_deflection_mm'] == pytest.approx(0.5 * pitch)
+    assert report['linear_deflection_source'] == 'auto'
+    assert report['pixel_pitch_mm'] == pytest.approx(pitch)
     assert report['angular_deflection_deg'] == pytest.approx(15.0)
     assert report['triangle_count'] == 12
     assert report['bounds'][0] == pytest.approx([0.0, 0.0, 0.0])
@@ -172,6 +176,7 @@ def test_tessellate_respects_linear_deflection_override(tmp_path):
     write_box_step(step, (10.0, 20.0, 30.0))
     report = tessellate_step(step, _settings(step_linear_deflection_mm=0.05), stl)
     assert report['linear_deflection_mm'] == pytest.approx(0.05)
+    assert report['linear_deflection_source'] == 'explicit'
     assert report['triangle_count'] >= 12
 
 
@@ -408,3 +413,208 @@ def test_real_freecad_stderr_has_no_qpa_warning(tmp_path, monkeypatch):
     assert proc.returncode == 0
     assert 'has no effect' not in proc.stderr
     assert 'QT_QPA_PLATFORM' not in proc.stderr
+
+
+# ---- effective deflection (no FreeCAD needed) -----------------------------
+
+def test_effective_deflection_auto_is_half_the_smaller_pixel_pitch():
+    from voxelmill.importers import effective_step_deflection
+    settings = _settings()
+    pitch = min(settings['printer']['pixel_pitch_mm'])
+    got = effective_step_deflection(settings)
+    assert got['linear_deflection_mm'] == pytest.approx(0.5 * pitch)
+    assert got['linear_source'] == 'auto'
+    assert got['pixel_pitch_mm'] == pytest.approx(pitch)
+    assert got['angular_deflection_deg'] == 15.0 and got['angular_source'] == 'default'
+    # A non-square pixel uses the smaller pitch.
+    settings['printer']['pixel_pitch_mm'] = [0.05, 0.02]
+    assert effective_step_deflection(settings)['linear_deflection_mm'] == pytest.approx(0.01)
+
+
+def test_effective_deflection_explicit_values_and_overrides():
+    from voxelmill.importers import effective_step_deflection
+    settings = _settings(step_linear_deflection_mm=0.1, step_angular_deflection_deg=7.5)
+    got = effective_step_deflection(settings)
+    assert (got['linear_deflection_mm'], got['linear_source']) == (0.1, 'explicit')
+    assert (got['angular_deflection_deg'], got['angular_source']) == (7.5, 'explicit')
+    got = effective_step_deflection(settings, linear_mm='auto', angular_deg=20)
+    assert got['linear_source'] == 'auto' and got['angular_deflection_deg'] == 20.0
+    assert effective_step_deflection(_settings(), linear_mm=0.2)['linear_deflection_mm'] == 0.2
+
+
+@pytest.mark.parametrize('linear, angular', [(0, None), (-1, None), (float('nan'), None),
+                                             (True, None), ('fine', None), (None, 0),
+                                             (None, 91), (None, float('inf'))])
+def test_effective_deflection_rejects_bad_values(linear, angular):
+    from voxelmill.importers import effective_step_deflection
+    with pytest.raises(VoxelMillError) as caught:
+        effective_step_deflection(_settings(), linear, angular)
+    assert caught.value.code == 'step_import'
+
+
+def test_settings_accept_auto_or_a_positive_number_and_reject_the_rest():
+    for value in ('auto', 0.1, 2):
+        assert resolve_settings(None, None, {'repair': {'step_linear_deflection_mm': value}})
+    for value in (0, -0.1, 'half', None, True):
+        with pytest.raises(VoxelMillError):
+            resolve_settings(None, None, {'repair': {'step_linear_deflection_mm': value}})
+    for value in (0, 91, 'x'):
+        with pytest.raises(VoxelMillError):
+            resolve_settings(None, None, {'repair': {'step_angular_deflection_deg': value}})
+    assert _settings()['repair']['step_linear_deflection_mm'] == 'auto'
+
+
+def test_an_old_project_keeps_its_explicit_deflection_and_gains_the_angle():
+    from voxelmill.versioning import fill_settings_v1_gaps
+    old = _settings()
+    del old['repair']['step_angular_deflection_deg']
+    old['repair']['step_linear_deflection_mm'] = 0.1
+    filled = fill_settings_v1_gaps(old)
+    assert filled['repair']['step_linear_deflection_mm'] == 0.1
+    assert filled['repair']['step_angular_deflection_deg'] == 15.0
+
+
+def test_freecad_path_is_read_from_editor_json_without_qt(monkeypatch, tmp_path):
+    from voxelmill.importers import stored_freecad_path
+    config = tmp_path / 'xdg'
+    (config / 'voxelmill').mkdir(parents=True)
+    monkeypatch.setenv('XDG_CONFIG_HOME', str(config))
+    assert stored_freecad_path() is None
+    fake = tmp_path / 'freecadcmd'
+    fake.write_text('#!/bin/sh\n')
+    fake.chmod(0o755)
+    (config / 'voxelmill' / 'editor.json').write_text(json.dumps({'freecad_path': str(fake)}))
+    assert stored_freecad_path() == str(fake)
+    monkeypatch.delenv('VOXELMILL_FREECAD', raising=False)
+    monkeypatch.delenv('FREECAD', raising=False)
+    monkeypatch.setattr(shutil, 'which', lambda _name: None)
+    assert find_freecad() == fake
+    # An explicit environment variable still wins over the stored preference.
+    other = tmp_path / 'other'
+    other.write_text('#!/bin/sh\n')
+    other.chmod(0o755)
+    monkeypatch.setenv('VOXELMILL_FREECAD', str(other))
+    assert find_freecad() == other
+    (config / 'voxelmill' / 'editor.json').write_text('{not json')
+    assert stored_freecad_path() is None
+
+
+# ---- real FreeCAD under a simulated AppImage environment -------------------
+
+def _real_freecad_or_skip(monkeypatch):
+    raw = os.environ.get('VOXELMILL_FREECAD') or os.environ.get('FREECAD')
+    if not raw:
+        pytest.skip('no FreeCAD (set VOXELMILL_FREECAD)')
+    monkeypatch.setenv('VOXELMILL_FREECAD', raw)
+    return raw
+
+
+def _simulate_appimage(monkeypatch, tmp_path):
+    """The variables AppRun exports, pointing nowhere useful, plus the saved originals."""
+    root = tmp_path / 'mount'
+    (root / 'usr' / 'lib' / 'python3.10' / 'site-packages').mkdir(parents=True)
+    monkeypatch.setenv('APPDIR', str(root))
+    monkeypatch.setenv('APPIMAGE', str(tmp_path / 'VoxelMill.AppImage'))
+    monkeypatch.setenv('PYTHONHOME', str(root / 'usr'))
+    monkeypatch.setenv('PYTHONNOUSERSITE', '1')
+    monkeypatch.setenv('PYTHONPATH', str(root / 'usr' / 'lib' / 'python3.10' / 'site-packages'))
+    monkeypatch.setenv('LD_LIBRARY_PATH', f'{root}/usr/lib')
+    monkeypatch.setenv('QT_PLUGIN_PATH', str(root / 'qt'))
+    monkeypatch.setenv('QT_QPA_PLATFORM_PLUGIN_PATH', str(root / 'qt' / 'platforms'))
+    from voxelmill.childenv import APPRUN_VARS, ORIG_PREFIX, UNSET
+    for name in APPRUN_VARS:
+        monkeypatch.setenv(ORIG_PREFIX + name, UNSET)
+    monkeypatch.setenv('VOXELMILL_ORIG_SAVED', '1')
+
+
+def test_step_import_survives_the_appimage_environment(tmp_path, monkeypatch):
+    """The 0.7.0 failure: FreeCAD inherited AppRun's Python and library paths."""
+    _real_freecad_or_skip(monkeypatch)
+    folder = tmp_path / 'a folder with spaces'
+    step = folder / 'box.step'
+    write_box_step(step, (10.0, 20.0, 30.0))
+    _simulate_appimage(monkeypatch, tmp_path)
+    import subprocess
+    seen = []
+    real_popen = subprocess.Popen
+
+    def spy(argv, **kwargs):
+        seen.append(dict(kwargs['env']))
+        return real_popen(argv, **kwargs)
+
+    monkeypatch.setattr('voxelmill.importers.subprocess.Popen', spy)
+    report = tessellate_step(step, _settings(), folder / 'out put.stl')
+    assert report['triangle_count'] == 12
+    # What FreeCAD was actually given: none of AppRun's overrides, no bookkeeping.
+    env = seen[-1]
+    for name in ('PYTHONHOME', 'PYTHONPATH', 'PYTHONNOUSERSITE', 'LD_LIBRARY_PATH',
+                 'QT_PLUGIN_PATH', 'QT_QPA_PLATFORM_PLUGIN_PATH'):
+        assert name not in env, name
+    assert not [key for key in env if key.startswith('VOXELMILL_ORIG_')]
+    assert 'FC_SCRIPT_ARGS' in env and env.get('FREECAD_QT_QPA_PLATFORM') == 'offscreen'
+
+
+def test_step_import_survives_an_appimage_without_saved_originals(tmp_path, monkeypatch):
+    _real_freecad_or_skip(monkeypatch)
+    step = tmp_path / 'box.step'
+    write_box_step(step, (5.0, 5.0, 5.0))
+    _simulate_appimage(monkeypatch, tmp_path)
+    from voxelmill.childenv import APPRUN_VARS, ORIG_PREFIX
+    for name in APPRUN_VARS:
+        monkeypatch.delenv(ORIG_PREFIX + name)
+    monkeypatch.delenv('VOXELMILL_ORIG_SAVED')
+    assert tessellate_step(step, _settings(), tmp_path / 'o.stl')['triangle_count'] == 12
+
+
+def _chord_deviation_of_cylinder(stl_path, radius):
+    with open_stl(stl_path) as mesh:
+        tri = np.asarray(mesh.triangles, dtype=np.float64)
+    worst = 0.0
+    # Wall triangles span both end heights; cap triangles (one height) may
+    # use long chords across the disc, which are not the surface being tested.
+    tri = tri[np.ptp(tri[:, :, 2], axis=1) > 1e-6]
+    edges = [(0, 1), (1, 2), (2, 0)]
+    for a, b in edges:
+        p, q = tri[:, a, :], tri[:, b, :]
+        rp, rq = np.hypot(p[:, 0], p[:, 1]), np.hypot(q[:, 0], q[:, 1])
+        on_wall = (np.abs(rp - radius) < 1e-3) & (np.abs(rq - radius) < 1e-3)
+        mid = (p + q) / 2
+        rm = np.hypot(mid[:, 0], mid[:, 1])
+        if on_wall.any():
+            worst = max(worst, float((radius - rm[on_wall]).max()))
+    return worst
+
+
+def test_auto_deflection_keeps_a_cylinder_within_half_a_pixel(tmp_path, monkeypatch):
+    from voxelmill.importers import write_cylinder_step
+    _real_freecad_or_skip(monkeypatch)
+    step = tmp_path / 'cyl.step'
+    write_cylinder_step(step, 6.0, 12.0)
+    settings = _settings()
+    half_pixel = 0.5 * min(settings['printer']['pixel_pitch_mm'])
+    fine = tessellate_step(step, settings, tmp_path / 'fine.stl')
+    assert fine['linear_deflection_mm'] == pytest.approx(half_pixel)
+    assert _chord_deviation_of_cylinder(tmp_path / 'fine.stl', 6.0) <= half_pixel * 1.001 + 1e-6
+    # The old default (0.1 mm) is far coarser than half a pixel on this printer.
+    coarse = tessellate_step(step, settings, tmp_path / 'coarse.stl',
+                             linear_deflection_mm=0.1)
+    assert coarse['linear_deflection_source'] == 'explicit'
+    assert coarse['triangle_count'] < fine['triangle_count']
+    assert _chord_deviation_of_cylinder(tmp_path / 'coarse.stl', 6.0) > half_pixel
+
+
+def test_cli_import_step_deflection_flags_and_report(tmp_path, monkeypatch):
+    from voxelmill.cli import main
+    _real_freecad_or_skip(monkeypatch)
+    step = tmp_path / 'box.step'
+    write_box_step(step, (5.0, 5.0, 5.0))
+    report_path = tmp_path / 'r.json'
+    code = main(['import-step', str(step), '--output', str(tmp_path / 'o.stl'),
+                 '--linear-deflection-mm', '0.2', '--angular-deflection-deg', '30',
+                 '--report', str(report_path)])
+    assert code == 0
+    payload = json.loads(report_path.read_text())
+    assert payload['linear_deflection_mm'] == 0.2
+    assert payload['linear_deflection_source'] == 'explicit'
+    assert payload['angular_deflection_deg'] == 30.0
+    assert payload['pixel_pitch_mm'] > 0 and payload['triangle_count'] == 12

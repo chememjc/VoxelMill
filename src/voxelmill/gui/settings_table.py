@@ -443,6 +443,15 @@ class SettingsTableWidget(QtWidgets.QWidget):
                 return float(text) if text else None
             except ValueError:
                 return text
+        if descriptor.value_type in ('auto_int', 'auto_float'):
+            # The text auto, or a number; a malformed entry stays text so
+            # validation names the setting.
+            if text.lower() == 'auto':
+                return 'auto'
+            try:
+                return int(text) if descriptor.value_type == 'auto_int' else float(text)
+            except ValueError:
+                return text
         if descriptor.value_type == 'list':
             import json
             return json.loads(text) if text else []

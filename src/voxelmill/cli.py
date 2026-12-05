@@ -1047,7 +1047,10 @@ def cmd_import_step(args):
     with warnings.catch_warnings():
         # The report carries the same warnings; print each once, plainly.
         warnings.simplefilter('ignore', FreeCADVersionWarning)
-        report = tessellate_step(args.input, settings, args.output, cancel=CancellationToken())
+        report = tessellate_step(
+            args.input, settings, args.output, cancel=CancellationToken(),
+            linear_deflection_mm=args.linear_deflection_mm,
+            angular_deflection_deg=args.angular_deflection_deg)
     for item in report.get('warnings') or ():
         print(f"WARNING: {item['message']}", file=sys.stderr)
     _emit({'schema_version': 1, 'command': 'import-step', **report}, args.report)
@@ -1451,6 +1454,14 @@ def build_parser():
                                  help='tessellate a STEP file to STL via FreeCAD')
     import_step.add_argument('input', help='STEP (.step/.stp) source')
     import_step.add_argument('--output', required=True, help='STL destination')
+    import_step.add_argument(
+        '--linear-deflection-mm', type=float, metavar='MM', default=None,
+        help='tessellation chord error in mm (default: repair.step_linear_deflection_mm, '
+             'auto = half the smaller printer pixel pitch)')
+    import_step.add_argument(
+        '--angular-deflection-deg', type=float, metavar='DEG', default=None,
+        help='tessellation normal-angle limit in degrees (default: '
+             'repair.step_angular_deflection_deg, 15)')
     import_step.set_defaults(func=cmd_import_step)
 
     inspect = sub.add_parser('inspect', parents=[common], help='full-resolution mesh inventory')
@@ -1461,7 +1472,7 @@ def build_parser():
     inspect.set_defaults(func=cmd_inspect)
 
     prep = sub.add_parser('prepare', parents=[common], help='place, support, export and re-verify')
-    prep.add_argument('input')
+    prep.add_argument('input', help='mesh to prepare: .stl, .obj or .ply')
     prep.add_argument('--output', required=False,
                       help='supported STL destination; omit to produce evidence only')
     prep.add_argument('--rotate', nargs='+', metavar='DEG',
@@ -1655,7 +1666,7 @@ def build_parser():
     measure = sub.add_parser('measure', parents=[common],
                              help='sizes before and after a proposed pose, scale and mirror; '
                                   'writes nothing')
-    measure.add_argument('input')
+    measure.add_argument('input', help='mesh: .stl, .obj or .ply')
     measure.add_argument('--rotate', nargs='+', metavar='DEG',
                          help='RX RY RZ extrinsic degrees; auto is not accepted here because a '
                               'search result is not a measurement of a chosen pose')
@@ -1680,7 +1691,7 @@ def build_parser():
                                   'classified (truncate, keep or fail, with reason and depth) as '
                                   'prepare would decide it after correction, without paint or '
                                   'keep-outs')
-    islands.add_argument('input')
+    islands.add_argument('input', help='mesh: .stl, .obj or .ply')
     islands.add_argument('--max-examples', type=int, default=64,
                          help='cap on reported island positions; the count is never capped')
     islands.set_defaults(func=cmd_islands)
@@ -1792,7 +1803,7 @@ def build_parser():
     cap = sub.add_parser(
         'cap', parents=[common],
         help='fill near-planar open boundary loops; refuse non-planar holes')
-    cap.add_argument('input', help='open or closed STL')
+    cap.add_argument('input', help='open or closed mesh (.stl, .obj, .ply)')
     cap.add_argument('--output', required=True,
                      help='destination STL; written only when every boundary loop caps')
     cap.set_defaults(func=cmd_cap)
@@ -1800,7 +1811,7 @@ def build_parser():
     hollow_cmd = sub.add_parser(
         'hollow', parents=[common],
         help='voxel-hollow a solid with optional drain/vent holes and lattice infill')
-    hollow_cmd.add_argument('input', help='source STL')
+    hollow_cmd.add_argument('input', help='source mesh (.stl, .obj, .ply)')
     hollow_cmd.add_argument('--output', required=True, help='hollowed STL destination')
     hollow_cmd.add_argument('--no-holes', action='store_true',
                             help='keep an enclosed cavity; skip automatic drain/vent pairs')
@@ -1809,7 +1820,7 @@ def build_parser():
     thickness_cmd = sub.add_parser(
         'thickness', parents=[common],
         help='report wall thickness from a voxel distance transform')
-    thickness_cmd.add_argument('input', help='source STL')
+    thickness_cmd.add_argument('input', help='source mesh (.stl, .obj, .ply)')
     thickness_cmd.add_argument('--threshold-mm', type=float,
                                help='thin-region threshold; defaults to hollow.min_wall_thickness_mm')
     thickness_cmd.set_defaults(func=cmd_thickness)

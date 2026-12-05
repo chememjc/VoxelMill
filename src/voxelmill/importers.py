@@ -22,9 +22,14 @@ import warnings
 
 import numpy as np
 
+from .childenv import clean_env
 from .contracts import Canceled, CancellationToken, VoxelMillError
 
 ANGULAR_DEFLECTION_DEG = 15.0
+#: Fraction of the smaller printer pixel pitch used as the automatic linear
+#: deflection: a chord error of half a pixel cannot move a sliced edge by
+#: more than one pixel.
+AUTO_DEFLECTION_PIXEL_FRACTION = 0.5
 #: Oldest FreeCAD VoxelMill is tested against. FreeCAD moved from 1.x to
 #: year-based numbering (26.3 follows 1.1.3), so versions compare as integer
 #: tuples, never as strings. Older or unknown versions only warn.
@@ -214,6 +219,22 @@ def _installed_freecad_candidates() -> Iterable[Path]:
                 yield from sorted(root.glob('FreeCAD*'))
 
 
+def stored_freecad_path() -> str | None:
+    """The editor's saved ``freecad_path`` (``editor.json``), read without Qt.
+
+    Read only: the command line never writes the editor preferences. Mirrors
+    ``gui.notifications.config_dir`` (``$XDG_CONFIG_HOME`` or ``~/.config``).
+    """
+    base = os.environ.get('XDG_CONFIG_HOME') or ''
+    root = Path(base) if base.strip() else Path.home() / '.config'
+    try:
+        data = json.loads((root / 'voxelmill' / 'editor.json').read_text())
+    except (OSError, ValueError):
+        return None
+    value = data.get('freecad_path') if isinstance(data, dict) else None
+    return value if isinstance(value, str) and value else None
+
+
 def find_freecad(preferred: str | Path | None = None) -> Path | None:
     """Return an executable FreeCAD binary, or ``None`` if none is available.
 
@@ -228,7 +249,7 @@ def find_freecad(preferred: str | Path | None = None) -> Path | None:
         if raw:
             return interpret_freecad_path(raw)
 
-    found = interpret_freecad_path(preferred)
+    found = interpret_freecad_path(preferred or stored_freecad_path())
     if found is not None:
         return found
 
@@ -326,7 +347,9 @@ def run_freecad_helper(argv: list[str], *, cancel: CancellationToken | None = No
     if cancel is not None:
         cancel.check()
 
-    env = os.environ.copy()
+    # FreeCAD must not inherit the loader and Python paths of VoxelMill's own
+    # launcher (AppRun, PyInstaller): it would load our libstdc++.
+    env = clean_env()
     env['FC_SCRIPT_ARGS'] = _pack_args(argv)
     # Hosts without a display must not make FreeCAD try to open one. FreeCAD
     # AppImages ignore QT_QPA_PLATFORM and warn about it; they read
@@ -409,6 +432,60 @@ def run_freecad_helper(argv: list[str], *, cancel: CancellationToken | None = No
     return report
 
 
+def _positive_finite(value: Any, name: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise VoxelMillError('step_import', f'{name} must be a positive number') from exc
+    if isinstance(value, bool) or not math.isfinite(number) or not number > 0:
+        raise VoxelMillError('step_import', f'{name} must be a positive number')
+    return number
+
+
+def effective_step_deflection(settings: dict, linear_mm: Any = None,
+                              angular_deg: Any = None) -> dict[str, Any]:
+    """The tessellation limits a STEP import will use, and where they came from.
+
+    ``linear_mm`` (a number, or ``'auto'``) / ``angular_deg`` (a command-line
+    flag or the import dialog) win over ``settings['repair']``; the text ``auto`` (or an unset linear
+    value) means ``AUTO_DEFLECTION_PIXEL_FRACTION`` times the smaller printer
+    pixel pitch. Returns ``linear_deflection_mm``, ``linear_source`` (``auto``
+    or ``explicit``), ``angular_deflection_deg``, ``angular_source`` and
+    ``pixel_pitch_mm`` (the smaller pitch, or ``None`` without a printer).
+    """
+    repair = (settings or {}).get('repair') or {}
+    pitch = None
+    try:
+        values = [float(v) for v in (settings or {}).get('printer', {}).get('pixel_pitch_mm') or ()]
+        if values and all(math.isfinite(v) and v > 0 for v in values):
+            pitch = min(values)
+    except (TypeError, ValueError):
+        pitch = None
+    linear = linear_mm if linear_mm is not None else repair.get('step_linear_deflection_mm', 'auto')
+    explicit_linear = not (isinstance(linear, str) and linear.strip().lower() == 'auto')
+    if explicit_linear:
+        linear_value = _positive_finite(linear, 'STEP linear deflection')
+    else:
+        if pitch is None:
+            raise VoxelMillError(
+                'step_import', 'repair.step_linear_deflection_mm is auto but the printer '
+                'has no usable pixel pitch; give a number of millimeters')
+        linear_value = AUTO_DEFLECTION_PIXEL_FRACTION * pitch
+    angular = angular_deg if angular_deg is not None else repair.get(
+        'step_angular_deflection_deg', ANGULAR_DEFLECTION_DEG)
+    angular_value = _positive_finite(angular, 'STEP angular deflection')
+    if angular_value > 90:
+        raise VoxelMillError('step_import', 'STEP angular deflection must be at most 90 degrees')
+    default_angle = angular_deg is None and angular_value == ANGULAR_DEFLECTION_DEG
+    return {
+        'linear_deflection_mm': linear_value,
+        'linear_source': 'explicit' if explicit_linear else 'auto',
+        'angular_deflection_deg': angular_value,
+        'angular_source': 'default' if default_angle else 'explicit',
+        'pixel_pitch_mm': pitch,
+    }
+
+
 def write_box_step(output_step: str | Path, size_mm=(10.0, 20.0, 30.0),
                    *, cancel: CancellationToken | None = None) -> dict[str, Any]:
     """Write a rectangular solid STEP via FreeCAD (used by tests and fixtures)."""
@@ -417,6 +494,18 @@ def write_box_step(output_step: str | Path, size_mm=(10.0, 20.0, 30.0),
     sx, sy, sz = (float(v) for v in size_mm)
     return run_freecad_helper(
         ['box', str(out), '0.1', '15', '--box-size', str(sx), str(sy), str(sz)],
+        cancel=cancel,
+    )
+
+
+def write_cylinder_step(output_step: str | Path, radius_mm: float = 5.0, height_mm: float = 20.0,
+                        *, cancel: CancellationToken | None = None) -> dict[str, Any]:
+    """Write a cylinder (axis Z, base at the origin) STEP via FreeCAD (tests, fixtures)."""
+    out = Path(output_step).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    return run_freecad_helper(
+        ['cylinder', str(out), '0.1', '15',
+         '--cylinder-size', str(float(radius_mm)), str(float(height_mm))],
         cancel=cancel,
     )
 
@@ -464,18 +553,24 @@ def apply_step_weld(stl_path: str | Path, weld_tolerance_mm: float,
 
 def tessellate_step(path: str | Path, settings: dict, output_stl: str | Path,
                     cancel: CancellationToken | None = None,
-                    preferred: str | Path | None = None) -> dict[str, Any]:
+                    preferred: str | Path | None = None, *,
+                    linear_deflection_mm: float | None = None,
+                    angular_deflection_deg: float | None = None) -> dict[str, Any]:
     """Tessellate ``path`` (STEP) to ``output_stl`` using FreeCAD headlessly.
 
-    Linear deflection comes from ``settings['repair']['step_linear_deflection_mm']``
-    (default 0.1 mm). Angular deflection is fixed at 15 degrees. When
-    ``repair.weld_tolerance_mm`` is positive, near-duplicate vertices are welded
-    before the STL is finalized. Returns a report with engine path (as given,
-    symlinks kept), FreeCAD version (``freecad_version`` as FreeCAD reports it,
+    The limits come from :func:`effective_step_deflection`:
+    ``repair.step_linear_deflection_mm`` (``auto`` = half the smaller printer
+    pixel pitch, or a positive number of mm) and
+    ``repair.step_angular_deflection_deg`` (default 15), unless the keyword
+    arguments override them for this import. When ``repair.weld_tolerance_mm``
+    is positive, near-duplicate vertices are welded before the STL is
+    finalized. Returns a report with engine path (as given, symlinks kept),
+    FreeCAD version (``freecad_version`` as FreeCAD reports it,
     ``freecad_version_string`` such as ``26.3.0``), ``warnings`` (structured
     dicts, non-empty when FreeCAD is older than :data:`MIN_FREECAD_VERSION` or
     its version is unreadable; also raised as :class:`FreeCADVersionWarning`
-    so the CLI shows them on stderr), deflection, weld tolerance, triangle count and
+    so the CLI shows them on stderr), the effective deflections with their
+    sources and the pixel pitch, weld tolerance, triangle count and
     axis-aligned bounds in millimeters. ``preferred`` is forwarded to
     :func:`resolve_freecad` (editor ``freecad_path``).
     """
@@ -488,14 +583,9 @@ def tessellate_step(path: str | Path, settings: dict, output_stl: str | Path,
                         f'STEP import expects a .step/.stp file, got {source.suffix!r}')
 
     repair = settings.get('repair') or {}
-    try:
-        linear = float(repair['step_linear_deflection_mm'])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise VoxelMillError('step_import',
-                        'settings.repair.step_linear_deflection_mm is required and must be a positive number') from exc
-    if not (linear > 0):
-        raise VoxelMillError('step_import',
-                        'repair.step_linear_deflection_mm must be positive')
+    limits = effective_step_deflection(settings, linear_deflection_mm, angular_deflection_deg)
+    linear = limits['linear_deflection_mm']
+    angular = limits['angular_deflection_deg']
     weld_tol = _repair_weld_tolerance_mm(repair)
 
     destination = Path(output_stl).resolve()
@@ -503,8 +593,9 @@ def tessellate_step(path: str | Path, settings: dict, output_stl: str | Path,
         raise VoxelMillError('step_import', 'STEP input and STL output must be different paths')
     destination.parent.mkdir(parents=True, exist_ok=True)
 
+    started = time.monotonic()
     raw = run_freecad_helper(
-        [str(source.resolve()), str(destination), str(linear), str(ANGULAR_DEFLECTION_DEG)],
+        [str(source.resolve()), str(destination), repr(linear), repr(angular)],
         cancel=cancel,
         preferred=preferred,
     )
@@ -532,9 +623,361 @@ def tessellate_step(path: str | Path, settings: dict, output_stl: str | Path,
         'freecad_python_version': raw.get('python_version'),
         'warnings': version_warnings,
         'linear_deflection_mm': float(raw.get('linear_deflection_mm', linear)),
-        'angular_deflection_deg': float(raw.get('angular_deflection_deg', ANGULAR_DEFLECTION_DEG)),
+        'linear_deflection_source': limits['linear_source'],
+        'angular_deflection_deg': float(raw.get('angular_deflection_deg', angular)),
+        'angular_deflection_source': limits['angular_source'],
+        'pixel_pitch_mm': limits['pixel_pitch_mm'],
         'weld_tolerance_mm': weld_tol,
         'triangle_count': triangle_count,
         'bounds': raw['bounds'],
+        'elapsed_s': round(time.monotonic() - started, 3),
         'source_format': 'step',
     }
+
+
+# ---------------------------------------------------------------------------
+# OBJ and PLY triangle meshes (numpy and the standard library only)
+# ---------------------------------------------------------------------------
+
+#: Suffixes the mesh loader reads besides ``.stl``.
+MESH_IMPORT_SUFFIXES = ('.obj', '.ply')
+_PLY_TYPES = {
+    'char': 'i1', 'int8': 'i1', 'uchar': 'u1', 'uint8': 'u1',
+    'short': 'i2', 'int16': 'i2', 'ushort': 'u2', 'uint16': 'u2',
+    'int': 'i4', 'int32': 'i4', 'uint': 'u4', 'uint32': 'u4',
+    'float': 'f4', 'float32': 'f4', 'double': 'f8', 'float64': 'f8',
+}
+_PLY_FACE_NAMES = ('vertex_indices', 'vertex_index')
+
+
+def _mesh_error(message: str, **details: Any) -> VoxelMillError:
+    return VoxelMillError('mesh_import', message, details)
+
+
+def _fan(polygons: list[list[int]]) -> list[tuple[int, int, int]]:
+    out: list[tuple[int, int, int]] = []
+    for ring in polygons:
+        first = ring[0]
+        for index in range(1, len(ring) - 1):
+            out.append((first, ring[index], ring[index + 1]))
+    return out
+
+
+def _finish_triangles(vertices: np.ndarray, faces: np.ndarray, label: str) -> np.ndarray:
+    if len(vertices) == 0:
+        raise _mesh_error(f'{label} has no vertices')
+    if len(faces) == 0:
+        raise _mesh_error(f'{label} has no faces')
+    if faces.min() < 0 or faces.max() >= len(vertices):
+        raise _mesh_error(f'{label} has a face index outside its {len(vertices)} vertices')
+    if not np.all(np.isfinite(vertices)):
+        raise _mesh_error(f'{label} has a non-finite vertex coordinate')
+    return np.ascontiguousarray(vertices[faces], dtype=np.float32)
+
+
+def read_obj(path: str | Path, cancel: CancellationToken | None = None) -> np.ndarray:
+    """Triangles ``(n, 3, 3)`` of a Wavefront OBJ file.
+
+    Reads ``v`` and ``f`` lines only: ``f`` accepts ``i``, ``i/t``, ``i//n``
+    and ``i/t/n``, negative (relative) indices, and polygons (fan-triangulated).
+    Groups, objects, normals, texture coordinates, materials and every other
+    line are ignored, and all groups become one mesh.
+    """
+    source = Path(path)
+    vertices: list[tuple[float, float, float]] = []
+    triangles: list[tuple[int, int, int]] = []
+    try:
+        handle = source.open('r', encoding='utf-8', errors='replace')
+    except OSError as exc:
+        raise VoxelMillError('mesh_io', str(exc), {'path': str(source)}) from exc
+    with handle:
+        for number, line in enumerate(handle, 1):
+            if number % 65536 == 0 and cancel is not None:
+                cancel.check()
+            text = line.strip()
+            if not text or text[0] == '#':
+                continue
+            parts = text.split()
+            keyword = parts[0]
+            if keyword == 'v':
+                try:
+                    vertices.append((float(parts[1]), float(parts[2]), float(parts[3])))
+                except (IndexError, ValueError) as exc:
+                    raise _mesh_error(f'OBJ line {number}: bad vertex', path=str(source)) from exc
+            elif keyword == 'f':
+                if len(parts) < 4:
+                    raise _mesh_error(f'OBJ line {number}: a face needs at least 3 vertices',
+                                      path=str(source))
+                ring = []
+                for token in parts[1:]:
+                    try:
+                        index = int(token.split('/', 1)[0])
+                    except ValueError as exc:
+                        raise _mesh_error(f'OBJ line {number}: bad face index {token!r}',
+                                          path=str(source)) from exc
+                    if index == 0:
+                        raise _mesh_error(f'OBJ line {number}: face index 0 is not valid',
+                                          path=str(source))
+                    ring.append(index - 1 if index > 0 else len(vertices) + index)
+                first = ring[0]
+                for position in range(1, len(ring) - 1):
+                    triangles.append((first, ring[position], ring[position + 1]))
+    if not vertices:
+        raise _mesh_error('OBJ has no vertices', path=str(source))
+    if not triangles:
+        raise _mesh_error('OBJ has no faces', path=str(source))
+    return _finish_triangles(np.asarray(vertices, dtype=np.float64),
+                             np.asarray(triangles, dtype=np.int64), 'OBJ')
+
+
+def _ply_header(data: bytes) -> tuple[str, list[dict[str, Any]], int]:
+    """``(format, elements, data_offset)``; elements carry ordered properties."""
+    marker = data.find(b'end_header')
+    if marker < 0 or not data.startswith(b'ply'):
+        raise _mesh_error('not a PLY file (no ply magic or no end_header)')
+    end = data.find(b'\n', marker)
+    if end < 0:
+        raise _mesh_error('PLY header is not terminated')
+    lines = data[:marker].decode('ascii', errors='replace').replace('\r', '').split('\n')
+    if lines[0].strip() != 'ply':
+        raise _mesh_error('not a PLY file (first line must be "ply")')
+    fmt = None
+    elements: list[dict[str, Any]] = []
+    for raw in lines[1:]:
+        fields = raw.split()
+        if not fields or fields[0] in ('comment', 'obj_info'):
+            continue
+        if fields[0] == 'format':
+            fmt = fields[1] if len(fields) > 1 else None
+        elif fields[0] == 'element':
+            try:
+                elements.append({'name': fields[1], 'count': int(fields[2]), 'props': []})
+            except (IndexError, ValueError) as exc:
+                raise _mesh_error(f'PLY header: bad element line {raw!r}') from exc
+        elif fields[0] == 'property':
+            if not elements:
+                raise _mesh_error('PLY header: property before any element')
+            try:
+                if fields[1] == 'list':
+                    count_type, item_type = _PLY_TYPES[fields[2]], _PLY_TYPES[fields[3]]
+                    elements[-1]['props'].append(
+                        {'name': fields[4], 'list': True, 'count': count_type, 'item': item_type})
+                else:
+                    elements[-1]['props'].append(
+                        {'name': fields[2], 'list': False, 'type': _PLY_TYPES[fields[1]]})
+            except (IndexError, KeyError) as exc:
+                raise _mesh_error(f'PLY header: bad property line {raw!r}') from exc
+    if fmt not in ('ascii', 'binary_little_endian', 'binary_big_endian'):
+        raise _mesh_error(f'PLY format {fmt!r} is not supported')
+    return fmt, elements, end + 1
+
+
+def _ply_vertices(columns: dict[str, np.ndarray]) -> np.ndarray:
+    try:
+        return np.column_stack([columns[axis].astype(np.float64) for axis in 'xyz'])
+    except KeyError as exc:
+        raise _mesh_error('PLY vertex element lacks x, y or z') from exc
+
+
+def _ply_ascii(text: str, elements: list[dict[str, Any]]) -> tuple[np.ndarray, list[list[int]]]:
+    lines = text.splitlines()
+    position = 0
+    vertices = None
+    faces: list[list[int]] = []
+    for element in elements:
+        count = element['count']
+        chunk = lines[position:position + count]
+        if len(chunk) < count:
+            raise _mesh_error(f'PLY ended inside element {element["name"]!r}')
+        position += count
+        props = element['props']
+        scalar_only = not any(prop['list'] for prop in props)
+        if element['name'] == 'vertex':
+            if not scalar_only:
+                raise _mesh_error('PLY vertex element has a list property')
+            try:
+                table = np.array(' '.join(chunk).split(), dtype=np.float64)
+            except ValueError as exc:
+                raise _mesh_error('PLY vertex data is not numeric') from exc
+            if table.size != count * len(props):
+                raise _mesh_error('PLY vertex rows do not match their property count')
+            table = table.reshape(count, len(props))
+            vertices = _ply_vertices({prop['name']: table[:, i] for i, prop in enumerate(props)})
+        elif element['name'] == 'face':
+            for line in chunk:
+                tokens = line.split()
+                cursor = 0
+                try:
+                    for prop in props:
+                        if prop['list']:
+                            size = int(tokens[cursor])
+                            items = [int(token) for token in tokens[cursor + 1:cursor + 1 + size]]
+                            if len(items) != size:
+                                raise IndexError
+                            cursor += 1 + size
+                            if prop['name'] in _PLY_FACE_NAMES:
+                                if size < 3:
+                                    raise _mesh_error('PLY face with fewer than 3 vertices')
+                                faces.append(items)
+                        else:
+                            cursor += 1
+                except (IndexError, ValueError) as exc:
+                    raise _mesh_error(f'PLY face row {line!r} is malformed') from exc
+    if vertices is None:
+        raise _mesh_error('PLY has no vertex element')
+    return vertices, faces
+
+
+def _ply_binary(data: bytes, offset: int, elements: list[dict[str, Any]],
+                endian: str) -> tuple[np.ndarray, list[list[int]] | np.ndarray]:
+    vertices = None
+    faces: Any = []
+    view = memoryview(data)
+    pos = offset
+    for element in elements:
+        count = element['count']
+        props = element['props']
+        if not any(prop['list'] for prop in props):
+            dtype = np.dtype([(prop['name'], endian + prop['type']) for prop in props])
+            end = pos + dtype.itemsize * count
+            if end > len(data):
+                raise _mesh_error(f'PLY ended inside element {element["name"]!r}')
+            if element['name'] == 'vertex':
+                table = np.frombuffer(data, dtype=dtype, count=count, offset=pos)
+                vertices = _ply_vertices({name: table[name] for name in dtype.names})
+            pos = end
+            continue
+        wanted = element['name'] == 'face'
+        fast = None
+        first = props[0]
+        if (wanted and count and first['list']
+                and not any(prop['list'] for prop in props[1:])):
+            # Faces of one size (all triangles, all quads) read as one array.
+            count_dtype = np.dtype(endian + first['count'])
+            if pos + count_dtype.itemsize > len(data):
+                raise _mesh_error('PLY ended inside the face element')
+            size = int(np.frombuffer(data, dtype=count_dtype, count=1, offset=pos)[0])
+            if size >= 3:
+                dtype = np.dtype([(first['name'] + '#n', count_dtype),
+                                  (first['name'], endian + first['item'], (size,))]
+                                 + [(prop['name'], endian + prop['type']) for prop in props[1:]])
+                end = pos + dtype.itemsize * count
+                if end <= len(data):
+                    table = np.frombuffer(data, dtype=dtype, count=count, offset=pos)
+                    if np.all(table[first['name'] + '#n'] == size):
+                        fast = (table, first['name'], end)
+        if fast is not None:
+            table, name, end = fast
+            if name in _PLY_FACE_NAMES:
+                faces = np.asarray(table[name], dtype=np.int64)
+            pos = end
+            continue
+        for _ in range(count):
+            for prop in props:
+                if prop['list']:
+                    count_dtype = np.dtype(endian + prop['count'])
+                    item_dtype = np.dtype(endian + prop['item'])
+                    if pos + count_dtype.itemsize > len(data):
+                        raise _mesh_error(f'PLY ended inside element {element["name"]!r}')
+                    size = int(np.frombuffer(view, dtype=count_dtype, count=1, offset=pos)[0])
+                    pos += count_dtype.itemsize
+                    end = pos + size * item_dtype.itemsize
+                    if size < 0 or end > len(data):
+                        raise _mesh_error(f'PLY ended inside element {element["name"]!r}')
+                    if wanted and prop['name'] in _PLY_FACE_NAMES:
+                        if size < 3:
+                            raise _mesh_error('PLY face with fewer than 3 vertices')
+                        faces.append(np.frombuffer(view, dtype=item_dtype, count=size,
+                                                   offset=pos).astype(np.int64).tolist())
+                    pos = end
+                else:
+                    width = np.dtype(prop['type']).itemsize
+                    pos += width
+                    if pos > len(data):
+                        raise _mesh_error(f'PLY ended inside element {element["name"]!r}')
+    if vertices is None:
+        raise _mesh_error('PLY has no vertex element')
+    return vertices, faces
+
+
+def read_ply(path: str | Path, cancel: CancellationToken | None = None) -> np.ndarray:
+    """Triangles ``(n, 3, 3)`` of an ASCII or binary PLY file.
+
+    Vertices need ``x``, ``y``, ``z`` (any scalar types, other properties are
+    skipped); faces need a list property ``vertex_indices`` or ``vertex_index``
+    of any integer types. Polygons are fan-triangulated; other elements are
+    skipped.
+    """
+    source = Path(path)
+    try:
+        data = source.read_bytes()
+    except OSError as exc:
+        raise VoxelMillError('mesh_io', str(exc), {'path': str(source)}) from exc
+    if cancel is not None:
+        cancel.check()
+    try:
+        fmt, elements, offset = _ply_header(data)
+        if fmt == 'ascii':
+            vertices, faces = _ply_ascii(data[offset:].decode('ascii', errors='replace'), elements)
+        else:
+            vertices, faces = _ply_binary(
+                data, offset, elements, '<' if fmt == 'binary_little_endian' else '>')
+    except VoxelMillError as exc:
+        exc.details.setdefault('path', str(source))
+        raise
+    if isinstance(faces, np.ndarray):
+        array = faces
+        if array.ndim != 2 or array.shape[0] == 0:
+            raise _mesh_error('PLY has no faces', path=str(source))
+        # Face-major order, the same as the polygon-by-polygon fan.
+        indices = np.stack([array[:, [0, j, j + 1]] for j in range(1, array.shape[1] - 1)],
+                           axis=1).reshape(-1, 3)
+    else:
+        indices = np.asarray(_fan(faces), dtype=np.int64).reshape(-1, 3)
+    return _finish_triangles(vertices, indices, 'PLY')
+
+
+def read_mesh_triangles(path: str | Path, cancel: CancellationToken | None = None) -> np.ndarray:
+    """Triangles of an OBJ or PLY file, chosen by suffix and then by content."""
+    source = Path(path)
+    kind = sniff_mesh_format(source, content=True)
+    if kind == 'obj':
+        return read_obj(source, cancel)
+    if kind == 'ply':
+        return read_ply(source, cancel)
+    raise _mesh_error(f'{source.name} is not an OBJ or PLY mesh', path=str(source))
+
+
+def sniff_mesh_format(path: str | Path, content: bool = False) -> str | None:
+    """``'obj'``, ``'ply'`` or ``None`` (STL or unknown) for ``path``.
+
+    The suffix decides ``.obj`` / ``.ply``; otherwise the PLY magic is
+    recognized, and with ``content`` an OBJ-looking first line too (only for
+    a file that is not an STL), so a project that embedded such a file under
+    an ``.stl`` member name still opens.
+    """
+    source = Path(path)
+    suffix = source.suffix.lower()
+    if suffix == '.obj':
+        return 'obj'
+    if suffix == '.ply':
+        return 'ply'
+    try:
+        with source.open('rb') as handle:
+            head = handle.read(4096)
+    except OSError:
+        return None
+    if head.startswith(b'ply\n') or head.startswith(b'ply\r\n'):
+        return 'ply'
+    if not content or head.startswith(b'solid'):
+        return None
+    try:
+        text = head.decode('ascii')
+    except UnicodeDecodeError:
+        return None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        return 'obj' if line.split()[0] in ('v', 'o', 'g', 'mtllib', 'vn', 'vt', 'f') else None
+    return None

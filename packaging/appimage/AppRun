@@ -2,6 +2,19 @@
 # Relocatable entry: bundled CPython + site-packages, never the host venv.
 set -e
 HERE=$(dirname "$(readlink -f "$0")")
+# Remember what the user's shell had, once, so external programs VoxelMill
+# starts (FreeCAD, hooks) get that environment back (voxelmill.childenv). The
+# marker means "was unset". Keep the list in step with childenv.APPRUN_VARS.
+if [ -z "${VOXELMILL_ORIG_SAVED:-}" ]; then
+  for _v in LD_LIBRARY_PATH PYTHONHOME PYTHONPATH PYTHONNOUSERSITE QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH; do
+    if eval "[ \"\${$_v+set}\" = set ]"; then
+      eval "export VOXELMILL_ORIG_$_v=\"\$$_v\""
+    else
+      export "VOXELMILL_ORIG_$_v=__VOXELMILL_UNSET__"
+    fi
+  done
+  export VOXELMILL_ORIG_SAVED=1
+fi
 export PYTHONHOME="$HERE/usr"
 export PYTHONNOUSERSITE=1
 export PYTHONPATH="$HERE/usr/lib/python3.10/site-packages"

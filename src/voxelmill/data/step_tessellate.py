@@ -35,14 +35,16 @@ def parse_args():
     argv = [a for a in raw.split("\x1f") if a != ""]
     import argparse
     ap = argparse.ArgumentParser(prog="step_tessellate")
-    ap.add_argument("input", help="STEP (.step/.stp) path, or 'box' to write a test solid")
-    ap.add_argument("output", help="destination STL (tessellate) or STEP (box)")
+    ap.add_argument("input", help="STEP (.step/.stp) path, or 'box' / 'cylinder' to write a test solid")
+    ap.add_argument("output", help="destination STL (tessellate) or STEP (box, cylinder)")
     ap.add_argument("linear_mm", type=float, nargs="?", default=0.1,
                     help="linear deflection in millimeters")
     ap.add_argument("angular_deg", type=float, nargs="?", default=15.0,
                     help="angular deflection in degrees")
     ap.add_argument("--box-size", nargs=3, type=float, metavar=("X", "Y", "Z"),
                     default=None, help="with input 'box': dimensions in mm")
+    ap.add_argument("--cylinder-size", nargs=2, type=float, metavar=("RADIUS", "HEIGHT"),
+                    default=None, help="with input 'cylinder': radius and height in mm")
     try:
         return ap.parse_args(argv)
     except SystemExit as exc:
@@ -59,6 +61,19 @@ def write_box(path, size):
         "mode": "box",
         "output": str(path),
         "size_mm": [float(sx), float(sy), float(sz)],
+    }, sort_keys=True))
+
+
+def write_cylinder(path, size):
+    import Part
+    radius, height = size
+    if min(radius, height) <= 0:
+        fail("cylinder dimensions must be positive")
+    Part.makeCylinder(float(radius), float(height)).exportStep(str(path))
+    log("VOXELMILL_STEP_REPORT %s" % json.dumps({
+        "mode": "cylinder",
+        "output": str(path),
+        "size_mm": [float(radius), float(height)],
     }, sort_keys=True))
 
 
@@ -129,6 +144,8 @@ def main():
         if args.input == "box":
             size = args.box_size or (10.0, 20.0, 30.0)
             write_box(out, size)
+        elif args.input == "cylinder":
+            write_cylinder(out, args.cylinder_size or (5.0, 20.0))
         else:
             tessellate(os.path.abspath(args.input), out, args.linear_mm, args.angular_deg)
         os._exit(0)
