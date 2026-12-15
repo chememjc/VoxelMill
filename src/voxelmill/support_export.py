@@ -209,13 +209,29 @@ def exclude_trees(plan, ids):
     return replace(plan, graph=pruned, solids=kept), summary
 
 
+# manifold3d 3.3.2 segfaults in batch_boolean (a null deref or a bad write)
+# once a plate holds this many separate support solids. An ear slab at a
+# 2 mm spacing is past it. Callers write a triangle soup or skip the audit.
+MAX_BATCH_BOOLEAN_SOLIDS = 256
+
+
+def batch_boolean_solids(solids):
+    """Union ``solids``, or None when there are none or too many to boolean safely."""
+    solids = [solid for solid in solids if solid is not None]
+    if not solids or len(solids) > MAX_BATCH_BOOLEAN_SOLIDS:
+        return None
+    import manifold3d as m
+    return m.Manifold.batch_boolean(solids, m.OpType.Add)
+
+
 def tree_shells(graph, solids, cancel=None):
     """Return ``({tree_id: Manifold}, braces)`` with each group unioned on its own.
 
     ``braces`` is the union of every brace solid (or ``None``). Loose solids
-    are returned under the key ``-1`` when there are any.
+    are returned under the key ``-1`` when there are any. A group larger than
+    :data:`MAX_BATCH_BOOLEAN_SOLIDS` is omitted; the caller writes those
+    triangles without a boolean.
     """
-    import manifold3d as m
     owners = solid_owners(graph, solids)
     groups, braces = {}, []
     for solid, (kind, value) in zip(solids, owners):
@@ -227,5 +243,7 @@ def tree_shells(graph, solids, cancel=None):
     for key in sorted(groups):
         if cancel:
             cancel.check()
-        shells[key] = m.Manifold.batch_boolean(groups[key], m.OpType.Add)
-    return shells, (m.Manifold.batch_boolean(braces, m.OpType.Add) if braces else None)
+        shell = batch_boolean_solids(groups[key])
+        if shell is not None:
+            shells[key] = shell
+    return shells, batch_boolean_solids(braces)

@@ -58,7 +58,15 @@ def support_model_intrusion(support_solids, part_solids, graph, settings, *, can
               'allowance_mm': tip_allowance_mm(settings), 'worst': None}
     if not solids:
         return result
-    supports = m.Manifold.batch_boolean(solids, m.OpType.Add)
+    from .support_export import batch_boolean_solids
+    supports = batch_boolean_solids(solids)
+    if supports is None:
+        # Advisory only. A plate with thousands of supports crashes manifold3d
+        # here, and the print does not need this intersection.
+        result['status'] = 'not_run: too many support solids for an exact boolean'
+        result['solids'] = len(solids)
+        result['unchecked_parts'] = len(part_solids)
+        return result
     cancel.check()
     anchors = np.asarray([node.position_mm for node in graph.nodes
                           if node.kind in PENETRATING_KINDS], dtype=float).reshape(-1, 3)

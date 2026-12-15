@@ -1549,18 +1549,29 @@ def _cleanup_scratch(scratch):
 
 
 def _write_components(output, model, plan, raft, cancel, progress):
-    import manifold3d as m
     written = {}
     stem = output.with_suffix('')
     written['model'] = str(stem) + '-model.stl'
     write_stl(written['model'], model.triangles, cancel, progress)
     if plan.solids:
-        supports = m.Manifold.batch_boolean(plan.solids, m.OpType.Add)
+        from .support_export import batch_boolean_solids
+        supports = batch_boolean_solids(plan.solids)
         written['supports'] = str(stem) + '-supports.stl'
-        write_stl(written['supports'], geometry.manifold_triangles(supports), cancel, progress)
+        if supports is None:
+            # Too many solids for one boolean. The component is the same
+            # triangles, unfused, which is what a shell splitter wants.
+            arrays = [geometry.manifold_triangles(solid, np.float32)
+                      for solid in plan.solids if solid is not None]
+            triangles = np.concatenate(arrays) if arrays else np.zeros((0, 3, 3), np.float32)
+            write_stl(written['supports'], triangles, cancel, progress)
+            written['supports_union'] = 'soup'
+        else:
+            write_stl(written['supports'], geometry.manifold_triangles(supports), cancel, progress)
+            written['supports_union'] = 'boolean'
         # One STL per tree, named by the id in the graph file, so a route can be
         # dropped by deleting a file. Braces span trees and get their own file.
-        shells, braces = tree_shells(plan.graph, plan.solids, cancel)
+        shells, braces = (tree_shells(plan.graph, plan.solids, cancel)
+                          if supports is not None else ({}, None))
         folder = Path(str(stem) + '-trees')
         folder.mkdir(parents=True, exist_ok=True)
         written['trees'] = {}

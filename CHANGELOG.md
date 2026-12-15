@@ -2,6 +2,10 @@
 
 User-facing changes in each beta release, newest first. The release page of each version shows only that version's changes; this file keeps the history. Releases before 0.6.2 are described in `reports/releases/`.
 
+## Unreleased
+
+- A plate with more than 256 separate support solids no longer asks manifold3d to boolean them all at once. That call segfaults in manifold3d 3.3.2 on an ear slab (a null deref or a bad write). The collision audit is skipped and reported as not_run, and the supports component STL is the unfused triangles.
+
 ## 0.7.1
 
 ### Behaviour changes to know about

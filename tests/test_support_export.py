@@ -39,6 +39,12 @@ def _plan():
     return SupportPlan(graph, np.zeros((3, 2)), solids, [], {})
 
 
+def test_batch_boolean_skips_a_plate_that_would_crash_manifold():
+    from voxelmill.support_export import MAX_BATCH_BOOLEAN_SOLIDS, batch_boolean_solids
+    assert batch_boolean_solids([]) is None
+    assert batch_boolean_solids([object()] * (MAX_BATCH_BOOLEAN_SOLIDS + 1)) is None
+
+
 def test_trees_exclude_braces_and_braces_record_both_trees():
     plan = _plan()
     trees = assign_trees(plan.graph)
