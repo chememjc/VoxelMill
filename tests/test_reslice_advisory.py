@@ -24,7 +24,11 @@ def overrides(layer):
     # A vertical base wall: the advisory this fixture needs (a support-made
     # bottleneck that is ignored) comes from the grid base's footprint, which the
     # default -30 degree undercut grows slightly.
-    return {'support': {'base_edge_slope_deg': 0.0},
+    # Pinned to the 0.7.1 tip, whose footprint makes the bottleneck this
+    # fixture needs; the check under test is reslice's advisories, not the tip.
+    return {'support': {'base_edge_slope_deg': 0.0, 'contact_diameter_mm': 0.35,
+                        'penetration_mm': 0.2, 'tip_base_diameter_mm': 0.0,
+                        'break_point_diameter_mm': 0.8, 'min_tip_length_mm': 0.3},
             'process': {'layer_height_mm': layer, 'lift_above_raft_mm': GAP},
             'printer': {'pixels': [1000, 800], 'pixel_pitch_mm': [.1, .1],
                         'build_mm': [100., 80., 165.]}}

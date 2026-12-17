@@ -88,6 +88,9 @@ class Assembly:
     solid: object
     settings: dict
     report: dict
+    # Z of the raft top (0 without a raft): layers below it are raft only, so
+    # a per-layer model/support audit can skip them.
+    raft_top_mm: float = 0.0
     # (solid, arrays) while a caller holds the extracted triangles; see
     # hold_triangles. Not part of equality, repr or dataclasses.replace.
     _held: object = field(default=None, init=False, repr=False, compare=False)
@@ -157,6 +160,12 @@ class Assembly:
                   if skipped and skipped.get('limit_source') == 'auto' else '')
         why = (f" (the assembly has {skipped['faces']} triangles, above "
                f"assembly.exact_union_max_faces = {skipped['max_faces']}{source})") if skipped else ''
+        failed = next((f for f in self.report.get('exact_union_blocked_by', ())
+                       if f.get('code') == 'exact_union_unavailable'), None)
+        if failed is not None and not why:
+            peak = failed.get('peak_rss_bytes') or 0
+            why = (f" ({failed['message']}"
+                   + (f", peak {peak / 1024**3:.2f} GiB resident" if peak else '') + ')')
         return [Diagnostic('exact_union_unavailable',
                            f'Raster union used{why}; exported STL is a triangle soup, not a certified solid',
                            severity='warning', details=self.report)]
@@ -207,9 +216,19 @@ def assemble(model, support_solids, raft, *, budget=None, cancel=None, exact=Tru
             raise VoxelMillError('exact_union_unavailable',
                                  f'Exact union required, but the assembly has {faces} triangles, above '
                                  f'assembly.exact_union_max_faces = {how}', {'findings': blocked})
+    union_record = None
     if model.solid is not None and exact and face_limit is None:
+        from .geomsafe import safe_union
         try:
-            solid = m.Manifold.batch_boolean([model.solid, *generated], m.OpType.Add)
+            # A small plate is the same single batch_boolean as always; a
+            # large one is chunked and, by default, isolated in a child so a
+            # manifold3d segfault or an OOM kill falls back to the raster union.
+            outcome = safe_union([model.solid, *generated], settings=model.settings,
+                                 budget=budget, cancel=cancel)
+            solid = outcome.solid
+            union_record = outcome.record()
+            if outcome.warning is not None:
+                blocked.append(outcome.warning)
         except ValueError as error:
             blocked.append({'code': 'union_failed', 'message': str(error)})
         cancel.check()
@@ -242,11 +261,14 @@ def assemble(model, support_solids, raft, *, budget=None, cancel=None, exact=Tru
               'cavity_fill': model.cavity_fill,
               'support_cavity_fill': support_fill,
               **({'exact_union_skipped': face_limit} if face_limit is not None else {}),
+              **({'exact_union_run': union_record}
+                 if union_record is not None and union_record['path'] != 'batch' else {}),
               'groups': [{'name': g.name, 'triangles': len(g.triangles), 'orientation': g.orientation} for g in groups],
               'max_displacement_mm': 0.0,
               'establishes': 'boolean-resolved solid' if solid is not None else 'independent occupancy OR on the printer lattice; exported carrier requires raster parity',
               'does_not_establish': 'physical printability' if solid is not None else 'the exported STL is not a certified valid closed solid; it is not boolean-resolved or repaired'}
-    return Assembly(tuple(groups), solid, model.settings, report)
+    return Assembly(tuple(groups), solid, model.settings, report,
+                    raft_top_mm=geometry.raft_top_mm(model.settings) if raft is not None else 0.0)
 
 
 class UnionLayerStream:
@@ -369,21 +391,24 @@ def _is_support_group(group):
     return group.name in SUPPORT_GROUP_NAMES or group.name.startswith('support')
 
 
-def volume_tap(layers, assembly, grid, settings, *, budget=None, cancel=None):
+def volume_tap(layers, assembly, grid, settings, *, budget=None, cancel=None,
+               model_mask_sink=None):
     """Wrap ``layers`` in a :class:`GroupVolumeTap` for a grouped assembly.
 
     ``None`` when there is no assembly or it has no model group, so nothing
     can be split. With no support group every pixel is model and no extra
-    raster is needed.
+    raster is needed. ``model_mask_sink`` is passed to the tap.
     """
     groups = tuple(getattr(assembly, 'groups', None) or ())
     model = [g.triangles for g in groups if not _is_support_group(g)]
     if not model:
         return None
     if len(model) == len(groups):
-        return GroupVolumeTap(layers, None, grid, settings, budget=budget, cancel=cancel)
+        return GroupVolumeTap(layers, None, grid, settings, budget=budget, cancel=cancel,
+                              model_mask_sink=model_mask_sink)
     triangles = model[0] if len(model) == 1 else np.concatenate(model)
-    return GroupVolumeTap(layers, triangles, grid, settings, budget=budget, cancel=cancel)
+    return GroupVolumeTap(layers, triangles, grid, settings, budget=budget, cancel=cancel,
+                          model_mask_sink=model_mask_sink)
 
 
 class GroupVolumeTap:
@@ -397,8 +422,18 @@ class GroupVolumeTap:
     nonnegative. Support tips that penetrate the model count as model.
     ``model_triangles=None`` means the assembly has no supports: every pixel
     is model and nothing extra is rasterized.
+
+    ``model_mask_sink``, when given, is called as ``sink(layer_index, z_mm,
+    model_mask)`` once per layer, in layer order, so a per-layer audit can AND
+    the model with the supports without rasterizing the model again.
+    ``model_mask`` covers only ``self.window`` (a ``(rows, cols)`` slice pair
+    of the grid); it is None on a layer outside the model's Z span, and the
+    layer's own mask when there is no support group (every pixel is model).
+    Without supports it runs on the calling thread, otherwise on the helper
+    thread that rasterizes the model.
     """
-    def __init__(self, layers, model_triangles, grid, settings, *, budget=None, cancel=None):
+    def __init__(self, layers, model_triangles, grid, settings, *, budget=None, cancel=None,
+                 model_mask_sink=None):
         from . import _native
         self.cancel = cancel or CancellationToken()
         self.budget = budget or ResourceBudget(**settings['resources'])
@@ -406,7 +441,9 @@ class GroupVolumeTap:
         self.grid = grid
         self.levels = antialias_factor(settings)
         self.layer_height = settings['process']['layer_height_mm']
+        self.model_mask_sink = model_mask_sink
         self.native = None
+        self.window = (slice(None), slice(None))
         if model_triangles is not None:
             self.budget.require(grid.width * grid.height * 2 + len(model_triangles) * 80,
                                 'resin breakdown model raster')
@@ -426,14 +463,20 @@ class GroupVolumeTap:
             self.z_span = (float(low[2]), float(high[2]))
         self.model_pixels = self.total_pixels = 0
 
-    def _count(self, z, mask):
+    def _count(self, index, z, mask):
         """``(union pixels, model pixels inside them)`` for one layer."""
         filled = int(np.count_nonzero(mask))
-        if (not filled or not self.window_grid.width or not self.window_grid.height
-                or not self.z_span[0] <= z <= self.z_span[1]):
+        sink = self.model_mask_sink
+        inside = (self.window_grid.width and self.window_grid.height
+                  and self.z_span[0] <= z <= self.z_span[1])
+        model = None
+        if inside and (filled or sink is not None):
+            model = slice_coverage(self.native, z, self.window_grid, self.levels,
+                                   self.cancel.check, 'nonzero', budget=self.budget)['mask']
+        if sink is not None:
+            sink(index, z, model)
+        if not filled or model is None:
             return filled, 0
-        model = slice_coverage(self.native, z, self.window_grid, self.levels,
-                               self.cancel.check, 'nonzero', budget=self.budget)['mask']
         return filled, int(np.count_nonzero(np.logical_and(model, mask[self.window])))
 
     def _add(self, counts):
@@ -446,6 +489,8 @@ class GroupVolumeTap:
                 filled = int(np.count_nonzero(layer.mask))
                 self.total_pixels += filled
                 self.model_pixels += filled
+                if self.model_mask_sink is not None:
+                    self.model_mask_sink(layer.index, layer.z_mm, layer.mask)
                 yield layer
             return
         # The native raster and the NumPy counts release the GIL, so one
@@ -457,7 +502,7 @@ class GroupVolumeTap:
         with ThreadPoolExecutor(max_workers=1) as pool:
             try:
                 for layer in self.layers:
-                    pending.append(pool.submit(self._count, layer.z_mm, layer.mask))
+                    pending.append(pool.submit(self._count, layer.index, layer.z_mm, layer.mask))
                     while len(pending) > 2:
                         self._add(pending.popleft().result())
                     yield layer

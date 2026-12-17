@@ -113,6 +113,36 @@ def test_subtract_box():
     assert abs(solid.volume() - (box.volume() - expect)) < 1e-4
 
 
+def _checkerboard():
+    """400 one-pixel boxes, more than the single-batch_boolean path takes."""
+    runs = [run(0, [r], [c], [c + 1]) for r in range(20) for c in range(r % 2, 40, 2)]
+    return [island(1, 'threshold', *runs)], len(runs)
+
+
+def test_subtract_many_boxes_goes_through_the_safe_boolean():
+    box = m.Manifold.cube((4.0, 4.0, 2.0)).translate((0.0, -3.0, 0.0))
+    isl, count = _checkerboard()
+    assert count > 256
+    tri, rep = subtract_truncations(manifold_triangles(box), isl, GRID, H)
+    expect = count * .05 * .04 * .1
+    assert rep['boxes'] == count
+    assert abs(rep['volume_removed_mm3'] - expect) < 1e-6
+    assert abs(rep['cutter_volume_mm3'] - expect) < 1e-6
+
+
+def test_a_crashed_subtraction_is_an_error_not_a_dead_process(monkeypatch):
+    import pytest
+    from voxelmill.contracts import VoxelMillError
+    monkeypatch.setenv('VOXELMILL_TEST_HOOKS', '1')
+    monkeypatch.setenv('VOXELMILL_TEST_GEOMWORKER_CRASH', 'segv')
+    box = m.Manifold.cube((4.0, 4.0, 2.0)).translate((0.0, -3.0, 0.0))
+    isl, _ = _checkerboard()
+    with pytest.raises(VoxelMillError) as error:
+        subtract_truncations(manifold_triangles(box), isl, GRID, H)
+    assert error.value.code == 'truncation_subtract_failed'
+    assert error.value.details['reason'] == 'native_crash'
+
+
 def test_budget_downsamples():
     runs = [run(k, [0, 20], [0, 20], [30, 40]) for k in range(6)]
     small = ResourceBudget(memory_gib=0.25)

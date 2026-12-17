@@ -112,8 +112,10 @@ def test_crashlog_install_and_clean_exit(tmp_path):
 
 
 def test_crashlog_keeps_segv_log(tmp_path, monkeypatch):
-    code = ('import faulthandler; from voxelmill import crashlog; crashlog.install("segv"); '
-            'faulthandler._sigsegv()')
+    # Not dumpable, so the deliberate crash leaves no apport/coredump report.
+    code = ('import ctypes, faulthandler, sys; from voxelmill import crashlog; '
+            'sys.platform.startswith("linux") and ctypes.CDLL(None).prctl(4, 0, 0, 0, 0); '
+            'crashlog.install("segv"); faulthandler._sigsegv()')
     env = dict(os.environ, XDG_CACHE_HOME=str(tmp_path))
     out = subprocess.run([sys.executable, '-c', code], env=env, capture_output=True, text=True)
     assert out.returncode != 0

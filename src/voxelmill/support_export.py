@@ -209,28 +209,35 @@ def exclude_trees(plan, ids):
     return replace(plan, graph=pruned, solids=kept), summary
 
 
-# manifold3d 3.3.2 segfaults in batch_boolean (a null deref or a bad write)
-# once a plate holds this many separate support solids. An ear slab at a
-# 2 mm spacing is past it. Callers write a triangle soup or skip the audit.
-MAX_BATCH_BOOLEAN_SOLIDS = 256
+def batch_boolean_solids(solids, *, settings=None, budget=None, cancel=None, warnings=None):
+    """Union ``solids``; None when there are none or the exact union is unavailable.
 
-
-def batch_boolean_solids(solids):
-    """Union ``solids``, or None when there are none or too many to boolean safely."""
+    A thin wrapper over :func:`geomsafe.safe_union`: a small plate is one
+    ``batch_boolean`` call as before, a large one is chunked and isolated in a
+    child process, so a manifold3d segfault (3.3.2 faults once a plate holds a
+    few hundred separate solids) or an OOM kill returns None instead of
+    killing the caller. ``settings`` supplies ``assembly.isolate_booleans``;
+    the caller always gets None rather than an exception on failure, and the
+    ``exact_union_unavailable`` warning is appended to ``warnings`` when given.
+    """
     solids = [solid for solid in solids if solid is not None]
-    if not solids or len(solids) > MAX_BATCH_BOOLEAN_SOLIDS:
+    if not solids:
         return None
-    import manifold3d as m
-    return m.Manifold.batch_boolean(solids, m.OpType.Add)
+    from .geomsafe import safe_union
+    outcome = safe_union(solids, settings=settings, union='auto', budget=budget, cancel=cancel)
+    if outcome.warning is not None and warnings is not None:
+        warnings.append(outcome.warning)
+    return outcome.solid
 
 
-def tree_shells(graph, solids, cancel=None):
+def tree_shells(graph, solids, cancel=None, *, settings=None, budget=None, warnings=None):
     """Return ``({tree_id: Manifold}, braces)`` with each group unioned on its own.
 
     ``braces`` is the union of every brace solid (or ``None``). Loose solids
-    are returned under the key ``-1`` when there are any. A group larger than
-    :data:`MAX_BATCH_BOOLEAN_SOLIDS` is omitted; the caller writes those
-    triangles without a boolean.
+    are returned under the key ``-1`` when there are any. Every group gets a
+    shell: if its exact union is unavailable (see :func:`batch_boolean_solids`)
+    the shell is its solids composed without a boolean, which carries the same
+    triangles a shell splitter or a slicer needs.
     """
     owners = solid_owners(graph, solids)
     groups, braces = {}, []
@@ -239,11 +246,18 @@ def tree_shells(graph, solids, cancel=None):
             braces.append(solid)
         else:
             groups.setdefault(value if kind == 'tree' else -1, []).append(solid)
+
+    def shell(group):
+        joined = batch_boolean_solids(group, settings=settings, budget=budget, cancel=cancel,
+                                      warnings=warnings)
+        if joined is None and group:
+            import manifold3d as m
+            joined = m.Manifold.compose([s for s in group if s is not None])
+        return joined
+
     shells = {}
     for key in sorted(groups):
         if cancel:
             cancel.check()
-        shell = batch_boolean_solids(groups[key])
-        if shell is not None:
-            shells[key] = shell
-    return shells, batch_boolean_solids(braces)
+        shells[key] = shell(groups[key])
+    return shells, (shell(braces) if braces else None)

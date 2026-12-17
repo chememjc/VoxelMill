@@ -484,3 +484,56 @@ def test_explicit_cap_reports_its_source(tmp_path):
     skipped = report['stages']['assembly']['exact_union_skipped']
     assert skipped['limit_source'] == 'explicit' and skipped['max_faces'] == 1000
     assert skipped['estimated_exact_gib'] > 0 and skipped['memory_budget_gib'] > 0
+
+
+def test_assembly_records_the_raft_top():
+    model, plan, raft = _supported_assembly()
+    union = assemble(model, plan.solids, raft)
+    assert raft is not None
+    assert union.raft_top_mm == pytest.approx(geometry.raft_top_mm(model.settings))
+    assert union.raft_top_mm > 0
+    assert assemble(model, [], None).raft_top_mm == 0.0
+
+
+def test_model_mask_sink_sees_every_layer_without_changing_the_counts():
+    from voxelmill.assembly import GroupVolumeTap, volume_tap
+    from voxelmill.raster import MeshLayerStream
+    model, plan, raft = _supported_assembly()
+    union = assemble(model, plan.solids, raft)
+    arrays = union.triangle_arrays
+    s = model.settings
+
+    def counts(sink):
+        stream = MeshLayerStream(arrays[0], union.bounds, s)
+        tap = volume_tap(stream, union, stream.grid, s, model_mask_sink=sink)
+        assert isinstance(tap, GroupVolumeTap)
+        indices = [layer.index for layer in tap]
+        return tap, indices
+
+    plain, _ = counts(None)
+    seen = []
+    tap, indices = counts(lambda index, z, mask: seen.append((index, z, mask)))
+    assert tap.volumes() == plain.volumes()
+    assert [entry[0] for entry in seen] == indices
+    rows, cols = tap.window
+    masks = [mask for _, _, mask in seen if mask is not None]
+    assert masks and all(mask.shape == (rows.stop - rows.start, cols.stop - cols.start)
+                         for mask in masks)
+    # Below the model (raft and support layers) there is no model mask.
+    low = model.bounds[0][2]
+    assert all(mask is None for _, z, mask in seen if z < low)
+    assert sum(int(np.count_nonzero(mask)) for mask in masks) >= tap.model_pixels
+
+
+def test_a_large_plate_is_unioned_in_the_child_and_reported():
+    s = settings()
+    cube = m.Manifold.cube((20, 20, 4)).translate((0, 0, 6))
+    model = prepare_model(triangles(cube), s)
+    pillars = [m.Manifold.cylinder(6.5, .3, .3, 8).translate((1 + (k % 18), 1 + (k // 18), 0))
+               for k in range(300)]
+    union = assemble(model, pillars, None)
+    assert union.solid is not None and union.report['union'] == 'exact'
+    run = union.report['exact_union_run']
+    assert run['path'] == 'child' and run['solids'] == 301 and run['exact']
+    reference = m.Manifold.batch_boolean([model.solid, *pillars], m.OpType.Add)
+    assert union.volume() == pytest.approx(reference.volume(), rel=1e-9)

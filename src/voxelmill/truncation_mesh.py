@@ -258,8 +258,18 @@ def subtract_truncations(solid_or_triangles, islands, grid, layer_height, *, bud
         cancel.check()
         cube = m.Manifold.cube((((e - s) * grid.dx), grid.dy, (k1 - k0) * layer_height))
         cubes.append(cube.translate((grid.x0 + s * grid.dx, grid.y0 + r * grid.dy, k0 * layer_height)))
-    cutter = m.Manifold.batch_boolean(cubes, m.OpType.Add)
-    result = m.Manifold.batch_boolean([solid, cutter], m.OpType.Subtract)
+    # Thousands of boxes are a large boolean: geomsafe chunks it and runs it
+    # in a child, so a manifold3d crash is an error here, not a dead process.
+    from .geomsafe import safe_boolean, safe_union
+    try:
+        cutter = safe_union(cubes, union='exact', budget=budget, cancel=cancel).solid
+        result = safe_boolean(solid, cutter, 'subtract', union='exact', budget=budget,
+                              cancel=cancel).solid
+    except VoxelMillError as error:
+        if error.code != 'exact_union_unavailable':
+            raise
+        raise VoxelMillError('truncation_subtract_failed', f'Manifold subtraction failed: {error}',
+                             error.details) from error
     cancel.check()
     if result.status() != m.Error.NoError:
         raise VoxelMillError('truncation_subtract_failed', 'Manifold subtraction failed',

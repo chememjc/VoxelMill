@@ -39,10 +39,50 @@ def _plan():
     return SupportPlan(graph, np.zeros((3, 2)), solids, [], {})
 
 
-def test_batch_boolean_skips_a_plate_that_would_crash_manifold():
-    from voxelmill.support_export import MAX_BATCH_BOOLEAN_SOLIDS, batch_boolean_solids
+def _pillars(count):
+    """``count`` thin pillars on a 1 mm grid; neighbours in a row overlap."""
+    side = int(np.ceil(np.sqrt(count)))
+    return [m.Manifold.cylinder(3, 0.6, 0.6, 12).translate((k % side, (k // side) * 2.0, 0))
+            for k in range(count)]
+
+
+def test_batch_boolean_unions_a_plate_past_the_old_256_solid_cap():
+    from voxelmill.support_export import batch_boolean_solids
     assert batch_boolean_solids([]) is None
-    assert batch_boolean_solids([object()] * (MAX_BATCH_BOOLEAN_SOLIDS + 1)) is None
+    assert batch_boolean_solids([None]) is None
+    solids = _pillars(300)
+    reference = m.Manifold.batch_boolean(solids, m.OpType.Add)
+    settings = {'assembly': {'isolate_booleans': 'never'}}
+    joined = batch_boolean_solids(solids, settings=settings)
+    assert joined is not None and joined.status() == m.Error.NoError
+    assert joined.volume() == pytest.approx(reference.volume(), rel=1e-9)
+    assert len(joined.decompose()) == len(reference.decompose())
+
+
+def test_batch_boolean_returns_none_and_warns_when_the_worker_crashes(monkeypatch):
+    from voxelmill.support_export import batch_boolean_solids
+    monkeypatch.setenv('VOXELMILL_TEST_HOOKS', '1')
+    monkeypatch.setenv('VOXELMILL_TEST_GEOMWORKER_CRASH', 'segv')
+    warnings = []
+    joined = batch_boolean_solids(_pillars(300), warnings=warnings)
+    assert joined is None
+    assert warnings and warnings[0]['code'] == 'exact_union_unavailable'
+    assert warnings[0]['reason'] == 'native_crash'
+
+
+def test_tree_shells_keep_a_group_past_the_old_cap():
+    """A tree of more than 256 solids still gets its own exact shell."""
+    # Short overlapping segments stacked on one edge axis: all one tree.
+    solids = [m.Manifold.cylinder(0.5, 0.4 + 0.1 * (k % 3), -1, 12).translate((0, 0, 0.1 * k))
+              for k in range(300)]
+    nodes = [SupportNode('f', [0, 0, 0], 'foot'), SupportNode('c', [0, 0, 30.5], 'contact')]
+    graph = SupportGraph(nodes, [SupportEdge('f', 'c', 0.5, 'vertical')])
+    assign_trees(graph)
+    shells, braces = tree_shells(graph, solids, settings={'assembly': {'isolate_booleans': 'never'}})
+    assert braces is None and sorted(shells) == [0]
+    whole = m.Manifold.batch_boolean(solids, m.OpType.Add)
+    assert shells[0].volume() == pytest.approx(whole.volume(), rel=1e-9)
+    assert len(shells[0].decompose()) == 1
 
 
 def test_trees_exclude_braces_and_braces_record_both_trees():
