@@ -12,6 +12,19 @@ void bind_edt(py::module_&);
 void bind_goo(py::module_&);
 void bind_ctb(py::module_&);
 void bind_supports_kernels(py::module_&);
+void bind_sysmem(py::module_&);
+#ifdef VOXELMILL_NET
+void bind_net(py::module_&);
+#endif
+#ifdef VOXELMILL_NET_SIM
+void bind_net_sim(py::module_&);
+#endif
+#ifdef VOXELMILL_VIDEO
+void bind_video(py::module_&);
+#endif
+#ifdef VOXELMILL_INTRUSION
+void bind_intrusion(py::module_&);
+#endif
 #ifdef VOXELMILL_CUDA
 void bind_cuda(py::module_&);
 #endif
@@ -27,6 +40,19 @@ PYBIND11_MODULE(_native, m) {
  bind_runs(m);
  bind_edt(m);
  bind_supports_kernels(m);
+ bind_sysmem(m);
+#ifdef VOXELMILL_NET
+ bind_net(m);
+#endif
+#ifdef VOXELMILL_NET_SIM
+ bind_net_sim(m);
+#endif
+#ifdef VOXELMILL_VIDEO
+ bind_video(m);
+#endif
+#ifdef VOXELMILL_INTRUSION
+ bind_intrusion(m);
+#endif
 #ifdef VOXELMILL_CUDA
  bind_cuda(m);
 #endif

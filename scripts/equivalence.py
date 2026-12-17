@@ -51,7 +51,7 @@ DEFAULT_NEW_ROOT = Path(__file__).resolve().parents[1]
 #: tree rather than a fixed list of dotted paths.
 VOLATILE_KEYS = {
     'seconds', 'inspection_seconds', 'peak_rss_bytes', 'scratch_bytes', 'analysis_workers',
-    'software_version', 'timing',
+    'software_version', 'timing', 'memory_sample',
 }
 
 #: Keys whose *string* values are filesystem paths. Two things vary by

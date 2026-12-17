@@ -40,8 +40,15 @@ def scratch_parent(path):
                              {'path': str(target)}) from error
     return str(target)
 
+def child_memory_limit(budget):
+    """Address-space cap in bytes for a child process working for ``budget``."""
+    from .memory import child_limit_bytes
+    return child_limit_bytes(budget.memory_gib)
+
+
 @contextmanager
 def execution_limits(budget, *, hard_memory=True):
+    """Pin cpus and cap memory; yields a ``memory.sample()`` taken on entry."""
     from threadpoolctl import threadpool_limits
     affinity={}
     rlimit_as=getattr(resource,'RLIMIT_AS',None) if resource is not None else None
@@ -71,7 +78,8 @@ def execution_limits(budget, *, hard_memory=True):
         if hasattr(_native,'WorkerLimit'):
             native_limit=_native.WorkerLimit(budget.workers)
         with threadpool_limits(limits=budget.workers):
-            yield
+            from .memory import sample
+            yield sample()
     except MemoryError as exc:
         raise VoxelMillError('memory_budget','Operation exhausted the configured address-space memory ceiling') from exc
     finally:

@@ -66,8 +66,18 @@ class ResourceBudget:
             from .resources import scratch_parent
             self.scratch_dir = scratch_parent(self.scratch_dir)
     def require(self, estimated_bytes: int, operation: str):
-        if estimated_bytes > self.memory_gib * 1024**3 * 0.8:
-            raise VoxelMillError("memory_budget", f"{operation} exceeds working memory budget", {"estimated_bytes": estimated_bytes})
+        from .memory import check
+        check(estimated_bytes, operation, self.memory_gib)
+    def reserve(self, estimated_bytes: int, operation: str):
+        """Check, then hold the bytes in the process ledger until the block exits."""
+        from contextlib import contextmanager
+        from .memory import check, ledger
+        @contextmanager
+        def held():
+            check(estimated_bytes, operation, self.memory_gib)
+            with ledger().reserve(estimated_bytes, operation):
+                yield
+        return held()
 
 @dataclass
 class MeshAsset:
