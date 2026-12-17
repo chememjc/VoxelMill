@@ -24,7 +24,7 @@ from .contracts import VoxelMillError
 #: The version this build reads and writes, per kind.
 CURRENT_VERSIONS = {
     'profile': 1,    # printer .ptr and resin .res TOML
-    'settings': 3,   # a resolved settings tree (also embedded in projects)
+    'settings': 4,   # a resolved settings tree (also embedded in projects)
     'preset': 1,     # portable support/process preset JSON
     'project': 2,    # .voxmil archive manifest
 }
@@ -194,6 +194,29 @@ def _settings_v2_to_v3(settings):
 
 
 MIGRATIONS['settings'][2] = _settings_v2_to_v3
+
+def _settings_v3_to_v4(settings):
+    """Schema 3 -> 4 (0.7.2): the tip tilt, contact shift, intrusion repair and
+    boolean isolation keys appeared.
+
+    Only absent keys are filled, with the current defaults; every value a file
+    stores (contact, penetration, ball, tip base, minimum tip) is kept, so an
+    older file reproduces its own geometry apart from the new behaviours.
+    """
+    from .config import DEFAULTS
+    if not isinstance(settings, dict):
+        return settings
+    for section, keys in (('support', ('tip_tilt_max_deg', 'contact_shift_radius_mm',
+                                       'intrusion_repair')),
+                          ('assembly', ('isolate_booleans',))):
+        table = settings.get(section)
+        if isinstance(table, dict):
+            for key in keys:
+                table.setdefault(key, deepcopy(DEFAULTS[section][key]))
+    return settings
+
+
+MIGRATIONS['settings'][3] = _settings_v3_to_v4
 
 _LABELS = {'profile': 'Profile', 'settings': 'Resolved settings', 'preset': 'Preset',
            'project': 'Project'}

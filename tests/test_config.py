@@ -121,6 +121,14 @@ def test_transition_curve_defaults_to_the_printer_which_selects_chitubox():
     {'printer': {'motion': {'lift_height': 1.0, 'retract_height': 0.5}}},
     {'resin': {'build_mm': [1, 2, 3]}},
     {'typo': {}},
+    {'support': {'tip_tilt_max_deg': -1}},
+    {'support': {'tip_tilt_max_deg': 61}},
+    {'support': {'tip_tilt_max_deg': 'steep'}},
+    {'support': {'contact_shift_radius_mm': -0.1}},
+    {'support': {'contact_shift_radius_mm': 5.1}},
+    {'support': {'intrusion_repair': 1}},
+    {'assembly': {'isolate_booleans': 'sometimes'}},
+    {'assembly': {'isolate_booleans': True}},
 ])
 def test_reject_invalid_overrides(overrides):
     with pytest.raises(VoxelMillError):
@@ -199,3 +207,33 @@ def test_built_in_printer_defaults_equal_the_mars5_ultra_profile():
     # VM-166: the defaults carry the profile's name, so they must carry its
     # hardware-verified mirror layout and ramp too.
     assert resolve_settings()['printer'] == resolve_settings(PROFILES / 'mars5-ultra.ptr')['printer']
+
+
+def test_0_7_2_support_defaults():
+    support = resolve_settings()['support']
+    assert support['contact_diameter_mm'] == 0.30
+    assert support['penetration_mm'] == 0.25
+    assert support['tip_base_diameter_mm'] == 0.8
+    assert support['break_point_diameter_mm'] == 0.0     # the ball is opt-in
+    assert support['min_tip_length_mm'] == 0.5            # twice the penetration
+    assert support['pillar_diameter_mm'] == 0.9
+    assert support['tip_length_mm'] == 2.0
+
+
+def test_0_7_2_new_keys_default_and_accept_their_edges():
+    settings = resolve_settings()
+    assert settings['support']['tip_tilt_max_deg'] == 30.0
+    assert settings['support']['contact_shift_radius_mm'] == 1.0
+    assert settings['support']['intrusion_repair'] is True
+    assert settings['assembly']['isolate_booleans'] == 'auto'
+    resolve_settings(overrides={'support': {'tip_tilt_max_deg': 0, 'contact_shift_radius_mm': 0,
+                                            'intrusion_repair': False}})
+    resolve_settings(overrides={'support': {'tip_tilt_max_deg': 60, 'contact_shift_radius_mm': 5}})
+    for mode in ('auto', 'always', 'never'):
+        resolve_settings(overrides={'assembly': {'isolate_booleans': mode}})
+
+
+def test_the_ball_can_be_turned_on_and_must_still_fit():
+    resolve_settings(overrides={'support': {'break_point_diameter_mm': 0.8}})
+    with pytest.raises(VoxelMillError):
+        resolve_settings(overrides={'support': {'break_point_diameter_mm': 0.2}})   # below contact

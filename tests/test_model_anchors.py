@@ -116,7 +116,8 @@ def test_zero_bottom_settings_preserve_direct_anchor_and_depth_extends_it():
 
 
 def test_default_model_anchor_is_point_to_point_with_balls_on_both_ends():
-    plan, settings = routed()
+    # The ball is off by default since 0.7.2; enable it to keep checking the balls.
+    plan, settings = routed(break_point_diameter_mm=0.8)
     support = settings['support']
     assert support['model_anchor_length_mm'] == pytest.approx(2.0)
     assert support['break_point_diameter_mm'] == pytest.approx(0.8)

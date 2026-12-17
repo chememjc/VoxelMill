@@ -244,6 +244,7 @@ def test_contact_and_penetration_errors_are_reported_separately():
     from voxelmill.contracts import VoxelMillError
     with pytest.raises(VoxelMillError, match='contact_diameter_mm .* must not exceed pillar_diameter_mm'):
         resolve_settings(overrides={'support': {'contact_diameter_mm': .95,
+                                                'tip_base_diameter_mm': 0.,
                                                 'break_point_diameter_mm': 0.}})
     with pytest.raises(VoxelMillError, match='penetration_mm .* must be shorter than tip_length_mm'):
         resolve_settings(overrides={'support': {'penetration_mm': 2.0, 'min_tip_length_mm': 2.0}})

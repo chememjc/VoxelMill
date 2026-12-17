@@ -27,7 +27,10 @@ def route(contacts, exempt=()):
     bounds = np.asarray(solid.bounding_box()).reshape(2, 3)
     bounds[0][2] = 0.0
     settings = resolve_settings(overrides={'support': {
-        'auto_bracing': False, 'base_type': 'none', 'tree_supports': False}})
+        'auto_bracing': False, 'base_type': 'none', 'tree_supports': False,
+        # pinned to the 0.7.1 tip so this test keeps checking tip reservation geometry
+        'contact_diameter_mm': 0.35, 'penetration_mm': 0.2, 'tip_base_diameter_mm': 0.0,
+        'break_point_diameter_mm': 0.8, 'min_tip_length_mm': 0.3}})
     field = build_column_field(triangles, bounds, settings, pitch_mm=.05)
     plan, _ = route_contacts(contacts, field, settings, density_exempt=exempt)
     return plan

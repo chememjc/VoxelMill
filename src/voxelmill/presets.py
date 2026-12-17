@@ -31,14 +31,17 @@ _KIND_OF = {_SUPPORT: 'support', _PROCESS: 'process', _ISLAND: 'island',
 _BUILTIN_SUPPORT = {
     # These are geometric starting points.  The remaining support values
     # inherit the defaults when the preset is applied.
-    'light': {'spacing_mm': 4.0, 'pillar_diameter_mm': 0.7, 'contact_diameter_mm': 0.3},
+    # The cone base is 0.7 so the tip is no wider than the 0.7 mm pillar.
+    'light': {'spacing_mm': 4.0, 'pillar_diameter_mm': 0.7, 'contact_diameter_mm': 0.3,
+              'tip_base_diameter_mm': 0.7},
     # Medium is the resolved default support configuration.
     'medium': deepcopy(DEFAULTS['support']),
     # A tree trunk below the pillar diameter is raised to it, so the default
     # 1.2 mm trunk would carry heavy's 1.3 mm branches with no thickening at
     # all. 1.8 keeps the default's trunk-to-pillar ratio (1.2 / 0.9).
+    # tip_base_diameter_mm 0 keeps the neck derived from the 1.3 mm pillar.
     'heavy': {'spacing_mm': 2.5, 'pillar_diameter_mm': 1.3, 'contact_diameter_mm': 0.5,
-              'trunk_diameter_mm': 1.8},
+              'tip_base_diameter_mm': 0.0, 'trunk_diameter_mm': 1.8},
     # The configuration known to print these parts on this machine, transcribed
     # from CHITUBOX and recorded in docs/support-presets.md. Every value below
     # appears in that table or has an explicit derivation; gaps are called out
@@ -64,6 +67,7 @@ _BUILTIN_SUPPORT = {
         'contact_diameter_mm': 0.30,     # Top / Tip Upper Diameter
         'tip_base_diameter_mm': 0.80,    # Top / Tip Down Diameter
         'tip_length_mm': 2.00,           # Top / Connection Length
+        'break_point_diameter_mm': 0.0,  # no ball; explicit so a default change cannot add one
         # CHITUBOX states no shortest-tip value. The resolved default pairs a
         # 0.15 mm penetration with a 0.30 mm floor, so the floor is twice the
         # penetration; 0.60 keeps that ratio against this 0.30 penetration

@@ -17,7 +17,7 @@ def test_builtins_are_named_and_independent():
     assert light['schema_version'] == 1
     assert light['name'] == 'light'
     assert light['support'] == {'spacing_mm': 4.0, 'pillar_diameter_mm': 0.7,
-                                'contact_diameter_mm': 0.3}
+                                'contact_diameter_mm': 0.3, 'tip_base_diameter_mm': 0.7}
     assert load_preset('medium')['support']['spacing_mm'] == 3.0
     assert load_preset('heavy')['support']['pillar_diameter_mm'] == 1.3
     light['support']['spacing_mm'] = 99
@@ -111,3 +111,16 @@ def test_embedded_resin_support_preset_overrides_builtin(tmp_path):
     from_json = resolve_settings(
         root / 'profiles/mars5-ultra.ptr', resin, support_preset=str(custom))
     assert from_json['support']['spacing_mm'] == 4.25
+
+
+def test_0_7_2_preset_tip_values():
+    # light: the cone is no wider than its 0.7 mm pillar.
+    light = apply_preset(resolve_settings(), 'light')['support']
+    assert light['tip_base_diameter_mm'] == 0.7 <= light['pillar_diameter_mm']
+    # heavy keeps the derived neck; medium is the default.
+    assert load_preset('heavy')['support']['tip_base_diameter_mm'] == 0.0
+    assert load_preset('medium')['support']['break_point_diameter_mm'] == 0.0
+    # chitubox-mars5 turns the ball off explicitly.
+    assert load_preset('chitubox-mars5')['support']['break_point_diameter_mm'] == 0.0
+    for name in ('light', 'medium', 'heavy', 'chitubox-mars5'):
+        apply_preset(resolve_settings(), name)    # each still validates

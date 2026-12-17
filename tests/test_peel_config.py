@@ -12,7 +12,7 @@ def test_support_defaults_allow_model_anchors_and_use_downward_braces():
     assert support['model_anchor_length_mm'] == 2.0
     assert support['model_anchor_diameter_mm'] == 0.4
     assert support['model_anchor_penetration_mm'] == 0.15
-    assert support['break_point_diameter_mm'] == 0.8
+    assert support['break_point_diameter_mm'] == 0.0     # the ball is opt-in since 0.7.2
     assert support['allow_part_to_part'] is True
     assert support['part_to_part_avoidance'] == 1.0
     assert support['brace_spacing_mm'] == 5.0

@@ -130,19 +130,22 @@ DEFAULTS = {
         # an available plate route. Intermediate values require a model route
         # to be proportionally shorter: model <= plate * (1 - avoidance).
         'part_to_part_avoidance': 1.0,
-        'spacing_mm': 3.0, 'contact_diameter_mm': 0.35, 'penetration_mm': 0.2,
-        'tip_shape': 'cone', 'break_point_diameter_mm': 0.8,
+        'spacing_mm': 3.0, 'contact_diameter_mm': 0.30, 'penetration_mm': 0.25,
+        # The ball is opt-in (0 = off): a ball that does not fit the tip fails
+        # the contact instead of shrinking.
+        'tip_shape': 'cone', 'break_point_diameter_mm': 0.0,
         'pillar_diameter_mm': 0.9, 'tip_length_mm': 2.0,
         # Diameter where the tip cone meets the pillar. CHITUBOX calls this
         # "Tip Down Diameter" and keeps it independent of the middle segment's
         # diameter; they merely happen to be equal in the known-good profile.
         # 0 derives it from pillar_diameter_mm, which is the old behavior.
-        'tip_base_diameter_mm': 0.0,
+        # 0.8 keeps the cone from widening toward a thinner pillar.
+        'tip_base_diameter_mm': 0.8,
         # Independent bottom connector for part-to-part supports. Both ends
         # are a ball plus a short cone; zero length keeps the historical
         # direct middle/tip attachment with no bottom ball. Zero diameter
         # derives the chosen middle diameter. Penetration is independent of
-        # the top tip. The 0.8 mm break-point ball must fit in the 2 mm tip.
+        # the top tip. An enabled break-point ball must fit in the tip.
         'model_anchor_shape': 'cone', 'model_anchor_length_mm': 2.0,
         'model_anchor_diameter_mm': 0.4, 'model_anchor_penetration_mm': 0.15,
         # Steepest-to-shallowest limit for an angled branch, measured from
@@ -201,8 +204,19 @@ DEFAULTS = {
         'base_min_foot_mm': 0.0,
         # Shortest tip cone the router may emit when a contact sits closer to
         # the material below it than a full tip. 0.30 mm is the contact depth
-        # from the known-good CHITUBOX configuration recorded in plan2.
-        'min_tip_length_mm': 0.3,
+        # from the known-good CHITUBOX configuration recorded in plan2. The
+        # 0.7.2 default is twice the 0.25 mm penetration, so a shortened tip
+        # keeps at least as much length above the surface as inside it.
+        'min_tip_length_mm': 0.5,
+        # Most a tip may lean away from vertical when a straight tip would hit
+        # the model; the router tries 10, 20, then this. 0 disables the tilt.
+        'tip_tilt_max_deg': 30.0,
+        # How far a contact may slide along the surface to clear a collision
+        # or a thin spot. 0 disables the slide.
+        'contact_shift_radius_mm': 1.0,
+        # Re-check the finished supports layer by layer against the model and
+        # re-route or drop a support that intrudes into it.
+        'intrusion_repair': True,
         'raft_thickness_mm': 1.0, 'raft_expansion_mm': 2.0,
         'max_slenderness': 40.0, 'max_span_mm': 3.0, 'min_overlap_pixels': 1,
         'overhang_angle_deg': 45.0, 'support_clearance_mm': 0.3,
@@ -283,6 +297,9 @@ DEFAULTS = {
         'support_void_policy': 'ignore',
     },
     'assembly': {'union': 'auto', 'require_raster_parity': True, 'max_parity_examples': 16,
+                 # auto runs a large boolean in a child process so a native
+                 # crash or out-of-memory kill cannot take the application down.
+                 'isolate_booleans': 'auto',
                  # Off by default: clipping destroys geometry the printer
                  # cannot reach, and that must be asked for, never assumed.
                  'clip_to_build_volume': False,

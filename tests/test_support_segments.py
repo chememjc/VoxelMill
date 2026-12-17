@@ -60,7 +60,8 @@ def test_the_tip_cone_base_is_its_own_diameter_not_the_pillar_diameter():
     assert contacts
 
     # Zero keeps the historical behavior exactly.
-    default = settings_with(pillar_diameter_mm=1.2)
+    # 0 derives it from the pillar (the default is 0.8 since 0.7.2).
+    default = settings_with(pillar_diameter_mm=1.2, tip_base_diameter_mm=0.0)
     plan, _raft = plan_for(solid, default)
     assert plan.metrics['tip_base_diameter_mm'] == pytest.approx(1.2)
 

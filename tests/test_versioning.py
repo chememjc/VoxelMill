@@ -70,11 +70,47 @@ def _schema1_settings():
     return legacy
 
 
-def test_settings_are_at_schema_three():
-    assert CURRENT_VERSIONS['settings'] == 3
-    assert DEFAULTS['schema_version'] == 3
-    assert 1 in versioning.MIGRATIONS['settings']
-    assert 2 in versioning.MIGRATIONS['settings']
+def test_settings_are_at_schema_four():
+    assert CURRENT_VERSIONS['settings'] == 4
+    assert DEFAULTS['schema_version'] == 4
+    for old in (1, 2, 3):
+        assert old in versioning.MIGRATIONS['settings']
+
+
+def _schema3_settings():
+    """A resolved tree as 0.7.1 wrote it: schema 3, none of the 0.7.2 keys, old tip values."""
+    tree = copy.deepcopy(DEFAULTS)
+    tree['schema_version'] = 3
+    for key in ('tip_tilt_max_deg', 'contact_shift_radius_mm', 'intrusion_repair'):
+        del tree['support'][key]
+    del tree['assembly']['isolate_booleans']
+    tree['support'].update(contact_diameter_mm=0.35, penetration_mm=0.2, tip_base_diameter_mm=0.0,
+                           break_point_diameter_mm=0.8, min_tip_length_mm=0.3)
+    return tree
+
+
+def test_a_schema_3_tree_gains_the_new_keys_and_keeps_stored_values():
+    stored = _schema3_settings()
+    upgraded = config.upgrade_settings(stored)
+    assert stored['schema_version'] == 3
+    assert upgraded['schema_version'] == 4
+    assert upgraded['support']['tip_tilt_max_deg'] == 30.0
+    assert upgraded['support']['contact_shift_radius_mm'] == 1.0
+    assert upgraded['support']['intrusion_repair'] is True
+    assert upgraded['assembly']['isolate_booleans'] == 'auto'
+    # Values a file stores are never replaced by the new defaults.
+    support = upgraded['support']
+    assert (support['contact_diameter_mm'], support['penetration_mm'],
+            support['tip_base_diameter_mm'], support['break_point_diameter_mm'],
+            support['min_tip_length_mm']) == (0.35, 0.2, 0.0, 0.8, 0.3)
+    config.validate_settings(upgraded)
+
+
+def test_a_schema_3_migration_keeps_an_explicit_new_key():
+    stored = _schema3_settings()
+    stored['support']['tip_tilt_max_deg'] = 10.0
+    upgraded = config.upgrade_settings(stored)
+    assert upgraded['support']['tip_tilt_max_deg'] == 10.0
 
 
 def _schema2_settings():
@@ -91,7 +127,7 @@ def test_a_schema_2_settings_tree_gains_the_fixed_step_angle():
     stored = _schema2_settings()
     upgraded = config.upgrade_settings(stored)
     assert stored['schema_version'] == 2          # the caller's copy is untouched
-    assert upgraded['schema_version'] == 3
+    assert upgraded['schema_version'] == 4
     assert upgraded['repair']['step_angular_deflection_deg'] == 15.0
     # Stored numbers stay as written.
     assert upgraded['repair']['step_linear_deflection_mm'] == 0.1
@@ -104,7 +140,7 @@ def test_a_schema_2_project_loads(tmp_path):
     project = tmp_path / 'old070.voxmil'
     save_project(project, {'settings': _schema2_settings()})
     state = load_project(project)
-    assert state['settings']['schema_version'] == 3
+    assert state['settings']['schema_version'] == 4
     assert state['settings']['repair']['step_angular_deflection_deg'] == 15.0
     config.validate_settings(state['settings'])
 
@@ -133,7 +169,7 @@ def test_an_incomplete_current_settings_tree_is_still_refused():
 
 def test_a_newer_settings_tree_is_refused():
     newer = copy.deepcopy(DEFAULTS)
-    newer['schema_version'] = 4
+    newer['schema_version'] = 5
     with pytest.raises(VoxelMillError) as error:
         config.upgrade_settings(newer)
     assert 'newer VoxelMill' in str(error.value)
