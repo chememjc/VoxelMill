@@ -14,12 +14,17 @@ from __future__ import annotations
 
 import math
 import time
+from contextlib import ExitStack
 
 import numpy as np
 
 from .contracts import CancellationToken, VoxelMillError, ResourceBudget, no_progress
 
 MAX_VOXEL_BYTES_FRACTION = 0.35
+# Measured peak resident bytes per padded voxel of the voxel repair path
+# (occupancy volume, well-composedness work arrays, surface extraction); see
+# docs/performance.md. Used by the budget check and the voxel-size choice.
+REPAIR_BYTES_PER_VOXEL = 24
 
 
 def _grid(bounds, voxel_mm, margin=2):
@@ -29,24 +34,25 @@ def _grid(bounds, voxel_mm, margin=2):
     return low, dims
 
 
-def _grid_bytes(bounds, pitch):
+def _grid_bytes(bounds, pitch, bytes_per_voxel=1.0):
+    """``(dims, bytes)`` of the padded grid at ``bytes_per_voxel`` each."""
     _, dims = _grid(bounds, pitch)
-    return dims, float(np.prod(dims + 2))
+    return dims, float(np.prod(dims + 2)) * bytes_per_voxel
 
 
-def _finest_fitting_pitch(bounds, fine, coarse, ceiling):
+def _finest_fitting_pitch(bounds, fine, coarse, ceiling, bytes_per_voxel=1.0):
     """Smallest pitch in [fine, coarse] whose padded grid fits ``ceiling`` bytes.
 
     ``coarse`` must already fit. Returns ``(pitch, dims, needed)``.
     """
-    dims, needed = _grid_bytes(bounds, fine)
+    dims, needed = _grid_bytes(bounds, fine, bytes_per_voxel)
     if needed <= ceiling:
         return fine, dims, needed
-    best_dims, best_needed = _grid_bytes(bounds, coarse)
+    best_dims, best_needed = _grid_bytes(bounds, coarse, bytes_per_voxel)
     lo, hi = fine, coarse
     for _ in range(48):
         mid = (lo + hi) * 0.5
-        mid_dims, mid_needed = _grid_bytes(bounds, mid)
+        mid_dims, mid_needed = _grid_bytes(bounds, mid, bytes_per_voxel)
         if mid_needed <= ceiling:
             hi, best_dims, best_needed = mid, mid_dims, mid_needed
         else:
@@ -72,7 +78,8 @@ def choose_voxel_size(bounds, settings, budget):
                         'Voxel repair needs a positive repair.voxel_size_mm or repair.max_deviation_mm',
                         {'voxel_size_mm': repair.get('voxel_size_mm'),
                          'max_deviation_mm': repair['max_deviation_mm']})
-    dims, needed = _grid_bytes(bounds, size)
+    bpv = REPAIR_BYTES_PER_VOXEL
+    dims, needed = _grid_bytes(bounds, size, bpv)
     if needed <= ceiling:
         return size, dims, needed
     fitting = size * (needed / ceiling) ** (1 / 3)
@@ -83,7 +90,7 @@ def choose_voxel_size(bounds, settings, budget):
             'implied_max_deviation_mm': fitting * math.sqrt(3.0) / 2.0,
             'remedy': 'raise repair.max_deviation_mm, set repair.voxel_size_mm, or raise resources.memory_gib'})
     # Derived pitch: coarsen just enough to fit, capped at the deviation ceiling.
-    _, needed_cap = _grid_bytes(bounds, deviation_ceiling)
+    _, needed_cap = _grid_bytes(bounds, deviation_ceiling, bpv)
     if needed_cap > ceiling:
         raise VoxelMillError('repair_budget', 'Voxel repair grid exceeds the memory budget', {
             'voxel_size_mm': size, 'voxel_bytes': needed, 'budget_bytes': ceiling,
@@ -91,7 +98,7 @@ def choose_voxel_size(bounds, settings, budget):
             'implied_max_deviation_mm': fitting * math.sqrt(3.0) / 2.0,
             'remedy': 'raise repair.max_deviation_mm, set repair.voxel_size_mm, or raise resources.memory_gib'})
     # The finest pitch in (derived, deviation_ceiling] that fits.
-    return _finest_fitting_pitch(bounds, size, deviation_ceiling, ceiling)
+    return _finest_fitting_pitch(bounds, size, deviation_ceiling, ceiling, bpv)
 
 
 def _taubin(vertices, faces, iterations, lam, mu, max_displacement):
@@ -122,6 +129,13 @@ def _taubin(vertices, faces, iterations, lam, mu, max_displacement):
 def voxel_repair(triangles, bounds, settings, *, budget=None, cancel=None, progress=no_progress,
                  source_volume_mm3=None):
     """Return ``(manifold_solid, report)`` for an explicitly requested repair."""
+    with ExitStack() as held:
+        return _voxel_repair(triangles, bounds, settings, budget, cancel, progress,
+                             source_volume_mm3, held)
+
+
+def _voxel_repair(triangles, bounds, settings, budget, cancel, progress, source_volume_mm3, held):
+    """Body of ``voxel_repair``; ``held`` keeps the voxel arrays in the ledger."""
     from . import _native
     from .geometry import _manifold
 
@@ -140,7 +154,7 @@ def voxel_repair(triangles, bounds, settings, *, budget=None, cancel=None, progr
     coarsened = bool(requested <= 0 and size > derived + 1e-15)
     low, dims = _grid(bounds, size)
     nx, ny, nz = (int(v) for v in dims)
-    budget.require(int(voxel_bytes) + len(triangles) * 96, 'voxel repair volume')
+    held.enter_context(budget.reserve(int(voxel_bytes) + len(triangles) * 96, 'voxel repair volume'))
     volume = _native.VoxelVolume(nx, ny, nz, float(low[0]), float(low[1]), float(low[2]), size, size, size)
     raster = _native.Rasterizer(np.asarray(triangles), cancel.check)
     odd_rows = negative = filled = 0
@@ -164,6 +178,7 @@ def voxel_repair(triangles, bounds, settings, *, budget=None, cancel=None, progr
     if not len(faces):
         raise VoxelMillError('repair_empty', 'Voxel repair produced no surface; the model rasterized empty')
     del volume, raster  # release dense occupancy before constructing distance trees
+    held.close()  # ... and its ledger reservation
     half_diagonal = size * math.sqrt(3.0) / 2.0
     smoothing = int(repair.get('smooth_iterations', 0) or 0)
     displacement = 0.0

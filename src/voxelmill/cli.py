@@ -9,7 +9,9 @@ and return a nonzero status; nothing is written when validation fails unless
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from copy import deepcopy
+import inspect
 import json
 import math
 import os
@@ -221,6 +223,125 @@ def _budget(settings):
     return ResourceBudget(**settings['resources'])
 
 
+def _atomic_write_json(path, payload):
+    """Write JSON so a reader (or a crash) sees the old file or the new one, never half."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.tmp')
+    with open(tmp, 'w') as handle:
+        handle.write(json.dumps(payload, indent=2, allow_nan=False, default=str) + '\n')
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, path)
+
+
+class _Checkpoint:
+    """Partial report written before each risky stage of a long command.
+
+    A native crash or the OOM killer ends the process without any Python
+    handler running, so the evidence of how far the run got has to be on disk
+    before the stage starts. It goes to ``<report>.partial.json``, not to the
+    report path: a consumer that reads the report path must never mistake a
+    half-run for a result, and a previous good report is not clobbered by a
+    run that dies. ``finish()`` removes it once the real report is written; a
+    failed run keeps it, marked ``failed``. Without ``--report`` there is no
+    path to name, so nothing is written.
+    """
+
+    def __init__(self, command, report_path, **context):
+        self.path = (Path(str(report_path) + '.partial.json') if report_path else None)
+        self.stages = []
+        self.context = {'schema_version': 1, 'command': command, 'status': 'partial',
+                        'pid': os.getpid(), **context}
+
+    def __call__(self, stage, **info):
+        if self.path is None:
+            return
+        from .memory import sample
+        self.stages.append({'stage': stage, 'time': time.time(), **info})
+        _atomic_write_json(self.path, {**self.context, 'stage': stage, 'stages': self.stages,
+                                       'memory': sample()})
+
+    def fail(self, error):
+        """Mark the partial report as failed, with the error when it is structured."""
+        if self.path is None or not self.stages:
+            return
+        detail = error.to_dict() if isinstance(error, VoxelMillError) else {
+            'code': type(error).__name__, 'message': str(error)}
+        try:
+            _atomic_write_json(self.path, {**self.context, 'status': 'failed', 'error': detail,
+                                           'stage': self.stages[-1]['stage'], 'stages': self.stages})
+        except OSError:
+            pass
+
+    def finish(self):
+        if self.path is not None:
+            try:
+                self.path.unlink()
+            except OSError:
+                pass
+
+
+@contextmanager
+def _checkpointed(command, report_path, **context):
+    """Yield a ``_Checkpoint``; an exception leaves it behind marked failed."""
+    checkpoint = _Checkpoint(command, report_path, **context)
+    try:
+        yield checkpoint
+    except Exception as error:
+        checkpoint.fail(error)
+        raise
+
+
+def _checkpoint_kwargs(function, checkpoint):
+    """``{'checkpoint': cb}`` when ``function`` accepts it, else nothing.
+
+    pipeline.prepare gains ``checkpoint=`` in a later change; until then (and
+    for any entry point that does not take one) the command-level stages are
+    all that is recorded.
+    """
+    try:
+        names = inspect.signature(function).parameters
+    except (TypeError, ValueError):
+        return {}
+    return {'checkpoint': checkpoint} if 'checkpoint' in names else {}
+
+
+def _announce_previous_crash():
+    """Name the newest crash log from an earlier CLI run, once.
+
+    "Earlier" is judged against a marker file touched on every start, so the
+    same log is announced a single time. One glob and one stat: cheap enough
+    for every command.
+    """
+    from . import crashlog
+    try:
+        marker = crashlog.faults_dir() / '.last-cli-run'
+        last = marker.stat().st_mtime if marker.exists() else 0.0
+        newest = next((p for p in crashlog.previous_crashes()
+                       if p.name.startswith('cli-') and p.stat().st_mtime > last), None)
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+    except OSError:
+        return
+    if newest is not None:
+        print(f'NOTE: an earlier voxelmill run crashed; crash log: {newest}', file=sys.stderr)
+
+
+def _print_crash_log(error):
+    """After a native crash or memory failure of an isolated child, say where the log is."""
+    if error.code not in ('native_crash', 'memory_budget'):
+        return
+    from . import crashlog
+    details = error.details if isinstance(error.details, dict) else {}
+    path = details.get('crash_log') or details.get('log_path')
+    if not path:
+        newest = crashlog.previous_crashes()[:1]
+        path = newest[0] if newest else None
+    if path:
+        print(f'crash log: {path}', file=sys.stderr)
+
+
 def _emit(payload, path=None):
     text = json.dumps(payload, indent=2, allow_nan=False, sort_keys=False, default=str)
     if path:
@@ -340,8 +461,10 @@ def cmd_prepare(args):
             (state or {}).get('scale_factors') or (1.0, 1.0, 1.0))
         mirror = _mirror(args.mirror) if args.mirror is not None else tuple(
             (state or {}).get('mirror_axes') or (False, False, False))
-        with execution_limits(budget, hard_memory=not args.no_memory_limit):
-            return prepare(source, settings, scale=scale, mirror=mirror,
+        with _checkpointed('prepare', args.report, input=str(source)) as checkpoint, \
+                execution_limits(budget, hard_memory=not args.no_memory_limit):
+            checkpoint('prepare')
+            result = prepare(source, settings, scale=scale, mirror=mirror,
                            rotate=rotate, center_offset=center_offset, lift_mm=lift_mm,
                            output=args.output, components=args.components, budget=budget,
                            cancel=CancellationToken(), progress=_progress(args.progress),
@@ -356,8 +479,12 @@ def cmd_prepare(args):
                            graph_out=args.graph_out, exclude_trees=_tree_ids(args.exclude_trees),
                            keepouts=(_keepouts(args.keepout_mesh) if args.keepout_mesh
                                      else tuple(edits.get('keepouts') or ())),
-                           **_truncation_outputs(args))
+                           **_truncation_outputs(args),
+                           **_checkpoint_kwargs(prepare, checkpoint))
+        prepare_checkpoints.append(checkpoint)
+        return result
 
+    prepare_checkpoints = []
     if project_input:
         from .project import load_project
         with tempfile.TemporaryDirectory(prefix='voxelmill-project-input-') as extract_dir:
@@ -389,6 +516,8 @@ def cmd_prepare(args):
         from .stage_timing import print_timing_table
         print_timing_table(report.get('timing') or {}, report.get('seconds'))
     _emit(report, args.report)
+    for checkpoint in prepare_checkpoints:
+        checkpoint.finish()
     if report.get('project_error'):
         print(f"ERROR: the project was not saved: {report['project_error']['message']}",
               file=sys.stderr)
@@ -424,12 +553,19 @@ def _require_no_tree_exclusion(args, command):
 
 def cmd_validate(args):
     from .pipeline import validate_stl
+    from .resources import execution_limits
     _require_no_tree_exclusion(args, 'validate')
     settings = _settings(args)
-    report = validate_stl(args.input, settings, budget=_budget(settings),
-                          cancel=CancellationToken(), progress=_progress(args.progress),
-                          drainage=not args.no_drainage,
-                          track_voids=not args.no_void_analysis)
+    budget = _budget(settings)
+    with _checkpointed('validate', args.report, input=str(args.input)) as checkpoint:
+        checkpoint('start')
+        with execution_limits(budget, hard_memory=not args.no_memory_limit):
+            checkpoint('validate_stl')
+            report = validate_stl(args.input, settings, budget=budget,
+                                  cancel=CancellationToken(), progress=_progress(args.progress),
+                                  drainage=not args.no_drainage,
+                                  track_voids=not args.no_void_analysis,
+                                  **_checkpoint_kwargs(validate_stl, checkpoint))
     payload = {'schema_version': 1, 'command': 'validate', 'input': str(args.input),
                'report': report.to_dict()}
     timing = (report.metrics or {}).get('timing')
@@ -439,6 +575,7 @@ def cmd_validate(args):
         from .stage_timing import print_timing_table
         print_timing_table(timing or {})
     _emit(payload, args.report)
+    checkpoint.finish()
     return 0 if report.passed else 2
 
 
@@ -761,13 +898,22 @@ def cmd_convert(args):
 def cmd_verify(args):
     """Deep-check a finished GOO or classic CTB v3 with no source mesh."""
     from .formats import for_path
+    from .resources import execution_limits
     settings = _settings(args)
-    payload = for_path(args.input).verify(args.input, settings, budget=_budget(settings),
-                                          cancel=CancellationToken(),
-                                          progress=_progress(args.progress),
-                                          track_voids=not args.no_void_analysis,
-                                          full_panel=args.full_panel)
+    budget = _budget(settings)
+    handler = for_path(args.input)
+    with _checkpointed('verify', args.report, input=str(args.input)) as checkpoint:
+        checkpoint('start')
+        with execution_limits(budget, hard_memory=not args.no_memory_limit):
+            checkpoint('verify')
+            payload = handler.verify(args.input, settings, budget=budget,
+                                     cancel=CancellationToken(),
+                                     progress=_progress(args.progress),
+                                     track_voids=not args.no_void_analysis,
+                                     full_panel=args.full_panel,
+                                     **_checkpoint_kwargs(handler.verify, checkpoint))
     _emit(payload, args.report)
+    checkpoint.finish()
     if payload.get('settings_mismatches'):
         print('WARNING: the file describes a different machine or process than the selected '
               'profile; the file was used. See settings_mismatches.', file=sys.stderr)
@@ -798,6 +944,9 @@ BATCH_OUTPUTS = {
 }
 
 
+LIMITED_BATCH_OPERATIONS = ('prepare', 'slice', 'validate', 'verify')
+
+
 def cmd_batch(args):
     """Run one operation over many inputs, keeping every item's own report.
 
@@ -807,6 +956,7 @@ def cmd_batch(args):
     continues when asked, but a process-level failure ends the batch, and the
     manifest written so far is the evidence of how far it got.
     """
+    from .resources import execution_limits
     parser = build_parser()
     directory = Path(args.output_dir)
     directory.mkdir(parents=True, exist_ok=True)
@@ -817,6 +967,31 @@ def cmd_batch(args):
                             f'batch names every item\'s {reserved}; remove it from the '
                             'pass-through arguments')
     shared = _shared_batch_arguments(args)
+    if args.no_memory_limit and args.operation in LIMITED_BATCH_OPERATIONS:
+        shared.append('--no-memory-limit')
+    manifest_path = str(args.report or directory / 'batch-manifest.json')
+    settings = _settings(args)
+    with _checkpointed('batch', manifest_path, operation=args.operation,
+                       requested=len(args.inputs)) as checkpoint:
+        checkpoint('start')
+        with execution_limits(_budget(settings), hard_memory=not args.no_memory_limit):
+            items, failures = _run_batch_items(args, parser, directory, shared, tail, checkpoint)
+    manifest = {'schema_version': 1, 'command': 'batch', 'operation': args.operation,
+                'output_dir': str(directory), 'requested': len(args.inputs),
+                'ran': len(items), 'failed': failures,
+                'stopped_early': len(items) < len(args.inputs),
+                'continue_on_error': bool(args.continue_on_error),
+                'isolation': 'items share one process; a process-level failure ends the batch',
+                'items': items}
+    manifest['manifest_path'] = manifest_path
+    _emit(manifest, manifest['manifest_path'])
+    checkpoint.finish()
+    _emit(manifest)
+    return 0 if failures == 0 and not manifest['stopped_early'] else 2
+
+
+def _run_batch_items(args, parser, directory, shared, tail, checkpoint):
+    """Run each item in order; ``checkpoint`` records the finished ones and the current one."""
     items, failures = [], 0
     for source in args.inputs:
         stem = Path(source).stem
@@ -826,6 +1001,8 @@ def cmd_batch(args):
         if template is not None:
             argv += ['--output', str(directory / template.format(stem=stem))]
         started = time.monotonic()
+        checkpoint('item', input=str(source), index=len(items), done=[
+            {k: r[k] for k in ('input', 'exit_code')} for r in items])
         record = {'input': str(source), 'report': str(report_path), 'argv': argv}
         try:
             item = parser.parse_args(argv)
@@ -833,6 +1010,7 @@ def cmd_batch(args):
         except VoxelMillError as error:
             record['exit_code'] = 3
             record['error'] = error.to_dict()
+            _print_crash_log(error)
         except SystemExit as exit_error:
             record['exit_code'] = int(exit_error.code or 0)
             record['error'] = {'code': 'invalid_option',
@@ -846,17 +1024,7 @@ def cmd_batch(args):
               f"in {record['seconds']:.1f}s", file=sys.stderr)
         if record['exit_code'] != 0 and not args.continue_on_error:
             break
-    manifest = {'schema_version': 1, 'command': 'batch', 'operation': args.operation,
-                'output_dir': str(directory), 'requested': len(args.inputs),
-                'ran': len(items), 'failed': failures,
-                'stopped_early': len(items) < len(args.inputs),
-                'continue_on_error': bool(args.continue_on_error),
-                'isolation': 'items share one process; a process-level failure ends the batch',
-                'items': items}
-    manifest['manifest_path'] = str(args.report or directory / 'batch-manifest.json')
-    _emit(manifest, manifest['manifest_path'])
-    _emit(manifest)
-    return 0 if failures == 0 and not manifest['stopped_early'] else 2
+    return items, failures
 
 
 def _shared_batch_arguments(args):
@@ -1546,6 +1714,8 @@ def build_parser():
                           help='skip the trapped-resin analysis; the check reports not_run')
     validate.add_argument('--no-void-analysis', action='store_true',
                           help='skip enclosed-void and transient-trap tracking; both report not_run')
+    validate.add_argument('--no-memory-limit', action='store_true',
+                          help='do not set an address-space ceiling for this run')
     validate.set_defaults(func=cmd_validate)
 
     sliced = sub.add_parser('slice', parents=[common],
@@ -1634,6 +1804,8 @@ def build_parser():
     verify.add_argument('--full-panel', action='store_true',
                         help='analyze the whole LCD instead of cropping to the exposed pixels; '
                              'the result is identical and it is much slower')
+    verify.add_argument('--no-memory-limit', action='store_true',
+                        help='do not set an address-space ceiling for this run')
     verify.set_defaults(func=cmd_verify)
 
     goo_fix = sub.add_parser(
@@ -1661,6 +1833,9 @@ def build_parser():
     batch.add_argument('--extra', nargs=argparse.REMAINDER, metavar='ARG',
                        help='everything after this is passed to each item and parsed by that '
                             "operation's own parser; --report and --output are named by the batch")
+    batch.add_argument('--no-memory-limit', action='store_true',
+                       help='do not set an address-space ceiling for the batch or for items that '
+                            'accept the option')
     batch.set_defaults(func=cmd_batch)
 
     measure = sub.add_parser('measure', parents=[common],
@@ -1940,11 +2115,18 @@ def main(argv=None):
     freecad = getattr(args, 'freecad', None)
     if freecad:
         os.environ['VOXELMILL_FREECAD'] = freecad
+    # After parse_args, so --help and --version (which exit inside it) pay nothing.
+    # The GUI installs its own log under its own kind.
+    if args.func not in (cmd_gui, cmd_monitor):
+        from . import crashlog
+        _announce_previous_crash()
+        crashlog.install('cli')
     try:
         return args.func(args)
     except VoxelMillError as error:
         json.dump({'error': error.to_dict()}, sys.stderr, indent=2, default=str)
         sys.stderr.write('\n')
+        _print_crash_log(error)
         return 3
     except KeyboardInterrupt:
         sys.stderr.write('canceled\n')

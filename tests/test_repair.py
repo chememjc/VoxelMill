@@ -88,7 +88,7 @@ def test_voxel_repair_requires_explicit_permission():
 
 
 def test_voxel_size_is_derived_from_max_deviation_and_budget_is_actionable():
-    from voxelmill.repair import MAX_VOXEL_BYTES_FRACTION, _grid
+    from voxelmill.repair import MAX_VOXEL_BYTES_FRACTION, REPAIR_BYTES_PER_VOXEL as bpv, _grid
 
     max_deviation_mm = 0.2
     headroom = 2 * max_deviation_mm / math.sqrt(3) * 0.9
@@ -99,21 +99,21 @@ def test_voxel_size_is_derived_from_max_deviation_and_budget_is_actionable():
     size, dims, needed = choose_voxel_size([[0, 0, 0], [10, 10, 10]], settings, ResourceBudget())
     assert size == pytest.approx(headroom)
     assert size * math.sqrt(3) / 2 <= max_deviation_mm + 1e-12
-    assert needed == float(np.prod(dims + 2))
+    assert needed == float(np.prod(dims + 2)) * bpv
 
     # Fits at the deviation ceiling but not at the headroom pitch -> coarsen.
     budget = ResourceBudget(memory_gib=0.5)
     ceiling_bytes = budget.memory_gib * 1024**3 * MAX_VOXEL_BYTES_FRACTION
-    bounds = [[0, 0, 0], [120, 120, 120]]
+    bounds = [[0, 0, 0], [43, 43, 43]]
     _, derived_dims = _grid(bounds, headroom)
-    assert float(np.prod(derived_dims + 2)) > ceiling_bytes
+    assert float(np.prod(derived_dims + 2)) * bpv > ceiling_bytes
     _, cap_dims = _grid(bounds, deviation_ceiling)
-    assert float(np.prod(cap_dims + 2)) <= ceiling_bytes
+    assert float(np.prod(cap_dims + 2)) * bpv <= ceiling_bytes
     size, dims, needed = choose_voxel_size(bounds, settings, budget)
     assert headroom <= size <= deviation_ceiling + 1e-12
     assert size > headroom
     assert needed <= ceiling_bytes
-    assert needed == float(np.prod(dims + 2))
+    assert needed == float(np.prod(dims + 2)) * bpv
 
     # Cannot fit even at the deviation ceiling -> still raise repair_budget.
     with pytest.raises(VoxelMillError, match='memory budget') as error:

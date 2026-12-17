@@ -7,8 +7,10 @@ Infill is sampled on the same grid and unioned before the holes punch through.
 """
 from __future__ import annotations
 
+import functools
 import math
 import time
+from contextlib import ExitStack
 
 import numpy as np
 from scipy import ndimage as ndi
@@ -20,6 +22,10 @@ from .repair import _finest_fitting_pitch, _grid, _grid_bytes
 
 CROSS3 = ndi.generate_binary_structure(3, 1)
 MAX_VOXEL_BYTES_FRACTION = 0.35
+# Measured marginal peak resident bytes per padded voxel of the hollow path
+# (occupancy, erosion, distance transform, cavity); see docs/performance.md.
+# Used by the budget check and the voxel-size choice.
+HOLLOW_BYTES_PER_VOXEL = 36
 
 
 def choose_hollow_voxel_size(bounds, settings, budget):
@@ -33,7 +39,7 @@ def choose_hollow_voxel_size(bounds, settings, budget):
         raise VoxelMillError('invalid_hollow', 'hollow.voxel_size_mm must be positive or 0 to derive',
                         {'voxel_size_mm': hollow.get('voxel_size_mm')})
     ceiling = budget.memory_gib * 1024**3 * MAX_VOXEL_BYTES_FRACTION
-    dims, needed = _grid_bytes(bounds, size)
+    dims, needed = _grid_bytes(bounds, size, HOLLOW_BYTES_PER_VOXEL)
     if needed <= ceiling:
         return size, dims, needed
     fitting = size * (needed / ceiling) ** (1 / 3)
@@ -44,19 +50,23 @@ def choose_hollow_voxel_size(bounds, settings, budget):
             'remedy': 'raise hollow.voxel_size_mm or resources.memory_gib'})
     # Derived: coarsen, but keep at least one voxel across the wall when possible.
     max_pitch = max(wall / 2.0, derived)
-    _, needed_cap = _grid_bytes(bounds, max_pitch)
+    _, needed_cap = _grid_bytes(bounds, max_pitch, HOLLOW_BYTES_PER_VOXEL)
     if needed_cap > ceiling:
         raise VoxelMillError('hollow_budget', 'Hollow voxel grid exceeds the memory budget', {
             'voxel_size_mm': size, 'voxel_bytes': needed, 'budget_bytes': ceiling,
             'smallest_affordable_voxel_size_mm': fitting})
-    return _finest_fitting_pitch(bounds, size, max_pitch, ceiling)
+    return _finest_fitting_pitch(bounds, size, max_pitch, ceiling, HOLLOW_BYTES_PER_VOXEL)
 
 
-def _voxelize(triangles, bounds, size, cancel, progress, budget):
+def _voxelize(triangles, bounds, size, cancel, progress, budget, held=None):
     from . import _native
     low, dims = _grid(bounds, size)
     nx, ny, nz = (int(v) for v in dims)
-    budget.require(int(np.prod(dims + 2)) + len(triangles) * 96, 'hollow occupancy')
+    need = int(np.prod(dims + 2)) * HOLLOW_BYTES_PER_VOXEL + len(triangles) * 96
+    if held is None:
+        budget.require(need, 'hollow occupancy')
+    else:
+        held.enter_context(budget.reserve(need, 'hollow occupancy'))
     volume = _native.VoxelVolume(nx, ny, nz, float(low[0]), float(low[1]), float(low[2]),
                                  size, size, size)
     raster = _native.Rasterizer(np.asarray(triangles), cancel.check)
@@ -200,8 +210,18 @@ def regions_below_threshold(thickness_volume, occupancy, pitch_mm, threshold_mm,
     return regions
 
 
+def _holding(impl):
+    """Run ``impl`` with an ExitStack ``held`` that keeps its arrays in the ledger."""
+    @functools.wraps(impl)
+    def run(*args, **kwargs):
+        with ExitStack() as held:
+            return impl(*args, held=held, **kwargs)
+    return run
+
+
+@_holding
 def analyze_wall_thickness(triangles, settings, *, threshold_mm=None, budget=None,
-                           cancel=None, progress=no_progress, bounds=None):
+                           cancel=None, progress=no_progress, bounds=None, held=None):
     """Report min thickness, histogram and thin regions for a triangle mesh."""
     cancel = cancel or CancellationToken()
     budget = budget or ResourceBudget(**settings['resources'])
@@ -218,9 +238,10 @@ def analyze_wall_thickness(triangles, settings, *, threshold_mm=None, budget=Non
         refined = max(threshold / 4.0, 0.05)
         if refined < size:
             ceiling = budget.memory_gib * 1024**3 * MAX_VOXEL_BYTES_FRACTION
-            size, _dims, _needed = _finest_fitting_pitch(bounds, refined, size, ceiling)
+            size, _dims, _needed = _finest_fitting_pitch(
+                bounds, refined, size, ceiling, HOLLOW_BYTES_PER_VOXEL)
     occupancy, _volume, low, grid, odd_rows, filled = _voxelize(
-        triangles, bounds, size, cancel, progress, budget)
+        triangles, bounds, size, cancel, progress, budget, held)
     field = wall_thickness_field(occupancy, size)
     thickness_volume = field.pop('_thickness_volume', None)
     medial = field.pop('_medial', None)
@@ -389,8 +410,9 @@ def _verify_drainage(triangles, settings, budget, cancel, progress):
     return drain, status
 
 
+@_holding
 def hollow_mesh(triangles, settings, *, budget=None, cancel=None, progress=no_progress,
-                solid=None, add_holes=True, force=False):
+                solid=None, add_holes=True, force=False, held=None):
     """Hollow ``triangles`` according to ``settings['hollow']``.
 
     ``force=True`` runs even when ``hollow.enabled`` is false (CLI ``hollow``
@@ -409,7 +431,7 @@ def hollow_mesh(triangles, settings, *, budget=None, cancel=None, progress=no_pr
     wall = float(hollow['wall_thickness_mm'])
     iterations = max(1, int(round(wall / size)))
     occupancy, _vol, low, grid, odd_rows, filled = _voxelize(
-        triangles, bounds, size, cancel, progress, budget)
+        triangles, bounds, size, cancel, progress, budget, held)
     if not occupancy.any():
         raise VoxelMillError('hollow_empty', 'Model rasterized empty; nothing to hollow')
     core = _erode_core(occupancy, iterations)

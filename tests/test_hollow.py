@@ -181,7 +181,7 @@ def test_thickness_refinement_stays_inside_the_memory_ceiling(monkeypatch):
     import voxelmill.hollow as hollow_module
     settings = small(wall_thickness_mm=3.0, voxel_size_mm=0.0)
     budget_voxels = 40_000
-    fraction = budget_voxels / (settings['resources']['memory_gib'] * 1024**3)
+    fraction = budget_voxels * hollow_module.HOLLOW_BYTES_PER_VOXEL / (settings['resources']['memory_gib'] * 1024**3)
     monkeypatch.setattr(hollow_module, 'MAX_VOXEL_BYTES_FRACTION', fraction)
     field = analyze_wall_thickness(solid_cube(20.0), settings, threshold_mm=0.2)
     padded = np.prod(np.asarray(field['voxel_grid']) + 2)

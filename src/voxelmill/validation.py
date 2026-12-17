@@ -22,8 +22,10 @@ fallback; the configured distance rule is not a strength proof.
 """
 from __future__ import annotations
 
+import gc
 import math
 import os
+import threading
 import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -673,6 +675,28 @@ def void_components(occupied):
                      counts=counts, outside=outside)
 
 
+def _injected_memory_errors():
+    """Test hook: how many layer analyses should raise MemoryError (0 = none)."""
+    if os.environ.get('VOXELMILL_TEST_HOOKS') != '1':
+        return 0
+    return int(os.environ.get('VOXELMILL_FAIL_ANALYSIS_MEMORY') or 0)
+
+
+def _failing_analyzer(count):
+    """``_analyze_layer`` whose first ``count`` calls raise MemoryError."""
+    left = [count]
+    lock = threading.Lock()
+
+    def analyze(*args):
+        with lock:
+            fail = left[0] > 0
+            left[0] -= 1
+        if fail:
+            raise MemoryError('injected')
+        return _analyze_layer(*args)
+    return analyze
+
+
 def _layer_worker_cap(budget, grid):
     """Cap concurrency so workers do not hold more full-panel copies than fit."""
     workers = max(1, min(int(budget.workers), 32))
@@ -1000,32 +1024,66 @@ def analyze_layers(layers, grid, settings, *, cancel=None, budget=None, progress
 
     min_overlap = settings['support']['min_overlap_pixels']
     args = (grid, settings, decimate, min_overlap, track_voids, check_growth, cancel)
-    if workers <= 1:
-        previous = None
-        for layer in layers:
-            cancel.check()
-            mask = _occupancy(layer)
-            _consume(layer, _analyze_layer(previous, mask, *args))
-            previous = mask
-    else:
-        # Both labelings and the growth distance transform run on the pool;
-        # only the accumulators, the diagnostics and the VoidForest union-find
-        # stay ordered here. Holding the previous mask alongside each in-flight
-        # layer is what makes that split legal, and `_layer_worker_cap` prices
-        # those extra copies into the memory budget.
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            pending, previous = deque(), None
-            for layer in layers:
-                cancel.check()
-                mask = _occupancy(layer)
-                pending.append((layer, pool.submit(_analyze_layer, previous, mask, *args)))
-                previous = mask
-                while len(pending) >= workers:
-                    layer_i, future_i = pending.popleft()
-                    _consume(layer_i, future_i.result())
-            while pending:
-                layer_i, future_i = pending.popleft()
-                _consume(layer_i, future_i.result())
+    analyze = _analyze_layer
+    injected = _injected_memory_errors()
+    if injected:
+        analyze = _failing_analyzer(injected)
+
+    # Layers are pulled in order and each job keeps its (previous, mask) pair,
+    # so a job whose worker ran out of memory can be recomputed later. Both
+    # labelings and the growth distance transform run on the pool; only the
+    # accumulators, the diagnostics and the VoidForest union-find stay ordered
+    # here. Holding the previous mask alongside each in-flight layer is what
+    # makes that split legal, and `_layer_worker_cap` prices those extra copies
+    # into the memory budget. A MemoryError discards every in-flight result,
+    # halves the workers and recomputes from the first unconsumed layer, so the
+    # results and their order are identical to an uninterrupted run.
+    jobs, source, staged, previous = deque(), iter(layers), None, None
+    exhausted = consuming = False
+    while True:
+        pool = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
+        try:
+            try:
+                for job in jobs:
+                    job[3] = pool.submit(analyze, job[1], job[2], *args) if pool else None
+                while True:
+                    if not exhausted and len(jobs) < workers:
+                        if staged is None:
+                            cancel.check()
+                            layer = next(source, None)
+                            if layer is None:
+                                exhausted = True
+                                continue
+                            staged = (layer, _occupancy(layer))
+                        layer, mask = staged
+                        future = pool.submit(analyze, previous, mask, *args) if pool else None
+                        jobs.append([layer, previous, mask, future])
+                        previous, staged = mask, None
+                        continue
+                    if not jobs:
+                        break
+                    layer_i, before, mask_i, future_i = jobs[0]
+                    cancel.check()
+                    prepared = (future_i.result() if future_i is not None
+                                else analyze(before, mask_i, *args))
+                    jobs.popleft()
+                    consuming = True
+                    _consume(layer_i, prepared)
+                    consuming = False
+            finally:
+                if pool is not None:
+                    pool.shutdown(wait=True, cancel_futures=True)  # drain
+            break
+        except MemoryError as exc:
+            if consuming:
+                raise  # the ordered accumulators are half updated; not retryable
+            if workers <= 1:
+                raise VoxelMillError(
+                    'memory_budget', 'Layer analysis ran out of memory with one worker',
+                    {'workers_tried': report.metrics['analysis_workers']}) from exc
+            workers //= 2
+            report.metrics['analysis_workers_reduced'] = workers
+            gc.collect()
 
     if not check_growth:
         # Never let an unrun check read as verified: 'pass' was only ever
