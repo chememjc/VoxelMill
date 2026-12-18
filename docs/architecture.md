@@ -25,10 +25,22 @@ VoxelMill is a Linux single-part resin 3D-print preparation tool that transforms
 | `src/voxelmill/validation.py` | Layer connectivity, empty-space and drainage analysis; void tracking across the build |
 | `src/voxelmill/repair.py` | Occupancy voxel repair: grid selection, well-composedness, surface extraction, deviation verification |
 | `src/voxelmill/assembly.py` | Shared CLI/GUI model policy, exact/raster assembly, grouped layer stream and reopened-STL parity; `volume_tap`/`GroupVolumeTap` count model pixels inside the resliced union for the resin breakdown |
-| `src/voxelmill/collisions.py` | Independent audit of routed supports: `support_model_intrusion` (support solids against each part) and `support_overlaps` (graph capsules that overlap without a joint, with plain-language `description` and `position_mm`); `edge_kind_name` names edge kinds for messages |
+| `src/voxelmill/collisions.py` | `support_overlaps` (graph capsules that overlap without a joint, with plain-language `description` and `position_mm`) and `edge_kind_name`; the support-into-model audit moved to `intrusion.py` in 0.7.2 |
+| `src/voxelmill/tip_zone.py` | Contact zones: one sphere per contact or model anchor, derived from the contact radius, cone angle, clearance and local surface slope, outside which every support element keeps `support.support_clearance_mm` from the model. Shared by the router and the audit. See [algorithms.md](algorithms.md#contact-zone-tilt-and-slide) |
+| `src/voxelmill/intrusion.py` | Per-layer audit of supports inside the model (`IntrusionTap` on the reslice, `audit_assembly` standalone) and the attribution of each piece to its edge, tree and contact that the repair loop uses; kernels in `native/intrusion.cpp` |
+| `src/voxelmill/memory.py` | Free-memory probe (`sample`), the process-wide `MemoryLedger` (`reserve`) and `check`, which `ResourceBudget.require` delegates to; `child_limit_bytes` |
+| `src/voxelmill/crashlog.py` | `install(kind)` points faulthandler at a per-process log in `voxelmill-faults/` under the user cache folder; `previous_crashes()` |
+| `src/voxelmill/selfexec.py` | The command that starts another VoxelMill process (the interpreter, or the frozen executable itself) |
+| `src/voxelmill/isolation.py` | `run_child`: run heavy native work in a child VoxelMill with a memory cap and an RSS watchdog, and classify how it ended (`native_crash`, `memory_budget`) |
+| `src/voxelmill/geomworker.py` | The isolated boolean worker: VMMESH1 memory-mapped mesh exchange (float64), chunked tree union, child entry (`--geomworker`) |
+| `src/voxelmill/geomsafe.py` | `safe_union` / `safe_boolean`: one `batch_boolean` call for small plates, clustered and chunked unions above 256 solids or 200 000 faces, isolated per `assembly.isolate_booleans`, raster fallback on failure |
 | `src/voxelmill/pipeline.py` | End-to-end orchestration: placement → ingestion/repair → exact or raster union → export → reslice → validation |
 | `src/voxelmill/project.py` | Project file I/O and metadata persistence |
-| `src/voxelmill/printer.py` | Printer discovery, connection, status/attributes telemetry, print history and time-lapse downloads, camera URL access, upload and printer state machine |
+| `src/voxelmill/printer.py` | SDCP semantics on the native link: `discover_report`, the event-driven `SDCPClient`, the blocking `SDCPPrinterAdapter`, upload with settle, probed download, history, time-lapse, camera URL, loopback simulator |
+| `src/voxelmill/printer_store.py` | `PrinterStore`: saved printers (`printers.json` in the configuration folder) and the per-printer history and thumbnail cache; atomic writes, damaged files set aside |
+| `src/voxelmill/printer_cli.py` | `voxelmill printer ...` subcommands (see [cli.md](cli.md#printer)) |
+| `src/voxelmill/ffmpeg_locate.py` | Finds the FFmpeg libraries PySide6 ships (development install, PyInstaller bundle, AppImage) for the native decoder; its docstring records how `data/sim_video.h264` was generated |
+| `src/voxelmill/selftest.py` | The hidden `voxelmill selftest [--json]`: memory probe, isolated union, FFmpeg decode through the simulator, simulator connection; run against every frozen bundle in the release workflow |
 | `src/voxelmill/versioning.py` | Schema versions of every persisted kind (profile, settings, preset, project), one-step migrations and documented refusals; `upgrade()` is the only version check. See [stability.md](stability.md) |
 | `src/voxelmill/formats.py` | Printer file format registry: `for_path(path)` returns the `SliceFormat` (GOO, CTB v3) that reads, summarizes, displays and verifies that file; add a format by adding one subclass to `FORMATS`; `require_output_format(settings, target)` enforces `printer.output_formats` and raises `output_format_unsupported` |
 | `src/voxelmill/settings_schema.py` | Every setting declared once (`FIELDS`: validation rule, tier, risk, unit, range, CLI flag and help); validation, the generated setting flags and the editor's descriptors read it |
@@ -39,7 +51,11 @@ VoxelMill is a Linux single-part resin 3D-print preparation tool that transforms
 | `src/voxelmill/goo.py` | GOO format layer encoding/decoding and file operations |
 | `src/voxelmill/arrange.py` | Deterministic bottom-left shelf packer: `arrange_footprints(footprints, envelope, *, clearance_mm=0.0, fixed=())` returns one plate-center offset per footprint, refusing rather than returning an overlapping layout when something does not fit. Pure XY geometry; no mesh handling |
 | `src/voxelmill/gui/` | Optional GUI: window, viewport, layer view, document state, job queue |
-| `src/voxelmill/gui/printer_monitor.py` | Independent read-only SDCP monitor: status/attributes telemetry, RTSP camera playback, print history, and time-lapse downloads |
+| `src/voxelmill/gui/printer_monitor.py` | Compatibility shim: the old monitor entry points (`voxelmill monitor`) open the printer window |
+| `src/voxelmill/gui/printer_window.py` | The non-modal printer window and its `PrinterSession` (one link per printer, reconnect with backoff, derived control state), plus the Printer > Settings dialog |
+| `src/voxelmill/gui/printer_panels.py` | The window's panels: connection bar, status, film bar, printer info, file browser, name-clash and start dialogs, job bar, history, live video |
+| `src/voxelmill/gui/send_to_printer.py` | "Send to printer" after a GOO export: background upload through the window's session, then the start offer |
+| `src/voxelmill/gui/procjobs.py` | Job targets that run in the spawned child of `ProcessJobRunner` (GOO export, verify, inspect); import without Qt |
 | `src/voxelmill/gui/profiles.py` | `ProfileLibraryDialog`: the editor's view onto the profile library, calling the same `voxelmill.profiles` functions as `voxelmill profile`/`voxelmill resin` |
 | `src/voxelmill/gui/editors.py` | Dedicated printer, resin/process and support draft editors; shared validation and portable saves, undoable Apply, cancellable VTK support examples |
 | `src/voxelmill/gui/objects.py` | Object panel: the plate's part list and per-part move/rotate/scale/mirror controls with multi-select and arrow-key nudge (`ObjectPanel`), per-part attachment overrides (`AttachmentSettings`), and the 3D-view tool strip for Select/Add point/Remove point/Paint enforced/Paint blocked (`ToolSelector`) |
@@ -54,6 +70,10 @@ VoxelMill is a Linux single-part resin 3D-print preparation tool that transforms
 | `native/voxel.cpp` | Occupancy grid, well-composedness repair, surface extraction |
 | `native/distance.cpp` | Adaptive triangle covering and nearest-surface distance verification |
 | `native/goo.cpp` | GOO v3 layer blob encoding and decoding with checksum |
+| `native/intrusion.cpp` | Per-layer support-into-model kernels: AND of the support and model masks minus the zone disks (`IntrusionZones`) |
+| `native/sysmem.cpp` | Free and total memory, cgroup and job limits, process RSS, child memory caps (Linux, macOS, Windows) |
+| `native/net/` | `voxelmill._native.net`: discovery, RFC 6455 WebSocket client, HTTP/1.1 client (multipart upload, Range download), `PrinterLink` with its I/O threads and event queue, MD5/SHA-1/base64; `net_sim` is the printer simulator (`sim.cpp`, `sim_rtsp.cpp`) |
+| `native/video/` | `voxelmill._native.video`: RTSP-over-UDP client, RTP H.264 depacketizer with jitter buffer, and `VideoSession`, which decodes with FFmpeg libraries loaded at run time (`ffmpeg_dyn.cpp`) |
 | `native/module.cpp` | pybind11 module entry point; registers all bindings |
 | `native/parallel.hpp` | `parallel_n` index loops (oneTBB when found, `std::thread` otherwise) and the `WorkerLimit` ceiling |
 
@@ -316,23 +336,21 @@ Reopening a project returns its stored validation **as history**. It does not
 establish that the geometry still passes; revalidate before exporting.
 
 ### printer.py
-Offline SDCP adapter. No device traffic has occurred; see [calibration.md](calibration.md).
+SDCP V3 layer on the native link (`voxelmill._native.net`); see [sdcp.md](sdcp.md). Constructing an adapter has no device traffic; discovery is an explicit operation.
 
 | Name | Parameters | Returns | Purpose |
 |------|-----------|---------|---------|
-| `discover(*, timeout=1.0, broadcast_address='255.255.255.255', ...)` | Timeout, broadcast address | `list[Discovery]` | Explicit, opt-in LAN broadcast. Never called implicitly by construction or connect. |
+| `discover_report(*, hosts=(), timeout=2.0, retries=3, ...)` / `discover(...)` | Typed hosts, window, rounds | `DiscoveryReport` / `list[Discovery]` | Directed broadcast per interface, `255.255.255.255` and unicast to the hosts; the report lists invalid replies and send errors and `explain()`s an empty result. |
 | `Discovery` | -- | Dataclass | One discovered machine: address, id, attributes. |
-| `SDCPPrinterAdapter` | -- | Class | The adapter itself; methods below. |
-| `SDCPPrinterAdapter.connect(target=None)` | `Discovery`, mapping, address string, or `None` | `dict` | Open the transport and read attributes. Does not discover. |
-| `SDCPPrinterAdapter.status(*, refresh=True)` | Refresh flag | `dict` | Machine status. `refresh` forces a new generation; a cached status is not a refresh. |
-| `SDCPPrinterAdapter.upload(path, cancel=None, progress=None, ...)` | File path, cancel, progress | `dict` | Upload a file. Completion is not verification: the protocol has no positive MD5-complete response. |
-| `SDCPPrinterAdapter.pause()` / `.resume()` / `.cancel()` | -- | `None` | Job control, each a separate explicit command. |
-| `SDCPPrinterAdapter.ping(*, timeout=None)` | Timeout | `None` | Liveness check. |
-| `SDCPPrinterAdapter.close()` | -- | `None` | Close the transport. |
-| `SDCPPrinterAdapter.connected` / `.attributes` | -- | `bool` / `dict\|None` | Read-only properties. |
-| `WebSocketTransport`, `LoopbackTransport` | -- | Classes | Real and in-process transports. |
-| `LoopbackPrinterSimulator` | -- | Class | Offline firmware stand-in used by the tests. |
-| `create_loopback_adapter(**kwargs)` | -- | `(SDCPPrinterAdapter, LoopbackPrinterSimulator)` | Wire an adapter to a simulator with no network. |
+| `SDCPClient` | host, port, ... | Class | Event-driven client over one `PrinterLink`: pushed status and attributes, `RequestID` futures, `rehydrate()` (Cmd 1 and 0 only), `start_upload`, `start_download`, named control helpers. |
+| `SDCPPrinterAdapter` | -- | Class | Blocking facade; methods below. |
+| `SDCPPrinterAdapter.connect(target=None)` | `Discovery`, mapping, address string, or `None` | `dict` | Open the link and read attributes. A bare host is resolved by unicast discovery. |
+| `SDCPPrinterAdapter.status(*, refresh=True)` | Refresh flag | `dict` | Machine status; `refresh` waits for a new push generation. |
+| `SDCPPrinterAdapter.upload(path, cancel=None, progress=None, *, check=True, on_conflict='error', ...)` | File path, options | `str` | Chunked upload; returns the remote name after the printer has finished taking the file (the post-upload settle). |
+| `SDCPPrinterAdapter.download_supported()` / `.download_file(...)` | -- | `bool\|None` / `Path` | Per-firmware probe of stored-file download, then the Range download. |
+| `SDCPPrinterAdapter.start(...)` / `.pause()` / `.resume()` / `.cancel()` | -- | `None` | Job control, each a separate explicit command. |
+| `SDCPPrinterAdapter.close()` | -- | `None` | Close the link. |
+| `LoopbackPrinterSimulator`, `create_loopback_adapter(**kwargs)` | -- | Class, `(SDCPPrinterAdapter, LoopbackPrinterSimulator)` | In-memory firmware stand-in with no sockets. The native `net_sim.PrinterSim` serves a full simulator on loopback. |
 
 ### goo.py
 GOO v3 writing, reading and verification. Behavior is in [algorithms.md](algorithms.md)

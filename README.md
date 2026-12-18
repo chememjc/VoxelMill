@@ -81,7 +81,12 @@ lists `ctb`, and the Mars 5 Ultra profile lists `goo` only. STEP import
 (`import-step`, File > Import STEP) needs FreeCAD 26.3 or later.
 `repair.remove_tiny_features` and `repair.auto_drain_holes` drop stray shells
 and drill a drain and vent into each sealed chamber of the model. Settings
-files are schema version 2 and older files upgrade on load.
+files are schema version 4 and older files upgrade on load.
+Since 0.7.2 supports default to a 0.30 mm contact with no break-point ball, touch the model
+only at their contact (a colliding support tilts or slides first), and every layer is audited
+for supports inside the model. Tasks > Printer... (or `voxelmill printer ...`) discovers and
+controls a Mars 5 Ultra over a native network link with live video, and large exact unions and
+the editor's exports run in crash-safe child processes.
 All settings and file operations are also available from the CLI;
 `voxelmill support-example --output example.stl` exports the same illustrative
 array. See [GUI workflows](docs/gui.md) and

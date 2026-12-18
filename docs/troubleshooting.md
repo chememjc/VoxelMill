@@ -608,8 +608,112 @@ router refused a route for this reason, the contact carries
 `plate.blocked_by = existing_tip`, `anchor_rejected:existing_tip` or
 `tip_blocked`, and a mandatory contact (island, manual or correction) may
 instead hang from the pillar beside it (`tips_joined_to_supports`). `support_model_intrusion` is support material inside a part
-away from any tip or anchor; its `position_mm` is the worst piece's centre. The
-Faults view colours both.
+away from the zone of its own contact or model anchor, found by the per-layer
+audit that runs on every `prepare`, `reslice` and editor export validation
+(`support_collisions` is never `not_run`). Its `position_mm` is the worst piece's
+centre and `details` list the offending trees and contacts. Every support element outside
+a contact's zone sphere is meant to keep `support.support_clearance_mm` (0.3 mm) from the model,
+so a remaining intrusion means the router and the audit disagree or a repair could
+not succeed; try a larger `support_clearance_mm`, a larger
+`support.contact_shift_radius_mm` or `tip_tilt_max_deg`, or `--exclude-trees` for
+the tree named in the warning.
+
+`support_intrusion_repaired` is the warning that says what the repair did. With
+`support.intrusion_repair` on (the default) `prepare` re-routes the offending
+contacts around the intrusion, or drops their trees when it cannot (or when
+`--exclude-trees` is in use), reslices and audits once more. The message lists the
+re-routed supports, the contacts left without a support, the dropped trees and how many
+intrusions `remain after a fresh reslice`; `report.stages.intrusion_repair` has the same
+record. Contacts left without a support can leave an overhang unsupported (check
+`support_coverage`); turn the repair off with `--set support.intrusion_repair=false` to keep
+what the router chose and read the audit alone. The editor reports an intrusion but does
+not repair it. The Faults view colours both warnings.
+
+## Crash logs
+
+A native crash (a segfault inside a C++ library) cannot be caught by Python. Since 0.7.2
+the command line and the editor install a fault handler that writes the Python stack of every
+thread to a log named `cli-<pid>-<time>.log`, `gui-<pid>-<time>.log` or similar in the
+`voxelmill-faults` folder. The log of a clean run is empty and is removed on exit, so only a
+run that died leaves one.
+
+| Platform | Folder |
+| --- | --- |
+| Linux | `$XDG_CACHE_HOME/voxelmill/voxelmill-faults/`, else `~/.cache/voxelmill/voxelmill-faults/` |
+| macOS | `~/Library/Caches/voxelmill/voxelmill-faults/` |
+| Windows | `%LOCALAPPDATA%\voxelmill\voxelmill-faults\` |
+
+A command that fails with `native_crash` or `memory_budget` prints `crash log: <path>`, and the
+first command after a crash prints `NOTE: an earlier voxelmill run crashed; crash log: <path>`
+once. The editor shows an "Earlier crash" box with **Open folder**. A log with a Python stack
+is usually enough to report; attach it, the `<report>.partial.json` the command left (it names the
+stage in progress), and the command line. A crash in the isolated boolean worker or a
+`ProcessJobRunner` job is turned into a result (`exact_union_unavailable` with the signal, log
+tail and peak RSS, or a `native_crash` job result) and the run continues.
+
+## `memory_budget` and `--no-memory-limit`
+
+Every large step is priced before it runs and refused with `memory_budget` when it does not fit.
+The check fails when the bytes already reserved by running steps plus the request exceed 0.8 of
+`resources.memory_gib`, or when the request exceeds 0.9 of the memory that is free right now
+(the system's available memory, limited by a container or job limit). The error details give
+`estimated_bytes`, `reserved_bytes`, `available_bytes` and `budget_bytes`. What helps: close
+other programs (free memory is sampled fresh on every check), raise `resources.memory_gib` if
+the machine really has the memory, use a coarser `repair.voxel_size_mm` or `hollow` pitch (an
+automatic pitch already picks the finest one that fits), or split the plate. Hollow costs
+about 36 bytes per voxel and repair 24; see [performance.md](performance.md#memory-ledger-and-free-memory-checks).
+Layer analysis that runs out of memory halves its worker count and resumes with identical
+results (`analysis_workers_reduced` in the report); at one worker it fails with `memory_budget`.
+
+`--no-memory-limit` (on `prepare`, `validate`, `slice`, `reslice`, `verify` and `batch`) drops
+only the address-space ceiling the command sets on itself; it does not turn the free-memory check
+off. An operating-system out-of-memory kill still ends the run, and then `<report>.partial.json`
+and the crash log say how far it got.
+
+## The printer is not found
+
+`voxelmill printer discover` (or Discover in the window) sends UDP `M99999` to port 3000 and
+waits for replies; when nothing answers, the command or the window says why. Check, in order:
+
+- **Firewall.** Replies and the camera stream arrive as inbound UDP. On Windows allow VoxelMill
+  (private networks) in Windows Defender Firewall if it asks; discovery and RTSP video fail
+  silently without it. On Linux allow inbound UDP from the printer (for example in `ufw` or
+  `firewalld`); the video client sends small hole-punch packets, which helps with a stateful
+  firewall, but a blocked inbound UDP range still fails.
+- **VPN routes.** `255.255.255.255` follows the default route, so with a VPN that takes the
+  default route the plain broadcast leaves through the tunnel. VoxelMill also sends a directed
+  broadcast from a socket bound to each up, non-loopback, non-point-to-point interface, which
+  reaches the LAN. If the LAN interface is a point-to-point or down link, type the printer's
+  address in the host field (or `--host`): that is a unicast and needs no broadcast.
+- **A different subnet or VLAN.** Broadcast does not cross routers; type the IP.
+- **macOS Local Network permission.** macOS 15 and later ask once whether VoxelMill may find
+  devices on the local network (the app declares `NSLocalNetworkUsageDescription`). If you
+  refused it, enable it under System Settings > Privacy & Security > Local Network; without it
+  connections to LAN addresses are blocked by the system.
+- **Wrong address.** The typed address must be the printer's, not another device on the network
+  (an address that answers HTTP but not SDCP will report invalid replies).
+
+## Live video does not play
+
+Video is off until you press **Live video** (or `printer video on`), and only one other client
+may hold the camera at a time (the Mars 5 Ultra allows two streams; the status shows
+`NumberOfVideoStreamConnected`). VoxelMill decodes with the FFmpeg libraries that PySide6
+ships, loaded at run time; no system FFmpeg is needed or used. The panel says why video is
+unavailable:
+
+- **FFmpeg not found.** A development install finds PySide6's copy; set `VOXELMILL_FFMPEG_DIR`
+  to a folder holding `libavutil`, `libavcodec` and `libswscale` of one FFmpeg major (7, 8 or 9
+  are recognized: avcodec 60-63) if yours lives elsewhere. A release build carries them; if the
+  message says it did not find them, reinstall.
+- **A library that FFmpeg needs is missing (Linux).** PySide6 6.12 builds FFmpeg 9 against Qt
+  Multimedia, so loading it also needs the system libraries `libEGL`, `libva` (`libva2`,
+  `libva-drm2`) and `libpulse`. On Debian or Ubuntu:
+  `sudo apt install libegl1 libva2 libva-drm2 libpulse0` (plus `libgl1`). The error text is the
+  dynamic loader's and names the first missing library (for example `libva-drm.so.2`);
+  install it and try again. A desktop install usually has them; a minimal server or container
+  does not.
+- **Black picture or no frames.** The firewall (above): the stream is RTSP over UDP, inbound.
+  The printer refuses RTSP over TCP.
 
 ## `support_coverage: fail` (or `warn`)
 

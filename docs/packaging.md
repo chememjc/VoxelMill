@@ -20,6 +20,37 @@ hooks. Without that, FreeCAD's `freecadcmd` loaded the bundled libstdc++ and
 failed with `GLIBCXX_3.4.31 not found` (0.7.0). Keep the variable list in
 `AppRun` in step with `childenv.APPRUN_VARS`.
 
+### FFmpeg for the printer camera
+
+Live video decodes with the FFmpeg libraries that PySide6 ships for Qt Multimedia (7.1 in PySide6
+6.8-6.11, 9.0 in 6.12); VoxelMill builds no FFmpeg and `_native.video` loads the libraries at run
+time, by absolute path, behind a version gate (avcodec 60-63, avutil 58-61, swscale 7-10).
+`voxelmill.ffmpeg_locate` finds them: `$VOXELMILL_FFMPEG_DIR`, the PySide6 package directory,
+`sys._MEIPASS` (PyInstaller) and `$APPDIR` (AppImage).
+
+- **AppImage.** `build_appimage.py` copies PySide6 whole, so the libraries come with it. On Linux
+  PySide6 6.12's FFmpeg also loads Qt Multimedia, which needs `libEGL`, `libva2`, `libva-drm2` and
+  `libpulse0` from the host.
+- **Windows and macOS (PyInstaller).** The Qt hooks collect PySide6's FFmpeg only for an app that
+  imports QtMultimedia, so `packaging/pyinstaller.spec` runs the same `ffmpeg_locate.locate()` the
+  app uses, adds the set at the bundle root (`.`), and stops the build when none is found.
+- **The simulator's test stream.** `src/voxelmill/data/sim_video.h264` (64x48, 15 fps, 6 s, about
+  18 KB, constrained baseline) is a packaged data file; the exact `ffmpeg ... libx264` command that
+  generated it is in the docstring of `ffmpeg_locate.py`. It is not regenerated at build time.
+- **macOS local network.** The spec's `info_plist` declares `NSLocalNetworkUsageDescription`, so
+  the system asks once before VoxelMill talks to the printer.
+
+### The release smoke and `selftest`
+
+The release workflow runs, on the frozen AppImage, macOS app and Windows build: `--version`,
+`inspect`, `prepare`, `slice` and `verify` on the cube, and then the hidden `selftest --json`. It
+checks the memory probe, a union in the isolated boolean worker (the bundle re-launching itself),
+FFmpeg decoding of the packaged stream through the printer simulator, and a simulator connection;
+exit 1 fails the build. Only the headless Linux runner may retry with `--allow-missing-ffmpeg`,
+and only when the FFmpeg libraries were found but cannot load (no libGL); a bundle with no FFmpeg at
+all fails. The Linux runner installs the GL, EGL, VA-API and PulseAudio runtime so the decode check
+normally runs for real.
+
 Linux x86_64 AppImage, macOS DMGs, and the Windows zip are built on GitHub
 Actions from tag `v0.*` (workflow
 [`.github/workflows/release.yml`](../.github/workflows/release.yml); see
@@ -227,6 +258,11 @@ operational checklist.
 package's own `*.dist-info` directory, carrying its upstream notice, is copied
 next to the package by `_copy_imported()`. Between them, every permissive
 component's "reproduce the notice" requirement is met with no manual step.
+
+FFmpeg (the build Qt ships inside PySide6, LGPL-2.1-or-later) is loaded at run time and bundled
+unmodified in the Windows and macOS builds and the AppImage; see
+[`../licenses/THIRD-PARTY.md`](../licenses/THIRD-PARTY.md). It adds a notice and a source pointer
+but no build step.
 
 Qt, reached through PySide6, is LGPL v3 and needs three things the build cannot
 do on its own:

@@ -8,17 +8,26 @@ The built-in names are:
 
 | Name | Starting points |
 | --- | --- |
-| `light` | `spacing_mm = 4.0`, `pillar_diameter_mm = 0.7`, `contact_diameter_mm = 0.3` |
+| `light` | `spacing_mm = 4.0`, `pillar_diameter_mm = 0.7`, `contact_diameter_mm = 0.3`, `tip_base_diameter_mm = 0.7` (the cone is no wider than the pillar; new in 0.7.2) |
 | `medium` | The default support values from `voxelmill.config` |
-| `heavy` | `spacing_mm = 2.5`, `pillar_diameter_mm = 1.3`, `contact_diameter_mm = 0.5`, `trunk_diameter_mm = 1.8` |
-| `chitubox-mars5` | The [reference CHITUBOX configuration](#the-reference-chitubox-configuration) below, with cross bracing [matched to CHITUBOX Light](#measured-against-chitubox-light-2026-11-29) |
+| `heavy` | `spacing_mm = 2.5`, `pillar_diameter_mm = 1.3`, `contact_diameter_mm = 0.5`, `trunk_diameter_mm = 1.8`, `tip_base_diameter_mm = 0` (keeps the neck derived from the 1.3 mm pillar) |
+| `chitubox-mars5` | The [reference CHITUBOX configuration](#the-reference-chitubox-configuration) below, with cross bracing [matched to CHITUBOX Light](#measured-against-chitubox-light-2026-11-29); `break_point_diameter_mm = 0` is set explicitly |
 
-The defaults (`medium`) take their look from CHITUBOX Light: a 0.35 mm contact
-on a 2 mm cone, 0.9 mm pillars, and 0.6 mm cross braces zigzagging between
-neighbouring pillars from 3 mm up. The values are VoxelMill's own and a little
-heavier than Light's 0.3 / 0.8 / 0.8 mm; the measured reference is in
-[reports/beta/chitubox-light.md](../reports/beta/chitubox-light.md), and the
-exact Light transcription is the `chitubox-mars5` preset.
+The defaults (`medium`) take their look from CHITUBOX Light. Since 0.7.2 they are a
+0.30 mm contact (0.35 before), 0.25 mm penetration (0.2 before), a 0.8 mm tip base on a 2 mm
+cone, **no break-point ball** (it was 0.8 mm; the ball left a scar about twice the nominal
+contact), 0.9 mm pillars, a 0.5 mm shortest tip (twice the penetration) and 0.6 mm cross braces
+zigzagging between neighbouring pillars from 3 mm up. The values are VoxelMill's own and close
+to Light's 0.3 / 0.8 / 0.8 mm; the measured reference is in
+[reports/beta/chitubox-light.md](../reports/beta/chitubox-light.md), and the exact Light
+transcription is the `chitubox-mars5` preset. A ball is opt-in (`support.break_point_diameter_mm`,
+at least the contact diameter); one that does not fit its tip fails the contact. Every preset
+stays editable; the settings-schema 4 files of older projects keep the values they stored.
+
+Outside the contact a support never touches the model: `support.support_clearance_mm` (0.3 mm)
+holds for every element, and a contact that collides tilts its tip (`support.tip_tilt_max_deg`)
+or slides (`support.contact_shift_radius_mm`) before it is reported; see
+[algorithms.md](algorithms.md#contact-zone-tilt-and-slide).
 
 ## The preset a resin selects
 

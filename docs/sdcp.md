@@ -1137,60 +1137,137 @@ Cmd 386  enable/disable video stream {Enable}  -> {Ack, VideoUrl}
 Cmd 387  enable/disable time-lapse  {Enable}
 ```
 
-## Adapter behavior in voxelmill
+## Implementation in voxelmill
 
-`src/voxelmill/printer.py` implements this protocol as `SDCPPrinterAdapter`. The adapter has no
-network side effects when constructed. `connect()` uses only a previously supplied
-`Discovery`/target and never invokes discovery. The standalone `discover()` function is the
-explicit opt-in operation that sends the UDP broadcast; applications should make this an
-operator action and display the unauthenticated-LAN warning before doing it.
+Since 0.7.2 the transport is native and the SDCP semantics are in Python. Everything that touches
+a socket is C++ in `voxelmill._native.net` (`native/net/`), written on raw sockets with no
+third-party library (MD5, SHA-1 and base64 included); `websocket-client` is no longer a
+dependency. `src/voxelmill/printer.py` keeps the JSON semantics and has three layers:
 
-The adapter starts a reader for the plain WebSocket text stream and correlates responses by
-`Data.RequestID`. It accepts a wrong echoed command number (the specification's Cmd 258 example
-has that typo), ignores duplicate responses after the first response, and stores status,
-attributes, error, and notice messages as they arrive. `status()` and `request_attributes()` send
-Cmd 0 and Cmd 1 respectively so a caller can force a refresh after reconnecting. Initial
-connection also requests both explicitly because SDCP does not guarantee a push on connect.
+- **`discover()` / `discover_report()`** send `M99999` from a socket bound to each up,
+  non-loopback, non-point-to-point interface, to that interface's directed broadcast, and to
+  `255.255.255.255` and to every typed host (unicast), three rounds inside a 2 s window. A directed
+  broadcast from a bound socket is what reaches the LAN when a VPN owns the default route
+  (`255.255.255.255` then leaves through the tunnel). Malformed replies and send errors are kept
+  as entries of the report, so `DiscoveryReport.explain()` can say why nothing answered.
+- **`SDCPClient`** is event driven. It owns one `PrinterLink` (WebSocket, HTTP upload and
+  download threads, a bounded event queue that coalesces status pushes but never drops a
+  response). Native threads never call Python; a wakeup file descriptor signals queued events and
+  the owner calls `process_events()`. Requests resolve through a `RequestID` map with deadlines.
+- **`SDCPPrinterAdapter`** is the blocking facade the command line, scripts and the older
+  monitor entry points use. It runs a pump thread, accepts a wrong echoed command number (the
+  specification's Cmd 258 example has that typo) and ignores duplicate responses.
 
-`upload()` sends sequential multipart POSTs no larger than 1 MiB. Every packet repeats the whole
-file MD5, upload UUID, total size, and byte offset. The returned filename is the value accepted by
-Cmd 128; the protocol does not define the upload destination path or a positive MD5-complete
-signal. A caller should therefore confirm the file with Cmd 258 and watch status/error messages
-before starting when that distinction matters. An interrupted upload leaves the UUID, MD5 and
-last offset in the adapter's process-local upload state; it is not silently resumed after a
-reconnect.
+### Push-driven status
 
-`start()` treats Ack 0 as acceptance only. By default it waits for a status message whose machine
-status is Printing, whose sub-status is one of the live motion/exposure values, and whose filename
-or changed task ID identifies the requested file. It refuses to start while a fresh status says
-the machine is printing or transferring. If an accepted command does not meet those conditions by
-the configured timeout, it records an uncertain start, sends one final status refresh, and raises
-an error; a later retry first reconciles that state and will not issue a duplicate Cmd 128 while
-the outcome is ambiguous. `reconcile_start()` exposes that check directly. `wait=False` is
-available for an application that wants to own this reconciliation loop. Pause, resume, and
-cancel map to Cmd 129, 131, and 130, and all control/upload/video/file-list operations check the
-advertised capabilities. `camera()` uses Cmd 386 and returns the printer's `VideoUrl` verbatim;
-it never constructs an RTSP URL. `history_ids()` and `history()` retrieve completed-task
-identifiers and details with Cmd 320/321. `history()` batches detail requests in groups of at
-most ten IDs (the observed firmware limit) and restores the Cmd 320 order. `information()`
-combines fresh status and attributes
-responses into read-only telemetry, including release-film usage and device-status fields; its
-`release_film.assessment` is deliberately `telemetry_only`, since the protocol does not provide
-a calibrated FEP-health measurement. `download_timelapse()` accepts a completed history record
-whose `TimeLapseVideoStatus` is 1 and downloads its printer-supplied URL to an atomically
-replaced local file. Relative URLs are resolved against the known printer host, while
-non-HTTP(S) URLs are rejected.
+SDCP V3 pushes `sdcp/status` and `sdcp/attributes` on connect and on every change, so nothing
+polls. `connect()` opens the socket and sends nothing; the status model is merged from pushes.
+`rehydrate()` (used after an unexpected drop) sends only Cmd 1 and Cmd 0, so a running job is
+re-read, never reset. A per-entry allow-list (`LIFECYCLE_COMMANDS`) means connecting,
+reconnecting and closing can never send Cmd 128-131; start, pause, resume and stop go only
+through their named helpers. A dropped connection is not re-established by the client; the caller
+(the printer window backs off 1 s doubling to 30 s by default) calls `reconnect()`.
+`connect()` to a bare host first learns its MainboardID by unicast discovery, so a typed IP works.
 
-`create_loopback_adapter()` returns a connected adapter and `LoopbackPrinterSimulator` for demos
-and headless UI tests. It has no socket side effects. Network WebSocket timeout exceptions are
-normalized, reader failure marks the adapter disconnected and wakes pending requests, and status
-refreshes require a newly received status generation rather than returning a cached message.
+The heartbeat is TCP keepalive. The native link sends one RFC 6455 ping as a probe and sends
+periodic pings only if the printer answers it with a pong (the Mars 5 Ultra's `ping`/`pong`
+text frames of section 2 were not needed).
+
+### Paths and names
+
+Remote paths the application sends are limited to `/local/` and `/usb/`, and `..` is refused
+(the firmware itself follows `..` literally, see the 2026-09-10 checkpoint). Names the printer
+supplies are untrusted and are sanitized before they become part of a local file name.
+
+### Upload
+
+`upload()` streams multipart POSTs of at most 1 MiB from a memory-mapped slice of the file over
+one keep-alive connection. Every packet repeats the whole-file MD5, the upload UUID, the total
+size and the byte offset; `Check=1` (printer-side MD5 verification) is on by default and
+`--no-check` or Printer > Settings turns it off. `on_conflict` decides what happens when the name
+exists: `error` (default), `skip`, `overwrite` or `rename`. A file with the same name and size is
+the default skip in the window.
+
+**The post-upload settle.** On the Mars 5 Ultra (firmware V1.4.3) the HTTP upload of a small GOO
+returns in about 0.6 s, but the printer then reports `CurrentStatus [2]` (file transferring,
+briefly `[2, 8]`) for about 10 s and refuses a start, a delete or another upload meanwhile.
+`upload()` therefore waits on the status pushes (a 2 s grace for the push to arrive, then until
+state 2 clears, at most 300 s) before it returns, and the window offers the start after Send to
+printer only once a push shows the printer idle. The firmware also silently discards an upload
+that is not a valid GOO: the HTTP reply and MD5 check succeed but the file never appears in
+Cmd 258, so test uploads (`scripts/sdcp_probe.py`) use a small blank GOO.
+
+### Download
+
+Time-lapse videos and thumbnails come from the printer-supplied URL (reduced to a safe path on
+the printer's own host) with Range requests and resume, written to `.part` and renamed
+atomically. Stored GOO files are downloadable only if the firmware serves them; the client probes
+once per firmware with a ranged GET on each of `/local/<name>`, `/<name>`,
+`/media/mmcblk0p2/local/<name>`, `/media/mmcblk0p3/<name>` and `/uploadFile/<name>`, caches the
+answer in `printers.json`'s store, and the window hides Download when it is unsupported. On V1.4.3
+only `/media/mmcblk0p3/<name>` answers (206 with the GOO header); time-lapse videos are under
+`/media/mmcblk0p2/`. USB files print from `/media/sda1/`.
+
+### Start and control
+
+`start()` treats Ack 0 as acceptance only. By default it waits for a status whose machine status
+is Printing, whose sub-status is a live motion or exposure value, and whose filename or changed
+task ID identifies the requested file. It refuses to start while a fresh status says the machine
+is printing or transferring. If an accepted command does not meet those conditions by the
+configured timeout, it records an uncertain start, requests one final status and raises an error;
+a retry first reconciles that state and will not issue a duplicate Cmd 128 while the outcome is
+ambiguous (`reconcile_start()`). Pause, resume and cancel map to Cmd 129, 131 and 130. The window
+and `printer start` also run pre-flight checks and ask for an explicit confirmation (`--yes`).
+`history()` batches Cmd 321 requests in groups of at most ten IDs (the observed firmware limit)
+and restores the Cmd 320 order; `printer history --limit N` keeps the newest tasks (sorted by
+BeginTime, newest first). `information()` combines status and attributes into read-only
+telemetry whose `release_film.assessment` is deliberately `telemetry_only`.
+
+### Video
+
+`set_video()` / `camera()` use Cmd 386 and return the printer's `VideoUrl` verbatim; nothing
+constructs an RTSP URL. The printer refuses RTSP over TCP, which is all QMediaPlayer offers, so
+`voxelmill._native.video` (`native/video/`) is an RTSP-over-UDP client (OPTIONS, DESCRIBE, SETUP
+on a UDP port pair with hole-punch packets, PLAY, keepalive, TEARDOWN), an RTP depacketizer with
+a jitter buffer (FU-A, STAP-A, RTCP receiver reports) and an H.264 decoder that calls the FFmpeg
+libraries PySide6 ships, loaded at run time by absolute path behind a version gate (avcodec
+60-63, avutil 58-61, swscale 7-10; PySide6 6.12 ships FFmpeg 9.0). `ffmpeg_locate` finds them in a
+development install, a PyInstaller bundle or the AppImage. Frames above the fps cap (15 by
+default) skip non-reference pictures, and `latest_frame()` hands out a zero-copy BGRA view from
+a three-buffer ring. Video is on only while the toggle is on; Cmd 386 `Enable 0` frees the
+stream slot when the window is hidden or closed.
+
+Quirks of the V1.4.3 camera (`rtsp://<ip>:554/video`, 1280x720, 30 fps H.264 High) that the
+client handles:
+
+- SETUP with a bare `RTP/AVP;unicast;client_port=a-b` is answered with a garbage client port and
+  the video goes nowhere; the transport must name the lower transport, `RTP/AVP/UDP`.
+- RTP payloads carry Annex-B start codes (single NALs and FU-A chunks whose FU header says NAL
+  type 0, with the real NAL header after the start code), so payloads are split on their start
+  codes rather than trusting the FU header.
+- The SDP has no `sprop-parameter-sets` (SPS and PPS arrive in band).
+- The SDP declares a 9000 Hz clock for a 90 kHz stream, so the input frame rate is counted on
+  arrival.
+- Dropping a whole NAL on one lost FU-A fragment freezes the picture until the next IDR; the
+  depacketizer keeps the NAL up to the gap and lets the decoder conceal the rest.
+
+### The simulator
+
+`voxelmill._native.net_sim.PrinterSim` serves a scripted Mars 5 Ultra on loopback: the UDP
+discovery reply, the WebSocket at `/websocket` with status and attributes pushed on connect and
+on every change, Cmd 0, 1, 128-133, 192, 255, 258, 259, 320, 321, 386 and 387, multipart upload
+with the MD5 check and its `111111` failure body, Range downloads of stored files, thumbnails and
+time-lapse videos, and (through a registration hook) a loopback RTSP server streaming the
+packaged test clip `src/voxelmill/data/sim_video.h264`. It copies the V1.4.3 quirks above and
+the Cmd 258 shapes below. Tests script replies, drop the connection, patch state and read back
+every request received. `voxelmill monitor --demo` and the demo mode of the window run against it.
+`create_loopback_adapter()` still returns an in-memory adapter and `LoopbackPrinterSimulator` for
+tests that need no sockets at all.
 
 ### Run the SDCP workflow offline
 
-Use the public loopback factory when developing an integration or demonstrating the control
-flow on a machine with no printer. This example is self-contained and performs no UDP discovery,
-WebSocket connection, HTTP upload, or other network operation:
+Use the loopback factory when developing an integration on a machine with no printer. This
+example performs no UDP discovery, WebSocket connection, HTTP upload or other network operation:
 
 ```sh
 .venv/bin/python - <<'PY'
@@ -1199,38 +1276,35 @@ from voxelmill.printer import create_loopback_adapter
 adapter, simulator = create_loopback_adapter(request_timeout=0.5, start_timeout=0.5)
 try:
     assert adapter.connected
-    assert simulator.discovery.host == "loopback"
     print("printer:", adapter.attributes["Attributes"]["Name"])
-    adapter.ping()
     print("idle:", adapter.status(refresh=False)["Status"]["CurrentStatus"])
     print("camera:", adapter.camera())
-
-    # The simulator accepts a filename directly; no upload is needed for this demo.
     adapter.start("demo.goo")
     print("started:", simulator.filename, simulator.task_id != "")
     adapter.pause()
     adapter.resume()
     adapter.cancel()
-    print("commands sent:", len(simulator.transport.sent))
 finally:
     adapter.close()
 PY
 ```
 
-The output includes `printer: Loopback Printer`, `idle: 0`, `camera:
-rtsp://loopback/demo`, and `started: demo.goo True`. The simulator returns successful command
-acknowledgements and a live printing status for Cmd 128; it does not emulate layer progression,
-file-transfer HTTP endpoints, or a physical print. To exercise `upload()` offline, construct an
-adapter with a loopback transport and inject an `http_post` callback that records fields and
-returns `{"code": "000000", "success": True}`, as `tests/test_printer.py` does. Never replace
-the callback with the default HTTP implementation for an offline run.
+The output includes `printer: Loopback Printer`, `idle: 0`, `camera: rtsp://loopback/demo` and
+`started: demo.goo True`. This in-memory simulator does not emulate layer progression, the HTTP
+endpoints or a physical print; the native `PrinterSim` does.
 
-The test suite uses `LoopbackTransport`, an in-memory WebSocket-like transport, to cover discovery
-parsing, request correlation, busy acknowledgements, upload chunk ordering, start reconciliation,
-camera URLs, and timeout behavior. Those tests do not open a socket. Physical Mars 5 Ultra
-discovery, upload, and control remain a deferred acceptance test and must not be performed while
-another job is printing.
+### Firmware V1.4.3 facts (Mars 5 Ultra, checked 2026-12-17)
 
+- Attributes: MainboardID `ba95517be2550100`, protocol V3.0.0, firmware V1.4.3,
+  `SupportFileType` CTB and GOO. The stream count is `NumberOfVideoStreamConnected` (not
+  `VideoStreamConnectionNum`), and `CurrentStatus` is an array.
+- Cmd 258 on `/local/` returns names with a doubled separator (`/local//x.goo`); on `/usb/` with no
+  disk it returns 16 records with empty names.
+- Status is pushed; no polling is needed.
+- The HTTP server serves time-lapse files at absolute paths (`/media/mmcblk0p2/local_N.mp4`) with
+  Range support (206); stored GOO files are at `/media/mmcblk0p3/<name>`.
+- Post-upload settle of about 10 s (above), and silent discard of non-GOO uploads.
+- Camera: see Video. One of the two stream slots may already be in use.
 
 ## Read-only hardware checkpoint, 2026-09-08
 

@@ -22,6 +22,18 @@ exit code follows `validation.passed`, which already counts the downgrade (see
 [anatomical-models.md](anatomical-models.md#the-validation-profile)). Only `3` and `64` mean the question went
 unanswered. These codes are part of the stable interface.
 
+**Crash logs and partial reports.** Every command installs a crash log (see
+[troubleshooting.md](troubleshooting.md#crash-logs)). When a command fails with `native_crash`
+or `memory_budget` (an isolated child died or ran out of memory), it prints
+`crash log: <path>` to stderr, and the first command after a run that crashed prints
+`NOTE: an earlier voxelmill run crashed; crash log: <path>` once. `prepare`, `validate`, `verify`
+and `batch` also write an atomic `<report>.partial.json` (for `batch`, next to the manifest)
+before each risky stage -- the stage name, the elapsed stages and a memory sample -- and remove
+it when the real report is written. A run that died keeps it, so the file names the stage in
+progress; a failed run that raised keeps it marked `"status": "failed"` with the error. It is
+written only when `--report` (or the batch manifest) names a path, and never replaces a good
+report.
+
 ## Settings options
 
 These are accepted by every command except `info`. The dedicated setting flags (types, choices, help text and the `--x`/`--no-x` pairs of the boolean ones) are generated from the settings table in `voxelmill/settings_schema.py`, so `--help` and the editor describe a setting the same way.
@@ -193,7 +205,7 @@ export and reslices it independently before accepting it.
 | `--no-overhang-check` | Skip the unsupported-overhang coverage check; it reports `not_run`. This check is advisory (a warning) and never blocks an export on its own; see [algorithms.md](algorithms.md#unsupported-overhangs). |
 | `--drop-attached-unroutable` / `--no-drop-attached-unroutable` | After routing, drop contacts that will not fit if they already have material in a 3×3 printer-pitch neighbourhood one layer below. Island and manual contacts are never dropped. On by default. |
 | `--support-void-policy {fail,ignore,fill}` | `fail` keeps support-generated voids as export failures. `ignore` (default) records support-class voids and bottlenecks without failing; model-class still fails. `fill` seals enclosed shells after an exact union; drainage necks are not shells. |
-| `--no-memory-limit` | Do not set an address-space ceiling for the run. |
+| `--no-memory-limit` | Do not set an address-space ceiling for the run. Also accepted by `validate`, `verify`, `batch`, `slice` and `reslice`. The check of each large step against free memory (`memory_budget`, see [performance.md](performance.md#memory-ledger-and-free-memory-checks)) is separate and always on. |
 
 Scale is never changed to make a part fit. A failed search is reported as
 `no_feasible_placement`, which means the finite search found nothing, not that
@@ -280,15 +292,36 @@ figures). When no split was measured, `model` and `supports` hold nulls and
 `unavailable_reason` says why. `mass_g` and `cost` in every row follow the
 same density/price rule as the totals.
 
-`validation.metrics.support_collisions` audits the routed supports
-independently of the router. The support solids are intersected exactly with
-each part, and every piece away from a contact tip or model anchor (beyond
-`allowance_mm`) counts as an `intrusion`. Graph capsules that overlap without
-the graph joining them count as `support_overlaps`. Either one sets
-`checks.support_collisions` to `warn` and adds a `support_model_intrusion` or
-`support_overlap` diagnostic with the worst location. It is a warning, not a
-gate, and on the raster union path, with no exact part solid, the metrics say
-`not_run` and no check is added.
+`validation.metrics.support_collisions` audits the finished supports against the
+model, independently of the router, layer by layer. The support group is rasterized on its own
+worker over the model window and ANDed with the model mask of every layer above the raft, minus
+each contact's and model anchor's zone sphere (where only that zone's own tip is excused); pieces
+are merged across layers and specks under 2 pixels are ignored (see
+[algorithms.md](algorithms.md#per-layer-support-intrusion-audit)). It always runs, so
+`support_collisions` is never `not_run`, and graph capsules that overlap without the graph joining
+them are always counted. Keys:
+
+| Key | Meaning |
+| --- | --- |
+| `status`, `method` | `complete`, `per_layer_raster`. |
+| `intrusions` | Pieces of support inside the model outside the contact zones. |
+| `intrusion_volume_mm3`, `max_thickness_mm` | Their total volume and the thickest piece. |
+| `worst`, `examples` | The largest piece and up to a handful of others: box, layers, edge, tree and contact. |
+| `offenders` | `trees`, `contacts` and `edge_kinds` involved. |
+| `layers_scanned`, `layers_with_intrusion`, `ignored_components`, `zones`, `seconds` | What the scan covered. |
+| `support_overlaps`, `support_overlap_examples` | Support-into-support overlaps the graph does not join. |
+| `repair` | Present only when `support.intrusion_repair` ran: `method`, `intrusions_before`, `remaining`, `offending_contacts`, `offending_trees`, `rerouted`, `dropped`, `dropped_trees`. |
+
+Either count above zero sets `checks.support_collisions` to `warn` and adds a
+`support_model_intrusion` or `support_overlap` diagnostic with the worst location. When the
+repair changed anything it adds a `support_intrusion_repaired` warning listing the contacts and
+trees. It is a warning, not a gate. With `--exclude-trees` the repair drops the offending trees
+instead of re-routing them.
+
+The routing metrics (next to `contacts_failed` and `unroutable_reasons`) also gain `contacts_tilted`,
+`contacts_shifted`, `shift_mm_max` and `clearance_refusals_by_kind` (see
+[algorithms.md](algorithms.md#contact-zone-tilt-and-slide)), and a `weld` refused for clearance
+is counted there as `stub_refused_clearance`.
 
 ## `measure`
 
@@ -1061,20 +1094,65 @@ present; a real GPU and an already-set `QT_OPENGL` are left alone.
 
 ## `monitor`
 
-Launches the read-only printer monitor without opening a model or requiring an
-active print. Supply a known host and SDCP mainboard ID, or use **Discover** in
-the window for explicit LAN discovery:
+Opens the printer window (the same window as **Tasks > Printer...** in the editor) without
+opening a model. Supply a known host and SDCP mainboard ID, or use **Discover** in the window:
 
 ```sh
 voxelmill monitor --host 192.168.1.71 --mainboard-id ba95517be2550100
 voxelmill monitor --demo
 ```
 
-The monitor refreshes status/attributes, displays release-film and device
-telemetry, opens the printer-supplied RTSP stream (with an FFmpeg/UDP fallback),
-loads print history, and downloads available time-lapse videos. It never uploads,
-starts, pauses, cancels, moves, or changes printer settings. `--demo` uses the
-loopback simulator and performs no network operations.
+`--demo` runs the window against the native loopback printer simulator and performs no network
+operations. See [gui.md](gui.md#the-printer-window) for what the window does. `voxelmill printer
+monitor` is the same command.
+
+## `printer`
+
+Discover and control a network resin printer (SDCP V3, built on the native link of
+[sdcp.md](sdcp.md)) from a terminal. Nothing polls: status comes from the printer's pushes.
+Connecting, watching and closing never send a print command; commands that delete, start or stop
+need `--yes`. There is no authentication or encryption in SDCP, so use it on a trusted LAN only.
+
+```sh
+voxelmill printer discover                      # directed broadcast on every interface
+voxelmill printer discover --host 192.168.1.74  # also ask one host directly
+voxelmill printer status --printer mars5
+voxelmill printer ls /local/ --storage
+voxelmill printer upload output/part.goo --on-conflict skip
+voxelmill printer start part.goo --yes
+```
+
+Options shared by every subcommand:
+
+| Option | Meaning |
+| --- | --- |
+| `--host HOST` | Printer IP address or name. Skips the saved printers; the MainboardID is learned by unicast discovery. |
+| `--mainboard-id ID` | SDCP MainboardID, to skip that lookup. |
+| `--printer NAME` | A saved printer by name (default: the saved default). |
+| `--json` | Machine-readable JSON output. |
+| `--timeout S` | Request timeout in seconds (default 5). |
+| `--no-save` | Do not remember printers in `printers.json`. |
+
+Printers are saved in `printers.json` in the configuration folder, with a per-printer history and
+thumbnail cache under `voxelmill/printers/<MainboardID>/` in the cache folder.
+
+| Subcommand | Options | What it does |
+| --- | --- | --- |
+| `discover` | `--probe HOST` (repeatable), `--host` | Sends `M99999` to every interface's directed broadcast, `255.255.255.255` and the typed hosts. Exit 1 when nothing answered; the output says why (no route, invalid replies). |
+| `status` | `--watch`, `--count N`, `--duration S` | State, job, release-film use and storage. `--watch` prints the pushed updates until interrupted, or after `N` updates or `S` seconds. States are printed as names. |
+| `ls [PATH]` | `--storage` | Lists stored files (`/local/` or `/usb/`); `--storage` adds capacity. |
+| `upload FILE` | `--name`, `--dir` (default `/local`), `--on-conflict {error,skip,overwrite,rename}`, `--no-check`, `--chunk-mb` (at most 1), `--start`, `--yes` | Uploads with a printer-side MD5 check (off with `--no-check`) and waits until the printer has finished taking the file (about 10 s on V1.4.3). `--start` starts the print and needs `--yes`. |
+| `download REMOTE` | `-o OUTPUT` | Downloads a stored file; only if the firmware serves stored files. |
+| `delete PATH...` | `--yes` | Deletes stored files. |
+| `start FILE` | `--start-layer N`, `--yes` | Starts printing a stored file. |
+| `pause`, `resume` | | Pause or resume the running print. |
+| `stop` | `--yes` | Stops the running print. |
+| `history` | `--limit N`, `--thumbnails`, `--refresh` | Print history, cached by task id; `--limit` keeps the newest `N` tasks. |
+| `timelapse {on,off,download} [TASK]` | `-o OUTPUT` | Switches time-lapse recording, or downloads a task's video. |
+| `video {on,off}` | | Turns the camera stream on or off and prints its RTSP URL. |
+| `rename NAME` | | Changes the printer's display name. |
+| `saved` | `--forget NAME`, `--default NAME` | Lists or edits the saved printers. |
+| `monitor` | | Opens the printer window. |
 
 ### Assembly policy
 

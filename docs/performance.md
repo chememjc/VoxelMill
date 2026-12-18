@@ -536,7 +536,7 @@ RTX 4090 Laptop (16 GiB), nvcc 11.5, i9-13900HX.
 --allow-unresolved --acceleration cpu --timing`. It is the heaviest model that is
 not a 300 MB CT mesh, and still only 65 s (the cover is 33 s); no fixture takes
 3 to 15 minutes. Stage wall: island_guard 32.2 s (50 %), reslice 13.0 (20 %),
-collision_audit 6.1 (9 %), drainage 4.7 (7 %), supports 3.1 (5 %), rest under 1 s.
+collision_audit 6.1 (9 %; the 0.7.1 exact-solid audit, replaced in 0.7.2 by the per-layer audit below), drainage 4.7 (7 %), supports 3.1 (5 %), rest under 1 s.
 `--acceleration auto` is the same code path for `prepare` (see below), so it
 measures the same. py-spy is not installed; cProfile (79 s with overhead), top
 by self time: `supports._brace_clear` 11.6 s (115 k Python calls, GIL-bound),
@@ -670,3 +670,61 @@ and 1.43x. Re-run: `PYTHONPATH` cannot select the old tree (the editable
 install wins), so the "before" runs imported a `git archive HEAD src` copy with
 the editable finder removed from `sys.meta_path` and the new `_native` copied
 beside it.
+
+## 0.7.2 memory, isolation and the support audit
+
+### Bytes per voxel
+
+Hollow and repair used to be priced at one byte per voxel. The real cost is the slope of peak
+RSS over grid size, measured in a fresh process at several pitches (a single small run reads as
+thousands of bytes per voxel, because hollow also carries a fixed peak of about 1.1 GiB that
+does not scale with the grid):
+
+| Stage | Measured slope | Constant | Where it applies |
+| --- | --- | --- | --- |
+| `hollow` | 28-35 bytes per voxel (plus about 1.1 GiB fixed) | `HOLLOW_BYTES_PER_VOXEL = 36` in `hollow.py` | The budget check and the automatic voxel size |
+| `repair` | 15-21 bytes per voxel | `REPAIR_BYTES_PER_VOXEL = 24` in `repair.py` | The budget check and the automatic voxel size |
+
+The constants sit above the slopes so the estimate errs on the safe side. The automatic voxel
+size now picks the finest pitch whose grid fits, so a model whose grid would not fit in memory is
+gridded coarser, or refused with `memory_budget`, instead of being killed. The grids are held in the
+memory ledger while they exist.
+
+### Memory ledger and free-memory checks
+
+`memory.check` fails a request when the bytes reserved by running steps plus the request exceed
+0.8 of `resources.memory_gib`, or when the request exceeds 0.9 of the free memory sampled at
+that moment (Linux MemAvailable and cgroup limits, macOS `host_statistics64`, Windows
+`GlobalMemoryStatusEx` and job limits). Steps that each fit can therefore no longer exhaust the
+machine together. A child process gets an address-space cap of the room left in that budget (never
+below 256 MiB) and a watchdog that samples its RSS and the machine's free memory every 100 ms and
+kills it when free memory falls under 2 % of the machine (at least 256 MiB, at most 1 GiB).
+Layer analysis that runs out of memory drains its pool, halves the workers and resumes from the
+first unconsumed layer with identical results. The route lattice is priced before its distance
+transform and coarsened 1.5x once when it does not fit.
+
+### Isolated booleans
+
+Up to 256 solids and under 200 000 faces the exact union is the single in-process
+`batch_boolean` call it always was (byte-identical output). Above that,
+`geomsafe.safe_union` clusters solids by overlapping bounds, unions each cluster in spatially
+sorted chunks up a tree and composes disjoint clusters; with `assembly.isolate_booleans = auto` it
+runs in a child VoxelMill. The child is the same executable (`--geomworker`), receives the
+solids through memory-mapped VMMESH1 files (float64 vertices; float32 loses coplanar merging
+and gave 72 652 triangles for a 602-solid union where float64 gives the in-process 60 466), is
+started with `OPENBLAS_NUM_THREADS=1` (NumPy's per-core thread pool cost 2 s of CPU per child
+on 32 cores), has its estimate (0.9 GiB + 1.11 GiB per million faces) reserved in the ledger and
+runs under the RSS watchdog above. Its cost is a process start and the file exchange.
+<!-- GOLD: isolated-union overhead and timing on the 602-solid and ear-slab plates -->
+A crash or out-of-memory kill falls back to the raster union with `exact_union_unavailable`.
+
+### Support audit cost
+
+The per-layer intrusion audit (`intrusion.py`) rides on the reslice that `prepare` already runs:
+it rasterizes only the support group, only over the model's window and only between the raft top
+and the top of the model or the supports, on one worker thread that overlaps the layer analysis.
+On a 4989-solid plate it adds 11 % to the reslice. The 0.7.1 audit, an exact intersection of the
+support solids with each part, took 6.1 s on the float valve (`collision_audit` in the stage
+table above) and crashed manifold3d on plates with many solids, which is why it was skipped
+past 256 solids.
+<!-- GOLD: reslice time with and without the audit; routing time with clearance, tilt and slide (1.4x on the drained cup and 1.6x on the overhang bracket against 0.7.1 after slide screening) -->

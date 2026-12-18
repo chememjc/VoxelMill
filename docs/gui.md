@@ -45,7 +45,7 @@ from its own support plan.
 | **Supports** | Add keep-out mesh...; Remove selected keep-out; Island handling submenu (one "Apply <name>" entry per island preset, rebuilt each time it opens); Colour model anchors by reason (checkable, off by default) |
 | **Verification** | Island checks; print checks (islands, enclosed voids, overhangs, suction cups, drainage, Check all, Check some...); Verify GOO/CTB; Show Island Truncations...; Inspect STL; Validate STL |
 | **Configuration** | Profile library; Presets... (the [preset manager](#preset-manager)); Printer / Resin / Support editors; Preferences; Theme (light, dark or system; remembered across sessions); Motion; Shortcuts; Allow warned export |
-| **Tasks** | Printer monitor; Cancel running job; Run operation |
+| **Tasks** | Printer...; Cancel running job; Run operation |
 | **View** | Named camera views, Fit to scene, Reset layout; **Show Supports** and **Show Base** (checkable; Ctrl+Shift+U and Ctrl+Shift+B); panel toggles; Show issues; issue navigation |
 
 Primary part-to-part supports are disabled by default. The Parts checkbox
@@ -767,15 +767,71 @@ missing any of them raises `goo_motion` and the GUI shows that error rather than
 inventing a value. `PrintTime` stays zero unless a caller supplies a measured
 estimate.
 
-**Tasks → Printer monitor...** opens independently of the current model
-and does not require a print task. It can discover or connect to a known SDCP
-printer, refresh status and attributes, show release-film/device telemetry,
-open the printer-supplied RTSP camera URL (embedded playback or an explicit
-FFmpeg/UDP fallback), load print history, and download available time-lapse
-videos. The monitor is read-only: it never uploads, starts, pauses, cancels,
-moves, or changes printer settings. The same monitor is available from
-`voxelmill monitor --host HOST --mainboard-id ID`; `--demo` uses the offline
-loopback simulator.
+### Crash-safe jobs and the crash log
+
+**Export Elegoo GOO**, **Verify GOO or CTB** and **Inspect STL / Validate STL** run in a spawned
+child process (`ProcessJobRunner`, `src/voxelmill/gui/procjobs.py`) with a memory cap taken from
+`resources.memory_gib` and an RSS watchdog. A segfault or an out-of-memory kill in a union, slice or
+check ends that one job: it comes back as a `native_crash` or `memory_budget` result in the report
+dock and the editor stays open. Cancel kills the child at once. The editor no longer unions
+supports on the UI thread to draw them; it draws each support solid's triangles unfused (the
+exported STL and the validation still use the exact or raster union).
+
+The editor installs a crash log at start-up (see [troubleshooting.md](troubleshooting.md#crash-logs)).
+When an earlier editor or command-line run left one, a non-modal "Earlier crash" box names the
+newest and offers **Open folder**; each log is announced once.
+
+### Support collisions in export validation
+
+The export validation (STL and GOO) runs the same per-layer support-into-model audit as `prepare`
+(see [algorithms.md](algorithms.md#per-layer-support-intrusion-audit)): the routed support graph is
+rasterized over the model window layer by layer and ANDed with the model mask, outside each
+contact's own zone sphere. It reports `support_model_intrusion` (and `support_overlap`) warnings
+with the position of the worst piece, and sets `checks.support_collisions` to `warn`. The editor
+reports and does **not** repair; run `prepare` (with `support.intrusion_repair` on, the default) to
+re-route or drop the offending supports. The fault view colours
+the `support_model_intrusion`, `support_intrusion_repaired` and `exact_union_unavailable` warnings.
+
+## The printer window
+
+**Tasks > Printer...** (and `voxelmill monitor`, or `voxelmill printer monitor`) opens one
+non-modal printer window that works with or without a model. Opening it again raises the same
+window. It uses the native printer link (see [sdcp.md](sdcp.md)): one WebSocket, status pushed by
+the printer, nothing polled and no buttons greyed on a timer; controls change only when the
+derived printer state changes.
+
+- **Connection bar.** A saved-printer list, a host field, **Connect**, **Disconnect** and
+  **Discover**. A typed IP is accepted (its MainboardID is learned by unicast discovery); Discover
+  broadcasts on every interface and also asks the typed host, and when nothing answers it says why
+  (no route, send errors, invalid replies). Printers you connect to are remembered in
+  `printers.json` in the configuration folder.
+- **Status and Printer panels.** Machine and print state, job name, layer and progress, times and
+  telemetry; the release-film bar shows count / max (%) and turns amber at 90 % and red above
+  100 %; **Rename...** and a **Record time-lapse** switch.
+- **Camera panel.** **Live video** is off by default, starts only on request, and pauses while the
+  window is hidden or minimized; closing the window turns it off and frees the printer's stream
+  slot. If video cannot play, the panel says which library is missing (see
+  [troubleshooting.md](troubleshooting.md#live-video-does-not-play)).
+- **Files tab.** Browses `/local/` and `/usb/` with upload progress and **Cancel transfer**.
+  **Upload...** asks overwrite, rename or skip when the name exists (skip is the default when the
+  size matches). **Download...** appears only when the firmware serves stored files. **Delete...**
+  and **Start print...** ask for confirmation.
+- **Start dialog.** Pre-flight checks (printer idle, file present, resolution, release film, USB,
+  format) and an explicit confirmation; a blocking failure disables Start, and a film past its
+  rated life needs a second acknowledgement. It is the only way the window starts a print.
+- **Job bar.** **Pause** (Resume) and **Stop...** are always visible.
+- **History tab.** Past tasks with cached thumbnails, error-reason text and
+  **Download time-lapse...**.
+- **Printer > Settings...** edits the reconnect backoff (1 s doubling to 30 s), the video frame
+  cap (15 fps), the upload chunk size, upload verification (MD5 check on by default) and the
+  request and connect timeouts; they are stored in `printer_window.json`.
+
+After an unexpected drop the window reconnects with backoff and re-reads the state with Cmd 1 and
+Cmd 0 only, so a running job is neither reset nor paused. Closing the window or disconnecting
+never sends a print command. After an export, the status bar offers **Send <name> to printer**
+(for two minutes); it uploads in the background, waits for the printer to finish taking the file
+(about 10 s on firmware V1.4.3) and then offers the start dialog. `--demo` runs the window against
+the native loopback simulator and performs no network operations.
 
 ## A model that does not fit
 

@@ -476,10 +476,11 @@ lands on -- and `route_contacts` computes each one's geometry from
 Per-contact records (`contact_parameters.py`) overlay a subset of those
 keys onto one contact by rounded plate coordinates; unmatched records are
 reported and never merged onto a neighbour. `tip_shape` is `cone` or
-`cylinder`; `break_point_diameter_mm` defaults to `0.8` and unions a sphere
-onto the top contact so the snap-off is one closed solid; `0` emits no ball.
-A ball that no longer fits a shortened tip fails that contact rather than
-clipping the sphere.
+`cylinder`; `break_point_diameter_mm` defaults to `0` (no ball; it was `0.8` before
+0.7.2) and when set unions a sphere onto the top contact so the snap-off is
+one closed solid. A ball that no longer fits a shortened tip fails that
+contact (`break_point_does_not_fit`) rather than clipping or dropping the
+sphere.
 `tip_base_r` falls back to the pillar radius only when
 `tip_base_diameter_mm` is `0`; `branch_tangent` is
 `tan(radians(pillar_angle_deg))`, and a candidate branch column at lateral
@@ -891,6 +892,71 @@ source validation run this check. Standalone GOO verification has masks rather
 than oriented surface triangles and explicitly records that the surface check
 was not run; its raster checks cannot substitute for this evidence.
 
+
+### Contact zone, tilt and slide
+
+Since 0.7.2 a support touches the model only at its contact. `tip_zone.py` gives every
+contact and model anchor one **zone sphere**: the part of the tip that is necessarily closer than
+`support.support_clearance_mm` to the surface around the contact. For a tip of contact radius
+`r0` and cone half-angle `a` hanging below a surface sloped `s` from horizontal, the cone's side
+reaches the clearance `c` at the depth `h* = (c / cos s + r0 tan s) / (1 - tan a tan s)`; the zone
+radius is the larger of `hypot(h*, r(h*)) + c` and the buried part `hypot(penetration, r0)`,
+plus half a lattice-cell diagonal, capped at `penetration + tip_length / 2` (or the flat-surface
+zone where that is larger). The slope is estimated from the model's column runs around the
+contact (a least-squares plane through the nearest run boundaries). The arithmetic is plain
+float math in a fixed order (VM-137).
+
+Outside its zone every support element keeps `support.support_clearance_mm` from the model: the
+tip cone (tested as stepped capsules), the pillar, branches, braces, trunks and the body of
+intentional stub and anchor welds. 0.7.1 tested pillars at clearance 0, exempted seven spheres
+along the tip column and never tested the cone, which is how supports fused into the half skull.
+A weld refused for clearance is counted as `stub_refused_clearance`.
+
+When a contact's support collides, the router recovers in this order:
+
+1. **Tilt.** The tip leans away from the cells it hit, at 10 degrees, then 20, then
+   `support.tip_tilt_max_deg` (30 by default; `0` disables the tilt). A leaning tip is buried
+   along its own axis so it still reaches the contact on its own layer.
+2. **Slide.** An automatic or island contact that still fails moves along the surface on rings at
+   0.25, 0.5, 0.75 and 1 times `support.contact_shift_radius_mm` (1.0 mm by default; `0`
+   disables the slide), 8 azimuths per ring, and lands on the nearest underside. Candidates are
+   screened first with the test that queued the contact (zone and cone clearance of a straight tip,
+   the ball fit) using column-field lookups only; the full route runs on the survivors, and on
+   the rest only if none routes, so a slide prefers a straight tip anywhere in the radius over a
+   nearer tilted one. A slid island contact may rise at most one layer. Manual contacts only tilt;
+   they are never moved.
+3. **Report.** What still fails is an unroutable contact with reason `support_clearance`
+   (never overriding a keep-out or forbid reason).
+
+`metrics` gains `contacts_tilted`, `contacts_shifted`, `shift_mm_max` and
+`clearance_refusals_by_kind`; contact and model-anchor graph nodes carry their zone radius, tilt
+and original position. A mandatory contact beside an existing pillar no longer gets a second,
+overlapping pillar. The route lattice is priced against the memory budget before its distance
+transform and coarsened 1.5x once when it does not fit.
+
+### Per-layer support intrusion audit
+
+`intrusion.py` (with `native/intrusion.cpp`) audits the plate that is actually sliced. On the
+reslice stream, for every layer above the raft, the support group is rasterized on its own
+worker over the model's window and ANDed with the model mask that the group tap already has;
+each contact's and anchor's zone disk at that height is removed, and only that zone's own tip is
+excused. The pieces are labelled per layer, merged across consecutive layers into 3D components,
+and components under 2 pixels are ignored. Each component is attributed to the graph edge it
+lies on (a k-d tree over points sampled along every edge, then the exact segment distance) and
+through it to its tree and contacts. It replaces the 0.7.1 audit, which intersected exact solids
+(skipped past 256 solids), returned early on a plate with no exact part solid and excused
+anything within about 2.7 mm of any contact. It always runs, a stored-supports `reslice` gets the
+same audit standalone, and on a 4989-solid plate it adds 11 % to the reslice
+<!-- GOLD: audit cost -->.
+
+If intrusions remain and `support.intrusion_repair` is on, `prepare` routes the offending
+contacts again on the routed state it kept (rebuilt when memory did not allow keeping it) with
+each intrusion's box as an extra obstacle (`IncrementalPlanner.reroute`). When that fails, or
+`--exclude-trees` is in use (a new routing would renumber the trees it names), the offending
+trees are dropped instead. The plate is then assembled, resliced and audited exactly once more;
+what remains is reported, not repaired again. The report records `rerouted`, `dropped`,
+`dropped_trees` and `remaining`, a `support_intrusion_repaired` warning lists them, and what is
+left fails as `support_model_intrusion`.
 
 ### Contour, face and boundary contacts
 

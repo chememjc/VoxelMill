@@ -158,8 +158,8 @@ the default `repair.support_void_policy="ignore"` treats a support-class void
 as a support byproduct, not a model defect, so `enclosed_voids` reads `pass`.
 `slice` and `verify` reslice one file, with no such attribution available.
 They warn instead (`unattributed_enclosed_voids`) because the largest of the
-twelve components is far smaller than a sphere of the 0.35 mm contact
-diameter, so none of them can be a model cavity; with
+twelve components is far smaller than a sphere of the contact
+diameter (0.35 mm when this run was recorded; 0.30 mm by default since 0.7.2), so none of them can be a model cavity; with
 `repair.support_void_policy="fail"` they fail. The evidence is one of the
 twelve components:
 
