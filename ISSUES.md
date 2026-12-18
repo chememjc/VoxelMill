@@ -83,7 +83,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | done |
 | VM-156 | STEP resolution tied to the printer pixel pitch | Feature | 4 | 4 | 16 | done |
 | VM-159 | support_coverage names its gaps; removed contacts explain them | Feature | 4 | 4 | 16 | done |
-| VM-175 | Support scar: the 0.8 mm break-point ball is on by default | Bug | 4 | 4 | 16 | open |
+| VM-175 | Support scar: the 0.8 mm break-point ball is on by default | Bug | 4 | 4 | 16 | done (0.7.2) |
 | VM-138 | `last_resort` leaves contacts unroutable that `allow` anchors | Bug | 3 | 5 | 15 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
@@ -131,9 +131,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-160 | Settings table: auto-or-number fields edited as text | Bug | 5 | 2 | 10 | done |
 | VM-165 | STEP import passes invalid CAD faces through silently | Bug | 5 | 2 | 10 | done |
 | VM-170 | No Help > About; the window title has no version | Feature | 5 | 2 | 10 | open |
-| VM-173 | Collision audit skipped past 256 solids; other support booleans still uncapped | Bug | 2 | 5 | 10 | open |
-| VM-174 | A native crash or OOM kills the run or the editor; the memory budget is fixed | Bug | 2 | 5 | 10 | open |
-| VM-176 | Supports fuse into the model: pillars tested at clearance 0, tips excluded | Bug | 2 | 5 | 10 | open |
+| VM-173 | Collision audit skipped past 256 solids; other support booleans still uncapped | Bug | 2 | 5 | 10 | done (0.7.2) |
+| VM-174 | A native crash or OOM kills the run or the editor; the memory budget is fixed | Bug | 2 | 5 | 10 | done (0.7.2) |
+| VM-176 | Supports fuse into the model: pillars tested at clearance 0, tips excluded | Bug | 2 | 5 | 10 | done (0.7.2) |
 | VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | done |
 | VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | done |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
@@ -169,7 +169,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | C8 | Cap non-planar open cuts | Feature | 2 | 4 | 8 | deferred (post-beta) |
 | G3 | Typed settings pages replace the raw JSON box | Feature | 2 | 4 | 8 | partial |
 | VM-124 | `reslice` skips the advisory checks `prepare` runs | Bug | 4 | 2 | 8 | done |
-| VM-178 | Per-layer intrusion audit with a repair loop | Feature | 2 | 4 | 8 | open |
+| VM-178 | Per-layer intrusion audit with a repair loop | Feature | 2 | 4 | 8 | done (0.7.2) |
 | VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | partial |
 | VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | done |
 | VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | done |
@@ -198,7 +198,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-161 | Optional Linux CUDA AppImage for slice morphology | Release | 3 | 2 | 6 | open |
 | VM-179 | Support generation still runs in the editor process | Architecture | 2 | 3 | 6 | open |
 | VM-169 | The move gizmo stays drawn after File > New project | Bug | 5 | 1 | 5 | open |
-| VM-177 | Printer link: discovery misses the LAN, typed IP refused, 5 s polling, no video | Bug | 1 | 4 | 4 | open |
+| VM-177 | Printer link: discovery misses the LAN, typed IP refused, 5 s polling, no video | Bug | 1 | 4 | 4 | done (0.7.2) |
 | VM-172 | macOS CLI prints a PyInstaller AppleEvent warning over SSH | Bug | 3 | 1 | 3 | open |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
@@ -1896,6 +1896,8 @@ Ease 2 | Benefit 3 | Confidence: measure | Status: open
 **Problem.** 0.7.2 moved GOO export, verify, inspect and file validation into a crash-safe child (`gui/procjobs.py`), but support generation stays in the editor because the plan holds Manifold objects, the column field and plan dataclasses that cannot be pickled. A native fault while routing still closes the editor (large booleans are already isolated by `geomsafe`).
 
 **Fix.** Serialize the plan (solids and raft as meshes, the field as arrays). On a 393-solid proxy the mesh round trip cost 0.037 s, 4.8 % of a 0.77 s route, plus 0.5 s spawn; the plan and field serialization were not measured. Ship only if the whole round trip stays under 10 % of routing time on the ear slab.
+
+**Measured on the ear slab (0.7.2 gate, not shipped).** 17.4 M model triangles. A spawn child that imports `voxelmill.supports` and receives the model (627 MB) and returns the supports, raft (46 MB) and graph through a `Pipe` took 3.54 s in total, against 31.8 s of routing in the same run's `supports` stage: 11 %, over the gate, so support generation stays in the editor for 0.7.2. Pieces: model pickle round trip 1.12 s, field (7.4 MB of arrays) 0.013 s, supports and raft 0.049 s, graph JSON 0.17 s; the rest is the spawn, the import and the pipe copy. The model transfer dominates: a child that reopens the memory-mapped STL (or a shared-memory copy of the placed triangles) instead of receiving it through the pipe should land near 2 s (about 6 %), which is the way to ship this. Measured while a prepare ran on the same machine.
 
 **Where.** `gui/procjobs.py`, `gui/window.py`, `supports.py` (plan structure)
 
