@@ -1418,6 +1418,15 @@ class SDCPPrinterAdapter:
     def client(self) -> SDCPClient | None:
         return self._client
 
+    def attach(self, client: SDCPClient) -> None:
+        """Use a client someone else owns and pumps (the printer window's session).
+
+        The adapter's blocking helpers then wait on that client's events, so
+        call them from worker threads only, and never close this adapter: that
+        would close the shared client.
+        """
+        self._client = client
+
     @property
     def connected(self) -> bool:
         return self._client is not None and self._client.connected

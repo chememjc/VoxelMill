@@ -1,85 +1,58 @@
-"""Offline checks for the standalone printer monitor."""
+"""The old printer-monitor entry points now open the printer window (demo mode uses the simulator)."""
+import json
 import time
-import threading
 
 import pytest
 
 pytest.importorskip("PySide6")
+net_sim = pytest.importorskip("voxelmill._native").net_sim
 
-from PySide6 import QtWidgets
-from voxelmill.contracts import CancellationToken
-from voxelmill.gui.printer_monitor import PrinterMonitorDialog
+from voxelmill.gui import printer_window as pw  # noqa: E402
+from voxelmill.gui.printer_monitor import PrinterMonitorDialog, run_monitor  # noqa: E402
 
 
-def wait_until(application, predicate, timeout=2):
+def wait_until(application, predicate, timeout=5.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline and not predicate():
         application.processEvents()
-        time.sleep(.01)
+        time.sleep(0.005)
     assert predicate()
 
 
-def test_monitor_demo_is_connected_without_a_project_or_network(application):
-    dialog = PrinterMonitorDialog(demo=True)
+def test_monitor_shim_opens_the_window_in_demo_mode_against_the_simulator(application):
+    dialog = PrinterMonitorDialog(demo=True, video_backend=pw.VideoBackend(None, "none"))
+    window = dialog.window
     try:
-        assert dialog.adapter.connected
-        assert dialog.host.text() == "loopback"
-        wait_until(application, lambda: "telemetry" in dialog.summary.text().lower())
-        dialog.load_history()
-        wait_until(application, lambda: not dialog._workers)
-        assert dialog.history.topLevelItemCount() == 0
+        assert isinstance(window, pw.PrinterWindow) and pw.printer_window_instance() is window
+        assert dialog.exec() == 0          # non-modal: returns at once
+        assert window.isVisible()
+        sim = window.simulator
+        assert sim is not None and sim.running
+        wait_until(application, lambda: window.session.connected and window.files.tree.topLevelItemCount() > 0)
+        assert window.connection.host.text() == "127.0.0.1"
+        assert "demo" in window.windowTitle()
+        sent = [json.loads(t)["Data"]["Cmd"] for t in sim.received()]
+        assert sent.count(0) == 1 and sent.count(1) == 1
     finally:
         dialog.close()
+    assert pw.printer_window_instance() is None
+    assert window.simulator is None        # the demo simulator stops with the window
 
 
-def test_worker_keeps_event_loop_live_and_periodic_refresh_skips_overlap(application):
-    dialog = PrinterMonitorDialog()
-    completed = []
+def test_monitor_shim_is_a_single_instance(application, tmp_path):
+    from voxelmill.printer_store import PrinterStore
+    kwargs = dict(store=PrinterStore(tmp_path / "p.json", tmp_path / "c"), autoconnect=False,
+                  video_backend=pw.VideoBackend(None, "none"))
+    first = PrinterMonitorDialog(**kwargs)
     try:
-        assert dialog._run(lambda: (time.sleep(.15), "done")[1], completed.append)
-        assert not dialog._run(lambda: "overlap", completed.append)
-        ticks = []
-        QtWidgets.QApplication.instance().aboutToQuit.connect(lambda: None)
-        from PySide6 import QtCore
-        QtCore.QTimer.singleShot(20, lambda: ticks.append(True))
-        wait_until(application, lambda: completed)
-        assert ticks and completed == ["done"]
+        second = PrinterMonitorDialog(**kwargs)
+        assert second.window is first.window
     finally:
-        dialog.close()
+        first.close()
 
 
-def test_worker_result_callback_runs_on_gui_thread(application):
-    dialog = PrinterMonitorDialog()
-    callback_threads = []
-    try:
-        gui_thread = threading.get_ident()
-        dialog._run(threading.get_ident, lambda _worker_thread: callback_threads.append(threading.get_ident()))
-        wait_until(application, lambda: callback_threads)
-        assert callback_threads == [gui_thread]
-    finally:
-        dialog.close()
-
-
-def test_closed_dialog_cleans_up_resource_returned_by_inflight_connect(application):
-    dialog = PrinterMonitorDialog()
-    released = []
-    class Resource:
-        def close(self): released.append(True)
-    dialog._run(lambda: (time.sleep(.1), Resource())[1], stale=lambda value: value.close())
-    dialog.close()
-    wait_until(application, lambda: released)
-
-
-def test_close_cancels_active_tokens_and_status_only_close_does_not_disable_camera(application):
-    dialog = PrinterMonitorDialog(demo=True)
-    wait_until(application, lambda: not dialog._workers)
-    adapter = dialog.adapter
-    camera_calls = []
-    adapter.camera = lambda enable=True: camera_calls.append(enable)
-    token = CancellationToken()
-    dialog._tokens.add(token)
-    dialog.close()
-    with pytest.raises(Exception) as caught:
-        token.check()
-    assert getattr(caught.value, "code", None) == "canceled"
-    assert camera_calls == []
+def test_run_monitor_keeps_its_signature(monkeypatch):
+    calls = []
+    monkeypatch.setattr("voxelmill.gui.printer_monitor.run_printer_window", lambda **kw: calls.append(kw) or 0)
+    assert run_monitor(host="10.0.0.2", mainboard_id="abc", demo=False) == 0
+    assert calls == [{"host": "10.0.0.2", "mainboard_id": "abc", "demo": False}]
