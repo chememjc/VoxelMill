@@ -214,6 +214,12 @@ jobs:
               # stubs load. Retry once with the FFmpeg decode reported as
               # skipped (never silent: a warning annotation and the JSON say so).
               # Every other check must still pass.
+              # Only a set that is found but cannot load qualifies: a bundle
+              # with no FFmpeg at all is a packaging bug and fails here.
+              if grep -q 'FFmpeg libraries (.*) not found' smoke-out/selftest.json; then
+                echo "::error::selftest found no FFmpeg in the AppImage"
+                exit 1
+              fi
               echo "::warning::selftest failed; retrying with --allow-missing-ffmpeg (Linux CI has no libGL?)"
               "$BIN" selftest --json --allow-missing-ffmpeg | tee smoke-out/selftest-relaxed.json
             else
