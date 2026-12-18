@@ -60,6 +60,17 @@ MAX_PENDING_REQUESTS = 64
 MACHINE_IDLE = 0
 MACHINE_PRINTING = 1
 MACHINE_FILE_TRANSFERRING = 2
+#: After the last upload chunk the printer stays "file transferring" while it
+#: processes the file (about 10 s for a small GOO on V1.4.3).
+UPLOAD_SETTLE_GRACE_S = 2.0
+UPLOAD_SETTLE_TIMEOUT_S = 300.0
+
+#: Readable names for ``CurrentStatus`` and ``PrintInfo.Status`` (docs/sdcp.md).
+MACHINE_STATUS_TEXT = {0: "Idle", 1: "Printing", 2: "Receiving a file", 3: "Exposure test",
+                       4: "Device self-check"}
+PRINT_STATUS_TEXT = {0: "Idle", 1: "Homing", 2: "Lowering", 3: "Exposing", 4: "Lifting",
+                     5: "Pausing", 6: "Paused", 7: "Stopping", 8: "Stopped", 9: "Complete",
+                     10: "Checking the file"}
 PRINT_IDLE = 0
 PRINT_HOMING = 1
 PRINT_DROPPING = 2
@@ -1756,14 +1767,44 @@ class SDCPPrinterAdapter:
                 self._upload_state["offset"] = done
             if progress:
                 progress(stage, done, count)
-        handle = client.start_upload(file_path, name, check=check, chunk_size=chunk_size,
-                                     uuid_hex=upload_uuid, progress=relay)
-        done = self._await_transfer(handle, cancel)
-        if not done.get("ok"):
-            self._raise_transfer_failure(done, "upload")
+        seen = {"transferring": False}
+
+        def watch(event: Mapping[str, Any]) -> None:
+            if event.get("kind") == "status" and MACHINE_FILE_TRANSFERRING in self._machine_statuses():
+                seen["transferring"] = True
+        client.add_listener(watch)
+        try:
+            handle = client.start_upload(file_path, name, check=check, chunk_size=chunk_size,
+                                         uuid_hex=upload_uuid, progress=relay)
+            done = self._await_transfer(handle, cancel)
+            if not done.get("ok"):
+                self._raise_transfer_failure(done, "upload")
+            if progress:
+                progress("processing", total, total)
+            self._await_upload_settled(client, seen)
+        finally:
+            client.remove_listener(watch)
         with self._state_lock:
             self._upload_state = None
         return name
+
+    def _await_upload_settled(self, client: SDCPClient, seen: Mapping[str, bool]) -> None:
+        """Wait, on status pushes, until the printer has finished taking the file.
+
+        The Mars 5 Ultra (V1.4.3) reports CurrentStatus [2] (file transferring)
+        for about 10 s after the last HTTP chunk of even a small file, and
+        refuses a start, a delete or another upload meanwhile. The [2] push can
+        arrive just after the HTTP reply, so allow a short grace for it first.
+        """
+        def transferring() -> bool:
+            return MACHINE_FILE_TRANSFERRING in self._machine_statuses()
+        try:
+            client.wait_for(lambda: seen["transferring"] or transferring(), UPLOAD_SETTLE_GRACE_S,
+                            "the printer to start processing the upload")
+        except PrinterTimeout:
+            return  # never entered the transferring state: nothing to wait for
+        client.wait_for(lambda: not transferring(), UPLOAD_SETTLE_TIMEOUT_S,
+                        "the printer to finish processing the upload")
 
     def _await_transfer(self, handle: TransferHandle, cancel: Any) -> dict[str, Any]:
         # A cancel token is not event driven, so wait in short slices only

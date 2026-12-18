@@ -207,10 +207,21 @@ def _summary(adapter: SDCPPrinterAdapter) -> dict[str, Any]:
     }
 
 
+def _machine_text(codes: Any) -> str:
+    from .printer import MACHINE_STATUS_TEXT
+    values = codes if isinstance(codes, list) else [codes]
+    return ', '.join(MACHINE_STATUS_TEXT.get(v, f'state {v}') for v in values) or 'unknown'
+
+
+def _print_text(code: Any) -> str:
+    from .printer import PRINT_STATUS_TEXT
+    return PRINT_STATUS_TEXT.get(code, f'state {code}')
+
+
 def _summary_text(s: dict[str, Any]) -> str:
     film = s['release_film']
     lines = [f"{s['name']} ({s['machine']}) at {s['host']}, firmware {s['firmware']}",
-             f"state {s['machine_status']} / job {s['print_status']}: {s['file'] or '-'}"]
+             f"{_machine_text(s['machine_status'])}; job {_print_text(s['print_status'])}: {s['file'] or '-'}"]
     if s['total_layers']:
         lines.append(f"layer {s['layer']}/{s['total_layers']}"
                      + (f" ({s['percent']}%)" if s['percent'] is not None else '')
@@ -222,7 +233,7 @@ def _summary_text(s: dict[str, Any]) -> str:
 def _push_line(event: dict[str, Any]) -> str:
     body = event['message'].get('Status', {})
     pi = body.get('PrintInfo', {}) if isinstance(body.get('PrintInfo'), dict) else {}
-    return (f"status {body.get('CurrentStatus')} job {pi.get('Status')} "
+    return (f"{_machine_text(body.get('CurrentStatus'))}; job {_print_text(pi.get('Status'))} "
             f"layer {pi.get('CurrentLayer')}/{pi.get('TotalLayer')} {pi.get('Filename') or ''}").strip()
 
 

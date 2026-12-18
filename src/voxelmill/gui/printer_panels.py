@@ -17,17 +17,13 @@ from typing import Any, Iterable, Mapping
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from ..printer import MACHINE_STATUS_TEXT, PRINT_STATUS_TEXT
+
 
 # ---------------------------------------------------------------------------
 # Protocol text tables
 # ---------------------------------------------------------------------------
 
-MACHINE_STATUS_TEXT = {0: "Idle", 1: "Printing", 2: "Receiving a file", 3: "Exposure test",
-                       4: "Device self-check"}
-
-PRINT_STATUS_TEXT = {0: "Idle", 1: "Homing", 2: "Lowering", 3: "Exposing", 4: "Lifting",
-                     5: "Pausing", 6: "Paused", 7: "Stopping", 8: "Stopped", 9: "Complete",
-                     10: "Checking the file"}
 
 #: ``PrintInfo.ErrorNumber`` (live status), docs/sdcp.md 5.5.
 PRINT_ERROR_TEXT = {0: "", 1: "File MD5 check failed", 2: "File read failed",

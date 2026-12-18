@@ -1040,11 +1040,17 @@ class PrinterWindow(QtWidgets.QMainWindow):
             root=self.files.current_root(), file_selected=self.files.selected_path() is not None,
             task_has_timelapse=bool(task and as_int(task.get("TimeLapseVideoStatus"), -1) == 1))
 
+    _pending_start: tuple[str, Path] | None = None
+
     def _refresh_controls(self) -> None:
         model = self._derive_model()
         if model != self.model:
             self.model = model
             self._apply_controls()
+        if self._pending_start is not None and self.model.connected and not self.model.busy:
+            remote, path = self._pending_start
+            self._pending_start = None
+            self.start_print_dialog(remote, path)
 
     def _apply_controls(self) -> None:
         """setEnabled/setVisible only where the derived state changed (no flashing)."""
@@ -1356,7 +1362,11 @@ class PrinterWindow(QtWidgets.QMainWindow):
             if self.files.current_root() == "/local/":
                 self.files.select(remote)
             if offer_start:
-                self.start_print_dialog(remote, path)
+                # The printer reports "file transferring" for about 10 s after
+                # the last chunk and refuses a start meanwhile; offer the start
+                # once a status push shows it idle again.
+                self._pending_start = (remote, path)
+                self._refresh_controls()
         self.session.command(lambda c: c.list_files("/local/"), listed)
 
     def cancel_transfer(self) -> None:

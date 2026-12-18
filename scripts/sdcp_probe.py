@@ -2,7 +2,7 @@
 """Probe an SDCP printer.  Read-only by default.
 
   sdcp_probe.py HOST                 discovery, status, attributes, storage, file list, history
-  sdcp_probe.py HOST --allow-write   also: upload a tiny test file (name prefix voxelmill-test-),
+  sdcp_probe.py HOST --allow-write   also: upload a small blank GOO (name prefix voxelmill-test-),
                                      list it, delete it, and toggle video and time-lapse, restoring both
 
 This script has no code path that starts, pauses, stops or resumes a print or
@@ -34,6 +34,25 @@ def step(results: dict, name: str, function):
     return results[name].get('value')
 
 
+def write_blank_goo(path: Path, layers: int = 2) -> None:
+    """A valid GOO whose layers are all dark, for the default printer profile.
+
+    The firmware accepts any upload but silently discards a file that is not a
+    valid GOO, so a dummy text file never shows up in the listing. Dark layers
+    keep the file harmless even if someone started it.
+    """
+    import numpy as np
+    from voxelmill.config import resolve_settings
+    from voxelmill.goo import GooWriter
+    settings = resolve_settings()
+    width, height = settings['printer']['pixels']
+    step_mm = settings['process']['layer_height_mm']
+    previews = {'small': np.zeros((116, 116, 3), np.uint8), 'big': np.zeros((290, 290, 3), np.uint8)}
+    with GooWriter(path, settings, layers, previews=previews) as writer:
+        for index in range(layers):
+            writer.add_layer(np.zeros((height, width), np.uint8), (index + 1) * step_mm)
+
+
 def write_checks(adapter: SDCPPrinterAdapter, results: dict) -> None:
     status = (adapter.status(refresh=True).get('Status') or {})
     timelapse_before = status.get('TimeLapseStatus')
@@ -41,14 +60,17 @@ def write_checks(adapter: SDCPPrinterAdapter, results: dict) -> None:
     name = f'{TEST_PREFIX}{uuid.uuid4().hex[:8]}.goo'
     with tempfile.TemporaryDirectory() as folder:
         local = Path(folder) / name
-        local.write_bytes(b'voxelmill probe test file, not a real slice\n' * 16)
+        write_blank_goo(local)
         uploaded = step(results, 'upload', lambda: adapter.upload(local, check=True, on_conflict='error'))
-    if uploaded:
-        step(results, 'list_after_upload', lambda: [f['path'] for f in adapter.list_files('/local/')
-                                                    if f['basename'] == uploaded])
-        step(results, 'delete', lambda: adapter.delete(f'/local/{uploaded}'))
+    # Clean up by name even when the upload reported a failure: the file can
+    # land on the printer although the confirmation did not arrive in time.
+    remote = uploaded or name
+    listed = step(results, 'list_after_upload', lambda: [f['path'] for f in adapter.list_files('/local/')
+                                                         if f['basename'] == remote])
+    if uploaded or listed:
+        step(results, 'delete', lambda: adapter.delete(f'/local/{remote}'))
         step(results, 'list_after_delete', lambda: [f['path'] for f in adapter.list_files('/local/')
-                                                    if f['basename'] == uploaded])
+                                                    if f['basename'] == remote])
     if streams_before is not None and (adapter.attributes or {}).get('Attributes', {}).get('CameraStatus'):
         step(results, 'video_on', lambda: adapter.set_video(True))
         step(results, 'video_off', lambda: adapter.set_video(False))
