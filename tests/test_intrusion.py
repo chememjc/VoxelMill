@@ -136,6 +136,31 @@ def test_tip_inside_its_own_zone_is_not_caught():
     assert caught.report['worst']['edge_kinds'] == ['tip']
 
 
+def test_a_short_gap_pillars_sunk_ends_are_its_own():
+    # A pillar standing on a lower slab and holding the upper one (a short
+    # gap): a flat-ended cylinder sunk past both its nodes. The rim of each
+    # sunk end lies outside a capsule that stops at the node, so the own
+    # capsules run the embed depth past contact and anchor nodes.
+    settings = coarse(support={'model_anchor_penetration_mm': 0.6})
+    embed = 0.6
+    foot, contact = (3.0, 0.0, 10.0), (3.0, 0.0, 10.4)
+    nodes = [node('foot1', foot, 'model_anchor', 1.1), node('contact1', contact, 'contact', 1.35)]
+    edges = [SupportEdge('foot1', 'contact1', 0.4, 'model_anchor')]
+    pillar = cylinder_between((3.0, 0.0, 10.0 - embed), (3.0, 0.0, 10.4 + embed), 0.4)
+    model = slab(8.0) + slab(10.4)
+    audit = audit_assembly(assembly_of(model, [pillar], settings), SupportGraph(nodes, edges),
+                           settings)
+    assert audit.count == 0
+    # A second rod through the lower slab beside it is still caught.
+    rod = cylinder_between((-2.0, 0.0, 7.0), (-2.0, 0.0, 10.2), 0.4)
+    rod_nodes = [node('rfoot', (-2.0, 0.0, 0.0), 'foot'), node('rtop', (-2.0, 0.0, 10.2), 'junction')]
+    rod_edges = [SupportEdge('rfoot', 'rtop', 0.4, 'vertical')]
+    graph = SupportGraph(nodes + rod_nodes, edges + rod_edges)
+    caught = audit_assembly(assembly_of(model, [pillar, rod], settings), graph, settings)
+    assert caught.count == 1
+    assert caught.report['worst']['edge_kinds'] == ['vertical']
+
+
 def test_another_contacts_zone_does_not_excuse_it():
     settings = coarse()
     nodes, edges, solids = pillar_with_tip('a', -3.0, 0.0, 25.0, pillar_r=0.6)

@@ -46,7 +46,7 @@ import numpy as np
 from . import geometry
 from .contracts import CancellationToken, ResourceBudget, no_progress
 from .raster import RasterGrid, antialias_factor, layers_for_top, slice_coverage
-from .tip_zone import zones_from_graph
+from .tip_zone import ANCHOR_NODE_KINDS, CONTACT_NODE_KINDS, zones_from_graph
 
 __all__ = ['IntrusionAudit', 'IntrusionTap', 'MIN_COMPONENT_PIXELS', 'EXAMPLE_LIMIT',
            'audit_assembly', 'empty_audit']
@@ -92,6 +92,36 @@ def own_radius_mm(support):
                float(support.get('contact_diameter_mm') or 0.0)) / 2
 
 
+def embed_depth_mm(support):
+    """Deepest a support end is sunk into the model past its contact or anchor node.
+
+    A tip runs ``penetration_mm`` past its contact; a model anchor's foot
+    and a short-gap pillar's ends run ``max(model_anchor_penetration_mm,
+    penetration_mm)`` into the surface they stand on, as a flat-ended
+    cylinder whose rim a capsule ending at the node would not cover.
+    """
+    if support is None:
+        return 0.0
+    return max(float(support.get('penetration_mm') or 0.0),
+               float(support.get('model_anchor_penetration_mm') or 0.0))
+
+
+def _embedded_ends(start, end, embed):
+    """Edge end points, each contact or anchor end pushed ``embed`` mm outward along the edge."""
+    a = [float(v) for v in start.position_mm]
+    b = [float(v) for v in end.position_mm]
+    length = math.dist(a, b)
+    if embed <= 0 or length <= 1e-12:
+        return a, b
+    axis = [(q - p) / length for p, q in zip(a, b)]
+    touching = CONTACT_NODE_KINDS + ANCHOR_NODE_KINDS
+    if start.kind in touching:
+        a = [p - embed * u for p, u in zip(a, axis)]
+    if end.kind in touching:
+        b = [q + embed * u for q, u in zip(b, axis)]
+    return a, b
+
+
 def zone_capsules(zones, graph, support=None, pad_mm=0.0):
     """Each zone's own support as capsules: ``(capsules (m, 7), offsets (n + 1,))``.
 
@@ -111,6 +141,7 @@ def zone_capsules(zones, graph, support=None, pad_mm=0.0):
             for name in (edge.start, edge.end):
                 touching.setdefault(name, []).append(edge)
     floor = own_radius_mm(support)
+    embed = embed_depth_mm(support)
     rows, offsets = [], [0]
     for zone in zones:
         own = []
@@ -130,9 +161,9 @@ def zone_capsules(zones, graph, support=None, pad_mm=0.0):
                         seen.add(id(other))
                         hop.append(other)
         for edge in own + hop:
-            a, b = nodes[edge.start].position_mm, nodes[edge.end].position_mm
+            a, b = _embedded_ends(nodes[edge.start], nodes[edge.end], embed)
             radius = max(float(edge.radius_mm), floor) + float(pad_mm)
-            rows.append((*(float(v) for v in a), *(float(v) for v in b), radius))
+            rows.append((*a, *b, radius))
         offsets.append(len(rows))
     return (np.asarray(rows, dtype=np.float64).reshape(-1, 7),
             np.asarray(offsets, dtype=np.int64))
