@@ -351,8 +351,10 @@ def _control(args: argparse.Namespace, action: str, verb: str) -> int:
 def _cmd_history(args: argparse.Namespace) -> int:
     with _Connected(args) as adapter:
         tasks = adapter.history(use_cache=not args.refresh)
+        # Newest first, whatever order the printer listed the task ids in.
+        tasks = sorted(tasks, key=lambda t: -int(t.get('BeginTime') or 0))
         if args.limit:
-            tasks = tasks[-args.limit:]
+            tasks = tasks[:args.limit]
         if args.thumbnails:
             for task in tasks:
                 path = adapter.fetch_thumbnail(task)
