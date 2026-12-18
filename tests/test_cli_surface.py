@@ -9,7 +9,7 @@ SNAPSHOT = Path(__file__).parent / 'data' / 'cli_surface.json'
 
 
 def _surface():
-    commands = shellhelp._subparsers(build_parser())
+    commands = shellhelp._subparsers(build_parser(), hidden=True)
     return {name: sorted({flag for flag, _ in shellhelp._options(command)})
             for name, command in commands.items()}
 

@@ -15,10 +15,13 @@ from .contracts import VoxelMillError
 SHELLS = ('bash', 'zsh', 'fish')
 
 
-def _subparsers(parser):
+def _subparsers(parser, *, hidden=False):
+    """The subcommands; those marked ``hidden`` (``selftest``) only with
+    ``hidden=True``, so they get no man page entry or shell completion."""
     for action in parser._actions:
         if isinstance(action, argparse._SubParsersAction):
-            return action.choices
+            return {name: sub for name, sub in action.choices.items()
+                    if hidden or not getattr(sub, 'hidden', False)}
     return {}
 
 

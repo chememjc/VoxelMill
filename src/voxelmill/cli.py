@@ -2073,6 +2073,7 @@ def build_parser():
 
     # Hidden: a build check for CI and bug reports, not a user feature.
     selftest = sub.add_parser('selftest')
+    selftest.hidden = True    # no man page entry or shell completion either (shellhelp)
     selftest.add_argument('--json', action='store_true', help='print the report as JSON')
     selftest.add_argument('--allow-missing-ffmpeg', action='store_true',
                           help='report the FFmpeg decode check as skipped instead of failed '
