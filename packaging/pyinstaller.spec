@@ -48,7 +48,6 @@ hiddenimports = [
     'vtkmodules.vtkIOLegacy',
     'manifold3d',
     'threadpoolctl',
-    'websocket',
 ]
 if sys.version_info < (3, 11):
     hiddenimports.append('tomli')
@@ -92,7 +91,6 @@ for name in (
     'scipy',
     'manifold3d',
     'threadpoolctl',
-    'websocket',
     'voxelmill',
 ):
     _collect(name)
@@ -211,5 +209,11 @@ if sys.platform == 'darwin':
             'NSHighResolutionCapable': True,
             'LSBackgroundOnly': False,
             'NSPrincipalClass': 'NSApplication',
+            # macOS asks before an app talks to devices on the local network;
+            # VoxelMill does that only when you search for or connect to your
+            # printer. UDP broadcast needs no NSBonjourServices entry.
+            'NSLocalNetworkUsageDescription':
+                'VoxelMill connects to your resin printer on the local network '
+                'to show its status and send files.',
         },
     )

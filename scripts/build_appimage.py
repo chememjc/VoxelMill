@@ -215,11 +215,6 @@ def stage_appdir(appdir: Path, *, gui: bool, native_extension: Path | None = Non
     modules = ['numpy', 'scipy', 'manifold3d', 'threadpoolctl']
     if sys.version_info < (3, 11):
         modules.append('tomli')
-    try:
-        import websocket  # noqa: F401
-        modules.append('websocket')
-    except ImportError:
-        pass
     if gui:
         modules.extend(['PySide6', 'shiboken6', 'vtkmodules', 'vtk'])
     for name in modules:
