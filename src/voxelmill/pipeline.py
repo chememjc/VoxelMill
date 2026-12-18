@@ -27,7 +27,7 @@ import numpy as np
 
 from .config import model_class_overlay, resin_usage_from_metrics
 from . import geometry
-from .contracts import (CancellationToken, VoxelMillError, Diagnostic, ResourceBudget,
+from .contracts import (CancellationToken, Canceled, VoxelMillError, Diagnostic, ResourceBudget,
                         graph_dict, no_progress)
 from .mesh import open_stl, write_stl
 from .support_export import (assign_trees, exclude_trees, tree_shells,
@@ -224,7 +224,7 @@ def _boxes_overlap(first, second):
 
 
 def _reslice(path, settings, budget, cancel, progress, *, track_voids=True, assembly=None,
-             islands=None):
+             islands=None, audit_graph=None):
     """Reopen the written STL and validate it independently at printer pitch.
 
     ``islands`` turns island truncation on: an active
@@ -236,7 +236,30 @@ def _reslice(path, settings, budget, cancel, progress, *, track_voids=True, asse
     pixels that will be printed. The report carries the plan and its grid as
     the attributes ``truncation_plan`` and ``truncation_grid``. None, or a
     policy that is not active, validates exactly as before.
+
+    ``audit_graph`` (the routed support graph of ``assembly``) turns on the
+    per-layer intrusion audit (:class:`intrusion.IntrusionTap`): it takes the
+    model masks the resin tap already rasterizes and rasterizes only the
+    supports, so the audit costs no second model raster. Its
+    :class:`intrusion.IntrusionAudit` is the report attribute
+    ``intrusion_audit`` (None when no audit ran).
     """
+    intrusion = None
+    if audit_graph is not None and assembly is not None:
+        from .intrusion import IntrusionTap
+        intrusion = IntrusionTap(assembly, audit_graph, settings, budget=budget, cancel=cancel)
+    try:
+        report = _reslice_layers(path, settings, budget, cancel, progress, track_voids,
+                                 assembly, islands, intrusion)
+    finally:
+        if intrusion is not None:
+            intrusion.close()
+    return report
+
+
+def _reslice_layers(path, settings, budget, cancel, progress, track_voids, assembly, islands,
+                    intrusion):
+    """The body of :func:`_reslice`; ``intrusion`` is an unbound IntrusionTap or None."""
     plan = None
     with open_stl(path, budget, cancel) as reopened:
         bounds = np.asarray(reopened.asset.bounds, dtype=float)
@@ -255,11 +278,19 @@ def _reslice(path, settings, budget, cancel, progress, *, track_voids=True, asse
             from .island_truncation import TruncatingLayerStream
             source = TruncatingLayerStream(source, plan)
         # Resin breakdown: model pixels inside the union, on this same grid.
-        tap = volume_tap(source, assembly, stream.grid, settings, budget=budget, cancel=cancel)
+        # The intrusion audit rides on it: the tap hands over each layer's
+        # model mask, so only the supports are rasterized again.
+        sink = intrusion.sink if intrusion is not None and intrusion.active else None
+        tap = volume_tap(source, assembly, stream.grid, settings, budget=budget, cancel=cancel,
+                         model_mask_sink=sink)
+        if sink is not None and tap is not None and tap.native is not None:
+            # A support group comes with a model raster on the model's window.
+            intrusion.bind(tap.window_grid, tap.z_span)
         report = analyze_layers(tap or source, stream.grid, settings, cancel=cancel, budget=budget,
                                 progress=progress, track_voids=track_voids)
         if tap is not None:
             report.metrics['raster_volume_by_group'] = tap.volumes()
+        report.intrusion_audit = intrusion.finish() if intrusion is not None else None
         report.diagnostics.extend(stream.diagnostics())
         if stream.open_rows:
             report.checks['closed_surface'] = 'fail'
@@ -567,6 +598,20 @@ class PrepareRun:
     truncation_grid: object = None
     truncation_outputs: dict = field(default_factory=dict)
     truncated_mesh_staged: Path | None = None
+    # ``prepare(checkpoint=)``: called as cb(stage, **info) before each risky stage.
+    checkpoint: object = None
+    # The contacts the accepted plan routed (the user's, plus island
+    # correction), and the user's own, so the repair can route them again.
+    user_contacts: list = field(default_factory=list)
+    routed_contacts: list = field(default_factory=list)
+    # The island planner kept for the intrusion repair (None when not kept).
+    planner: object = None
+    planner_note: dict | None = None
+    # The per-layer intrusion audit of the last reslice, the plan it audited,
+    # and what the repair loop did.
+    intrusion: object = None
+    intrusion_plan: object = None
+    intrusion_repair: dict | None = None
 
 
 def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=5.0,
@@ -577,7 +622,7 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
             candidates=None, candidate_rank=None, contact_parameters=(),
             paint=None, extra_models=(), graph_out=None, exclude_trees=(), keepouts=(), on_run=None,
             truncation_stl=None, truncation_stl_style='blocks', truncation_stl_per_reason=False,
-            truncated_mesh=None):
+            truncated_mesh=None, checkpoint=None):
     """Prepare one part and return a JSON-serializable evidence report.
 
     The stages run in order: place the primary part, build the model (added
@@ -598,6 +643,18 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
     ``smoothed``; ``truncation_stl_per_reason`` adds one file per reason) and
     ``truncated_mesh`` writes the supported mesh minus the removed pixel
     boxes, under the same rule as ``output``.
+
+    The reslice also audits, layer by layer, where a support enters the model
+    outside its contact zone (:mod:`intrusion`). With
+    ``support.intrusion_repair`` the offending supports are routed again
+    around what they hit, or their trees dropped, and the plate is written and
+    resliced once more; ``validation.metrics.support_collisions`` reports the
+    audit and the repair.
+
+    ``checkpoint``, when given, is called as ``checkpoint(stage, **info)``
+    before each stage that may crash or run out of memory (``routing``,
+    ``island_guard`` or ``assembly``, ``reslice``, ``repair``, ``audit``,
+    ``export``), so a caller can leave a partial report on disk first.
     """
     source = Path(source)
     if output and source.resolve() == Path(output).resolve():
@@ -611,7 +668,7 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
         source=source, settings=settings,
         budget=budget or ResourceBudget(**settings['resources']),
         cancel=cancel or CancellationToken(), progress=progress, timer=StageTimer(),
-        report={}, scratch=None, started=time.monotonic())
+        report={}, scratch=None, started=time.monotonic(), checkpoint=checkpoint)
     if on_run is not None:
         on_run(run)
     _resolve_options(run, max_passes, rotate, candidates, candidate_rank, contact_parameters,
@@ -632,11 +689,15 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
     try:
         _place_primary(run, rotate, center_offset, lift_mm, scale, mirror, candidates, candidate_rank)
         _build_model(run)
+        _checkpoint(run, 'routing', triangles=int(len(run.model_triangles)))
         _route_supports(run, manual_contacts, removed_contacts)
         _write_and_reslice(run, track_voids)
+        _repair_intrusions(run, track_voids)
         _write_truncation_outputs(run)
         _record_passes(run)
         _advisory_checks(run, overhang_check, drainage, track_voids)
+        if output:
+            _checkpoint(run, 'export', components=bool(components))
         _publish(run, output, allow_unresolved, components)
         if project:
             try:
@@ -653,6 +714,22 @@ def prepare(source, settings, *, rotate=None, center_offset=(0.0, 0.0), lift_mm=
         return _finish_report(run)
     finally:
         _cleanup_scratch(run.scratch)
+
+
+def _checkpoint(run, stage, **info):
+    """Tell the caller a risky stage is about to start; see ``prepare(checkpoint=)``."""
+    if run.checkpoint is not None:
+        run.checkpoint(stage, **info)
+    _injected_stage_failure(stage)
+
+
+def _injected_stage_failure(stage):
+    """Test hook: fail just before ``stage``; inert unless VOXELMILL_TEST_HOOKS=1."""
+    if os.environ.get('VOXELMILL_TEST_HOOKS') != '1':
+        return
+    if os.environ.get('VOXELMILL_TEST_FAIL_STAGE') == stage:
+        raise VoxelMillError('test_hook', f'injected failure before the {stage} stage',
+                             {'stage': stage})
 
 
 def _resolve_options(run, max_passes, rotate, candidates, candidate_rank, contact_parameters,
@@ -836,17 +913,10 @@ def _route_supports(run, manual_contacts, removed_contacts):
         incremental = bool(settings['support']['automatic']
                            and settings['support'].get('island_incremental', True))
         planners = []
+        run.user_contacts = list(manual_contacts)
 
         def replan(extra_contacts):
-            # Whatever the guard added on top of the user's own contacts is
-            # island correction, which a removal or a blocked region may veto.
-            correction = [point for point in extra_contacts if contact_key(point) not in user_keys]
-            options = dict(field=column_field, budget=budget, cancel=cancel, progress=progress,
-                           extra_contacts=extra_contacts, removed_contacts=removed_contacts,
-                           contact_parameters=run.contact_parameters, paint=run.paint,
-                           object_groups=support_object_groups(
-                               settings, run.extra_models, run.part_meshes),
-                           keepouts=run.keepout_set, correction_contacts=correction)
+            options = _routing_options(run, column_field, extra_contacts, user_keys)
             if incremental:
                 # Only the latest planner is ever extended.
                 planners.clear()
@@ -859,19 +929,24 @@ def _route_supports(run, manual_contacts, removed_contacts):
             # Manual routing: plan once here. Automatic mode plans inside
             # island_guard via the same replan callable.
             run.plan, run.raft = replan(list(manual_contacts))
+            run.routed_contacts = list(manual_contacts)
     if settings['support']['automatic']:
         # The search for a contact set that leaves no island runs on the
         # in-memory assembly and never writes anything; only the accepted
         # result gets written, reread and rechecked.
+        _checkpoint(run, 'island_guard', contacts=len(manual_contacts))
         with run.timer.stage('island_guard'):
             guard = route_without_islands(model, settings, replan=replan, budget=budget,
                                           cancel=cancel, progress=progress, max_passes=run.max_passes,
                                           extra_contacts=manual_contacts,
                                           extend=extend if incremental else None,
                                           **_guard_island_context(run))
-            # The routing state is large; nothing reads it after the search.
+            # The routing state is large. Only the intrusion repair can use
+            # it again, and only when memory allows keeping it.
+            run.planner = _keep_planner(run, planners, column_field)
             planners.clear()
             run.plan, run.raft, run.union = guard['plan'], guard['raft'], guard['union']
+            run.routed_contacts = list(guard.get('contacts') or ())
         run.guard = guard
         run.report['islands'] = _island_report(settings, guard)
         # A guard that settled on its first, whole-build scan finding
@@ -884,10 +959,85 @@ def _route_supports(run, manual_contacts, removed_contacts):
         # automatic=False means the plate is routed by hand; the loop must
         # not go add contacts of its own even if the one pass it is given
         # leaves islands behind.
+        _checkpoint(run, 'assembly', support_solids=len(run.plan.solids))
         with run.timer.stage('assemble'):
             run.union = assemble(model, run.plan.solids, run.raft, budget=budget, cancel=cancel)
     run.report['stages']['assembly'] = run.union.report
     _export_trees(run, model)
+
+
+def _routing_options(run, column_field, extra_contacts, user_keys):
+    """The ``plan_supports`` keyword arguments of this run for ``extra_contacts``."""
+    settings = run.settings
+    # Whatever the guard added on top of the user's own contacts is island
+    # correction, which a removal or a blocked region may veto.
+    correction = [point for point in extra_contacts if contact_key(point) not in user_keys]
+    return dict(field=column_field, budget=run.budget, cancel=run.cancel, progress=run.progress,
+                extra_contacts=extra_contacts, removed_contacts=run.removed_contacts,
+                contact_parameters=run.contact_parameters, paint=run.paint,
+                object_groups=support_object_groups(settings, run.extra_models, run.part_meshes),
+                keepouts=run.keepout_set, correction_contacts=correction)
+
+
+#: The router's state is priced at this many times its column field's arrays
+#: (capsule indexes, the route lattice and its distance transform come on top).
+PLANNER_RETAIN_FACTOR = 8
+#: ... and never below this, for a small field with a large lattice.
+PLANNER_RETAIN_FLOOR_BYTES = 64 * 1024**2
+
+
+def _field_bytes(column_field):
+    """Bytes held by the NumPy arrays of a column field."""
+    return sum(int(value.nbytes) for value in vars(column_field).values()
+               if isinstance(value, np.ndarray))
+
+
+def _keep_planner(run, planners, column_field):
+    """The last island planner, when the intrusion repair may need it and memory allows.
+
+    Keeping it lets the repair loop re-route a few contacts on the routed
+    state instead of routing the whole plate again; dropping it costs only
+    that rebuild, so a plate that is short of memory drops it before the
+    reslice (the most memory-hungry stage) starts.
+    """
+    if not planners or not run.settings['support'].get('intrusion_repair', True):
+        return None
+    grid = column_field.grid
+    estimate = max(PLANNER_RETAIN_FLOOR_BYTES,
+                   PLANNER_RETAIN_FACTOR * _field_bytes(column_field)
+                   + 16 * int(grid.width) * int(grid.height))
+    try:
+        run.budget.require(estimate, 'keeping the support router for the intrusion repair')
+    except VoxelMillError as error:
+        if error.code != 'memory_budget':
+            raise
+        run.planner_note = {'kept': False, 'estimated_bytes': int(estimate),
+                            'reason': 'not enough free memory to keep the routed state; the '
+                                      'repair routes the plate again if it needs to'}
+        return None
+    run.planner_note = {'kept': True, 'estimated_bytes': int(estimate)}
+    return planners[-1]
+
+
+def _rebuild_planner(run):
+    """Route the accepted contact set again with a planner attached; the planner or None.
+
+    For the intrusion repair when no planner was kept (manual routing, a full
+    island search, or too little memory to keep one). The plan is the same
+    routing of the same contacts; island births are screened without the
+    guard's island screen, which only matters with ``island_handling`` on.
+    """
+    settings = run.settings
+    model_triangles = run.model_triangles
+    model_bounds = geometry.triangle_bounds(model_triangles, cancel=run.cancel)
+    column_field = build_column_field(model_triangles, model_bounds, settings, budget=run.budget,
+                                      cancel=run.cancel, progress=run.progress)
+    user_keys = {contact_key(point) for point in run.user_contacts}
+    planners = []
+    options = _routing_options(run, column_field, list(run.routed_contacts), user_keys)
+    options['planner_out'] = planners
+    plan_supports(model_triangles, model_bounds, settings, **options)
+    return planners[-1] if planners else None
 
 
 def _guard_island_context(run):
@@ -947,6 +1097,7 @@ def _export_trees(run, model):
         run.full_plan = run.plan
         run.plan, removed = exclude_trees(run.plan, run.exclude_trees)
         summary.update(removed)
+        _checkpoint(run, 'assembly', support_solids=len(run.plan.solids))
         with run.timer.stage('exclude_trees'):
             run.union = assemble(model, run.plan.solids, run.raft, budget=run.budget,
                                  cancel=run.cancel)
@@ -1015,12 +1166,17 @@ def _write_and_reslice(run, track_voids):
         from .island_truncation import context_dict
         run.report.setdefault('islands', {})['context'] = context_dict(
             policy, run.keepouts, np.asarray(run.placement.matrix, dtype=float))
+    _checkpoint(run, 'reslice', triangles=int(union.num_tri()),
+                support_solids=len(run.plan.solids))
     with run.timer.stage('reslice'):
         # An inactive policy is not passed at all, so mode off validates
-        # exactly as it always has.
+        # exactly as it always has. The intrusion audit rides along.
         validation = _reslice(target, settings, run.budget, run.cancel, run.progress,
                               track_voids=track_voids, assembly=union,
-                              islands=policy if policy.active else None)
+                              islands=policy if policy.active else None,
+                              audit_graph=run.plan.graph)
+    run.intrusion = getattr(validation, 'intrusion_audit', None)
+    run.intrusion_plan = run.plan if run.intrusion is not None else None
     run.truncation_plan = getattr(validation, 'truncation_plan', None)
     run.truncation_grid = getattr(validation, 'truncation_grid', None)
     if run.truncation_plan is not None:
@@ -1356,49 +1512,62 @@ def _mark_island_exemptions(run, validation):
 
 
 def _collision_audit(run):
-    """Exact support-into-part and support-into-support evidence for the plate.
+    """Support-into-part and support-into-support evidence for the plate.
 
-    A warning, not a gate: the router avoids collisions by construction on a
-    sampled field, and this is the independent check of that claim.
+    Support into part comes from the per-layer intrusion audit of the
+    reslice (:mod:`intrusion`); a plate sliced some other way (``reslice`` of
+    stored supports) is audited here from its assembly groups. Support into
+    support comes from the graph capsules. Either always runs: neither needs
+    an exact solid, so the audit is never ``not_run``.
+
+    A warning, not a gate: the router keeps every support element clear of the
+    model outside its contact zone by construction, and this is the
+    independent check of that claim on the printer lattice.
     """
-    from .collisions import support_model_intrusion, support_overlaps
+    from .collisions import support_overlaps
     validation, plan = run.validation, run.plan
-    if run.part_meshes and not run.settings['hollow']['enabled']:
-        # Per part, for attribution. Hollowing runs after the parts are
-        # merged, so a hollowed plate is only checked as the finished solid;
-        # the placed meshes still hold the material hollowing removed.
-        parts = []
-        for mesh in run.part_meshes:
-            try:
-                parts.append(geometry.mesh_to_manifold(np.asarray(mesh))[0])
-            except VoxelMillError as error:
-                if error.code == 'canceled':
-                    raise
-                parts.append(None)
-    else:
-        parts = [run.model.solid]
-    intrusion = support_model_intrusion(plan.solids, parts, plan.graph, run.settings,
-                                        cancel=run.cancel)
+    audit = run.intrusion if run.intrusion is not None and run.intrusion_plan is plan else None
+    _checkpoint(run, 'audit', support_solids=len(plan.solids), from_reslice=audit is not None)
+    if audit is None:
+        from .intrusion import audit_assembly
+        audit = audit_assembly(run.union, plan.graph, run.settings, budget=run.budget,
+                               cancel=run.cancel, progress=run.progress)
+        run.intrusion, run.intrusion_plan = audit, plan
+    # Always reported, whatever the intrusion audit found (0.7.1 returned
+    # before this on a plate with no exact part solid).
     overlaps = support_overlaps(plan.graph)
-    audit = {**intrusion, 'support_overlaps': overlaps['overlaps'],
-             'support_overlap_examples': overlaps['examples'],
-             'basis': 'exact boolean of support solids against each part; graph capsules '
-                      'for support pairs; tip and anchor pieces are expected'}
-    validation.metrics['support_collisions'] = audit
-    if intrusion['unchecked_parts'] == len(parts):
-        # No exact part solid (raster union path): the audit is evidence, not
-        # a check, so its absence must not turn a passing export into a
-        # not-run failure.
-        audit['status'] = 'not_run: no exact part solid to intersect'
-        return
+    intrusion = audit.report
+    metrics = {**intrusion, 'support_overlaps': overlaps['overlaps'],
+               'support_overlap_examples': overlaps['examples'],
+               'basis': 'per-layer raster of the model AND the supports on the printer lattice, '
+                        "outside every contact and model-anchor zone; graph capsules for "
+                        'support pairs'}
+    repair = run.intrusion_repair
+    if repair is not None:
+        metrics['repair'] = repair
+    validation.metrics['support_collisions'] = metrics
     found = intrusion['intrusions'] or overlaps['overlaps']
     validation.checks['support_collisions'] = 'warn' if found else 'pass'
+    if repair is not None and repair.get('attempted'):
+        validation.diagnostics.append(_repair_diagnostic(repair))
     if intrusion['intrusions']:
+        worst = intrusion['worst'] or {}
+        message = (f"{intrusion['intrusions']} support intrusion(s) into the model outside the "
+                   f"contact zones ({intrusion['intrusion_volume_mm3']:.4f} mm3)")
+        if worst.get('description'):
+            message = f"{message}; the largest: {worst['description']}"
+        if repair is not None and repair.get('attempted'):
+            message = f'{message}; they remain after the repair'
+        elif repair is not None and repair.get('reason'):
+            message = f"{message}; not repaired: {repair['reason']}"
         validation.diagnostics.append(Diagnostic(
-            'support_model_intrusion', 'A support passes through a part away from its tip or anchor',
-            severity='warning', position_mm=(intrusion['worst'] or {}).get('center_mm'),
-            details={key: intrusion[key] for key in ('intrusions', 'intrusion_volume_mm3', 'worst',
-                                                     'allowance_mm')}))
+            'support_model_intrusion', message, severity='warning',
+            position_mm=worst.get('center_mm'),
+            details={key: intrusion[key] for key in ('intrusions', 'intrusion_volume_mm3',
+                                                     'max_thickness_mm', 'worst', 'offenders')}
+            | {'examples': intrusion['examples'][:8],
+               'suggest': ['support.intrusion_repair', 'support.support_clearance_mm',
+                           '--exclude-trees']}))
     if overlaps['overlaps']:
         first = overlaps['examples'][0] if overlaps['examples'] else None
         message = 'Two supports overlap where the support graph does not join them'
@@ -1410,6 +1579,164 @@ def _collision_audit(run):
             position_mm=first['position_mm'] if first is not None else None,
             details={'overlaps': overlaps['overlaps'], 'examples': overlaps['examples'][:8],
                      'suggest': ['support_clearance_mm', 'spacing_mm']}))
+
+
+#: Contacts and trees named in the repair warning's message; the details list them all.
+REPAIR_MESSAGE_ITEMS = 8
+
+
+def _repair_diagnostic(repair):
+    """The warning that lists what the intrusion repair moved or removed."""
+    def listed(items):
+        shown = ', '.join(str(item) for item in items[:REPAIR_MESSAGE_ITEMS])
+        return shown + (f' and {len(items) - REPAIR_MESSAGE_ITEMS} more'
+                        if len(items) > REPAIR_MESSAGE_ITEMS else '')
+
+    parts = []
+    if repair['rerouted']:
+        parts.append(f"re-routed {len(repair['rerouted'])} support(s)")
+    if repair['dropped']:
+        parts.append(f"left {len(repair['dropped'])} contact(s) without a support")
+    if repair['dropped_trees']:
+        parts.append(f"dropped tree(s) {listed(repair['dropped_trees'])}")
+    done = '; '.join(parts) or 'changed nothing'
+    contacts = repair['offending_contacts']
+    message = (f"{repair['intrusions_before']} support intrusion(s) into the model were found"
+               + (f" at contact(s) {listed(contacts)}" if contacts else '')
+               + f'; the repair {done}, and {repair["remaining"]} remain after a fresh reslice')
+    return Diagnostic('support_intrusion_repaired', message, severity='warning',
+                      details={key: repair[key] for key in (
+                          'method', 'intrusions_before', 'remaining', 'offending_contacts',
+                          'offending_trees', 'rerouted', 'dropped', 'dropped_trees')})
+
+
+def _repair_intrusions(run, track_voids):
+    """Re-route or drop the supports the intrusion audit caught, then reslice once more.
+
+    With ``support.intrusion_repair`` the offending contacts are routed again
+    on the routed state (``IncrementalPlanner.reroute``) with each intrusion's
+    box as an obstacle every new route keeps its clearance from. When there is
+    no planner, the re-route fails, or the user excluded trees (whose numbers
+    a new routing would change), the offending trees are dropped instead
+    (``support_export.exclude_trees``). The plate is then assembled, written,
+    resliced and audited exactly once more; what remains is reported, not
+    repaired again.
+    """
+    audit = run.intrusion
+    if audit is None or not audit.count:
+        # Nothing to repair: the routed state kept for it can go now.
+        run.planner = None
+        return
+    contacts = audit.contact_positions()
+    trees = audit.tree_ids()
+    record = {'attempted': False, 'method': None, 'intrusions_before': audit.count,
+              'intrusion_volume_mm3_before': audit.report['intrusion_volume_mm3'],
+              'offending_contacts': [name for name, _position in contacts],
+              'offending_trees': trees, 'rerouted': [], 'dropped': [], 'dropped_trees': [],
+              'remaining': audit.count}
+    run.intrusion_repair = record
+    run.report['stages']['intrusion_repair'] = record
+    if not run.settings['support'].get('intrusion_repair', True):
+        record['reason'] = 'support.intrusion_repair is off'
+        return
+    if not contacts and not trees:
+        record['reason'] = 'no support could be attributed to the intrusions'
+        return
+    _checkpoint(run, 'repair', intrusions=audit.count, contacts=len(contacts), trees=len(trees))
+    started = time.monotonic()
+    with run.timer.stage('intrusion_repair'):
+        repaired = _reroute_intrusions(run, audit, contacts, record) if contacts else None
+        if repaired is None and trees:
+            repaired = _drop_intrusion_trees(run, trees, record)
+        # The routed state is no longer needed whatever happened.
+        run.planner = None
+        if repaired is None:
+            record.setdefault('reason', 'neither a re-route nor a tree drop was possible')
+            return
+        run.plan, run.raft = repaired
+        record['attempted'] = True
+        _checkpoint(run, 'assembly', support_solids=len(run.plan.solids))
+        run.union = assemble(run.model, run.plan.solids, run.raft, budget=run.budget,
+                             cancel=run.cancel)
+        run.report['stages']['assembly'] = run.union.report
+        _refresh_tree_exports(run)
+    record['seconds'] = round(time.monotonic() - started, 4)
+    _write_and_reslice(run, track_voids)
+    after = run.intrusion
+    record['remaining'] = after.count if after is not None else None
+    record['intrusion_volume_mm3_after'] = (after.report['intrusion_volume_mm3']
+                                            if after is not None else None)
+
+
+def _reroute_intrusions(run, audit, contacts, record):
+    """``(plan, raft)`` with the offending contacts routed around their intrusions, or None."""
+    if run.exclude_trees:
+        record['reroute_skipped'] = ('--exclude-trees is in use, and a new routing would '
+                                     'renumber the trees it names')
+        return None
+    planner, source = run.planner, 'kept'
+    if planner is None:
+        source = 'rebuilt'
+        try:
+            planner = _rebuild_planner(run)
+        except VoxelMillError as error:
+            if isinstance(error, Canceled):
+                raise
+            record['reroute_error'] = error.to_dict()
+            return None
+    if planner is None:
+        record['reroute_skipped'] = 'no incremental router is available for this plate'
+        return None
+    record['planner'] = {'source': source, **(run.planner_note or {})}
+    try:
+        plan, raft, report = planner.reroute([position for _name, position in contacts],
+                                             audit.obstacles())
+    except Canceled:
+        raise
+    except Exception as error:  # noqa: BLE001 - any failure falls back to dropping the trees
+        record['reroute_error'] = {'code': type(error).__name__, 'message': str(error)}
+        return None
+    record['reroute'] = {key: report.get(key) for key in (
+        'requested', 'obstacles', 'not_found', 'moved_with', 'seconds', 'consistent')}
+    if not report.get('consistent', True):
+        record['reroute_error'] = {'code': 'inconsistent',
+                                   'message': '; '.join(report.get('problems') or ())}
+        return None
+    record['method'] = 'reroute'
+    record['rerouted'] = list(report.get('rerouted') or ())
+    record['dropped'] = list(report.get('dropped') or ())
+    # The finished graph may reuse node objects the audit numbered on the old
+    # plan; number this one afresh so tree ids describe it.
+    assign_trees(plan.graph, force=True)
+    return plan, raft
+
+
+def _drop_intrusion_trees(run, trees, record):
+    """``(plan, raft)`` without the offending trees, or None."""
+    try:
+        plan, summary = exclude_trees(run.plan, trees)
+    except VoxelMillError as error:
+        if isinstance(error, Canceled):
+            raise
+        record['drop_error'] = error.to_dict()
+        return None
+    record['method'] = 'drop_trees' if record['method'] is None else record['method']
+    record['dropped_trees'] = list(summary.get('excluded_trees') or ())
+    record['solids_removed'] = int(summary.get('solids_removed') or 0)
+    return plan, run.raft
+
+
+def _refresh_tree_exports(run):
+    """Number the repaired plan's trees and rewrite the graph file, when they were asked for."""
+    stages = run.report['stages']
+    if not (run.graph_out or 'support_trees' in stages):
+        return
+    summary = dict(stages.get('support_trees') or {})
+    summary['trees'] = {str(key): value for key, value in assign_trees(run.plan.graph).items()}
+    if run.graph_out:
+        summary['graph_out'] = write_graph_json(run.plan.graph, run.graph_out, run.exclude_trees)
+    summary['renumbered_by_intrusion_repair'] = True
+    stages['support_trees'] = summary
 
 
 def _publish(run, output, allow_unresolved, components):
@@ -1429,8 +1756,18 @@ def _publish(run, output, allow_unresolved, components):
         written = {'written': True, 'path': str(output), 'warned': not validation.passed,
                    'triangles': int(run.union.num_tri())}
         if components:
-            written['components'] = _write_components(Path(output), run.model, run.plan, run.raft,
-                                                      run.cancel, run.progress)
+            warnings = []
+            written['components'] = _write_components(
+                Path(output), run.model, run.plan, run.raft, run.cancel, run.progress,
+                settings=run.settings, budget=run.budget, warnings=warnings)
+            if warnings:
+                written['components']['warnings'] = warnings
+                validation.diagnostics.append(Diagnostic(
+                    'components_union_unavailable',
+                    'An exact union of the component supports was unavailable; the component '
+                    'files hold the same triangles unfused',
+                    severity='warning', details={'warnings': warnings}))
+                report['validation'] = validation.to_dict()
         report['export'] = written
     staged = run.truncated_mesh_staged
     if staged is not None:
@@ -1548,18 +1885,28 @@ def _cleanup_scratch(scratch):
         pass
 
 
-def _write_components(output, model, plan, raft, cancel, progress):
+def _write_components(output, model, plan, raft, cancel, progress, *, settings=None, budget=None,
+                      warnings=None):
+    """Model, supports, one shell per tree, braces, graph and raft next to ``output``.
+
+    The supports are unioned through ``geomsafe.safe_union`` (chunked and, on
+    a large plate, isolated in a child process), so a manifold3d crash or an
+    out-of-memory union cannot take the run down: the supports file is then
+    the same triangles as an unfused soup, and the reason is appended to
+    ``warnings``. Every tree gets a shell either way (``tree_shells``).
+    """
+    from .support_export import batch_boolean_solids
     written = {}
     stem = output.with_suffix('')
     written['model'] = str(stem) + '-model.stl'
     write_stl(written['model'], model.triangles, cancel, progress)
     if plan.solids:
-        from .support_export import batch_boolean_solids
-        supports = batch_boolean_solids(plan.solids)
+        supports = batch_boolean_solids(plan.solids, settings=settings, budget=budget,
+                                        cancel=cancel, warnings=warnings)
         written['supports'] = str(stem) + '-supports.stl'
         if supports is None:
-            # Too many solids for one boolean. The component is the same
-            # triangles, unfused, which is what a shell splitter wants.
+            # No exact union. The component is the same triangles, unfused,
+            # which is what a shell splitter wants.
             arrays = [geometry.manifold_triangles(solid, np.float32)
                       for solid in plan.solids if solid is not None]
             triangles = np.concatenate(arrays) if arrays else np.zeros((0, 3, 3), np.float32)
@@ -1568,10 +1915,11 @@ def _write_components(output, model, plan, raft, cancel, progress):
         else:
             write_stl(written['supports'], geometry.manifold_triangles(supports), cancel, progress)
             written['supports_union'] = 'boolean'
+        del supports
         # One STL per tree, named by the id in the graph file, so a route can be
         # dropped by deleting a file. Braces span trees and get their own file.
-        shells, braces = (tree_shells(plan.graph, plan.solids, cancel)
-                          if supports is not None else ({}, None))
+        shells, braces = tree_shells(plan.graph, plan.solids, cancel, settings=settings,
+                                     budget=budget, warnings=warnings)
         folder = Path(str(stem) + '-trees')
         folder.mkdir(parents=True, exist_ok=True)
         written['trees'] = {}

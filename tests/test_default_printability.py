@@ -13,7 +13,9 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
-from voxelmill.collisions import segment_distances, support_model_intrusion, support_overlaps
+from voxelmill.assembly import Assembly, PartGroup
+from voxelmill.collisions import segment_distances, support_overlaps
+from voxelmill.intrusion import audit_assembly
 from voxelmill.config import resolve_settings
 from voxelmill.contracts import SupportEdge, SupportGraph, SupportNode
 from voxelmill.geometry import cylinder_between, manifold_triangles
@@ -153,11 +155,18 @@ def test_intrusion_separates_tips_from_shafts_through_a_part():
     part = m.Manifold.cube((10, 10, 4), True).translate((0, 0, 10))
     tip = cylinder_between((3, 0, 6), (3, 0, 8.15), 0.2)
     through = cylinder_between((-3, 0, 0), (-3, 0, 20), 0.6)
-    graph = _graph([('c', (3, 0, 8.0), 'contact')], [])
-    result = support_model_intrusion([tip, through], [part], graph, settings)
-    assert result['expected_pieces'] == 1
+    graph = _graph([('j', (3, 0, 6.0), 'junction'), ('c', (3, 0, 8.0), 'contact'),
+                    ('f', (-3, 0, 0), 'foot'), ('t', (-3, 0, 20), 'junction')],
+                   [('j', 'c', .2, 'tip'), ('f', 't', .6, 'vertical')])
+    union = Assembly((PartGroup('model', manifold_triangles(part, np.float32), 'accepted_solid'),
+                      PartGroup('supports_and_raft', np.concatenate(
+                          [manifold_triangles(s, np.float32) for s in (tip, through)]),
+                          'closed_positive')), None, settings, {})
+    result = audit_assembly(union, graph, settings).report
+    # The tip's 0.15 mm in the part is inside its contact zone; the shaft is not.
     assert result['intrusions'] == 1
     assert result['worst']['center_mm'][0] == pytest.approx(-3, abs=0.7)
+    assert result['worst']['edge_kinds'] == ['vertical']
 
 
 @pytest.mark.parametrize('name', ('overhang_bracket', 'pin_array', 'torus'))
