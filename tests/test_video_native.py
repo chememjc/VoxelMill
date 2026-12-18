@@ -289,7 +289,7 @@ def test_library_names_per_platform():
     assert ffmpeg_locate.library_name("avcodec", 61, "win32") == "avcodec-61.dll"
 
 
-def test_find_in_prefers_ffmpeg7_and_needs_a_full_set(tmp_path, monkeypatch):
+def test_find_in_prefers_the_newest_full_set(tmp_path, monkeypatch):
     for name in ("libavutil.so.58", "libavcodec.so.60", "libswscale.so.7"):
         (tmp_path / name).write_bytes(b"")
     found = ffmpeg_locate.find_in(tmp_path, "linux")
@@ -301,6 +301,11 @@ def test_find_in_prefers_ffmpeg7_and_needs_a_full_set(tmp_path, monkeypatch):
     (tmp_path / "libswresample.so.5").write_bytes(b"")
     found = ffmpeg_locate.find_in(tmp_path, "linux")
     assert found.release == "7" and "swresample" in found.paths
+    for name in ("libavutil.so.61", "libavcodec.so.63", "libswscale.so.10"):   # PySide6 6.12
+        (tmp_path / name).write_bytes(b"")
+    assert ffmpeg_locate.find_in(tmp_path, "linux").release == "9"
+    for name in ("libavutil.so.61", "libavcodec.so.63", "libswscale.so.10"):
+        (tmp_path / name).unlink()
     assert all(Path(p).is_absolute() for p in found.paths.values())
     assert ffmpeg_locate.find_in(tmp_path / "missing") is None
     monkeypatch.setenv("VOXELMILL_FFMPEG_DIR", str(tmp_path))

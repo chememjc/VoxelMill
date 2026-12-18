@@ -1,7 +1,7 @@
 """Find the FFmpeg libraries that the printer camera decodes with.
 
-VoxelMill ships no FFmpeg of its own. PySide6 (6.8 and later) bundles
-FFmpeg 7.1 for Qt Multimedia, and ``_native.video`` loads those libraries at
+VoxelMill builds no FFmpeg of its own. PySide6 bundles FFmpeg for Qt
+Multimedia (7.1 in PySide6 6.8 to 6.11, 9.0 in 6.12), and ``_native.video`` loads those libraries at
 run time, by absolute path, only while live video is on. This module finds
 them; ``ensure_loaded()`` hands the paths to the native loader.
 
@@ -17,8 +17,10 @@ Search order (the first directory holding a complete set wins):
 A complete set is avutil, avcodec and swscale of one FFmpeg major
 (swresample too when present: avcodec links it). File names follow the
 platform: ``libavcodec.so.61`` on Linux, ``libavcodec.61.dylib`` on macOS,
-``avcodec-61.dll`` on Windows. FFmpeg 7.x is preferred over 6.x; the native
-loader re-checks the versions (avcodec 60/61, avutil 58/59, swscale 7/8).
+``avcodec-61.dll`` on Windows. The newest FFmpeg set is preferred; the native
+loader re-checks the versions (avcodec 60-63, avutil 58-61, swscale 7-10).
+The Windows and macOS bundles carry the set at their root (PyInstaller does
+not collect it on its own).
 
 The simulator's test stream ``data/sim_video.h264`` (64x48, 15 fps, 6 s,
 90 frames, an IDR every second, about 18 KB, constrained baseline, no SEI)
@@ -39,7 +41,10 @@ from pathlib import Path
 from typing import Any
 
 # FFmpeg release -> library majors, newest first.
+# PySide6 6.8-6.11 ship FFmpeg 7.1; 6.12 ships 9.0.
 FFMPEG_SETS: tuple[tuple[str, dict[str, int]], ...] = (
+    ("9", {"avutil": 61, "avcodec": 63, "swscale": 10, "swresample": 7}),
+    ("8", {"avutil": 60, "avcodec": 62, "swscale": 9, "swresample": 6}),
     ("7", {"avutil": 59, "avcodec": 61, "swscale": 8, "swresample": 5}),
     ("6", {"avutil": 58, "avcodec": 60, "swscale": 7, "swresample": 4}),
 )
@@ -54,7 +59,7 @@ class FfmpegLibraries:
     """One complete set of FFmpeg libraries in one directory."""
 
     directory: str
-    release: str                                   # "7" or "6"
+    release: str                                   # "9", "8", "7" or "6"
     paths: dict[str, str] = field(default_factory=dict)   # name -> absolute path
 
 

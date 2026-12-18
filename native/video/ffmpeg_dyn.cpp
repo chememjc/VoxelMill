@@ -234,10 +234,12 @@ FfmpegStatus try_load(const std::map<std::string, std::string>& paths) {
   st.versions["swscale"] = version_text(vs);
   if (a.swresample_version) st.versions["swresample"] = version_text(a.swresample_version());
   unsigned mu = vu >> 16, mc = vc >> 16, ms = vs >> 16;
-  if (!((mc == 60 || mc == 61) && (mu == 58 || mu == 59) && (ms == 7 || ms == 8))) {
+  // FFmpeg 6.x to 9.x (PySide6 6.8-6.11 ship 7.1, 6.12 ships 9.0). Every
+  // symbol bound below exists in all of them and AVFrame's prefix is unchanged.
+  if (!(mc >= 60 && mc <= 63 && mu >= 58 && mu <= 61 && ms >= 7 && ms <= 10)) {
     st.reason = "unsupported FFmpeg version (avcodec " + st.versions["avcodec"] + ", avutil " +
                 st.versions["avutil"] + ", swscale " + st.versions["swscale"] +
-                "); supported: avcodec 60/61, avutil 58/59, swscale 7/8";
+                "); supported: avcodec 60-63, avutil 58-61, swscale 7-10";
     return st;
   }
   bind(u, "av_frame_alloc", &a.av_frame_alloc, &missing);
