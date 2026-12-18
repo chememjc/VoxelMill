@@ -180,9 +180,12 @@ def test_integer_settings_flags_survive_re_parsing_by_each_item(tmp_path, inputs
     """
     clean, _ = inputs
     out = tmp_path / 'out'
+    # --no-memory-limit: the batch runs in this pytest worker, whose address
+    # space (after earlier tests) can exceed the 8 GiB cap the flag would set,
+    # and the cap then fails the first allocation. The value still forwards.
     assert main(['batch', 'islands', str(clean), '--output-dir', str(out), *SMALL,
                  '--workers', '2', '--elephant-foot-layers', '3',
-                 '--memory-gib', '8']) == 0
+                 '--memory-gib', '8', '--no-memory-limit']) == 0
     capsys.readouterr()
     argv = manifest(out)['items'][0]['argv']
     from voxelmill.cli import _settings, build_parser
