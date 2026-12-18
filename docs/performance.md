@@ -715,7 +715,11 @@ and gave 72 652 triangles for a 602-solid union where float64 gives the in-proce
 started with `OPENBLAS_NUM_THREADS=1` (NumPy's per-core thread pool cost 2 s of CPU per child
 on 32 cores), has its estimate (0.9 GiB + 1.11 GiB per million faces) reserved in the ledger and
 runs under the RSS watchdog above. Its cost is a process start and the file exchange.
-<!-- GOLD: isolated-union overhead and timing on the 602-solid and ear-slab plates -->
+On the overhang bracket plate (583 solids, 81 818 faces) the in-process tree union takes
+0.169 s and the child 0.345 s, the same 76 948 triangles: about 0.18 s of process start and
+exchange. On the ear slab with the exact union uncapped (7347 solids, 18 868 244 faces,
+`--repair conservative`) the child ran 74.5 s at 18.0 GB peak and the whole union 80.6 s; it
+finished without falling back.
 A crash or out-of-memory kill falls back to the raster union with `exact_union_unavailable`.
 
 ### Support audit cost
@@ -727,4 +731,12 @@ On a 4989-solid plate it adds 11 % to the reslice. The 0.7.1 audit, an exact int
 support solids with each part, took 6.1 s on the float valve (`collision_audit` in the stage
 table above) and crashed manifold3d on plates with many solids, which is why it was skipped
 past 256 solids.
-<!-- GOLD: reslice time with and without the audit; routing time with clearance, tilt and slide (1.4x on the drained cup and 1.6x on the overhang bracket against 0.7.1 after slide screening) -->
+The audit cannot be switched off, so its cost is its worker's own time: 11.0 s of the ear
+slab's 6:14 reslice (1261 layers) and 20.1 s of the half skull's 10:13, both overlapped with
+the layer analysis. Routing with clearance, tilt and slide, median of three runs against the
+0.7.1 AppImage with the same flags (`--max-passes 1 --allow-unresolved`): the support stage
+takes 0.92 s against 0.37 s on the drained cup (2.5x) and 2.84 s against 0.95 s on the overhang
+bracket (3.0x); the whole `prepare`, 4.74 s against 3.88 s and 10.77 s against 9.12 s. A
+profile of the overhang bracket puts most of the support stage in slide probes (30 probes,
+2.5 s, mostly plate routes and support-occupancy tests); the clearance tests themselves take
+under 1 s.

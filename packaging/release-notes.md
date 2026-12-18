@@ -1,35 +1,48 @@
-Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lists only the changes since 0.7.0; earlier releases are in [CHANGELOG.md](https://github.com/chememjc/VoxelMill/blob/master/CHANGELOG.md).
+Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lists only the changes since 0.7.1; earlier releases are in [CHANGELOG.md](https://github.com/chememjc/VoxelMill/blob/master/CHANGELOG.md).
 
-## New in 0.7.1
+## New in 0.7.2
 
 ### Behaviour changes
 
-- **STEP resolution follows your printer.** The default linear deflection is half the smaller pixel pitch (0.009 mm on the Mars 5 Ultra) instead of 0.1 mm, and the angle limit is `repair.step_angular_deflection_deg` (15). Projects saved earlier keep their stored 0.1 mm; set `auto` to change it.
-- **The exact-union size limit is automatic.** `assembly.exact_union_max_faces` defaults to `auto`, a cap from your memory budget (12.1 M faces at 32 GiB, 5.6 M at 16 GiB). Larger assemblies take the raster union. `0` is no limit, and earlier projects keep their stored value.
-- **Removed contacts no longer fail the coverage check on their own.** When the contacts you removed explain every uncovered gap, `support_coverage` is a warning ("Accepted by user removals") and export passes. A project prepared by 0.7.0 or earlier needs `prepare` run again to get the new evidence.
-- **The printer defaults are the Mars 5 Ultra profile.** Without `--printer` (or after skipping the first-run wizard) VoxelMill now writes the hardware-verified GOO header (mirror_x=1), uses CHITUBOX's transition exposure ramp, and no longer warns that the orientation is unverified. Pixels are unchanged; transition layers are exposed longer. Saved projects keep their stored values: `reslice --printer mars5-ultra` takes the profile's.
-- **Settings schema 3.** Older files upgrade on load; files written by 0.7.1 cannot be read by 0.7.0.
+- **New support defaults: a CHITUBOX-Light-like contact with no break-point ball.** `support.contact_diameter_mm` 0.30 (was 0.35), `support.penetration_mm` 0.25 (was 0.2), `support.tip_base_diameter_mm` 0.8 (was 0), `support.break_point_diameter_mm` 0 (was 0.8) and `support.min_tip_length_mm` 0.5 (was 0.3). The `chitubox-mars5` preset turns the ball off explicitly, `light` keeps its 0.7 mm tip base and `heavy` keeps its derived neck. A ball you switch on that does not fit now fails its contact (`break_point_does_not_fit`) instead of disappearing. Files and projects keep the values they stored; set the old numbers to reproduce 0.7.1 geometry.
+- **Settings schema 4.** Older files gain `support.tip_tilt_max_deg` (30), `support.contact_shift_radius_mm` (1.0), `support.intrusion_repair` (true) and `assembly.isolate_booleans` (`auto`) on load, keeping every stored value. Files written by 0.7.2 cannot be read by 0.7.1.
+- **Supports never touch the model outside the contact tip.** Every part of a support other than its tip contact zone now keeps `support.support_clearance_mm` (0.3 mm) from the model, where 0.7.1 let supports fuse into the half skull. A contact whose support collides first tilts its tip away (10, 20, then up to `support.tip_tilt_max_deg` degrees); an automatic or island contact that still fails slides along the surface up to `support.contact_shift_radius_mm`. What still fails is reported as `support_clearance`, and a weld refused for clearance as `stub_refused_clearance`. A mandatory contact beside an existing pillar no longer gets a second, overlapping pillar. The support report adds `contacts_tilted`, `contacts_shifted`, `shift_mm_max` and `clearance_refusals_by_kind`. On the half skull (left), 2870 of 3247 contacts route (0.6.6: 2363) and the audit finds 0 intrusions.
+- **Every layer is audited for supports inside the model, and what it finds is repaired.** The collision audit always runs, so `support_collisions` is never `not_run`, and it ties each intrusion to its edge, tree and contact. With `support.intrusion_repair` on, `prepare` re-routes the offending contacts (or drops their trees, also with `--exclude-trees`), reslices and audits once more, and a `support_intrusion_repaired` warning lists what changed. What remains fails as `support_model_intrusion`. The editor's export validation runs the same audit and reports without repairing.
+- **The 256-solid cap is gone: large unions are chunked and crash-safe.** Large assembly unions are split into spatial chunks. With `assembly.isolate_booleans` = `auto` (default) the union runs in a child process with a memory cap and watchdog; `always` and `never` force the choice. A crash or out-of-memory kill falls back to the raster union with an `exact_union_unavailable` warning, and `assembly.union = exact` raises instead.
+- **Memory checks use free memory.** A native probe (Linux, macOS and Windows) makes a request fail when reserved plus requested memory exceeds 0.8 of `resources.memory_gib`, or the request exceeds 0.9 of the memory actually free. Hollow and repair are now priced at 36 and 24 bytes per voxel, for the budget check and the automatic voxel size. Layer analysis that runs out of memory halves its workers and resumes with identical results (`analysis_workers_reduced`). `validate`, `verify` and `batch` now apply the execution limits too, and every limited command takes `--no-memory-limit`.
+- **Crash logs and partial reports.** A run that dies leaves a log under `voxelmill-faults/` in the user cache folder. A command that fails with `native_crash` or `memory_budget` prints its path, and the editor offers to open the folder. Long commands write `<report>.partial.json` before each risky stage and remove it when the real report is written.
+- **The editor runs export, verification and inspection in a child process.** A segfault or out-of-memory kill comes back as a `native_crash` or `memory_budget` result instead of closing the editor. The editor also no longer unions supports on the UI thread to draw them.
+- **Hidden `voxelmill selftest [--json]`.** Checks the memory probe, a union in the isolated worker, video decoding and a simulated printer connection. The release workflow runs it on every frozen build.
 
-### STEP and mesh import
+### Supports
 
-- **STEP import works from the Linux AppImage again.** 0.7.0 failed with `GLIBCXX_3.4.31 not found` because the AppImage's own libraries reached FreeCAD. FreeCAD and post-slice hooks now get your shell's environment.
-- **OBJ and PLY** (ASCII and binary) open wherever an STL does: command inputs, Open, Add model, drop, and the keep-out, measure, inspect and validate dialogs. 3MF is not supported yet.
-- **A STEP file with a broken face is named.** When FreeCAD finds invalid faces (usually a self-intersecting trim curve from the CAD export), the import warns with the face and how far its triangles stray from the surface, instead of passing a self-intersecting mesh on silently.
-- `import-step` takes `--linear-deflection-mm` and `--angular-deflection-deg`, and reports both values, where they came from, the pixel pitch and the time taken. The command line also uses the FreeCAD path set in the editor.
+- **Slides are screened cheaply.** A slide prefers a straight tip anywhere within the radius over a nearer tilted one. The support stage is slower (drained cup 0.92 s against 0.37 s, overhang bracket 2.84 s against 0.95 s); the whole `prepare` takes 1.22x and 1.18x as long.
+- **A leaning tip is buried along its own axis**, so it reaches the contact on its own layer and leaves no floating cone point.
 
-### Editor
+### Printer
 
-- **Paint and Add point work after supports exist.** Supports, the base and contact balls no longer take the click; the paint tools pick only the model, a stroke does not orbit the camera, and a drag that starts off the model paints once it crosses it. Painting after Compute attachments marks the attachments stale. Undo and redo of paint update the colours, and the brush paints a large triangle it touches.
-- **Scrolling the Setup panel no longer edits fields.** The mouse wheel over a spin box, list or slider scrolls the panel unless you clicked into that field first.
-- **STEP import dialog.** Shows the pixel pitch and both deflections (with "use auto"), can apply them to the project, and can be turned off ("Don't ask again", back under Preferences > "Ask before each STEP import"). Tessellation runs in the background and Esc cancels it.
+- **A new printer window and command line replace the monitor.** Tasks > Printer... opens a non-modal window (`voxelmill monitor` opens the same one), and a finished GOO export offers "Send to printer". From a terminal, `voxelmill printer discover|status|ls|upload|download|delete|start|pause|resume|stop|history|timelapse|video|rename|saved|monitor` does the same. The link is native and the `websocket-client` dependency is removed. Saved printers, history and thumbnails are kept between sessions. Connecting, reconnecting and closing never send a print command, and `start` and `delete` need explicit confirmation (`--yes` on the command line).
+- **The window.** Connection bar with saved printers and Discover, machine and print status, a release-film bar (amber at 90 %, red past 100 %), a `/local/` and `/usb/` file browser with upload progress and a skip/overwrite/rename choice, a start dialog with pre-flight checks, an always-visible pause/resume/stop bar, history with thumbnails, time-lapse download, rename and live video (off by default, paused while the window is hidden). Closing it never pauses or stops a print. Reconnect, video, chunk and verification values are editable under Printer > Settings.
+- **Live video works, and no longer needs a system FFmpeg.** The Mars 5 Ultra refuses RTSP over TCP, so a native RTSP-over-UDP client decodes the video with the FFmpeg libraries PySide6 already ships. The Windows and macOS builds and the AppImage carry them.
+- **Firmware V1.4.3 behaviour is followed.** After an upload the printer reports "file transferring" for about 10 s and refuses a start, delete or another upload; `upload()` waits for that to clear, and the window offers the start only once the printer is idle.
+- **`printer history --limit N` keeps the newest tasks.**
+- **macOS.** The app declares its local network use, so the system asks once for permission.
 
-### Other
+### Fixes
 
-- `support_coverage` lists each uncovered region with its area and the removed contacts involved, and puts the diagnostic at the worst one.
-- A missing `--scratch-dir` is created instead of failing.
-- **Faster support bracing.** The bracing loops of the island guard run in native code: a whole `prepare` is about 1.4x faster (0.4 mm CT half skull 694 to 487 s), with byte-identical output.
-- Less memory while loading large meshes: about 80 MiB instead of 206 MiB for the triangle gather at 2 M faces, and about a third of the memory per large display actor.
-- PySide6 6.12.1 and later are supported (6.12.0 is excluded).
+- **Two near pillars were never tested against each other.** A mandatory contact 0.6-0.9 mm from an existing pillar got its own overlapping pillar.
+- Component export goes through the crash-safe union and always writes tree shells.
+
+### Measured
+
+Wall time and peak resident memory. Peak memory is higher than 0.6.6 on every run; the time is lower.
+
+| Run | 0.6.6 | 0.7.2 |
+| --- | --- | --- |
+| Ear slab `prepare` | 24:56.78, 8.62 GB | 7:57.70, 11.32 GB |
+| Ear slab `reslice` | 9:33.30, 10.94 GB | 6:14.04, 13.56 GB |
+| Half skull (left) `prepare` | 41:38.80, 11.86 GB | 12:56.47, 13.14 GB |
+| Half skull (left) `reslice` | 20:11.08, 14.37 GB | 10:13.39, 15.91 GB |
 
 ## Known limitations
 
@@ -37,6 +50,8 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lis
 - The union cleanup does not always remove every fold, and two bodies that touch along an edge after the float32 snap stay a non-manifold edge (VM-096). The exact union differs slightly between platforms, as it did in 0.6.6, and the cleanup now repairs it locally instead of evening it out. So the exported STL's triangle count can differ by a few between Linux, macOS and Windows: the overhang bracket exports fold-free on Linux and with 9 crossing triangles on macOS and Windows, with a `union_folds_left` warning. The layer images are unaffected; one pixel of one layer of a 600-layer test print differs on macOS.
 - On enclosed anatomy most model anchors have no plate route past the part. Few routes found by the coarse plate search pass the full-resolution check (VM-139). A 23.9 M-triangle half skull needs a 32 GiB machine.
 - The header mirror flags and gray-level output still need a calibration print to confirm them on hardware.
+- Support clearance is checked on a 0.15 mm analysis grid (tips and connectors also exactly against the triangles); a model sliver narrower than that can come closer to a pillar or branch than `support.support_clearance_mm` (0.196 mm at worst on the half skull, nothing touching).
+- A contact tilts or slides only when its straight tip is blocked, not when the route below a clear tip fails (VM-180).
 
 This is a beta. The GUI editor, CLI (`prepare`, `slice`, ...), and CPU-only native kernels are bundled. CUDA is not. Qt is used via PySide6 under LGPL v3; see `licenses/THIRD-PARTY.md`. Physical print strength has not been validated.
 
@@ -62,7 +77,7 @@ open /Applications/VoxelMill.app
 /Applications/VoxelMill.app/Contents/MacOS/VoxelMill --help
 ```
 
-If macOS still refuses: **System Settings → Privacy & Security → Open Anyway**.
+If macOS still refuses: **System Settings > Privacy & Security > Open Anyway**.
 
 ### Windows x64
 

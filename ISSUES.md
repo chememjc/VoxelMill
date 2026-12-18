@@ -170,6 +170,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | G3 | Typed settings pages replace the raw JSON box | Feature | 2 | 4 | 8 | partial |
 | VM-124 | `reslice` skips the advisory checks `prepare` runs | Bug | 4 | 2 | 8 | done |
 | VM-178 | Per-layer intrusion audit with a repair loop | Feature | 2 | 4 | 8 | done (0.7.2) |
+| VM-181 | The union cleanup time budget covers only the repair loop | Perf | 4 | 2 | 8 | open |
 | VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | partial |
 | VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | done |
 | VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | done |
@@ -1911,6 +1912,16 @@ Ease 3 | Benefit 2 | Confidence: measure | Status: open
 **Fix.** After a routing failure with a clear straight tip, try the tilt candidates and then the slide ring with the full route, under the same per-contact budget as the tip-refusal path, and count the recoveries separately.
 
 **Where.** `supports.py` (`_build_router`: the tilt and slide loops)
+
+### VM-181 -- The union cleanup time budget covers only the repair loop
+
+Ease 4 | Benefit 2 | Confidence: sure | Status: open
+
+**Problem.** `union_cleanup.clean_union` checks `assembly.union_cleanup_max_seconds` (600 s by default) only between region repairs. The first full fold scan, the triangle index, the rescan after a timeout and the rebuild run outside it. On the ear slab with the exact union uncapped (18.7 M triangles, 0.7.2 GOLD run) the stage reported `partial`, `time_budget`, after 1397 s. Only an exact union above the default "auto" face cap reaches this.
+
+**Fix.** Check the deadline inside the fold scan (per tile) and before the rebuild; on a timeout before any repair return the union unchanged with `status: skipped, reason: time_budget`; report the time spent in each phase.
+
+**Where.** `union_cleanup.py` (`clean_union`, `_find_folds`)
 
 ### VM-173 -- Collision audit skipped past 256 solids; other support booleans still uncapped
 

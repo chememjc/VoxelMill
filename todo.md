@@ -17,18 +17,15 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.7.2 release (VM-173 to VM-178 done, VM-179 measured and deferred, VM-180 opened; spec =
-  plan file "gleaming-wishing-toucan" in the user's plans dir). Plan audit done.
-  Committed since the bump: sunk ends in the audit's own capsule; exact clearance outside
-  own zones (slab: 0 edges below 0.25 mm with output/v072/agent/clearance_check_v2.py,
-  V2_BOTTOM=0); goldens + mechanical baseline re-recorded (both legs 18/18); batch test
-  runs uncapped. Full suite green (3307 passed).
-  Now: GOLD chain `output/v072/chain.sh` (slab -> slabexact -> halfL; `chain.done` when
-  finished; statuses in each run's status.txt). Then clearance check on slab and halfL,
-  fill `<!-- GOLD: ... -->` (CHANGELOG x5, algorithms x1, performance x2) and the TBD slots
-  in reports/releases/v0.7.2.md (drafted, uncommitted), push, CI, release.yml dispatch,
-  iMac (was unreachable) + Win11 candidate checks, tag v0.7.2, verify assets, delete branch
-  wip-0.7.2, VM off. Real-printer CLI, probe and GUI checks are done.
+- 0.7.2 release (VM-173 to VM-178 done; VM-179 deferred; VM-180, VM-181 opened; spec = plan
+  file "gleaming-wishing-toucan" in the user's plans dir). Plan audit, clearance fix, goldens,
+  GOLD runs (output/v072/{slab,slabexact,halfL}; clearance check slab 0, halfL 2 sub-cell),
+  GOLD placeholders and the 0.7.2 release notes are done; full suite green.
+  Now: push master, CI green, dispatch release.yml on master (platforms=all), selftest on
+  all three runners; iMac (was unreachable) + Win11 candidate checks; fill TBD-CI-MASTER,
+  TBD-CANDIDATE, TBD-IMAC, TBD-WIN11, TBD-ASSETS in reports/releases/v0.7.2.md (uncommitted;
+  the tag goes on the commit that adds it); tag v0.7.2; verify assets; delete branch
+  wip-0.7.2; VM off.
 
 ## Deferred past beta
 

@@ -912,6 +912,21 @@ intentional stub and anchor welds. 0.7.1 tested pillars at clearance 0, exempted
 along the tip column and never tested the cone, which is how supports fused into the half skull.
 A weld refused for clearance is counted as `stub_refused_clearance`.
 
+The router tests clearance on the column lattice, which can show the surface up to about
+0.07 mm farther than it is (0.15 mm cells, 0.05 mm layers), so every model-facing test adds
+`lattice_margin_mm` (`hypot(hypot(pitch, pitch / 2) - half diagonal, layer / 2)`) and the zones
+are sized for the clearance plus that margin. Zone material is excused only where the support
+is in a zone that owns it: the parts of an element's axis outside its own zones (the contact
+zone for a tip, the landing zone for a model anchor's bottom connector) keep the clearance from
+all material, as the audit attributes them. A contact or foot placed on a lattice run boundary
+lies inside the fitted surface by `SurfaceFit.offset_mm`, and its zone grows by that. Cell boxes
+plus the margin overshoot a convex surface (on a sphere with 0.2 mm layers they refused vertical
+tips with 0.15-0.2 mm to spare), so when the lattice refuses a tip or connector cone, an exact
+test of the cone's axis against the model's triangles (float64, binned by `TriangleIndex`)
+decides. Shafts and branches stay on the lattice; a model feature narrower than a cell can come
+closer than the clearance there (on the half skull, a sliver under 0.05 mm wide at the seating
+plane came within 0.196 mm of one branch elbow), though the audit still finds no intrusion.
+
 When a contact's support collides, the router recovers in this order:
 
 1. **Tilt.** The tip leans away from the cells it hit, at 10 degrees, then 20, then
@@ -946,8 +961,8 @@ lies on (a k-d tree over points sampled along every edge, then the exact segment
 through it to its tree and contacts. It replaces the 0.7.1 audit, which intersected exact solids
 (skipped past 256 solids), returned early on a plate with no exact part solid and excused
 anything within about 2.7 mm of any contact. It always runs, a stored-supports `reslice` gets the
-same audit standalone, and on a 4989-solid plate it adds 11 % to the reslice
-<!-- GOLD: audit cost -->.
+same audit standalone, and on a 4989-solid plate it adds 11 % to the reslice; its worker took 11.0 s of the ear
+slab's 6:14 reslice and 20.1 s of the half skull's 10:13.
 
 If intrusions remain and `support.intrusion_repair` is on, `prepare` routes the offending
 contacts again on the routed state it kept (rebuilt when memory did not allow keeping it) with
