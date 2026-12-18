@@ -47,7 +47,7 @@
     ]
   },
   "format": "goo",
-  "layer_blob_sha256": "8838ab0032dcd8cbc42919514f4b4d987af5046276fa4f5f2b2ee60e5c8f698d",
+  "layer_blob_sha256": "c034d4798e1d288d1775f15bf8a87f4bfd06dbc7ded3294e167498f5d11fa879",
   "layers": 500,
   "model_class": "mechanical",
   "model_class_overlay": {},
@@ -71,8 +71,8 @@
       "total": {
         "cost": null,
         "mass_g": null,
-        "volume_ml": 1.7836599005999996,
-        "volume_mm3": 1783.6599005999997
+        "volume_ml": 1.7728423668,
+        "volume_mm3": 1772.8423668
       },
       "unavailable_reason": "slice reads a merged STL, so model and support resin cannot be separated; the prepare report carries the split"
     },
@@ -83,8 +83,8 @@
     "mass_g": null,
     "note": "set resin density_g_cm3 to compute grams",
     "source": "raster_volume_mm3",
-    "volume_ml": 1.7836599005999996,
-    "volume_mm3": 1783.6599005999997
+    "volume_ml": 1.7728423668,
+    "volume_mm3": 1772.8423668
   },
   "schema_version": 1,
   "shape_px": [
@@ -105,8 +105,8 @@
       ]
     ],
     "path": "prepared.stl",
-    "sha256": "c4c57e42e2200696fcdc671575646d4ce3fd3197290af2d52f78a3c906e0aa97",
-    "triangles": 41803
+    "sha256": "f395eff9ceb590ed78b30b8aa1ff3838d67a32c254f7cdef7e8efadc1802373e",
+    "triangles": 16219
   },
   "validation": {
     "checks": {
@@ -125,10 +125,10 @@
         "code": "transient_trap",
         "details": {
           "definition": "empty space enclosed by already-printed material except toward the growth direction",
-          "peak_layer": 23,
-          "peak_volume_mm3": 6.480000000002079e-05
+          "peak_layer": 104,
+          "peak_volume_mm3": 0.00034020000000002074
         },
-        "layer": 23,
+        "layer": 104,
         "message": "Empty space is enclosed by already-printed material during part of the build",
         "position_mm": null,
         "severity": "warning"
@@ -212,7 +212,7 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 41803,
+          "source_triangle_count": 16219,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 2,
@@ -268,12 +268,12 @@
         "min_void_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 616,
-        "peak_present_trapped_layer": 23,
-        "peak_present_trapped_volume_mm3": 6.480000000002079e-05,
+        "nodes": 637,
+        "peak_present_trapped_layer": 104,
+        "peak_present_trapped_volume_mm3": 0.00034020000000002074,
         "volume_mm3": 0.0
       },
-      "exposed_pixels": 110102463,
+      "exposed_pixels": 109434714,
       "grid": [
         1349,
         1383
@@ -363,7 +363,7 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 41803,
+        "source_triangle_count": 16219,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 2,
@@ -373,11 +373,11 @@
         0.018,
         0.018
       ],
-      "raster_volume_mm3": 1783.6599005999997,
+      "raster_volume_mm3": 1772.8423668,
       "transient_traps": {
         "definition": "empty space enclosed by already-printed material except toward the growth direction",
-        "peak_layer": 23,
-        "peak_volume_mm3": 6.480000000002079e-05
+        "peak_layer": 104,
+        "peak_volume_mm3": 0.00034020000000002074
       }
     },
     "passed": true,

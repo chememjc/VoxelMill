@@ -47,7 +47,7 @@
     ]
   },
   "format": "goo",
-  "layer_blob_sha256": "948a5f0766f66a3f4afa9f364edc22912cffd1a285af42db2e9fa8b151cc28ac",
+  "layer_blob_sha256": "df78938e93f7bf8f8ff89aa3ad6c6c9a68ff2b46878f0939636145eafdefab83",
   "layers": 260,
   "model_class": "mechanical",
   "model_class_overlay": {},
@@ -71,8 +71,8 @@
       "total": {
         "cost": null,
         "mass_g": null,
-        "volume_ml": 4.7693790306,
-        "volume_mm3": 4769.3790306
+        "volume_ml": 4.7457367182,
+        "volume_mm3": 4745.7367182
       },
       "unavailable_reason": "slice reads a merged STL, so model and support resin cannot be separated; the prepare report carries the split"
     },
@@ -83,8 +83,8 @@
     "mass_g": null,
     "note": "set resin density_g_cm3 to compute grams",
     "source": "raster_volume_mm3",
-    "volume_ml": 4.7693790306,
-    "volume_mm3": 4769.3790306
+    "volume_ml": 4.7457367182,
+    "volume_mm3": 4745.7367182
   },
   "schema_version": 1,
   "shape_px": [
@@ -105,8 +105,8 @@
       ]
     ],
     "path": "prepared.stl",
-    "sha256": "938f10571f9352792b56df53dcebd52229b7de5857728e56ce40251962dc1df5",
-    "triangles": 90006
+    "sha256": "b94ffc570fb34be0c4e31e053b316ae7213fb5029885a2018c8a8dd657f3eef9",
+    "triangles": 43816
   },
   "validation": {
     "checks": {
@@ -125,10 +125,10 @@
         "code": "transient_trap",
         "details": {
           "definition": "empty space enclosed by already-printed material except toward the growth direction",
-          "peak_layer": 115,
-          "peak_volume_mm3": 0.0008100000000332841
+          "peak_layer": 118,
+          "peak_volume_mm3": 0.000680400000018011
         },
-        "layer": 115,
+        "layer": 118,
         "message": "Empty space is enclosed by already-printed material during part of the build",
         "position_mm": null,
         "severity": "warning"
@@ -140,7 +140,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 5971,
+          "candidate_triangle_count": 3642,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -153,7 +153,7 @@
           "maximum_score": 7.385692812003484,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
-          "region_count": 2181,
+          "region_count": 21,
           "regions": [
             {
               "area_mm2": 738.5692812003483,
@@ -183,7 +183,7 @@
               ]
             },
             {
-              "area_mm2": 115.83320241027188,
+              "area_mm2": 117.32392118710096,
               "bottom_layer_intersection": false,
               "bounds": [
                 [
@@ -198,12 +198,12 @@
                 ]
               ],
               "lift_speed": 0.05,
-              "mean_z_mm": 5.038855134206984,
+              "mean_z_mm": 5.038579751734023,
               "normal_layer_intersection": true,
-              "projected_area_mm2": 115.273053245603,
-              "score": 1.1879332122246555,
+              "projected_area_mm2": 116.7565631550683,
+              "score": 1.2032194045806939,
               "threshold": true,
-              "triangle_count": 583,
+              "triangle_count": 414,
               "z_layer_span": [
                 100,
                 101
@@ -212,11 +212,11 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 90006,
+          "source_triangle_count": 43816,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 2,
-          "total_region_count": 2181
+          "total_region_count": 21
         },
         "layer": null,
         "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -226,11 +226,11 @@
       {
         "code": "unattributed_enclosed_voids",
         "details": {
-          "contact_sphere_mm3": 0.022449297503777055,
-          "count": 40,
-          "largest_mm3": 6.479999999999999e-05,
+          "contact_sphere_mm3": 0.014137166941154066,
+          "count": 42,
+          "largest_mm3": 1.6199999999999997e-05,
           "policy": "ignore",
-          "volume_mm3": 0.00081
+          "volume_mm3": 0.0006803999999999998
         },
         "layer": null,
         "message": "Enclosed voids were found, each no larger than a support contact, but a single file cannot say whether supports or the model form them; rerun with repair.support_void_policy=fail to treat them as failures",
@@ -240,8 +240,8 @@
       {
         "code": "unattributed_drainage_bottleneck",
         "details": {
-          "bottlenecked_components": 7,
-          "bottlenecked_volume_mm3": 0.07316512382877156,
+          "bottlenecked_components": 5,
+          "bottlenecked_volume_mm3": 0.05986237404172219,
           "policy": "ignore",
           "single_cell_sealed_chambers": 0
         },
@@ -329,14 +329,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -7.6048995125173935,
-              -6.47652034542188,
+              9.320787993915296,
+              -3.4675092331671795,
               4.983674654671848
             ],
             "seed_zyx": [
               28,
-              58,
-              52
+              74,
+              142
             ],
             "volume_mm3": 0.006651374893524688
           },
@@ -347,57 +347,21 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -6.47652034542188,
-              7.628219243272028,
+              3.490828963921814,
+              9.320787993915296,
               4.983674654671848
             ],
             "seed_zyx": [
               28,
-              133,
-              58
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 9,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -2.1510668715557486,
-              13.834304662297345,
-              4.983674654671848
-            ],
-            "seed_zyx": [
-              28,
-              166,
-              81
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 10,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -8.921341874128824,
-              3.6788921584377334,
-              5.171737849187767
-            ],
-            "seed_zyx": [
-              29,
-              112,
-              45
+              142,
+              111
             ],
             "volume_mm3": 0.006651374893524688
           }
         ],
         "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
-        "bottlenecked_components": 7,
-        "bottlenecked_volume_mm3": 0.07316512382877156,
+        "bottlenecked_components": 5,
+        "bottlenecked_volume_mm3": 0.05986237404172219,
         "clearance_radius_mm": 0.5641895835477563,
         "drainage_chambers": [
           {
@@ -461,14 +425,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -7.6048995125173935,
-              -6.47652034542188,
+              9.320787993915296,
+              -3.4675092331671795,
               4.983674654671848
             ],
             "seed_zyx": [
               28,
-              58,
-              52
+              74,
+              142
             ],
             "volume_mm3": 0.006651374893524688
           },
@@ -479,56 +443,20 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -6.47652034542188,
-              7.628219243272028,
+              3.490828963921814,
+              9.320787993915296,
               4.983674654671848
             ],
             "seed_zyx": [
               28,
-              133,
-              58
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 9,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -2.1510668715557486,
-              13.834304662297345,
-              4.983674654671848
-            ],
-            "seed_zyx": [
-              28,
-              166,
-              81
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 10,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -8.921341874128824,
-              3.6788921584377334,
-              5.171737849187767
-            ],
-            "seed_zyx": [
-              29,
-              112,
-              45
+              142,
+              111
             ],
             "volume_mm3": 0.006651374893524688
           }
         ],
         "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
-        "drainage_chambers_total": 7,
+        "drainage_chambers_total": 5,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,
@@ -544,218 +472,228 @@
         "z_subsamples_per_cell": 1
       },
       "enclosed_voids": {
-        "count": 40,
+        "count": 42,
         "examples": [
           {
-            "component": 441,
-            "first_layer": 101,
-            "volume_mm3": 6.479999999999999e-05
-          },
-          {
-            "component": 475,
-            "first_layer": 101,
-            "volume_mm3": 6.479999999999999e-05
-          },
-          {
-            "component": 440,
-            "first_layer": 101,
-            "volume_mm3": 4.859999999999999e-05
-          },
-          {
-            "component": 476,
-            "first_layer": 101,
-            "volume_mm3": 4.859999999999999e-05
-          },
-          {
-            "component": 443,
-            "first_layer": 101,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 445,
-            "first_layer": 101,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 446,
-            "first_layer": 101,
+            "component": 450,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 452,
-            "first_layer": 101,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 453,
-            "first_layer": 101,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 454,
-            "first_layer": 101,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 455,
-            "first_layer": 101,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 456,
-            "first_layer": 101,
+            "first_layer": 106,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 457,
+            "first_layer": 106,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 458,
+            "first_layer": 106,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 460,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 461,
-            "first_layer": 101,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 462,
-            "first_layer": 101,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 463,
-            "first_layer": 101,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 464,
-            "first_layer": 101,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 465,
-            "first_layer": 101,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 471,
-            "first_layer": 101,
+            "component": 466,
+            "first_layer": 106,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 467,
+            "first_layer": 106,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 469,
+            "first_layer": 106,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 470,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 472,
-            "first_layer": 101,
+            "first_layer": 106,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 474,
-            "first_layer": 101,
+            "first_layer": 107,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 479,
-            "first_layer": 102,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 480,
-            "first_layer": 102,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 481,
-            "first_layer": 102,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 482,
-            "first_layer": 102,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 488,
-            "first_layer": 104,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 489,
-            "first_layer": 104,
+            "component": 476,
+            "first_layer": 107,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 492,
-            "first_layer": 104,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 493,
-            "first_layer": 104,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 494,
-            "first_layer": 104,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 495,
-            "first_layer": 104,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 496,
-            "first_layer": 104,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 497,
-            "first_layer": 104,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 498,
-            "first_layer": 104,
+            "component": 500,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 499,
-            "first_layer": 104,
+            "component": 501,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 502,
-            "first_layer": 104,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 503,
-            "first_layer": 104,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 504,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 505,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 506,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 507,
+            "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 508,
-            "first_layer": 105,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 511,
-            "first_layer": 105,
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 624,
             "first_layer": 115,
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 626,
+            "component": 509,
             "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 512,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 513,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 514,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 515,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 516,
+            "first_layer": 115,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 522,
+            "first_layer": 117,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 523,
+            "first_layer": 117,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 527,
+            "first_layer": 118,
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 528,
+            "first_layer": 118,
             "volume_mm3": 1.6199999999999997e-05
           }
         ],
         "min_void_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 925,
-        "peak_present_trapped_layer": 115,
-        "peak_present_trapped_volume_mm3": 0.0008100000000332841,
-        "volume_mm3": 0.00081
+        "nodes": 811,
+        "peak_present_trapped_layer": 118,
+        "peak_present_trapped_volume_mm3": 0.000680400000018011,
+        "volume_mm3": 0.0006803999999999998
       },
-      "exposed_pixels": 294406113,
+      "exposed_pixels": 292946711,
       "grid": [
         1903,
         1903
@@ -773,7 +711,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 5971,
+        "candidate_triangle_count": 3642,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -786,7 +724,7 @@
         "maximum_score": 7.385692812003484,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
-        "region_count": 2181,
+        "region_count": 21,
         "regions": [
           {
             "area_mm2": 738.5692812003483,
@@ -816,7 +754,7 @@
             ]
           },
           {
-            "area_mm2": 115.83320241027188,
+            "area_mm2": 117.32392118710096,
             "bottom_layer_intersection": false,
             "bounds": [
               [
@@ -831,12 +769,12 @@
               ]
             ],
             "lift_speed": 0.05,
-            "mean_z_mm": 5.038855134206984,
+            "mean_z_mm": 5.038579751734023,
             "normal_layer_intersection": true,
-            "projected_area_mm2": 115.273053245603,
-            "score": 1.1879332122246555,
+            "projected_area_mm2": 116.7565631550683,
+            "score": 1.2032194045806939,
             "threshold": true,
-            "triangle_count": 583,
+            "triangle_count": 414,
             "z_layer_span": [
               100,
               101
@@ -845,21 +783,21 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 90006,
+        "source_triangle_count": 43816,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 2,
-        "total_region_count": 2181
+        "total_region_count": 21
       },
       "pixel_pitch_mm": [
         0.018,
         0.018
       ],
-      "raster_volume_mm3": 4769.3790306,
+      "raster_volume_mm3": 4745.7367182,
       "transient_traps": {
         "definition": "empty space enclosed by already-printed material except toward the growth direction",
-        "peak_layer": 115,
-        "peak_volume_mm3": 0.0008100000000332841
+        "peak_layer": 118,
+        "peak_volume_mm3": 0.000680400000018011
       }
     },
     "passed": true,

@@ -47,7 +47,7 @@
     ]
   },
   "format": "goo",
-  "layer_blob_sha256": "6c83443d7113e54bb2e1e8a18dea0e0775a31babc36dc6854f53936bbe23e114",
+  "layer_blob_sha256": "bc165da4a9578293ffa2657fde518a727b97ca71e86d6a69e9f96fe28e766498",
   "layers": 600,
   "model_class": "mechanical",
   "model_class_overlay": {},
@@ -71,8 +71,8 @@
       "total": {
         "cost": null,
         "mass_g": null,
-        "volume_ml": 3.4924469327999996,
-        "volume_mm3": 3492.4469327999996
+        "volume_ml": 3.4718425577999996,
+        "volume_mm3": 3471.8425577999997
       },
       "unavailable_reason": "slice reads a merged STL, so model and support resin cannot be separated; the prepare report carries the split"
     },
@@ -83,8 +83,8 @@
     "mass_g": null,
     "note": "set resin density_g_cm3 to compute grams",
     "source": "raster_volume_mm3",
-    "volume_ml": 3.4924469327999996,
-    "volume_mm3": 3492.4469327999996
+    "volume_ml": 3.4718425577999996,
+    "volume_mm3": 3471.8425577999997
   },
   "schema_version": 1,
   "shape_px": [
@@ -105,8 +105,8 @@
       ]
     ],
     "path": "prepared.stl",
-    "sha256": "7940cfbed94281c2d232454afb4fb0c395406321af5daaa208d15ea8facfb14e",
-    "triangles": 76692
+    "sha256": "891cf7157a10731f8a5855a42b7fa1914ade2ba1a4d23b3504a425cb404c0221",
+    "triangles": 29638
   },
   "validation": {
     "checks": {
@@ -125,10 +125,10 @@
         "code": "transient_trap",
         "details": {
           "definition": "empty space enclosed by already-printed material except toward the growth direction",
-          "peak_layer": 23,
-          "peak_volume_mm3": 9.719999999580542e-05
+          "peak_layer": 104,
+          "peak_volume_mm3": 0.00029159999999580575
         },
-        "layer": 23,
+        "layer": 104,
         "message": "Empty space is enclosed by already-printed material during part of the build",
         "position_mm": null,
         "severity": "warning"
@@ -140,7 +140,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 5993,
+          "candidate_triangle_count": 5897,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -153,7 +153,7 @@
           "maximum_score": 5.639623501376768,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
-          "region_count": 169,
+          "region_count": 175,
           "regions": [
             {
               "area_mm2": 563.9623501376768,
@@ -239,11 +239,11 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 76692,
+          "source_triangle_count": 29638,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 3,
-          "total_region_count": 169
+          "total_region_count": 175
         },
         "layer": null,
         "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -253,8 +253,8 @@
       {
         "code": "unattributed_drainage_bottleneck",
         "details": {
-          "bottlenecked_components": 40,
-          "bottlenecked_volume_mm3": 0.2727063706345122,
+          "bottlenecked_components": 23,
+          "bottlenecked_volume_mm3": 0.15298162255106781,
           "policy": "ignore",
           "single_cell_sealed_chambers": 0
         },
@@ -285,19 +285,19 @@
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 2,
-            "core_volume_mm3": 0.013302749787049376,
+            "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -5.392096098885261,
-              0.6259261256241384,
-              4.231421876608173
+              -3.1353377646942366,
+              -1.6308322085668863,
+              5.547864238219604
             ],
             "seed_zyx": [
-              24,
-              85,
-              53
+              31,
+              73,
+              65
             ],
-            "volume_mm3": 0.013302749787049376
+            "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
@@ -306,14 +306,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -4.4517801263056676,
-              -0.1263266524395359,
-              5.359801043703685
+              -3.511464153726074,
+              -1.2547058195350473,
+              5.547864238219604
             ],
             "seed_zyx": [
-              30,
-              81,
-              58
+              31,
+              75,
+              63
             ],
             "volume_mm3": 0.006651374893524688
           },
@@ -324,14 +324,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -4.263716931789748,
-              -0.502453041471373,
-              5.547864238219604
+              -3.3234009592101543,
+              -1.6308322085668863,
+              5.735927432735523
             ],
             "seed_zyx": [
-              31,
-              79,
-              59
+              32,
+              73,
+              64
             ],
             "volume_mm3": 0.006651374893524688
           },
@@ -342,14 +342,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -4.4517801263056676,
-              -0.3143898469554536,
-              5.547864238219604
+              -3.511464153726074,
+              -1.4427690140509668,
+              5.735927432735523
             ],
             "seed_zyx": [
-              31,
-              80,
-              58
+              32,
+              74,
+              63
             ],
             "volume_mm3": 0.006651374893524688
           },
@@ -360,75 +360,21 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -4.639843320821585,
-              -0.1263266524395359,
-              5.547864238219604
+              -3.6995273482419915,
+              -1.2547058195350473,
+              5.735927432735523
             ],
             "seed_zyx": [
-              31,
-              81,
-              57
+              32,
+              75,
+              62
             ],
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 7,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.4517801263056676,
-              -0.502453041471373,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              79,
-              58
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 8,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.639843320821585,
-              -0.3143898469554536,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              80,
-              57
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 9,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -4.827906515337505,
-              -0.1263266524395359,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              81,
-              56
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 10,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -444,63 +390,9 @@
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 11,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.639843320821585,
-              -0.502453041471373,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              79,
-              57
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 12,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.827906515337505,
-              -0.3143898469554536,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              80,
-              56
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 13,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.015969709853424,
-              -0.1263266524395359,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              81,
-              55
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 14,
+            "component": 8,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -518,7 +410,7 @@
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 15,
+            "component": 9,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -530,480 +422,6 @@
               34,
               48,
               87
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 16,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              0.8139893201400579,
-              -6.144348876948936,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              49,
-              86
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 17,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.827906515337505,
-              -0.502453041471373,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              79,
-              56
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 18,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.015969709853424,
-              -0.3143898469554536,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              80,
-              55
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 19,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.204032904369342,
-              -0.1263266524395359,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              81,
-              54
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 20,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              0.8139893201400579,
-              -6.332412071464855,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              48,
-              86
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 21,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.015969709853424,
-              -0.502453041471373,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              79,
-              55
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 22,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.204032904369342,
-              -0.3143898469554536,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              80,
-              54
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 23,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.392096098885261,
-              -0.1263266524395359,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              81,
-              53
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 24,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.580159293401181,
-              0.06173654207638357,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              82,
-              52
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 25,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.7682224879170985,
-              0.24979973659230126,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              83,
-              51
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 26,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              1.7543052927196516,
-              -7.460791238560367,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              42,
-              91
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 27,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              1.5662420982037322,
-              -7.272728044044449,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              43,
-              90
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 28,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.204032904369342,
-              -0.502453041471373,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              79,
-              54
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 29,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.392096098885261,
-              -0.3143898469554536,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              80,
-              53
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 30,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.580159293401181,
-              -0.1263266524395359,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              81,
-              52
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 31,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.7682224879170985,
-              0.06173654207638357,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              82,
-              51
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 32,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.956285682433018,
-              0.24979973659230126,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              83,
-              50
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 33,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              1.7543052927196516,
-              -7.648854433076286,
-              6.676243405315117
-            ],
-            "seed_zyx": [
-              37,
-              41,
-              91
-            ],
-            "volume_mm3": 0.006651374893524688
-          }
-        ],
-        "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
-        "bottlenecked_components": 40,
-        "bottlenecked_volume_mm3": 0.2727063706345122,
-        "clearance_radius_mm": 0.5641895835477563,
-        "drainage_chambers": [
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 2,
-            "core_volume_mm3": 0.013302749787049376,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.392096098885261,
-              0.6259261256241384,
-              4.231421876608173
-            ],
-            "seed_zyx": [
-              24,
-              85,
-              53
-            ],
-            "volume_mm3": 0.013302749787049376
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 3,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -4.4517801263056676,
-              -0.1263266524395359,
-              5.359801043703685
-            ],
-            "seed_zyx": [
-              30,
-              81,
-              58
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 4,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.263716931789748,
-              -0.502453041471373,
-              5.547864238219604
-            ],
-            "seed_zyx": [
-              31,
-              79,
-              59
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 5,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.4517801263056676,
-              -0.3143898469554536,
-              5.547864238219604
-            ],
-            "seed_zyx": [
-              31,
-              80,
-              58
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 6,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -4.639843320821585,
-              -0.1263266524395359,
-              5.547864238219604
-            ],
-            "seed_zyx": [
-              31,
-              81,
-              57
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 7,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.4517801263056676,
-              -0.502453041471373,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              79,
-              58
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 8,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.639843320821585,
-              -0.3143898469554536,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              80,
-              57
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 9,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -4.827906515337505,
-              -0.1263266524395359,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              81,
-              56
             ],
             "volume_mm3": 0.006651374893524688
           },
@@ -1014,255 +432,39 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              1.0020525146559773,
+              0.8139893201400579,
               -6.144348876948936,
-              5.923990627251442
+              6.11205382176736
             ],
             "seed_zyx": [
-              33,
+              34,
               49,
-              87
+              86
             ],
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 11,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
+            "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -4.639843320821585,
-              -0.502453041471373,
-              5.923990627251442
+              0.8139893201400579,
+              -6.332412071464855,
+              6.300117016283279
             ],
             "seed_zyx": [
-              33,
-              79,
-              57
+              35,
+              48,
+              86
             ],
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 12,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.827906515337505,
-              -0.3143898469554536,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              80,
-              56
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 13,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.015969709853424,
-              -0.1263266524395359,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              81,
-              55
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 14,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              1.1901157091718968,
-              -6.5204752659807745,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              47,
-              88
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 15,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              1.0020525146559773,
-              -6.332412071464855,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              48,
-              87
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 16,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              0.8139893201400579,
-              -6.144348876948936,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              49,
-              86
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 17,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.827906515337505,
-              -0.502453041471373,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              79,
-              56
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 18,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.015969709853424,
-              -0.3143898469554536,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              80,
-              55
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 19,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.204032904369342,
-              -0.1263266524395359,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              81,
-              54
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 20,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              0.8139893201400579,
-              -6.332412071464855,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              48,
-              86
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 21,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.015969709853424,
-              -0.502453041471373,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              79,
-              55
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 22,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.204032904369342,
-              -0.3143898469554536,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              80,
-              54
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 23,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.392096098885261,
-              -0.1263266524395359,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              81,
-              53
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 24,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -1280,7 +482,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 25,
+            "component": 13,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -1298,7 +500,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 26,
+            "component": 14,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -1316,7 +518,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 27,
+            "component": 15,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -1332,47 +534,11 @@
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 28,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 16,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.204032904369342,
-              -0.502453041471373,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              79,
-              54
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 29,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.392096098885261,
-              -0.3143898469554536,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              80,
-              53
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 30,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
+            "opening_mm2": 0.8862457275390625,
             "position_mm": [
               -5.580159293401181,
               -0.1263266524395359,
@@ -1388,7 +554,7 @@
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 31,
+            "component": 17,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -1406,7 +572,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 32,
+            "component": 18,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -1424,7 +590,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 33,
+            "component": 19,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -1442,7 +608,7 @@
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 34,
+            "component": 20,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -1460,7 +626,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 35,
+            "component": 21,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -1478,43 +644,7 @@
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 36,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.392096098885261,
-              -0.502453041471373,
-              6.676243405315117
-            ],
-            "seed_zyx": [
-              37,
-              79,
-              53
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 37,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.580159293401181,
-              -0.3143898469554536,
-              6.676243405315117
-            ],
-            "seed_zyx": [
-              37,
-              80,
-              52
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 38,
+            "component": 22,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -1532,7 +662,7 @@
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 39,
+            "component": 23,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -1550,7 +680,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 40,
+            "component": 24,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -1564,28 +694,430 @@
               49
             ],
             "volume_mm3": 0.006651374893524688
+          }
+        ],
+        "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
+        "bottlenecked_components": 23,
+        "bottlenecked_volume_mm3": 0.15298162255106781,
+        "clearance_radius_mm": 0.5641895835477563,
+        "drainage_chambers": [
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 2,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -3.1353377646942366,
+              -1.6308322085668863,
+              5.547864238219604
+            ],
+            "seed_zyx": [
+              31,
+              73,
+              65
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 3,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -3.511464153726074,
+              -1.2547058195350473,
+              5.547864238219604
+            ],
+            "seed_zyx": [
+              31,
+              75,
+              63
+            ],
+            "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 41,
+            "component": 4,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -5.580159293401181,
-              -0.502453041471373,
-              6.8643065998310355
+              -3.3234009592101543,
+              -1.6308322085668863,
+              5.735927432735523
             ],
             "seed_zyx": [
-              38,
-              79,
+              32,
+              73,
+              64
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 5,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -3.511464153726074,
+              -1.4427690140509668,
+              5.735927432735523
+            ],
+            "seed_zyx": [
+              32,
+              74,
+              63
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 6,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -3.6995273482419915,
+              -1.2547058195350473,
+              5.735927432735523
+            ],
+            "seed_zyx": [
+              32,
+              75,
+              62
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 7,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.0020525146559773,
+              -6.144348876948936,
+              5.923990627251442
+            ],
+            "seed_zyx": [
+              33,
+              49,
+              87
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 8,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.1901157091718968,
+              -6.5204752659807745,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              47,
+              88
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 9,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              1.0020525146559773,
+              -6.332412071464855,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              48,
+              87
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 10,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              0.8139893201400579,
+              -6.144348876948936,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              49,
+              86
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 11,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              0.8139893201400579,
+              -6.332412071464855,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              48,
+              86
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 12,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.580159293401181,
+              0.06173654207638357,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              82,
               52
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 13,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.7682224879170985,
+              0.24979973659230126,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              83,
+              51
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 14,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.7543052927196516,
+              -7.460791238560367,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              42,
+              91
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 15,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.5662420982037322,
+              -7.272728044044449,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              43,
+              90
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 16,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.580159293401181,
+              -0.1263266524395359,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              81,
+              52
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 17,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.7682224879170985,
+              0.06173654207638357,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              82,
+              51
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 18,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.956285682433018,
+              0.24979973659230126,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              83,
+              50
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 19,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.7543052927196516,
+              -7.648854433076286,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              41,
+              91
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 20,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              1.5662420982037322,
+              -7.460791238560367,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              42,
+              90
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 21,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.3781789036878163,
+              -7.272728044044449,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              43,
+              89
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 22,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.7682224879170985,
+              -0.1263266524395359,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              81,
+              51
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 23,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.956285682433018,
+              0.06173654207638357,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              82,
+              50
+            ],
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 24,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.144348876948936,
+              0.24979973659230126,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              83,
+              49
             ],
             "volume_mm3": 0.006651374893524688
           }
         ],
         "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
-        "drainage_chambers_total": 40,
+        "drainage_chambers_total": 23,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,
@@ -1606,12 +1138,12 @@
         "min_void_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 958,
-        "peak_present_trapped_layer": 23,
-        "peak_present_trapped_volume_mm3": 9.719999999580542e-05,
+        "nodes": 984,
+        "peak_present_trapped_layer": 104,
+        "peak_present_trapped_volume_mm3": 0.00029159999999580575,
         "volume_mm3": 0.0
       },
-      "exposed_pixels": 215583144,
+      "exposed_pixels": 214311269,
       "grid": [
         1679,
         1679
@@ -1629,7 +1161,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 5993,
+        "candidate_triangle_count": 5897,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -1642,7 +1174,7 @@
         "maximum_score": 5.639623501376768,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
-        "region_count": 169,
+        "region_count": 175,
         "regions": [
           {
             "area_mm2": 563.9623501376768,
@@ -1728,21 +1260,21 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 76692,
+        "source_triangle_count": 29638,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 3,
-        "total_region_count": 169
+        "total_region_count": 175
       },
       "pixel_pitch_mm": [
         0.018,
         0.018
       ],
-      "raster_volume_mm3": 3492.4469327999996,
+      "raster_volume_mm3": 3471.8425577999997,
       "transient_traps": {
         "definition": "empty space enclosed by already-printed material except toward the growth direction",
-        "peak_layer": 23,
-        "peak_volume_mm3": 9.719999999580542e-05
+        "peak_layer": 104,
+        "peak_volume_mm3": 0.00029159999999580575
       }
     },
     "passed": true,

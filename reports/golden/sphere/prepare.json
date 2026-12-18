@@ -21,7 +21,7 @@
   "diagnostics": [],
   "export": {
     "path": "prepared.stl",
-    "triangles": 38646,
+    "triangles": 18510,
     "warned": false,
     "written": true
   },
@@ -58,12 +58,12 @@
   "model_class_overlay": {},
   "passes": [
     {
-      "exported_triangles": 38646,
+      "exported_triangles": 18510,
       "kind": "full_reslice",
       "pass": 1,
       "plate_fit": true,
       "raft": true,
-      "raster_volume_mm3": 4557.058477199999,
+      "raster_volume_mm3": 4547.3529438,
       "supports": {
         "allow_part_to_part": true,
         "analysis": {
@@ -159,12 +159,14 @@
         "braces": 17,
         "braces_capped": false,
         "braces_collision_rejected": 0,
+        "clearance_refusals_by_kind": {},
         "contact_load_limit_mm2": 36.0,
         "contact_parameters": {
           "authored": 0,
           "matched": 0,
           "unmatched": 0
         },
+        "contact_shift_radius_mm": 1.0,
         "contacts_blocked_by_policy": 0,
         "contacts_dropped_attached": 0,
         "contacts_duplicate": 0,
@@ -172,7 +174,9 @@
         "contacts_in_sealed_cavities": 0,
         "contacts_requested": 37,
         "contacts_routed": 37,
+        "contacts_shifted": 0,
         "contacts_skipped_density": 0,
+        "contacts_tilted": 0,
         "contacts_with_shortened_tip": 0,
         "coverage": "pass",
         "coverage_basis": "sampled downward faces; geometric reach, not strength",
@@ -199,7 +203,7 @@
         "max_pillar_length_mm": 6.09040641784668,
         "mean_contact_gap_mm": 0.9819336834806381,
         "mechanics": "configured heuristic limits; not a strength proof",
-        "min_tip_length_mm": 0.3,
+        "min_tip_length_mm": 0.5,
         "min_tip_used_mm": 2.0,
         "model_anchor": {
           "candidates_rejected": 0,
@@ -270,6 +274,7 @@
           "unroutable": 0,
           "vertical": 37
         },
+        "shift_mm_max": 0.0,
         "small_model_pillars": 0,
         "small_pillar": {
           "diameter_mm": 0.0,
@@ -283,9 +288,11 @@
         },
         "small_pillars": 0,
         "spacing_mm": 3.0,
+        "support_clearance_mm": 0.3,
         "suppressed_contacts": 0,
-        "tip_base_diameter_mm": 0.9,
+        "tip_base_diameter_mm": 0.8,
         "tip_length_mm": 2.0,
+        "tip_tilt_max_deg": 30.0,
         "tips_joined_to_supports": 0,
         "tree": {
           "clusters": 0,
@@ -333,8 +340,8 @@
           25.0
         ]
       ],
-      "union_triangles": 38646,
-      "union_volume_mm3": 4557.077356034962,
+      "union_triangles": 18510,
+      "union_volume_mm3": 4547.361493846013,
       "validation": {
         "checks": {
           "closed_surface": "pass",
@@ -354,26 +361,36 @@
           {
             "code": "enclosed_voids",
             "details": {
-              "count": 2,
+              "count": 4,
               "examples": [
                 {
-                  "component": 154,
-                  "first_layer": 118,
+                  "component": 173,
+                  "first_layer": 137,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
-                  "component": 155,
-                  "first_layer": 118,
+                  "component": 174,
+                  "first_layer": 137,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 179,
+                  "first_layer": 137,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 180,
+                  "first_layer": 137,
                   "volume_mm3": 1.6199999999999997e-05
                 }
               ],
               "min_void_volume_mm3": 0.0,
               "negligible_count": 0,
               "negligible_volume_mm3": 0.0,
-              "nodes": 557,
+              "nodes": 543,
               "peak_present_trapped_layer": 73,
               "peak_present_trapped_volume_mm3": 0.00012959999999999998,
-              "volume_mm3": 3.2399999999999995e-05
+              "volume_mm3": 6.479999999999999e-05
             },
             "layer": null,
             "message": "Enclosed empty-space components remain in rasterized output",
@@ -399,7 +416,7 @@
               "bottom_layer_top_mm": 0.2,
               "bottom_lift_speed": 0.05,
               "build_z_mm": 165.0,
-              "candidate_triangle_count": 4190,
+              "candidate_triangle_count": 2522,
               "heuristic": "uncalibrated geometry score; not a force or failure prediction",
               "layer_height_mm": 0.05,
               "limitations": [
@@ -412,7 +429,7 @@
               "maximum_score": 2.498419189166225,
               "normal_lift_speed": 0.05,
               "reference_lift_speed": 0.05,
-              "region_count": 909,
+              "region_count": 21,
               "regions": [
                 {
                   "area_mm2": 249.8419189166225,
@@ -435,7 +452,7 @@
                   "projected_area_mm2": 249.8419189166225,
                   "score": 2.498419189166225,
                   "threshold": true,
-                  "triangle_count": 810,
+                  "triangle_count": 42,
                   "z_layer_span": [
                     0,
                     0
@@ -444,11 +461,11 @@
               ],
               "regions_truncated": false,
               "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-              "source_triangle_count": 38646,
+              "source_triangle_count": 18510,
               "status": "complete",
               "threshold_area_mm2": 100.0,
               "threshold_region_count": 1,
-              "total_region_count": 909
+              "total_region_count": 21
             },
             "layer": null,
             "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -459,28 +476,38 @@
         "metrics": {
           "diagnostic_examples_capped": 128,
           "enclosed_voids": {
-            "count": 2,
+            "count": 4,
             "examples": [
               {
-                "component": 154,
-                "first_layer": 118,
+                "component": 173,
+                "first_layer": 137,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
-                "component": 155,
-                "first_layer": 118,
+                "component": 174,
+                "first_layer": 137,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 179,
+                "first_layer": 137,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 180,
+                "first_layer": 137,
                 "volume_mm3": 1.6199999999999997e-05
               }
             ],
             "min_void_volume_mm3": 0.0,
             "negligible_count": 0,
             "negligible_volume_mm3": 0.0,
-            "nodes": 557,
+            "nodes": 543,
             "peak_present_trapped_layer": 73,
             "peak_present_trapped_volume_mm3": 0.00012959999999999998,
-            "volume_mm3": 3.2399999999999995e-05
+            "volume_mm3": 6.479999999999999e-05
           },
-          "exposed_pixels": 281299906,
+          "exposed_pixels": 280700799,
           "growth_decimation": 8,
           "growth_violation_pixels": 0,
           "island_components": 0,
@@ -493,7 +520,7 @@
             "bottom_layer_top_mm": 0.2,
             "bottom_lift_speed": 0.05,
             "build_z_mm": 165.0,
-            "candidate_triangle_count": 4190,
+            "candidate_triangle_count": 2522,
             "heuristic": "uncalibrated geometry score; not a force or failure prediction",
             "layer_height_mm": 0.05,
             "limitations": [
@@ -506,7 +533,7 @@
             "maximum_score": 2.498419189166225,
             "normal_lift_speed": 0.05,
             "reference_lift_speed": 0.05,
-            "region_count": 909,
+            "region_count": 21,
             "regions": [
               {
                 "area_mm2": 249.8419189166225,
@@ -529,7 +556,7 @@
                 "projected_area_mm2": 249.8419189166225,
                 "score": 2.498419189166225,
                 "threshold": true,
-                "triangle_count": 810,
+                "triangle_count": 42,
                 "z_layer_span": [
                   0,
                   0
@@ -538,11 +565,11 @@
             ],
             "regions_truncated": false,
             "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-            "source_triangle_count": 38646,
+            "source_triangle_count": 18510,
             "status": "complete",
             "threshold_area_mm2": 100.0,
             "threshold_region_count": 1,
-            "total_region_count": 909
+            "total_region_count": 21
           },
           "pixel_pitch_mm": [
             0.018,
@@ -551,12 +578,12 @@
           "raster_volume_by_group": {
             "model_mm3": 4165.146359999999,
             "model_pixels": 257107800,
-            "supports_mm3": 391.9121172,
-            "supports_pixels": 24192106,
-            "total_mm3": 4557.058477199999,
-            "total_pixels": 281299906
+            "supports_mm3": 382.2065838,
+            "supports_pixels": 23592999,
+            "total_mm3": 4547.3529438,
+            "total_pixels": 280700799
           },
-          "raster_volume_mm3": 4557.058477199999,
+          "raster_volume_mm3": 4547.3529438,
           "reopened": {
             "bounds": [
               [
@@ -582,8 +609,8 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "b10aa85ad4ba929c09fedd0ef0622cf0e309ab07fd2d3b4de0180a454994353e",
-            "triangles": 38646
+            "sha256": "c4bf291e998a4152759e4c132ae58a5dd0c90b90906ae75ad9ee388f0dfd94fe",
+            "triangles": 18510
           },
           "supports": {
             "allow_part_to_part": true,
@@ -680,12 +707,14 @@
             "braces": 17,
             "braces_capped": false,
             "braces_collision_rejected": 0,
+            "clearance_refusals_by_kind": {},
             "contact_load_limit_mm2": 36.0,
             "contact_parameters": {
               "authored": 0,
               "matched": 0,
               "unmatched": 0
             },
+            "contact_shift_radius_mm": 1.0,
             "contacts_blocked_by_policy": 0,
             "contacts_dropped_attached": 0,
             "contacts_duplicate": 0,
@@ -693,7 +722,9 @@
             "contacts_in_sealed_cavities": 0,
             "contacts_requested": 37,
             "contacts_routed": 37,
+            "contacts_shifted": 0,
             "contacts_skipped_density": 0,
+            "contacts_tilted": 0,
             "contacts_with_shortened_tip": 0,
             "coverage": "pass",
             "coverage_basis": "sampled downward faces; geometric reach, not strength",
@@ -720,7 +751,7 @@
             "max_pillar_length_mm": 6.09040641784668,
             "mean_contact_gap_mm": 0.9819336834806381,
             "mechanics": "configured heuristic limits; not a strength proof",
-            "min_tip_length_mm": 0.3,
+            "min_tip_length_mm": 0.5,
             "min_tip_used_mm": 2.0,
             "model_anchor": {
               "candidates_rejected": 0,
@@ -791,6 +822,7 @@
               "unroutable": 0,
               "vertical": 37
             },
+            "shift_mm_max": 0.0,
             "small_model_pillars": 0,
             "small_pillar": {
               "diameter_mm": 0.0,
@@ -804,9 +836,11 @@
             },
             "small_pillars": 0,
             "spacing_mm": 3.0,
+            "support_clearance_mm": 0.3,
             "suppressed_contacts": 0,
-            "tip_base_diameter_mm": 0.9,
+            "tip_base_diameter_mm": 0.8,
             "tip_length_mm": 2.0,
+            "tip_tilt_max_deg": 30.0,
             "tips_joined_to_supports": 0,
             "tree": {
               "clusters": 0,
@@ -927,6 +961,7 @@
     "assembly": {
       "clip_to_build_volume": false,
       "exact_union_max_faces": "auto",
+      "isolate_booleans": "auto",
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -1076,7 +1111,7 @@
       "id": "sunlu-abs-like-gray",
       "name": "Sunlu ABS-like gray"
     },
-    "schema_version": 3,
+    "schema_version": 4,
     "support": {
       "allow_part_to_part": true,
       "auto_bracing": true,
@@ -1105,10 +1140,12 @@
       "branch_angle_deg": 45.0,
       "branch_post_length_mm": 2.0,
       "branch_to_neighbours": false,
-      "break_point_diameter_mm": 0.8,
-      "contact_diameter_mm": 0.35,
+      "break_point_diameter_mm": 0.0,
+      "contact_diameter_mm": 0.3,
+      "contact_shift_radius_mm": 1.0,
       "contour_supports": false,
       "drop_attached_unroutable": true,
+      "intrusion_repair": true,
       "island_defer_bracing": true,
       "island_incremental": true,
       "island_min_area_mm2": 0.0,
@@ -1127,7 +1164,7 @@
       "max_span_mm": 3.0,
       "min_overlap_pixels": 1,
       "min_route_angle_deg": 0.0,
-      "min_tip_length_mm": 0.3,
+      "min_tip_length_mm": 0.5,
       "model_anchor_diameter_mm": 0.4,
       "model_anchor_length_mm": 2.0,
       "model_anchor_penetration_mm": 0.15,
@@ -1135,7 +1172,7 @@
       "model_anchor_shape": "cone",
       "overhang_angle_deg": 45.0,
       "part_to_part_avoidance": 1.0,
-      "penetration_mm": 0.2,
+      "penetration_mm": 0.25,
       "pillar_angle_deg": 45.0,
       "pillar_diameter_mm": 0.9,
       "raft_autofit": true,
@@ -1152,9 +1189,10 @@
       "small_pillar_upper_depth_mm": 0.0,
       "spacing_mm": 3.0,
       "support_clearance_mm": 0.3,
-      "tip_base_diameter_mm": 0.0,
+      "tip_base_diameter_mm": 0.8,
       "tip_length_mm": 2.0,
       "tip_shape": "cone",
+      "tip_tilt_max_deg": 30.0,
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
       "trunk_diameter_mm": 1.2,
@@ -1192,7 +1230,7 @@
         {
           "name": "supports_and_raft",
           "orientation": "closed_positive",
-          "triangles": 38928
+          "triangles": 14656
         }
       ],
       "max_displacement_mm": 0.0,
@@ -1275,14 +1313,14 @@
         "supports": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 0.3919121172,
-          "volume_mm3": 391.9121172
+          "volume_ml": 0.3822065838,
+          "volume_mm3": 382.2065838
         },
         "total": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 4.557058477199999,
-          "volume_mm3": 4557.058477199999
+          "volume_ml": 4.5473529438,
+          "volume_mm3": 4547.3529438
         },
         "unavailable_reason": null
       },
@@ -1293,8 +1331,8 @@
       "mass_g": null,
       "note": "set resin density_g_cm3 to compute grams",
       "source": "raster_volume_mm3",
-      "volume_ml": 4.557058477199999,
-      "volume_mm3": 4557.058477199999
+      "volume_ml": 4.5473529438,
+      "volume_mm3": 4547.3529438
     },
     "transform": {
       "mirror": [
@@ -1324,9 +1362,9 @@
       "intersecting_pairs_seen": 0,
       "intersecting_triangles": 0,
       "reason": "no_folds",
-      "scan_tiles": 4,
+      "scan_tiles": 2,
       "status": "unchanged",
-      "triangles": 38646,
+      "triangles": 18510,
       "welded_vertices": 0,
       "zero_area": 0
     }
@@ -1343,31 +1381,31 @@
       {
         "end": "contact0",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint0"
       },
       {
         "end": "contact1",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint1"
       },
       {
         "end": "contact2",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint2"
       },
       {
         "end": "contact3",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint3"
       },
       {
         "end": "contact4",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint4"
       },
       {
@@ -1379,7 +1417,7 @@
       {
         "end": "contact5",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint5"
       },
       {
@@ -1391,19 +1429,19 @@
       {
         "end": "contact6",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint6"
       },
       {
         "end": "contact7",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint7"
       },
       {
         "end": "contact8",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint8"
       },
       {
@@ -1415,7 +1453,7 @@
       {
         "end": "contact9",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint9"
       },
       {
@@ -1427,19 +1465,19 @@
       {
         "end": "contact10",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint10"
       },
       {
         "end": "contact11",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint11"
       },
       {
         "end": "contact12",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint12"
       },
       {
@@ -1451,7 +1489,7 @@
       {
         "end": "contact13",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint13"
       },
       {
@@ -1463,7 +1501,7 @@
       {
         "end": "contact14",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint14"
       },
       {
@@ -1475,7 +1513,7 @@
       {
         "end": "contact15",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint15"
       },
       {
@@ -1487,7 +1525,7 @@
       {
         "end": "contact16",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint16"
       },
       {
@@ -1499,7 +1537,7 @@
       {
         "end": "contact17",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint17"
       },
       {
@@ -1511,43 +1549,43 @@
       {
         "end": "contact18",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint18"
       },
       {
         "end": "contact19",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint19"
       },
       {
         "end": "contact20",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint20"
       },
       {
         "end": "contact21",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint21"
       },
       {
         "end": "contact22",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint22"
       },
       {
         "end": "contact23",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint23"
       },
       {
         "end": "contact24",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint24"
       },
       {
@@ -1559,13 +1597,13 @@
       {
         "end": "contact25",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint25"
       },
       {
         "end": "contact26",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint26"
       },
       {
@@ -1577,7 +1615,7 @@
       {
         "end": "contact27",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint27"
       },
       {
@@ -1589,7 +1627,7 @@
       {
         "end": "contact28",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint28"
       },
       {
@@ -1601,7 +1639,7 @@
       {
         "end": "contact29",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint29"
       },
       {
@@ -1613,7 +1651,7 @@
       {
         "end": "contact30",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint30"
       },
       {
@@ -1625,7 +1663,7 @@
       {
         "end": "contact31",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint31"
       },
       {
@@ -1637,7 +1675,7 @@
       {
         "end": "contact32",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint32"
       },
       {
@@ -1649,7 +1687,7 @@
       {
         "end": "contact33",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint33"
       },
       {
@@ -1661,19 +1699,19 @@
       {
         "end": "contact34",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint34"
       },
       {
         "end": "contact35",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint35"
       },
       {
         "end": "contact36",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint36"
       },
       {
@@ -2003,6 +2041,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact0",
         "kind": "contact",
         "position_mm": [
@@ -2030,6 +2071,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8364
+        },
         "id": "contact1",
         "kind": "contact",
         "position_mm": [
@@ -2057,6 +2101,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8233
+        },
         "id": "contact2",
         "kind": "contact",
         "position_mm": [
@@ -2084,6 +2131,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8302
+        },
         "id": "contact3",
         "kind": "contact",
         "position_mm": [
@@ -2111,6 +2161,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8292
+        },
         "id": "contact4",
         "kind": "contact",
         "position_mm": [
@@ -2138,6 +2191,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8298
+        },
         "id": "contact5",
         "kind": "contact",
         "position_mm": [
@@ -2165,6 +2221,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8319
+        },
         "id": "contact6",
         "kind": "contact",
         "position_mm": [
@@ -2192,6 +2251,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8815
+        },
         "id": "contact7",
         "kind": "contact",
         "position_mm": [
@@ -2219,6 +2281,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8799
+        },
         "id": "contact8",
         "kind": "contact",
         "position_mm": [
@@ -2246,6 +2311,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8843
+        },
         "id": "contact9",
         "kind": "contact",
         "position_mm": [
@@ -2273,6 +2341,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.885
+        },
         "id": "contact10",
         "kind": "contact",
         "position_mm": [
@@ -2300,6 +2371,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8854
+        },
         "id": "contact11",
         "kind": "contact",
         "position_mm": [
@@ -2327,6 +2401,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8802
+        },
         "id": "contact12",
         "kind": "contact",
         "position_mm": [
@@ -2354,6 +2431,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.874
+        },
         "id": "contact13",
         "kind": "contact",
         "position_mm": [
@@ -2381,6 +2461,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8784
+        },
         "id": "contact14",
         "kind": "contact",
         "position_mm": [
@@ -2408,6 +2491,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8837
+        },
         "id": "contact15",
         "kind": "contact",
         "position_mm": [
@@ -2435,6 +2521,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8799
+        },
         "id": "contact16",
         "kind": "contact",
         "position_mm": [
@@ -2462,6 +2551,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8838
+        },
         "id": "contact17",
         "kind": "contact",
         "position_mm": [
@@ -2489,6 +2581,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8879
+        },
         "id": "contact18",
         "kind": "contact",
         "position_mm": [
@@ -2516,6 +2611,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.9874
+        },
         "id": "contact19",
         "kind": "contact",
         "position_mm": [
@@ -2543,6 +2641,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.9778
+        },
         "id": "contact20",
         "kind": "contact",
         "position_mm": [
@@ -2570,6 +2671,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.9842
+        },
         "id": "contact21",
         "kind": "contact",
         "position_mm": [
@@ -2597,6 +2701,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.9794
+        },
         "id": "contact22",
         "kind": "contact",
         "position_mm": [
@@ -2624,6 +2731,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.974
+        },
         "id": "contact23",
         "kind": "contact",
         "position_mm": [
@@ -2651,6 +2761,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.9843
+        },
         "id": "contact24",
         "kind": "contact",
         "position_mm": [
@@ -2678,6 +2791,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0754
+        },
         "id": "contact25",
         "kind": "contact",
         "position_mm": [
@@ -2705,6 +2821,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.079
+        },
         "id": "contact26",
         "kind": "contact",
         "position_mm": [
@@ -2732,6 +2851,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0943
+        },
         "id": "contact27",
         "kind": "contact",
         "position_mm": [
@@ -2759,6 +2881,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0887
+        },
         "id": "contact28",
         "kind": "contact",
         "position_mm": [
@@ -2786,6 +2911,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1068
+        },
         "id": "contact29",
         "kind": "contact",
         "position_mm": [
@@ -2813,6 +2941,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1049
+        },
         "id": "contact30",
         "kind": "contact",
         "position_mm": [
@@ -2840,6 +2971,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1035
+        },
         "id": "contact31",
         "kind": "contact",
         "position_mm": [
@@ -2867,6 +3001,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.099
+        },
         "id": "contact32",
         "kind": "contact",
         "position_mm": [
@@ -2894,6 +3031,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1414
+        },
         "id": "contact33",
         "kind": "contact",
         "position_mm": [
@@ -2921,6 +3061,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1291
+        },
         "id": "contact34",
         "kind": "contact",
         "position_mm": [
@@ -2948,6 +3091,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.129
+        },
         "id": "contact35",
         "kind": "contact",
         "position_mm": [
@@ -2975,6 +3121,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1303
+        },
         "id": "contact36",
         "kind": "contact",
         "position_mm": [
@@ -3177,7 +3326,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 4190,
+          "candidate_triangle_count": 2522,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -3190,7 +3339,7 @@
           "maximum_score": 2.498419189166225,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
-          "region_count": 909,
+          "region_count": 21,
           "regions": [
             {
               "area_mm2": 249.8419189166225,
@@ -3213,7 +3362,7 @@
               "projected_area_mm2": 249.8419189166225,
               "score": 2.498419189166225,
               "threshold": true,
-              "triangle_count": 810,
+              "triangle_count": 42,
               "z_layer_span": [
                 0,
                 0
@@ -3222,11 +3371,11 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 38646,
+          "source_triangle_count": 18510,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 1,
-          "total_region_count": 909
+          "total_region_count": 21
         },
         "layer": null,
         "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -3236,9 +3385,9 @@
       {
         "code": "ignored_support_voids",
         "details": {
-          "count": 2,
+          "count": 4,
           "policy": "ignore",
-          "volume_mm3": 3.2399999999999995e-05
+          "volume_mm3": 6.479999999999999e-05
         },
         "layer": null,
         "message": "Support-class enclosed voids were recorded and ignored under support_void_policy",
@@ -3248,9 +3397,9 @@
       {
         "code": "ignored_support_bottlenecks",
         "details": {
-          "bottlenecked_components": 6,
-          "bottlenecked_volume_mm3": 0.3924311187179566,
-          "enclosed_components": 0,
+          "bottlenecked_components": 5,
+          "bottlenecked_volume_mm3": 0.3857797438244319,
+          "enclosed_components": 1,
           "policy": "ignore"
         },
         "layer": null,
@@ -3296,14 +3445,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              2.8823288243404352,
-              -2.1953774275893707,
+              -1.4431246495256964,
+              -3.323756594684883,
               5.171737849187767
             ],
             "seed_zyx": [
               29,
-              43,
-              70
+              37,
+              47
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -3315,14 +3464,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              2.8823288243404352,
-              2.130076046276761,
+              -2.947630205653046,
+              -2.0073142330734512,
               5.171737849187767
             ],
             "seed_zyx": [
               29,
-              66,
-              70
+              44,
+              39
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -3334,14 +3483,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -2.7595670111371273,
-              -4.452135761780396,
-              5.923990627251442
+              -2.947630205653046,
+              1.9420128517608415,
+              5.171737849187767
             ],
             "seed_zyx": [
-              33,
-              31,
-              40
+              29,
+              65,
+              39
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -3353,41 +3502,22 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -6.144704512423665,
-              -1.8192510385575336,
-              6.676243405315117
+              -4.828262150812233,
+              -3.699882983716721,
+              6.4881802107991975
             ],
             "seed_zyx": [
-              37,
-              45,
-              22
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 7,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -6.520830901455502,
-              1.3778232682130866,
-              6.8643065998310355
-            ],
-            "seed_zyx": [
-              38,
-              62,
-              20
+              36,
+              35,
+              29
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           }
         ],
         "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
-        "bottlenecked_components": 6,
-        "bottlenecked_volume_mm3": 0.3924311187179566,
+        "bottlenecked_components": 5,
+        "bottlenecked_volume_mm3": 0.3857797438244319,
         "classification": "model_only_absence",
         "classified": true,
         "clearance_radius_mm": 0.5641895835477563,
@@ -3418,14 +3548,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              2.8823288243404352,
-              -2.1953774275893707,
+              -1.4431246495256964,
+              -3.323756594684883,
               5.171737849187767
             ],
             "seed_zyx": [
               29,
-              43,
-              70
+              37,
+              47
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -3437,14 +3567,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              2.8823288243404352,
-              2.130076046276761,
+              -2.947630205653046,
+              -2.0073142330734512,
               5.171737849187767
             ],
             "seed_zyx": [
               29,
-              66,
-              70
+              44,
+              39
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -3456,14 +3586,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -2.7595670111371273,
-              -4.452135761780396,
-              5.923990627251442
+              -2.947630205653046,
+              1.9420128517608415,
+              5.171737849187767
             ],
             "seed_zyx": [
-              33,
-              31,
-              40
+              29,
+              65,
+              39
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -3475,42 +3605,23 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -6.144704512423665,
-              -1.8192510385575336,
-              6.676243405315117
+              -4.828262150812233,
+              -3.699882983716721,
+              6.4881802107991975
             ],
             "seed_zyx": [
-              37,
-              45,
-              22
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 7,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -6.520830901455502,
-              1.3778232682130866,
-              6.8643065998310355
-            ],
-            "seed_zyx": [
-              38,
-              62,
-              20
+              36,
+              35,
+              29
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           }
         ],
         "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
-        "drainage_chambers_total": 6,
-        "enclosed_components": 0,
-        "enclosed_volume_mm3": 0.0,
+        "drainage_chambers_total": 5,
+        "enclosed_components": 1,
+        "enclosed_volume_mm3": 0.006651374893524688,
         "ignored_bottlenecked_components": 0,
         "ignored_bottlenecked_volume_mm3": 0,
         "min_orifice_area_mm2": 1.0,
@@ -3525,28 +3636,40 @@
         "occupancy_closed": true,
         "sampling": "XY cell centers and Z subsamples; sub-grid walls may be missed",
         "status": "complete",
-        "support_bottlenecked_components": 6,
-        "support_bottlenecked_volume_mm3": 0.3924311187179566,
-        "support_enclosed_components": 0,
+        "support_bottlenecked_components": 5,
+        "support_bottlenecked_volume_mm3": 0.3857797438244319,
+        "support_enclosed_components": 1,
         "unclosed_rows": 0,
         "unclosed_slices": 0,
-        "void_components": 1,
+        "void_components": 2,
         "z_subsamples_per_cell": 1
       },
       "enclosed_voids": {
         "classification": "model_only_absence",
         "classified": true,
-        "count": 2,
+        "count": 4,
         "examples": [
           {
-            "component": 154,
-            "first_layer": 118,
+            "component": 173,
+            "first_layer": 137,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 155,
-            "first_layer": 118,
+            "component": 174,
+            "first_layer": 137,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 179,
+            "first_layer": 137,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 180,
+            "first_layer": 137,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           }
@@ -3556,26 +3679,26 @@
         "model_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 557,
+        "nodes": 543,
         "peak_present_trapped_layer": 73,
         "peak_present_trapped_volume_mm3": 0.00012959999999999998,
-        "support_count": 2,
-        "support_volume_mm3": 3.2399999999999995e-05,
-        "volume_mm3": 3.2399999999999995e-05
+        "support_count": 4,
+        "support_volume_mm3": 6.479999999999999e-05,
+        "volume_mm3": 6.479999999999999e-05
       },
-      "exposed_pixels": 281299906,
+      "exposed_pixels": 280700799,
       "growth_decimation": 8,
       "growth_violation_pixels": 0,
       "ignored_support_bottlenecks": {
-        "bottlenecked_components": 6,
-        "bottlenecked_volume_mm3": 0.3924311187179566,
-        "enclosed_components": 0,
+        "bottlenecked_components": 5,
+        "bottlenecked_volume_mm3": 0.3857797438244319,
+        "enclosed_components": 1,
         "policy": "ignore"
       },
       "ignored_support_voids": {
-        "count": 2,
+        "count": 4,
         "policy": "ignore",
-        "volume_mm3": 3.2399999999999995e-05
+        "volume_mm3": 6.479999999999999e-05
       },
       "island_components": 0,
       "island_components_on_crop_edge": 0,
@@ -3587,7 +3710,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 4190,
+        "candidate_triangle_count": 2522,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -3600,7 +3723,7 @@
         "maximum_score": 2.498419189166225,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
-        "region_count": 909,
+        "region_count": 21,
         "regions": [
           {
             "area_mm2": 249.8419189166225,
@@ -3623,7 +3746,7 @@
             "projected_area_mm2": 249.8419189166225,
             "score": 2.498419189166225,
             "threshold": true,
-            "triangle_count": 810,
+            "triangle_count": 42,
             "z_layer_span": [
               0,
               0
@@ -3632,11 +3755,11 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 38646,
+        "source_triangle_count": 18510,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 1,
-        "total_region_count": 909
+        "total_region_count": 21
       },
       "pixel_pitch_mm": [
         0.018,
@@ -3645,12 +3768,12 @@
       "raster_volume_by_group": {
         "model_mm3": 4165.146359999999,
         "model_pixels": 257107800,
-        "supports_mm3": 391.9121172,
-        "supports_pixels": 24192106,
-        "total_mm3": 4557.058477199999,
-        "total_pixels": 281299906
+        "supports_mm3": 382.2065838,
+        "supports_pixels": 23592999,
+        "total_mm3": 4547.3529438,
+        "total_pixels": 280700799
       },
-      "raster_volume_mm3": 4557.058477199999,
+      "raster_volume_mm3": 4547.3529438,
       "reopened": {
         "bounds": [
           [
@@ -3676,28 +3799,36 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "b10aa85ad4ba929c09fedd0ef0622cf0e309ab07fd2d3b4de0180a454994353e",
-        "triangles": 38646
+        "sha256": "c4bf291e998a4152759e4c132ae58a5dd0c90b90906ae75ad9ee388f0dfd94fe",
+        "triangles": 18510
       },
       "support_collisions": {
-        "allowance_mm": 2.6500000000000004,
-        "basis": "exact boolean of support solids against each part; graph capsules for support pairs; tip and anchor pieces are expected",
-        "expected_pieces": 37,
+        "basis": "per-layer raster of the model AND the supports on the printer lattice, outside every contact and model-anchor zone; graph capsules for support pairs",
+        "examples": [],
+        "ignored_components": 0,
         "intrusion_volume_mm3": 0.0,
         "intrusions": 0,
-        "parts": [
-          {
-            "checked": true,
-            "expected_pieces": 37,
-            "intrusion_volume_mm3": 0.0,
-            "intrusions": 0,
-            "part": 0
-          }
+        "layer_height_mm": 0.05,
+        "layers_scanned": 67,
+        "layers_with_intrusion": 0,
+        "max_thickness_mm": 0.0,
+        "method": "per_layer_raster",
+        "min_component_pixels": 2,
+        "offenders": {
+          "contacts": [],
+          "edge_kinds": {},
+          "trees": []
+        },
+        "pixel_mm": [
+          0.018,
+          0.018
         ],
+        "raft_top_mm": 1.0,
+        "status": "complete",
         "support_overlap_examples": [],
         "support_overlaps": 0,
-        "unchecked_parts": 0,
-        "worst": null
+        "worst": null,
+        "zones": 37
       },
       "support_void_policy": "ignore",
       "supports": {
@@ -3795,12 +3926,14 @@
         "braces": 17,
         "braces_capped": false,
         "braces_collision_rejected": 0,
+        "clearance_refusals_by_kind": {},
         "contact_load_limit_mm2": 36.0,
         "contact_parameters": {
           "authored": 0,
           "matched": 0,
           "unmatched": 0
         },
+        "contact_shift_radius_mm": 1.0,
         "contacts_blocked_by_policy": 0,
         "contacts_dropped_attached": 0,
         "contacts_duplicate": 0,
@@ -3808,7 +3941,9 @@
         "contacts_in_sealed_cavities": 0,
         "contacts_requested": 37,
         "contacts_routed": 37,
+        "contacts_shifted": 0,
         "contacts_skipped_density": 0,
+        "contacts_tilted": 0,
         "contacts_with_shortened_tip": 0,
         "coverage": "pass",
         "coverage_basis": "sampled downward faces; geometric reach, not strength",
@@ -3835,7 +3970,7 @@
         "max_pillar_length_mm": 6.09040641784668,
         "mean_contact_gap_mm": 0.9819336834806381,
         "mechanics": "configured heuristic limits; not a strength proof",
-        "min_tip_length_mm": 0.3,
+        "min_tip_length_mm": 0.5,
         "min_tip_used_mm": 2.0,
         "model_anchor": {
           "candidates_rejected": 0,
@@ -3906,6 +4041,7 @@
           "unroutable": 0,
           "vertical": 37
         },
+        "shift_mm_max": 0.0,
         "small_model_pillars": 0,
         "small_pillar": {
           "diameter_mm": 0.0,
@@ -3919,9 +4055,11 @@
         },
         "small_pillars": 0,
         "spacing_mm": 3.0,
+        "support_clearance_mm": 0.3,
         "suppressed_contacts": 0,
-        "tip_base_diameter_mm": 0.9,
+        "tip_base_diameter_mm": 0.8,
         "tip_length_mm": 2.0,
+        "tip_tilt_max_deg": 30.0,
         "tips_joined_to_supports": 0,
         "tree": {
           "clusters": 0,

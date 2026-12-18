@@ -21,7 +21,7 @@
   "diagnostics": [],
   "export": {
     "path": "prepared.stl",
-    "triangles": 76692,
+    "triangles": 29638,
     "warned": false,
     "written": true
   },
@@ -58,12 +58,12 @@
   "model_class_overlay": {},
   "passes": [
     {
-      "exported_triangles": 76692,
+      "exported_triangles": 29638,
       "kind": "full_reslice",
       "pass": 1,
       "plate_fit": true,
       "raft": true,
-      "raster_volume_mm3": 3492.4469327999996,
+      "raster_volume_mm3": 3471.8425577999997,
       "supports": {
         "allow_part_to_part": true,
         "analysis": {
@@ -121,7 +121,7 @@
           "removal": "connected grid, perimeter rim and foot tree; vertical openings",
           "rotation_deg": 0.0,
           "skeleton_edges": 68,
-          "skeleton_length_mm": 163.97486890249692,
+          "skeleton_length_mm": 163.98865139859384,
           "solid": true,
           "strut_width_mm": 0.9,
           "top_area_mm2": 619.8372783365015,
@@ -133,7 +133,7 @@
         "brace_angle_deg": 45.0,
         "brace_azimuth_deg": 0.0,
         "brace_branches_per_node": 1,
-        "brace_candidates_examined": 159,
+        "brace_candidates_examined": 158,
         "brace_destination": "supports",
         "brace_diameter_mm": 0.6,
         "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -144,36 +144,43 @@
         "brace_origins_examined": 97,
         "brace_pattern": "alternating",
         "brace_rejections": {
-          "bounds_rejected": 31,
+          "bounds_rejected": 30,
           "collision_rejected": 0,
           "duplicate_rejected": 0,
           "foot_rejected": 0,
           "length_rejected": 0,
-          "no_destination_rejected": 30,
-          "pattern_rejected": 62,
-          "spacing_rejected": 59,
+          "no_destination_rejected": 32,
+          "pattern_rejected": 65,
+          "spacing_rejected": 56,
           "support_collision_rejected": 0,
-          "ungrounded_rejected": 3
+          "ungrounded_rejected": 2
         },
         "brace_spacing_mm": 5.0,
-        "braces": 37,
+        "braces": 36,
         "braces_capped": false,
         "braces_collision_rejected": 0,
+        "clearance_refusals_by_kind": {
+          "anchor_tip": 10,
+          "tip_cone": 141
+        },
         "contact_load_limit_mm2": 36.0,
         "contact_parameters": {
           "authored": 0,
           "matched": 0,
           "unmatched": 0
         },
+        "contact_shift_radius_mm": 1.0,
         "contacts_blocked_by_policy": 0,
         "contacts_dropped_attached": 4,
         "contacts_duplicate": 0,
         "contacts_failed": 0,
         "contacts_in_sealed_cavities": 0,
         "contacts_requested": 79,
-        "contacts_routed": 72,
-        "contacts_skipped_density": 3,
-        "contacts_with_shortened_tip": 3,
+        "contacts_routed": 71,
+        "contacts_shifted": 1,
+        "contacts_skipped_density": 4,
+        "contacts_tilted": 1,
+        "contacts_with_shortened_tip": 2,
         "coverage": "pass",
         "coverage_basis": "sampled downward faces; geometric reach, not strength",
         "coverage_gap_limit_mm": 3.0,
@@ -196,47 +203,41 @@
         "manual_contacts": 0,
         "max_contact_gap_mm": 2.190961546901269,
         "max_contact_load_mm2_actual": 8.480894687791238,
-        "max_pillar_length_mm": 8.74365827623593,
-        "mean_contact_gap_mm": 1.007354714947494,
+        "max_pillar_length_mm": 8.90460959892059,
+        "mean_contact_gap_mm": 1.00756642427119,
         "mechanics": "configured heuristic limits; not a strength proof",
-        "min_tip_length_mm": 0.3,
-        "min_tip_used_mm": 0.30000000000000004,
+        "min_tip_length_mm": 0.5,
+        "min_tip_used_mm": 0.5,
         "model_anchor": {
-          "candidates_rejected": 1,
+          "candidates_rejected": 2,
           "clearance_basis": "column-grid footprint and central-column penetration; not exact surface clearance",
           "diameter_basis": "configured endpoint diameter; 0 derives the chosen middle diameter",
           "diameter_mm": 0.4,
           "examples": [
             {
-              "bottom_z_mm": 6.699999999999999,
-              "contact": "contact51",
-              "diameter_mm": 0.4,
-              "junction_z_mm": 8.85,
-              "surface_z_mm": 6.85
-            },
-            {
               "bottom_z_mm": 8.35,
               "contact": "contact54",
               "diameter_mm": 0.4,
-              "junction_z_mm": 9.7,
+              "junction_z_mm": 9.5,
               "surface_z_mm": 8.5
             },
             {
-              "bottom_z_mm": 8.950000000000001,
+              "bottom_z_mm": 8.35,
               "contact": "contact58",
               "diameter_mm": 0.4,
-              "junction_z_mm": 9.7,
-              "surface_z_mm": 9.100000000000001
+              "junction_z_mm": 9.5,
+              "surface_z_mm": 8.5
             }
           ],
           "examples_capped_at": 256,
           "length_mm": 2.0,
           "penetration_mm": 0.15,
           "reasons": {
-            "policy_allow": 3
+            "policy_allow": 2
           },
           "rejections": {
-            "existing_tip": 1
+            "existing_tip": 1,
+            "gap_too_short": 1
           },
           "shape": "cone",
           "short_gap_pillars": 0,
@@ -245,22 +246,6 @@
         },
         "model_anchor_policy": "allow",
         "model_anchors": [
-          {
-            "anchor_mm": [
-              -4.375,
-              -2.5,
-              6.85
-            ],
-            "contact_mm": [
-              -4.375,
-              -2.5,
-              10.0
-            ],
-            "level_failures": {},
-            "plate_route_existed": false,
-            "plate_xy_mm": null,
-            "reason": "policy_allow"
-          },
           {
             "anchor_mm": [
               -3.125,
@@ -279,12 +264,12 @@
           },
           {
             "anchor_mm": [
-              -1.5625,
+              -1.0625,
               -7.5,
-              9.1
+              8.5
             ],
             "contact_mm": [
-              -1.5625,
+              -1.0625,
               -7.5,
               10.0
             ],
@@ -333,18 +318,19 @@
         "removed_contacts_involved": 0,
         "removed_contacts_mm": [],
         "routing": {
-          "branched": 3,
-          "model_anchor": 3,
-          "vertical": 66
+          "branched": 4,
+          "model_anchor": 2,
+          "vertical": 65
         },
         "routing_levels": {
-          "branched": 3,
-          "model_anchor": 3,
+          "branched": 4,
+          "model_anchor": 2,
           "multi_segment": 0,
           "trunk_join": 0,
           "unroutable": 4,
-          "vertical": 66
+          "vertical": 65
         },
+        "shift_mm_max": 0.5,
         "small_model_pillars": 0,
         "small_pillar": {
           "diameter_mm": 0.0,
@@ -358,9 +344,11 @@
         },
         "small_pillars": 0,
         "spacing_mm": 3.0,
+        "support_clearance_mm": 0.3,
         "suppressed_contacts": 0,
-        "tip_base_diameter_mm": 0.9,
+        "tip_base_diameter_mm": 0.8,
         "tip_length_mm": 2.0,
+        "tip_tilt_max_deg": 30.0,
         "tips_joined_to_supports": 0,
         "tree": {
           "clusters": 0,
@@ -376,13 +364,13 @@
           "basis": "longest vertical run between brace joints, the foot and the top of each pillar; pillars standing on the model are braced only when support.brace_model_pillars is enabled",
           "model": {
             "braced_pillars": 0,
-            "max_mm": 2.0,
-            "max_slenderness": 5.0,
-            "median_mm": 1.2,
-            "pillars": 3
+            "max_mm": 1.0,
+            "max_slenderness": 2.5,
+            "median_mm": 1.0,
+            "pillars": 2
           },
           "plate": {
-            "braced_pillars": 36,
+            "braced_pillars": 35,
             "max_mm": 8.0,
             "max_slenderness": 8.89,
             "median_mm": 3.0,
@@ -399,7 +387,7 @@
         "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {
-          "branch_exhausted": 4
+          "support_clearance": 4
         }
       },
       "union_bounds": [
@@ -414,7 +402,7 @@
           30.0
         ]
       ],
-      "union_triangles": 76692,
+      "union_triangles": 29638,
       "union_volume_mm3": null,
       "validation": {
         "checks": {
@@ -437,10 +425,10 @@
             "code": "transient_trap",
             "details": {
               "definition": "empty space enclosed by already-printed material except toward the growth direction",
-              "peak_layer": 23,
-              "peak_volume_mm3": 9.719999999580542e-05
+              "peak_layer": 104,
+              "peak_volume_mm3": 0.00029159999999580575
             },
-            "layer": 23,
+            "layer": 104,
             "message": "Empty space is enclosed by already-printed material during part of the build",
             "position_mm": null,
             "severity": "warning"
@@ -508,7 +496,7 @@
                 {
                   "name": "supports_and_raft",
                   "orientation": "closed_positive",
-                  "triangles": 76684
+                  "triangles": 29630
                 }
               ],
               "max_displacement_mm": 0.0,
@@ -527,7 +515,7 @@
               "bottom_layer_top_mm": 0.2,
               "bottom_lift_speed": 0.05,
               "build_z_mm": 165.0,
-              "candidate_triangle_count": 5993,
+              "candidate_triangle_count": 5897,
               "heuristic": "uncalibrated geometry score; not a force or failure prediction",
               "layer_height_mm": 0.05,
               "limitations": [
@@ -540,7 +528,7 @@
               "maximum_score": 5.639623501376768,
               "normal_lift_speed": 0.05,
               "reference_lift_speed": 0.05,
-              "region_count": 169,
+              "region_count": 175,
               "regions": [
                 {
                   "area_mm2": 563.9623501376768,
@@ -626,11 +614,11 @@
               ],
               "regions_truncated": false,
               "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-              "source_triangle_count": 76692,
+              "source_triangle_count": 29638,
               "status": "complete",
               "threshold_area_mm2": 100.0,
               "threshold_region_count": 3,
-              "total_region_count": 169
+              "total_region_count": 175
             },
             "layer": null,
             "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -710,12 +698,12 @@
             "min_void_volume_mm3": 0.0,
             "negligible_count": 0,
             "negligible_volume_mm3": 0.0,
-            "nodes": 958,
-            "peak_present_trapped_layer": 23,
-            "peak_present_trapped_volume_mm3": 9.719999999580542e-05,
+            "nodes": 984,
+            "peak_present_trapped_layer": 104,
+            "peak_present_trapped_volume_mm3": 0.00029159999999580575,
             "volume_mm3": 0.0
           },
-          "exposed_pixels": 215583144,
+          "exposed_pixels": 214311269,
           "growth_decimation": 8,
           "growth_violation_pixels": 0,
           "island_components": 0,
@@ -728,7 +716,7 @@
             "bottom_layer_top_mm": 0.2,
             "bottom_lift_speed": 0.05,
             "build_z_mm": 165.0,
-            "candidate_triangle_count": 5993,
+            "candidate_triangle_count": 5897,
             "heuristic": "uncalibrated geometry score; not a force or failure prediction",
             "layer_height_mm": 0.05,
             "limitations": [
@@ -741,7 +729,7 @@
             "maximum_score": 5.639623501376768,
             "normal_lift_speed": 0.05,
             "reference_lift_speed": 0.05,
-            "region_count": 169,
+            "region_count": 175,
             "regions": [
               {
                 "area_mm2": 563.9623501376768,
@@ -827,11 +815,11 @@
             ],
             "regions_truncated": false,
             "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-            "source_triangle_count": 76692,
+            "source_triangle_count": 29638,
             "status": "complete",
             "threshold_area_mm2": 100.0,
             "threshold_region_count": 3,
-            "total_region_count": 169
+            "total_region_count": 175
           },
           "pixel_pitch_mm": [
             0.018,
@@ -840,12 +828,12 @@
           "raster_volume_by_group": {
             "model_mm3": 2645.1037134,
             "model_pixels": 163278007,
-            "supports_mm3": 847.3432194,
-            "supports_pixels": 52305137,
-            "total_mm3": 3492.4469327999996,
-            "total_pixels": 215583144
+            "supports_mm3": 826.7388443999998,
+            "supports_pixels": 51033262,
+            "total_mm3": 3471.8425577999997,
+            "total_pixels": 214311269
           },
-          "raster_volume_mm3": 3492.4469327999996,
+          "raster_volume_mm3": 3471.8425577999997,
           "reopened": {
             "bounds": [
               [
@@ -871,8 +859,8 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "7940cfbed94281c2d232454afb4fb0c395406321af5daaa208d15ea8facfb14e",
-            "triangles": 76692
+            "sha256": "891cf7157a10731f8a5855a42b7fa1914ade2ba1a4d23b3504a425cb404c0221",
+            "triangles": 29638
           },
           "supports": {
             "allow_part_to_part": true,
@@ -931,7 +919,7 @@
               "removal": "connected grid, perimeter rim and foot tree; vertical openings",
               "rotation_deg": 0.0,
               "skeleton_edges": 68,
-              "skeleton_length_mm": 163.97486890249692,
+              "skeleton_length_mm": 163.98865139859384,
               "solid": true,
               "strut_width_mm": 0.9,
               "top_area_mm2": 619.8372783365015,
@@ -943,7 +931,7 @@
             "brace_angle_deg": 45.0,
             "brace_azimuth_deg": 0.0,
             "brace_branches_per_node": 1,
-            "brace_candidates_examined": 159,
+            "brace_candidates_examined": 158,
             "brace_destination": "supports",
             "brace_diameter_mm": 0.6,
             "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -954,36 +942,43 @@
             "brace_origins_examined": 97,
             "brace_pattern": "alternating",
             "brace_rejections": {
-              "bounds_rejected": 31,
+              "bounds_rejected": 30,
               "collision_rejected": 0,
               "duplicate_rejected": 0,
               "foot_rejected": 0,
               "length_rejected": 0,
-              "no_destination_rejected": 30,
-              "pattern_rejected": 62,
-              "spacing_rejected": 59,
+              "no_destination_rejected": 32,
+              "pattern_rejected": 65,
+              "spacing_rejected": 56,
               "support_collision_rejected": 0,
-              "ungrounded_rejected": 3
+              "ungrounded_rejected": 2
             },
             "brace_spacing_mm": 5.0,
-            "braces": 37,
+            "braces": 36,
             "braces_capped": false,
             "braces_collision_rejected": 0,
+            "clearance_refusals_by_kind": {
+              "anchor_tip": 10,
+              "tip_cone": 141
+            },
             "contact_load_limit_mm2": 36.0,
             "contact_parameters": {
               "authored": 0,
               "matched": 0,
               "unmatched": 0
             },
+            "contact_shift_radius_mm": 1.0,
             "contacts_blocked_by_policy": 0,
             "contacts_dropped_attached": 4,
             "contacts_duplicate": 0,
             "contacts_failed": 0,
             "contacts_in_sealed_cavities": 0,
             "contacts_requested": 79,
-            "contacts_routed": 72,
-            "contacts_skipped_density": 3,
-            "contacts_with_shortened_tip": 3,
+            "contacts_routed": 71,
+            "contacts_shifted": 1,
+            "contacts_skipped_density": 4,
+            "contacts_tilted": 1,
+            "contacts_with_shortened_tip": 2,
             "coverage": "pass",
             "coverage_basis": "sampled downward faces; geometric reach, not strength",
             "coverage_gap_limit_mm": 3.0,
@@ -1006,47 +1001,41 @@
             "manual_contacts": 0,
             "max_contact_gap_mm": 2.190961546901269,
             "max_contact_load_mm2_actual": 8.480894687791238,
-            "max_pillar_length_mm": 8.74365827623593,
-            "mean_contact_gap_mm": 1.007354714947494,
+            "max_pillar_length_mm": 8.90460959892059,
+            "mean_contact_gap_mm": 1.00756642427119,
             "mechanics": "configured heuristic limits; not a strength proof",
-            "min_tip_length_mm": 0.3,
-            "min_tip_used_mm": 0.30000000000000004,
+            "min_tip_length_mm": 0.5,
+            "min_tip_used_mm": 0.5,
             "model_anchor": {
-              "candidates_rejected": 1,
+              "candidates_rejected": 2,
               "clearance_basis": "column-grid footprint and central-column penetration; not exact surface clearance",
               "diameter_basis": "configured endpoint diameter; 0 derives the chosen middle diameter",
               "diameter_mm": 0.4,
               "examples": [
                 {
-                  "bottom_z_mm": 6.699999999999999,
-                  "contact": "contact51",
-                  "diameter_mm": 0.4,
-                  "junction_z_mm": 8.85,
-                  "surface_z_mm": 6.85
-                },
-                {
                   "bottom_z_mm": 8.35,
                   "contact": "contact54",
                   "diameter_mm": 0.4,
-                  "junction_z_mm": 9.7,
+                  "junction_z_mm": 9.5,
                   "surface_z_mm": 8.5
                 },
                 {
-                  "bottom_z_mm": 8.950000000000001,
+                  "bottom_z_mm": 8.35,
                   "contact": "contact58",
                   "diameter_mm": 0.4,
-                  "junction_z_mm": 9.7,
-                  "surface_z_mm": 9.100000000000001
+                  "junction_z_mm": 9.5,
+                  "surface_z_mm": 8.5
                 }
               ],
               "examples_capped_at": 256,
               "length_mm": 2.0,
               "penetration_mm": 0.15,
               "reasons": {
-                "policy_allow": 3
+                "policy_allow": 2
               },
               "rejections": {
-                "existing_tip": 1
+                "existing_tip": 1,
+                "gap_too_short": 1
               },
               "shape": "cone",
               "short_gap_pillars": 0,
@@ -1055,22 +1044,6 @@
             },
             "model_anchor_policy": "allow",
             "model_anchors": [
-              {
-                "anchor_mm": [
-                  -4.375,
-                  -2.5,
-                  6.85
-                ],
-                "contact_mm": [
-                  -4.375,
-                  -2.5,
-                  10.0
-                ],
-                "level_failures": {},
-                "plate_route_existed": false,
-                "plate_xy_mm": null,
-                "reason": "policy_allow"
-              },
               {
                 "anchor_mm": [
                   -3.125,
@@ -1089,12 +1062,12 @@
               },
               {
                 "anchor_mm": [
-                  -1.5625,
+                  -1.0625,
                   -7.5,
-                  9.1
+                  8.5
                 ],
                 "contact_mm": [
-                  -1.5625,
+                  -1.0625,
                   -7.5,
                   10.0
                 ],
@@ -1143,18 +1116,19 @@
             "removed_contacts_involved": 0,
             "removed_contacts_mm": [],
             "routing": {
-              "branched": 3,
-              "model_anchor": 3,
-              "vertical": 66
+              "branched": 4,
+              "model_anchor": 2,
+              "vertical": 65
             },
             "routing_levels": {
-              "branched": 3,
-              "model_anchor": 3,
+              "branched": 4,
+              "model_anchor": 2,
               "multi_segment": 0,
               "trunk_join": 0,
               "unroutable": 4,
-              "vertical": 66
+              "vertical": 65
             },
+            "shift_mm_max": 0.5,
             "small_model_pillars": 0,
             "small_pillar": {
               "diameter_mm": 0.0,
@@ -1168,9 +1142,11 @@
             },
             "small_pillars": 0,
             "spacing_mm": 3.0,
+            "support_clearance_mm": 0.3,
             "suppressed_contacts": 0,
-            "tip_base_diameter_mm": 0.9,
+            "tip_base_diameter_mm": 0.8,
             "tip_length_mm": 2.0,
+            "tip_tilt_max_deg": 30.0,
             "tips_joined_to_supports": 0,
             "tree": {
               "clusters": 0,
@@ -1186,13 +1162,13 @@
               "basis": "longest vertical run between brace joints, the foot and the top of each pillar; pillars standing on the model are braced only when support.brace_model_pillars is enabled",
               "model": {
                 "braced_pillars": 0,
-                "max_mm": 2.0,
-                "max_slenderness": 5.0,
-                "median_mm": 1.2,
-                "pillars": 3
+                "max_mm": 1.0,
+                "max_slenderness": 2.5,
+                "median_mm": 1.0,
+                "pillars": 2
               },
               "plate": {
-                "braced_pillars": 36,
+                "braced_pillars": 35,
                 "max_mm": 8.0,
                 "max_slenderness": 8.89,
                 "median_mm": 3.0,
@@ -1209,13 +1185,13 @@
             "uncovered_samples_explained_by_removals": 0,
             "unroutable_positions": [],
             "unroutable_reasons": {
-              "branch_exhausted": 4
+              "support_clearance": 4
             }
           },
           "transient_traps": {
             "definition": "empty space enclosed by already-printed material except toward the growth direction",
-            "peak_layer": 23,
-            "peak_volume_mm3": 9.719999999580542e-05
+            "peak_layer": 104,
+            "peak_volume_mm3": 0.00029159999999580575
           },
           "union_raster_parity": {
             "examples": [],
@@ -1303,6 +1279,7 @@
     "assembly": {
       "clip_to_build_volume": false,
       "exact_union_max_faces": "auto",
+      "isolate_booleans": "auto",
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -1452,7 +1429,7 @@
       "id": "sunlu-abs-like-gray",
       "name": "Sunlu ABS-like gray"
     },
-    "schema_version": 3,
+    "schema_version": 4,
     "support": {
       "allow_part_to_part": true,
       "auto_bracing": true,
@@ -1481,10 +1458,12 @@
       "branch_angle_deg": 45.0,
       "branch_post_length_mm": 2.0,
       "branch_to_neighbours": false,
-      "break_point_diameter_mm": 0.8,
-      "contact_diameter_mm": 0.35,
+      "break_point_diameter_mm": 0.0,
+      "contact_diameter_mm": 0.3,
+      "contact_shift_radius_mm": 1.0,
       "contour_supports": false,
       "drop_attached_unroutable": true,
+      "intrusion_repair": true,
       "island_defer_bracing": true,
       "island_incremental": true,
       "island_min_area_mm2": 0.0,
@@ -1503,7 +1482,7 @@
       "max_span_mm": 3.0,
       "min_overlap_pixels": 1,
       "min_route_angle_deg": 0.0,
-      "min_tip_length_mm": 0.3,
+      "min_tip_length_mm": 0.5,
       "model_anchor_diameter_mm": 0.4,
       "model_anchor_length_mm": 2.0,
       "model_anchor_penetration_mm": 0.15,
@@ -1511,7 +1490,7 @@
       "model_anchor_shape": "cone",
       "overhang_angle_deg": 45.0,
       "part_to_part_avoidance": 1.0,
-      "penetration_mm": 0.2,
+      "penetration_mm": 0.25,
       "pillar_angle_deg": 45.0,
       "pillar_diameter_mm": 0.9,
       "raft_autofit": true,
@@ -1528,9 +1507,10 @@
       "small_pillar_upper_depth_mm": 0.0,
       "spacing_mm": 3.0,
       "support_clearance_mm": 0.3,
-      "tip_base_diameter_mm": 0.0,
+      "tip_base_diameter_mm": 0.8,
       "tip_length_mm": 2.0,
       "tip_shape": "cone",
+      "tip_tilt_max_deg": 30.0,
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
       "trunk_diameter_mm": 1.2,
@@ -1607,7 +1587,7 @@
         {
           "name": "supports_and_raft",
           "orientation": "closed_positive",
-          "triangles": 76684
+          "triangles": 29630
         }
       ],
       "max_displacement_mm": 0.0,
@@ -1668,14 +1648,14 @@
         "supports": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 0.8473432193999999,
-          "volume_mm3": 847.3432194
+          "volume_ml": 0.8267388443999998,
+          "volume_mm3": 826.7388443999998
         },
         "total": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 3.4924469327999996,
-          "volume_mm3": 3492.4469327999996
+          "volume_ml": 3.4718425577999996,
+          "volume_mm3": 3471.8425577999997
         },
         "unavailable_reason": null
       },
@@ -1686,8 +1666,8 @@
       "mass_g": null,
       "note": "set resin density_g_cm3 to compute grams",
       "source": "raster_volume_mm3",
-      "volume_ml": 3.4924469327999996,
-      "volume_mm3": 3492.4469327999996
+      "volume_ml": 3.4718425577999996,
+      "volume_mm3": 3471.8425577999997
     },
     "transform": {
       "mirror": [
@@ -1784,7 +1764,7 @@
       {
         "end": "contact0",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint0"
       },
       {
@@ -1796,7 +1776,7 @@
       {
         "end": "contact1",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint1"
       },
       {
@@ -1808,7 +1788,7 @@
       {
         "end": "contact2",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint2"
       },
       {
@@ -1820,7 +1800,7 @@
       {
         "end": "contact3",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint3"
       },
       {
@@ -1832,7 +1812,7 @@
       {
         "end": "contact4",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint4"
       },
       {
@@ -1844,7 +1824,7 @@
       {
         "end": "contact5",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint5"
       },
       {
@@ -1856,7 +1836,7 @@
       {
         "end": "contact6",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint6"
       },
       {
@@ -1868,31 +1848,31 @@
       {
         "end": "contact7",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint7"
       },
       {
         "end": "contact8",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint8"
       },
       {
         "end": "contact9",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint9"
       },
       {
         "end": "contact10",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint10"
       },
       {
         "end": "contact11",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint11"
       },
       {
@@ -1904,7 +1884,7 @@
       {
         "end": "contact12",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint12"
       },
       {
@@ -1916,7 +1896,7 @@
       {
         "end": "contact13",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint13"
       },
       {
@@ -1928,7 +1908,7 @@
       {
         "end": "contact14",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint14"
       },
       {
@@ -1940,13 +1920,13 @@
       {
         "end": "contact15",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint15"
       },
       {
         "end": "contact16",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint16"
       },
       {
@@ -1958,7 +1938,7 @@
       {
         "end": "contact17",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint17"
       },
       {
@@ -1970,7 +1950,7 @@
       {
         "end": "contact18",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint18"
       },
       {
@@ -1982,7 +1962,7 @@
       {
         "end": "contact19",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint19"
       },
       {
@@ -1994,7 +1974,7 @@
       {
         "end": "contact20",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint20"
       },
       {
@@ -2006,7 +1986,7 @@
       {
         "end": "contact21",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint21"
       },
       {
@@ -2018,13 +1998,13 @@
       {
         "end": "contact22",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint22"
       },
       {
         "end": "contact23",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint23"
       },
       {
@@ -2036,7 +2016,7 @@
       {
         "end": "contact24",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint24"
       },
       {
@@ -2048,13 +2028,13 @@
       {
         "end": "contact25",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint25"
       },
       {
         "end": "contact26",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint26"
       },
       {
@@ -2066,7 +2046,7 @@
       {
         "end": "contact27",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint27"
       },
       {
@@ -2078,19 +2058,19 @@
       {
         "end": "contact28",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint28"
       },
       {
         "end": "contact29",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint29"
       },
       {
         "end": "contact30",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint30"
       },
       {
@@ -2102,7 +2082,7 @@
       {
         "end": "contact31",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint31"
       },
       {
@@ -2114,7 +2094,7 @@
       {
         "end": "contact32",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint32"
       },
       {
@@ -2126,13 +2106,13 @@
       {
         "end": "contact33",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint33"
       },
       {
         "end": "contact34",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint34"
       },
       {
@@ -2144,7 +2124,7 @@
       {
         "end": "contact35",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint35"
       },
       {
@@ -2156,13 +2136,13 @@
       {
         "end": "contact36",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint36"
       },
       {
         "end": "contact37",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint37"
       },
       {
@@ -2174,13 +2154,13 @@
       {
         "end": "contact38",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint38"
       },
       {
         "end": "contact39",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint39"
       },
       {
@@ -2192,7 +2172,7 @@
       {
         "end": "contact40",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint40"
       },
       {
@@ -2204,13 +2184,13 @@
       {
         "end": "contact44",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint44"
       },
       {
         "end": "contact45",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint45"
       },
       {
@@ -2222,49 +2202,37 @@
       {
         "end": "contact47",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint47"
       },
       {
         "end": "contact48",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint48"
       },
       {
         "end": "contact49",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint49"
       },
       {
-        "end": "anchor_joint51",
-        "kind": "bottom",
-        "radius_mm": 0.2,
-        "start": "foot51"
-      },
-      {
         "end": "joint51",
-        "kind": "model_anchor",
-        "radius_mm": 0.175,
-        "start": "anchor_joint51"
+        "kind": "branched",
+        "radius_mm": 0.45,
+        "start": "elbow51"
       },
       {
         "end": "contact51",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint51"
-      },
-      {
-        "end": "joint52",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot52"
       },
       {
         "end": "contact52",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint52"
       },
       {
@@ -2276,7 +2244,7 @@
       {
         "end": "contact53",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint53"
       },
       {
@@ -2288,55 +2256,37 @@
       {
         "end": "joint54",
         "kind": "model_anchor",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "anchor_joint54"
       },
       {
         "end": "contact54",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint54"
-      },
-      {
-        "end": "contact55",
-        "kind": "tip",
-        "radius_mm": 0.175,
-        "start": "joint55"
       },
       {
         "end": "contact56",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint56"
       },
       {
         "end": "contact57",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint57"
       },
       {
-        "end": "anchor_joint58",
-        "kind": "bottom",
-        "radius_mm": 0.2,
-        "start": "foot58"
-      },
-      {
-        "end": "joint58",
-        "kind": "model_anchor",
-        "radius_mm": 0.175,
-        "start": "anchor_joint58"
-      },
-      {
-        "end": "contact58",
-        "kind": "tip",
-        "radius_mm": 0.175,
-        "start": "joint58"
+        "end": "joint60",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot60"
       },
       {
         "end": "contact60",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint60"
       },
       {
@@ -2348,25 +2298,19 @@
       {
         "end": "contact61",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint61"
-      },
-      {
-        "end": "joint62",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot62"
       },
       {
         "end": "contact62",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint62"
       },
       {
         "end": "contact63",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint63"
       },
       {
@@ -2378,13 +2322,19 @@
       {
         "end": "contact64",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint64"
+      },
+      {
+        "end": "joint65",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot65"
       },
       {
         "end": "contact65",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint65"
       },
       {
@@ -2396,77 +2346,101 @@
       {
         "end": "contact66",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint66"
       },
       {
         "end": "contact68",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint68"
       },
       {
         "end": "contact69",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint69"
       },
       {
         "end": "contact70",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint70"
       },
       {
         "end": "contact71",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint71"
       },
       {
         "end": "contact72",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint72"
       },
       {
         "end": "contact73",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint73"
       },
       {
         "end": "contact74",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint74"
+      },
+      {
+        "end": "joint75",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot75"
       },
       {
         "end": "contact75",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint75"
       },
       {
         "end": "contact76",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint76"
       },
       {
         "end": "contact77",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint77"
       },
       {
         "end": "contact78",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint78"
       },
       {
-        "end": "brace_joint222",
+        "end": "anchor_joint58",
+        "kind": "bottom",
+        "radius_mm": 0.2,
+        "start": "foot58"
+      },
+      {
+        "end": "joint58",
+        "kind": "model_anchor",
+        "radius_mm": 0.15,
+        "start": "anchor_joint58"
+      },
+      {
+        "end": "contact58",
+        "kind": "tip",
+        "radius_mm": 0.15,
+        "start": "joint58"
+      },
+      {
+        "end": "brace_joint219",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot48"
@@ -2475,10 +2449,10 @@
         "end": "joint48",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint222"
+        "start": "brace_joint219"
       },
       {
-        "end": "brace_joint222",
+        "end": "brace_joint219",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint44"
@@ -2487,64 +2461,46 @@
         "end": "joint49",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint223"
+        "start": "brace_joint220"
       },
       {
-        "end": "brace_joint223",
+        "end": "brace_joint220",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint45"
       },
       {
-        "end": "brace_joint224",
+        "end": "brace_joint221",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot55"
+        "start": "foot52"
       },
       {
-        "end": "joint55",
+        "end": "joint52",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint224"
+        "start": "brace_joint221"
       },
       {
-        "end": "brace_joint224",
+        "end": "brace_joint221",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint47"
       },
       {
-        "end": "brace_joint225",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot60"
-      },
-      {
-        "end": "joint60",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint225"
-      },
-      {
-        "end": "brace_joint225",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint52"
-      },
-      {
         "end": "joint57",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint226"
+        "start": "brace_joint222"
       },
       {
-        "end": "brace_joint226",
+        "end": "brace_joint222",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint53"
       },
       {
-        "end": "brace_joint227",
+        "end": "brace_joint223",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot63"
@@ -2553,52 +2509,64 @@
         "end": "joint63",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint227"
+        "start": "brace_joint223"
       },
       {
-        "end": "brace_joint227",
+        "end": "brace_joint223",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint56"
       },
       {
+        "end": "brace_joint224",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot62"
+      },
+      {
+        "end": "joint62",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint224"
+      },
+      {
+        "end": "brace_joint224",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint60"
+      },
+      {
         "end": "elbow64",
         "kind": "branched",
         "radius_mm": 0.45,
-        "start": "brace_joint228"
+        "start": "brace_joint225"
       },
       {
-        "end": "brace_joint228",
+        "end": "brace_joint225",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint61"
       },
       {
-        "end": "brace_joint229",
+        "end": "joint71",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot65"
+        "start": "brace_joint226"
       },
       {
-        "end": "joint65",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint229"
-      },
-      {
-        "end": "brace_joint229",
+        "end": "brace_joint226",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint62"
+        "start": "joint65"
       },
       {
         "end": "joint69",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint230"
+        "start": "brace_joint227"
       },
       {
-        "end": "brace_joint230",
+        "end": "brace_joint227",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint66"
@@ -2607,10 +2575,10 @@
         "end": "joint72",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint231"
+        "start": "brace_joint228"
       },
       {
-        "end": "brace_joint231",
+        "end": "brace_joint228",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint68"
@@ -2619,40 +2587,22 @@
         "end": "joint73",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint232"
+        "start": "brace_joint229"
       },
       {
-        "end": "brace_joint232",
+        "end": "brace_joint229",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint70"
       },
       {
-        "end": "brace_joint233",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot75"
-      },
-      {
-        "end": "joint75",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint233"
-      },
-      {
-        "end": "brace_joint233",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint71"
-      },
-      {
         "end": "joint76",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint234"
+        "start": "brace_joint230"
       },
       {
-        "end": "brace_joint234",
+        "end": "brace_joint230",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint74"
@@ -2661,190 +2611,28 @@
         "end": "joint78",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint235"
+        "start": "brace_joint231"
       },
       {
-        "end": "brace_joint235",
+        "end": "brace_joint231",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint77"
       },
       {
-        "end": "brace_joint236",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot9"
-      },
-      {
-        "end": "joint9",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint236"
-      },
-      {
-        "end": "brace_joint236",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint1"
-      },
-      {
-        "end": "brace_joint237",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot0"
-      },
-      {
-        "end": "joint0",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint237"
-      },
-      {
-        "end": "brace_joint237",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint2"
-      },
-      {
-        "end": "brace_joint238",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot10"
-      },
-      {
-        "end": "joint10",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint238"
-      },
-      {
-        "end": "brace_joint238",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint3"
-      },
-      {
-        "end": "brace_joint239",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot11"
-      },
-      {
-        "end": "joint11",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint239"
-      },
-      {
-        "end": "brace_joint239",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint4"
-      },
-      {
-        "end": "brace_joint240",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot8"
-      },
-      {
-        "end": "joint8",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint240"
-      },
-      {
-        "end": "brace_joint240",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint5"
-      },
-      {
-        "end": "brace_joint241",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot16"
-      },
-      {
-        "end": "joint16",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint241"
-      },
-      {
-        "end": "brace_joint241",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint13"
-      },
-      {
-        "end": "brace_joint242",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot23"
-      },
-      {
-        "end": "joint23",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint242"
-      },
-      {
-        "end": "brace_joint242",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint20"
-      },
-      {
-        "end": "brace_joint243",
+        "end": "brace_joint232",
         "kind": "branched",
         "radius_mm": 0.45,
-        "start": "foot47"
+        "start": "foot51"
       },
       {
-        "end": "elbow47",
+        "end": "elbow51",
         "kind": "branched",
         "radius_mm": 0.45,
-        "start": "brace_joint243"
+        "start": "brace_joint232"
       },
       {
-        "end": "brace_joint243",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint22"
-      },
-      {
-        "end": "brace_joint244",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot49"
-      },
-      {
-        "end": "brace_joint223",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint244"
-      },
-      {
-        "end": "brace_joint245",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot45"
-      },
-      {
-        "end": "joint45",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint245"
-      },
-      {
-        "end": "brace_joint245",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "brace_joint244"
-      },
-      {
-        "end": "brace_joint246",
+        "end": "brace_joint233",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot26"
@@ -2853,34 +2641,190 @@
         "end": "joint26",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint246"
+        "start": "brace_joint233"
       },
       {
-        "end": "brace_joint246",
+        "end": "brace_joint233",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint25"
+        "start": "brace_joint232"
       },
       {
-        "end": "brace_joint247",
+        "end": "brace_joint234",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot30"
+        "start": "foot9"
       },
       {
-        "end": "joint30",
+        "end": "joint9",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint247"
+        "start": "brace_joint234"
       },
       {
-        "end": "brace_joint247",
+        "end": "brace_joint234",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint27"
+        "start": "joint1"
       },
       {
-        "end": "brace_joint248",
+        "end": "brace_joint235",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot0"
+      },
+      {
+        "end": "joint0",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint235"
+      },
+      {
+        "end": "brace_joint235",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint2"
+      },
+      {
+        "end": "brace_joint236",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot10"
+      },
+      {
+        "end": "joint10",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint236"
+      },
+      {
+        "end": "brace_joint236",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint3"
+      },
+      {
+        "end": "brace_joint237",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot11"
+      },
+      {
+        "end": "joint11",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint237"
+      },
+      {
+        "end": "brace_joint237",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint4"
+      },
+      {
+        "end": "brace_joint238",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot8"
+      },
+      {
+        "end": "joint8",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint238"
+      },
+      {
+        "end": "brace_joint238",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint5"
+      },
+      {
+        "end": "brace_joint239",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot16"
+      },
+      {
+        "end": "joint16",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint239"
+      },
+      {
+        "end": "brace_joint239",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint13"
+      },
+      {
+        "end": "brace_joint240",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot23"
+      },
+      {
+        "end": "joint23",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint240"
+      },
+      {
+        "end": "brace_joint240",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint20"
+      },
+      {
+        "end": "brace_joint241",
+        "kind": "branched",
+        "radius_mm": 0.45,
+        "start": "foot47"
+      },
+      {
+        "end": "elbow47",
+        "kind": "branched",
+        "radius_mm": 0.45,
+        "start": "brace_joint241"
+      },
+      {
+        "end": "brace_joint241",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint22"
+      },
+      {
+        "end": "brace_joint242",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot49"
+      },
+      {
+        "end": "brace_joint220",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint242"
+      },
+      {
+        "end": "brace_joint243",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot45"
+      },
+      {
+        "end": "joint45",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint243"
+      },
+      {
+        "end": "brace_joint243",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "brace_joint242"
+      },
+      {
+        "end": "brace_joint244",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot29"
@@ -2889,28 +2833,46 @@
         "end": "joint29",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint248"
+        "start": "brace_joint244"
       },
       {
-        "end": "brace_joint248",
+        "end": "brace_joint244",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint28"
+        "start": "joint25"
       },
       {
-        "end": "brace_joint249",
+        "end": "brace_joint245",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot30"
+      },
+      {
+        "end": "joint30",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint245"
+      },
+      {
+        "end": "brace_joint245",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint27"
+      },
+      {
+        "end": "brace_joint246",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot57"
       },
       {
-        "end": "brace_joint226",
+        "end": "brace_joint222",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint249"
+        "start": "brace_joint246"
       },
       {
-        "end": "brace_joint250",
+        "end": "brace_joint247",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot56"
@@ -2919,16 +2881,16 @@
         "end": "joint56",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint250"
+        "start": "brace_joint247"
       },
       {
-        "end": "brace_joint250",
+        "end": "brace_joint247",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "brace_joint249"
+        "start": "brace_joint246"
       },
       {
-        "end": "brace_joint251",
+        "end": "brace_joint248",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot34"
@@ -2937,16 +2899,16 @@
         "end": "joint34",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint251"
+        "start": "brace_joint248"
       },
       {
-        "end": "brace_joint251",
+        "end": "brace_joint248",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint32"
       },
       {
-        "end": "brace_joint252",
+        "end": "brace_joint249",
         "kind": "branched",
         "radius_mm": 0.45,
         "start": "foot61"
@@ -2955,34 +2917,34 @@
         "end": "elbow61",
         "kind": "branched",
         "radius_mm": 0.45,
-        "start": "brace_joint252"
+        "start": "brace_joint249"
       },
       {
-        "end": "brace_joint252",
+        "end": "brace_joint249",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint33"
       },
       {
-        "end": "brace_joint253",
+        "end": "brace_joint250",
         "kind": "branched",
         "radius_mm": 0.45,
         "start": "foot64"
       },
       {
-        "end": "brace_joint228",
+        "end": "brace_joint225",
         "kind": "branched",
         "radius_mm": 0.45,
-        "start": "brace_joint253"
+        "start": "brace_joint250"
       },
       {
-        "end": "brace_joint253",
+        "end": "brace_joint250",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint35"
       },
       {
-        "end": "brace_joint254",
+        "end": "brace_joint251",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot37"
@@ -2991,22 +2953,70 @@
         "end": "joint37",
         "kind": "vertical",
         "radius_mm": 0.45,
+        "start": "brace_joint251"
+      },
+      {
+        "end": "brace_joint251",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint36"
+      },
+      {
+        "end": "brace_joint252",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot69"
+      },
+      {
+        "end": "brace_joint227",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint252"
+      },
+      {
+        "end": "brace_joint253",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot68"
+      },
+      {
+        "end": "joint68",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint253"
+      },
+      {
+        "end": "brace_joint253",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "brace_joint252"
+      },
+      {
+        "end": "brace_joint254",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot39"
+      },
+      {
+        "end": "joint39",
+        "kind": "vertical",
+        "radius_mm": 0.45,
         "start": "brace_joint254"
       },
       {
         "end": "brace_joint254",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint36"
+        "start": "joint38"
       },
       {
         "end": "brace_joint255",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot69"
+        "start": "foot72"
       },
       {
-        "end": "brace_joint230",
+        "end": "brace_joint228",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint255"
@@ -3015,10 +3025,10 @@
         "end": "brace_joint256",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot68"
+        "start": "foot71"
       },
       {
-        "end": "joint68",
+        "end": "brace_joint226",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint256"
@@ -3033,64 +3043,16 @@
         "end": "brace_joint257",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot39"
+        "start": "foot73"
       },
       {
-        "end": "joint39",
+        "end": "brace_joint229",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint257"
       },
       {
-        "end": "brace_joint257",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint38"
-      },
-      {
         "end": "brace_joint258",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot72"
-      },
-      {
-        "end": "brace_joint231",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint258"
-      },
-      {
-        "end": "brace_joint259",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot71"
-      },
-      {
-        "end": "joint71",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint259"
-      },
-      {
-        "end": "brace_joint259",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "brace_joint258"
-      },
-      {
-        "end": "brace_joint260",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot73"
-      },
-      {
-        "end": "brace_joint232",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint260"
-      },
-      {
-        "end": "brace_joint261",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot70"
@@ -3099,28 +3061,28 @@
         "end": "joint70",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint261"
+        "start": "brace_joint258"
       },
       {
-        "end": "brace_joint261",
+        "end": "brace_joint258",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "brace_joint260"
+        "start": "brace_joint257"
       },
       {
-        "end": "brace_joint262",
+        "end": "brace_joint259",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot76"
       },
       {
-        "end": "brace_joint234",
+        "end": "brace_joint230",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint262"
+        "start": "brace_joint259"
       },
       {
-        "end": "brace_joint263",
+        "end": "brace_joint260",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot74"
@@ -3129,28 +3091,28 @@
         "end": "joint74",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint263"
+        "start": "brace_joint260"
       },
       {
-        "end": "brace_joint263",
+        "end": "brace_joint260",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "brace_joint262"
+        "start": "brace_joint259"
       },
       {
-        "end": "brace_joint264",
+        "end": "brace_joint261",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot78"
       },
       {
-        "end": "brace_joint235",
+        "end": "brace_joint231",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint264"
+        "start": "brace_joint261"
       },
       {
-        "end": "brace_joint265",
+        "end": "brace_joint262",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot77"
@@ -3159,13 +3121,13 @@
         "end": "joint77",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint265"
+        "start": "brace_joint262"
       },
       {
-        "end": "brace_joint265",
+        "end": "brace_joint262",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "brace_joint264"
+        "start": "brace_joint261"
       }
     ],
     "nodes": [
@@ -3188,6 +3150,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact0",
         "kind": "contact",
         "position_mm": [
@@ -3215,6 +3180,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact1",
         "kind": "contact",
         "position_mm": [
@@ -3242,6 +3210,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact2",
         "kind": "contact",
         "position_mm": [
@@ -3269,6 +3240,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact3",
         "kind": "contact",
         "position_mm": [
@@ -3296,6 +3270,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact4",
         "kind": "contact",
         "position_mm": [
@@ -3323,6 +3300,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact5",
         "kind": "contact",
         "position_mm": [
@@ -3350,6 +3330,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact6",
         "kind": "contact",
         "position_mm": [
@@ -3377,6 +3360,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact7",
         "kind": "contact",
         "position_mm": [
@@ -3404,6 +3390,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact8",
         "kind": "contact",
         "position_mm": [
@@ -3431,6 +3420,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact9",
         "kind": "contact",
         "position_mm": [
@@ -3458,6 +3450,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact10",
         "kind": "contact",
         "position_mm": [
@@ -3485,6 +3480,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact11",
         "kind": "contact",
         "position_mm": [
@@ -3512,6 +3510,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact12",
         "kind": "contact",
         "position_mm": [
@@ -3539,6 +3540,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact13",
         "kind": "contact",
         "position_mm": [
@@ -3566,6 +3570,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact14",
         "kind": "contact",
         "position_mm": [
@@ -3593,6 +3600,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact15",
         "kind": "contact",
         "position_mm": [
@@ -3620,6 +3630,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact16",
         "kind": "contact",
         "position_mm": [
@@ -3647,6 +3660,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact17",
         "kind": "contact",
         "position_mm": [
@@ -3674,6 +3690,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact18",
         "kind": "contact",
         "position_mm": [
@@ -3701,6 +3720,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact19",
         "kind": "contact",
         "position_mm": [
@@ -3728,6 +3750,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact20",
         "kind": "contact",
         "position_mm": [
@@ -3755,6 +3780,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact21",
         "kind": "contact",
         "position_mm": [
@@ -3782,6 +3810,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact22",
         "kind": "contact",
         "position_mm": [
@@ -3809,6 +3840,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact23",
         "kind": "contact",
         "position_mm": [
@@ -3836,6 +3870,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact24",
         "kind": "contact",
         "position_mm": [
@@ -3863,6 +3900,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact25",
         "kind": "contact",
         "position_mm": [
@@ -3890,6 +3930,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact26",
         "kind": "contact",
         "position_mm": [
@@ -3917,6 +3960,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact27",
         "kind": "contact",
         "position_mm": [
@@ -3944,6 +3990,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact28",
         "kind": "contact",
         "position_mm": [
@@ -3971,6 +4020,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact29",
         "kind": "contact",
         "position_mm": [
@@ -3998,6 +4050,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact30",
         "kind": "contact",
         "position_mm": [
@@ -4025,6 +4080,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact31",
         "kind": "contact",
         "position_mm": [
@@ -4052,6 +4110,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact32",
         "kind": "contact",
         "position_mm": [
@@ -4079,6 +4140,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact33",
         "kind": "contact",
         "position_mm": [
@@ -4106,6 +4170,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact34",
         "kind": "contact",
         "position_mm": [
@@ -4133,6 +4200,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact35",
         "kind": "contact",
         "position_mm": [
@@ -4160,6 +4230,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact36",
         "kind": "contact",
         "position_mm": [
@@ -4187,6 +4260,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact37",
         "kind": "contact",
         "position_mm": [
@@ -4214,6 +4290,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact38",
         "kind": "contact",
         "position_mm": [
@@ -4241,6 +4320,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact39",
         "kind": "contact",
         "position_mm": [
@@ -4268,6 +4350,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact40",
         "kind": "contact",
         "position_mm": [
@@ -4295,6 +4380,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact44",
         "kind": "contact",
         "position_mm": [
@@ -4322,6 +4410,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact45",
         "kind": "contact",
         "position_mm": [
@@ -4349,6 +4440,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact47",
         "kind": "contact",
         "position_mm": [
@@ -4385,6 +4479,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact48",
         "kind": "contact",
         "position_mm": [
@@ -4412,6 +4509,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact49",
         "kind": "contact",
         "position_mm": [
@@ -4422,23 +4522,27 @@
       },
       {
         "id": "foot51",
-        "kind": "model_anchor",
+        "kind": "foot",
         "position_mm": [
-          -4.375,
-          -2.5,
-          6.85
+          -2.6750000000000007,
+          -0.7250000000000014,
+          0.0
         ]
       },
       {
         "id": "joint51",
         "kind": "junction",
         "position_mm": [
-          -4.375,
-          -2.5,
-          8.85
+          -4.129424392062054,
+          -2.2544243920620546,
+          8.030384493975584
         ]
       },
       {
+        "details": {
+          "tilt_deg": 10.0,
+          "zone_radius_mm": 0.7954
+        },
         "id": "contact51",
         "kind": "contact",
         "position_mm": [
@@ -4448,12 +4552,12 @@
         ]
       },
       {
-        "id": "anchor_joint51",
-        "kind": "anchor_junction",
+        "id": "elbow51",
+        "kind": "elbow",
         "position_mm": [
-          -4.375,
-          -2.5,
-          8.85
+          -2.6750000000000007,
+          -0.7250000000000014,
+          5.919818389050308
         ]
       },
       {
@@ -4475,6 +4579,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact52",
         "kind": "contact",
         "position_mm": [
@@ -4502,6 +4609,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact53",
         "kind": "contact",
         "position_mm": [
@@ -4511,6 +4621,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7666
+        },
         "id": "foot54",
         "kind": "model_anchor",
         "position_mm": [
@@ -4525,10 +4638,13 @@
         "position_mm": [
           -3.125,
           -5.3125,
-          9.7
+          9.5
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact54",
         "kind": "contact",
         "position_mm": [
@@ -4543,34 +4659,7 @@
         "position_mm": [
           -3.125,
           -5.3125,
-          9.7
-        ]
-      },
-      {
-        "id": "foot55",
-        "kind": "foot",
-        "position_mm": [
-          -3.125,
-          0.0,
-          0.0
-        ]
-      },
-      {
-        "id": "joint55",
-        "kind": "junction",
-        "position_mm": [
-          -3.125,
-          0.0,
-          8.0
-        ]
-      },
-      {
-        "id": "contact55",
-        "kind": "contact",
-        "position_mm": [
-          -3.125,
-          0.0,
-          10.0
+          9.5
         ]
       },
       {
@@ -4592,6 +4681,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact56",
         "kind": "contact",
         "position_mm": [
@@ -4619,48 +4711,15 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact57",
         "kind": "contact",
         "position_mm": [
           -2.1875,
           7.1875,
           10.0
-        ]
-      },
-      {
-        "id": "foot58",
-        "kind": "model_anchor",
-        "position_mm": [
-          -1.5625,
-          -7.5,
-          9.100000000000001
-        ]
-      },
-      {
-        "id": "joint58",
-        "kind": "junction",
-        "position_mm": [
-          -1.5625,
-          -7.5,
-          9.7
-        ]
-      },
-      {
-        "id": "contact58",
-        "kind": "contact",
-        "position_mm": [
-          -1.5625,
-          -7.5,
-          10.0
-        ]
-      },
-      {
-        "id": "anchor_joint58",
-        "kind": "anchor_junction",
-        "position_mm": [
-          -1.5625,
-          -7.5,
-          9.7
         ]
       },
       {
@@ -4682,6 +4741,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact60",
         "kind": "contact",
         "position_mm": [
@@ -4709,6 +4771,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact61",
         "kind": "contact",
         "position_mm": [
@@ -4745,6 +4810,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact62",
         "kind": "contact",
         "position_mm": [
@@ -4772,6 +4840,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact63",
         "kind": "contact",
         "position_mm": [
@@ -4799,6 +4870,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact64",
         "kind": "contact",
         "position_mm": [
@@ -4835,6 +4909,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact65",
         "kind": "contact",
         "position_mm": [
@@ -4862,6 +4939,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact66",
         "kind": "contact",
         "position_mm": [
@@ -4889,6 +4969,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact68",
         "kind": "contact",
         "position_mm": [
@@ -4916,6 +4999,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact69",
         "kind": "contact",
         "position_mm": [
@@ -4943,6 +5029,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact70",
         "kind": "contact",
         "position_mm": [
@@ -4970,6 +5059,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact71",
         "kind": "contact",
         "position_mm": [
@@ -4997,6 +5089,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact72",
         "kind": "contact",
         "position_mm": [
@@ -5024,6 +5119,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact73",
         "kind": "contact",
         "position_mm": [
@@ -5051,6 +5149,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact74",
         "kind": "contact",
         "position_mm": [
@@ -5078,6 +5179,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact75",
         "kind": "contact",
         "position_mm": [
@@ -5105,6 +5209,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact76",
         "kind": "contact",
         "position_mm": [
@@ -5132,6 +5239,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact77",
         "kind": "contact",
         "position_mm": [
@@ -5159,6 +5269,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7598
+        },
         "id": "contact78",
         "kind": "contact",
         "position_mm": [
@@ -5168,7 +5281,54 @@
         ]
       },
       {
-        "id": "brace_joint222",
+        "details": {
+          "zone_radius_mm": 0.7666
+        },
+        "id": "foot58",
+        "kind": "model_anchor",
+        "position_mm": [
+          -1.0625,
+          -7.5,
+          8.5
+        ]
+      },
+      {
+        "id": "joint58",
+        "kind": "junction",
+        "position_mm": [
+          -1.0625,
+          -7.5,
+          9.5
+        ]
+      },
+      {
+        "details": {
+          "shifted_from": [
+            -1.5625,
+            -7.5,
+            10.0
+          ],
+          "zone_radius_mm": 0.7598
+        },
+        "id": "contact58",
+        "kind": "contact",
+        "position_mm": [
+          -1.0625,
+          -7.5,
+          10.0
+        ]
+      },
+      {
+        "id": "anchor_joint58",
+        "kind": "anchor_junction",
+        "position_mm": [
+          -1.0625,
+          -7.5,
+          9.5
+        ]
+      },
+      {
+        "id": "brace_joint219",
         "kind": "brace_junction",
         "position_mm": [
           -5.9375,
@@ -5177,7 +5337,7 @@
         ]
       },
       {
-        "id": "brace_joint223",
+        "id": "brace_joint220",
         "kind": "brace_junction",
         "position_mm": [
           -5.9375,
@@ -5186,25 +5346,16 @@
         ]
       },
       {
-        "id": "brace_joint224",
+        "id": "brace_joint221",
         "kind": "brace_junction",
         "position_mm": [
-          -3.125,
-          0.0,
-          5.1875
-        ]
-      },
-      {
-        "id": "brace_joint225",
-        "kind": "brace_junction",
-        "position_mm": [
-          -1.5625,
+          -4.375,
           2.5,
-          5.1875
+          5.051880896232311
         ]
       },
       {
-        "id": "brace_joint226",
+        "id": "brace_joint222",
         "kind": "brace_junction",
         "position_mm": [
           -2.1875,
@@ -5213,7 +5364,7 @@
         ]
       },
       {
-        "id": "brace_joint227",
+        "id": "brace_joint223",
         "kind": "brace_junction",
         "position_mm": [
           0.0,
@@ -5222,7 +5373,16 @@
         ]
       },
       {
-        "id": "brace_joint228",
+        "id": "brace_joint224",
+        "kind": "brace_junction",
+        "position_mm": [
+          0.0,
+          0.0,
+          5.051880896232311
+        ]
+      },
+      {
+        "id": "brace_joint225",
         "kind": "brace_junction",
         "position_mm": [
           2.875,
@@ -5231,16 +5391,16 @@
         ]
       },
       {
-        "id": "brace_joint229",
+        "id": "brace_joint226",
         "kind": "brace_junction",
         "position_mm": [
-          1.5625,
+          4.375,
           -2.5,
-          5.051880896232311
+          5.1875
         ]
       },
       {
-        "id": "brace_joint230",
+        "id": "brace_joint227",
         "kind": "brace_junction",
         "position_mm": [
           3.4375,
@@ -5249,7 +5409,7 @@
         ]
       },
       {
-        "id": "brace_joint231",
+        "id": "brace_joint228",
         "kind": "brace_junction",
         "position_mm": [
           5.625,
@@ -5258,7 +5418,7 @@
         ]
       },
       {
-        "id": "brace_joint232",
+        "id": "brace_joint229",
         "kind": "brace_junction",
         "position_mm": [
           5.9375,
@@ -5267,16 +5427,7 @@
         ]
       },
       {
-        "id": "brace_joint233",
-        "kind": "brace_junction",
-        "position_mm": [
-          7.5,
-          -2.5,
-          4.875
-        ]
-      },
-      {
-        "id": "brace_joint234",
+        "id": "brace_joint230",
         "kind": "brace_junction",
         "position_mm": [
           9.0625,
@@ -5285,7 +5436,7 @@
         ]
       },
       {
-        "id": "brace_joint235",
+        "id": "brace_joint231",
         "kind": "brace_junction",
         "position_mm": [
           12.5,
@@ -5294,7 +5445,25 @@
         ]
       },
       {
-        "id": "brace_joint236",
+        "id": "brace_joint232",
+        "kind": "brace_junction",
+        "position_mm": [
+          -2.6750000000000007,
+          -0.7250000000000014,
+          3.030384493975584
+        ]
+      },
+      {
+        "id": "brace_joint233",
+        "kind": "brace_junction",
+        "position_mm": [
+          -4.0625,
+          -0.9375,
+          1.626706290112606
+        ]
+      },
+      {
+        "id": "brace_joint234",
         "kind": "brace_junction",
         "position_mm": [
           -10.625,
@@ -5303,7 +5472,7 @@
         ]
       },
       {
-        "id": "brace_joint237",
+        "id": "brace_joint235",
         "kind": "brace_junction",
         "position_mm": [
           -11.075000000000001,
@@ -5312,7 +5481,7 @@
         ]
       },
       {
-        "id": "brace_joint238",
+        "id": "brace_joint236",
         "kind": "brace_junction",
         "position_mm": [
           -10.625,
@@ -5321,7 +5490,7 @@
         ]
       },
       {
-        "id": "brace_joint239",
+        "id": "brace_joint237",
         "kind": "brace_junction",
         "position_mm": [
           -10.625,
@@ -5330,7 +5499,7 @@
         ]
       },
       {
-        "id": "brace_joint240",
+        "id": "brace_joint238",
         "kind": "brace_junction",
         "position_mm": [
           -11.875,
@@ -5339,7 +5508,7 @@
         ]
       },
       {
-        "id": "brace_joint241",
+        "id": "brace_joint239",
         "kind": "brace_junction",
         "position_mm": [
           -7.5,
@@ -5348,7 +5517,7 @@
         ]
       },
       {
-        "id": "brace_joint242",
+        "id": "brace_joint240",
         "kind": "brace_junction",
         "position_mm": [
           -4.375,
@@ -5357,7 +5526,7 @@
         ]
       },
       {
-        "id": "brace_joint243",
+        "id": "brace_joint241",
         "kind": "brace_junction",
         "position_mm": [
           -4.625000000000002,
@@ -5366,7 +5535,7 @@
         ]
       },
       {
-        "id": "brace_joint244",
+        "id": "brace_joint242",
         "kind": "brace_junction",
         "position_mm": [
           -5.9375,
@@ -5375,7 +5544,7 @@
         ]
       },
       {
-        "id": "brace_joint245",
+        "id": "brace_joint243",
         "kind": "brace_junction",
         "position_mm": [
           -7.5,
@@ -5384,16 +5553,16 @@
         ]
       },
       {
-        "id": "brace_joint246",
+        "id": "brace_joint244",
         "kind": "brace_junction",
         "position_mm": [
-          -4.0625,
-          -0.9375,
-          1.406556402002255
+          -1.875,
+          -3.125,
+          0.42305898398896213
         ]
       },
       {
-        "id": "brace_joint247",
+        "id": "brace_joint245",
         "kind": "brace_junction",
         "position_mm": [
           -1.5625,
@@ -5402,16 +5571,7 @@
         ]
       },
       {
-        "id": "brace_joint248",
-        "kind": "brace_junction",
-        "position_mm": [
-          -1.875,
-          -3.125,
-          0.4805444536567034
-        ]
-      },
-      {
-        "id": "brace_joint249",
+        "id": "brace_joint246",
         "kind": "brace_junction",
         "position_mm": [
           -2.1875,
@@ -5420,7 +5580,7 @@
         ]
       },
       {
-        "id": "brace_joint250",
+        "id": "brace_joint247",
         "kind": "brace_junction",
         "position_mm": [
           -3.125,
@@ -5429,7 +5589,7 @@
         ]
       },
       {
-        "id": "brace_joint251",
+        "id": "brace_joint248",
         "kind": "brace_junction",
         "position_mm": [
           1.5625,
@@ -5438,7 +5598,7 @@
         ]
       },
       {
-        "id": "brace_joint252",
+        "id": "brace_joint249",
         "kind": "brace_junction",
         "position_mm": [
           0.9249999999999972,
@@ -5447,7 +5607,7 @@
         ]
       },
       {
-        "id": "brace_joint253",
+        "id": "brace_joint250",
         "kind": "brace_junction",
         "position_mm": [
           2.875,
@@ -5456,7 +5616,7 @@
         ]
       },
       {
-        "id": "brace_joint254",
+        "id": "brace_joint251",
         "kind": "brace_junction",
         "position_mm": [
           3.75,
@@ -5465,7 +5625,7 @@
         ]
       },
       {
-        "id": "brace_joint255",
+        "id": "brace_joint252",
         "kind": "brace_junction",
         "position_mm": [
           3.4375,
@@ -5474,7 +5634,7 @@
         ]
       },
       {
-        "id": "brace_joint256",
+        "id": "brace_joint253",
         "kind": "brace_junction",
         "position_mm": [
           3.125,
@@ -5483,7 +5643,7 @@
         ]
       },
       {
-        "id": "brace_joint257",
+        "id": "brace_joint254",
         "kind": "brace_junction",
         "position_mm": [
           5.625,
@@ -5492,7 +5652,7 @@
         ]
       },
       {
-        "id": "brace_joint258",
+        "id": "brace_joint255",
         "kind": "brace_junction",
         "position_mm": [
           5.625,
@@ -5501,16 +5661,16 @@
         ]
       },
       {
-        "id": "brace_joint259",
+        "id": "brace_joint256",
         "kind": "brace_junction",
         "position_mm": [
           4.375,
           -2.5,
-          0.7465304528350067
+          0.746530452835007
         ]
       },
       {
-        "id": "brace_joint260",
+        "id": "brace_joint257",
         "kind": "brace_junction",
         "position_mm": [
           5.9375,
@@ -5519,7 +5679,7 @@
         ]
       },
       {
-        "id": "brace_joint261",
+        "id": "brace_joint258",
         "kind": "brace_junction",
         "position_mm": [
           4.375,
@@ -5528,7 +5688,7 @@
         ]
       },
       {
-        "id": "brace_joint262",
+        "id": "brace_joint259",
         "kind": "brace_junction",
         "position_mm": [
           9.0625,
@@ -5537,7 +5697,7 @@
         ]
       },
       {
-        "id": "brace_joint263",
+        "id": "brace_joint260",
         "kind": "brace_junction",
         "position_mm": [
           7.5,
@@ -5546,7 +5706,7 @@
         ]
       },
       {
-        "id": "brace_joint264",
+        "id": "brace_joint261",
         "kind": "brace_junction",
         "position_mm": [
           12.5,
@@ -5555,7 +5715,7 @@
         ]
       },
       {
-        "id": "brace_joint265",
+        "id": "brace_joint262",
         "kind": "brace_junction",
         "position_mm": [
           11.25,
@@ -5577,6 +5737,7 @@
       "plate_fit": "pass",
       "raster_connectivity": "pass",
       "support_anchor_load": "pass",
+      "support_collisions": "pass",
       "support_coverage": "pass",
       "support_routes": "pass",
       "support_slenderness": "pass",
@@ -5589,10 +5750,10 @@
         "code": "transient_trap",
         "details": {
           "definition": "empty space enclosed by already-printed material except toward the growth direction",
-          "peak_layer": 23,
-          "peak_volume_mm3": 9.719999999580542e-05
+          "peak_layer": 104,
+          "peak_volume_mm3": 0.00029159999999580575
         },
-        "layer": 23,
+        "layer": 104,
         "message": "Empty space is enclosed by already-printed material during part of the build",
         "position_mm": null,
         "severity": "warning"
@@ -5660,7 +5821,7 @@
             {
               "name": "supports_and_raft",
               "orientation": "closed_positive",
-              "triangles": 76684
+              "triangles": 29630
             }
           ],
           "max_displacement_mm": 0.0,
@@ -5679,7 +5840,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 5993,
+          "candidate_triangle_count": 5897,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -5692,7 +5853,7 @@
           "maximum_score": 5.639623501376768,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
-          "region_count": 169,
+          "region_count": 175,
           "regions": [
             {
               "area_mm2": 563.9623501376768,
@@ -5778,11 +5939,11 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 76692,
+          "source_triangle_count": 29638,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 3,
-          "total_region_count": 169
+          "total_region_count": 175
         },
         "layer": null,
         "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -7242,8 +7403,8 @@
       {
         "code": "ignored_support_bottlenecks",
         "details": {
-          "bottlenecked_components": 40,
-          "bottlenecked_volume_mm3": 0.21949537148631468,
+          "bottlenecked_components": 23,
+          "bottlenecked_volume_mm3": 0.15298162255106781,
           "enclosed_components": 0,
           "policy": "ignore"
         },
@@ -7268,20 +7429,20 @@
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 2,
-            "core_volume_mm3": 0.013302749787049376,
+            "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -5.392096098885261,
-              0.6259261256241384,
-              4.231421876608173
+              -3.1353377646942366,
+              -1.6308322085668863,
+              5.547864238219604
             ],
             "seed_zyx": [
-              24,
-              85,
-              53
+              31,
+              73,
+              65
             ],
             "void_class": "support",
-            "volume_mm3": 0.013302749787049376
+            "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
@@ -7290,14 +7451,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -4.4517801263056676,
-              -0.1263266524395359,
-              5.359801043703685
+              -3.511464153726074,
+              -1.2547058195350473,
+              5.547864238219604
             ],
             "seed_zyx": [
-              30,
-              81,
-              58
+              31,
+              75,
+              63
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7309,14 +7470,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -4.263716931789748,
-              -0.502453041471373,
-              5.547864238219604
+              -3.3234009592101543,
+              -1.6308322085668863,
+              5.735927432735523
             ],
             "seed_zyx": [
-              31,
-              79,
-              59
+              32,
+              73,
+              64
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7328,14 +7489,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -4.4517801263056676,
-              -0.3143898469554536,
-              5.547864238219604
+              -3.511464153726074,
+              -1.4427690140509668,
+              5.735927432735523
             ],
             "seed_zyx": [
-              31,
-              80,
-              58
+              32,
+              74,
+              63
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -7347,79 +7508,22 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -4.639843320821585,
-              -0.1263266524395359,
-              5.547864238219604
+              -3.6995273482419915,
+              -1.2547058195350473,
+              5.735927432735523
             ],
             "seed_zyx": [
-              31,
-              81,
-              57
+              32,
+              75,
+              62
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 7,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.4517801263056676,
-              -0.502453041471373,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              79,
-              58
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 8,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.639843320821585,
-              -0.3143898469554536,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              80,
-              57
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 9,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -4.827906515337505,
-              -0.1263266524395359,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              81,
-              56
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 10,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -7436,66 +7540,9 @@
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 11,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.639843320821585,
-              -0.502453041471373,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              79,
-              57
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 12,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.827906515337505,
-              -0.3143898469554536,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              80,
-              56
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 13,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.015969709853424,
-              -0.1263266524395359,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              81,
-              55
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 14,
+            "component": 8,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -7514,7 +7561,7 @@
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 15,
+            "component": 9,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -7526,508 +7573,6 @@
               34,
               48,
               87
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 16,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              0.8139893201400579,
-              -6.144348876948936,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              49,
-              86
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 17,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.827906515337505,
-              -0.502453041471373,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              79,
-              56
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 18,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.015969709853424,
-              -0.3143898469554536,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              80,
-              55
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 19,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.204032904369342,
-              -0.1263266524395359,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              81,
-              54
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 20,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              0.8139893201400579,
-              -6.332412071464855,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              48,
-              86
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 21,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.015969709853424,
-              -0.502453041471373,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              79,
-              55
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 22,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.204032904369342,
-              -0.3143898469554536,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              80,
-              54
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 23,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.392096098885261,
-              -0.1263266524395359,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              81,
-              53
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 24,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.580159293401181,
-              0.06173654207638357,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              82,
-              52
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 25,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.7682224879170985,
-              0.24979973659230126,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              83,
-              51
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 26,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              1.7543052927196516,
-              -7.460791238560367,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              42,
-              91
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 27,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              1.5662420982037322,
-              -7.272728044044449,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              43,
-              90
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 28,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.204032904369342,
-              -0.502453041471373,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              79,
-              54
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 29,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.392096098885261,
-              -0.3143898469554536,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              80,
-              53
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 30,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.580159293401181,
-              -0.1263266524395359,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              81,
-              52
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 31,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.7682224879170985,
-              0.06173654207638357,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              82,
-              51
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 32,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.956285682433018,
-              0.24979973659230126,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              83,
-              50
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 33,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              1.7543052927196516,
-              -7.648854433076286,
-              6.676243405315117
-            ],
-            "seed_zyx": [
-              37,
-              41,
-              91
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          }
-        ],
-        "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
-        "bottlenecked_components": 40,
-        "bottlenecked_volume_mm3": 0.2727063706345122,
-        "classification": "model_only_absence",
-        "classified": true,
-        "clearance_radius_mm": 0.5641895835477563,
-        "drainage_chambers": [
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 2,
-            "core_volume_mm3": 0.013302749787049376,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.392096098885261,
-              0.6259261256241384,
-              4.231421876608173
-            ],
-            "seed_zyx": [
-              24,
-              85,
-              53
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.013302749787049376
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 3,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -4.4517801263056676,
-              -0.1263266524395359,
-              5.359801043703685
-            ],
-            "seed_zyx": [
-              30,
-              81,
-              58
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 4,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.263716931789748,
-              -0.502453041471373,
-              5.547864238219604
-            ],
-            "seed_zyx": [
-              31,
-              79,
-              59
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 5,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.4517801263056676,
-              -0.3143898469554536,
-              5.547864238219604
-            ],
-            "seed_zyx": [
-              31,
-              80,
-              58
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 6,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -4.639843320821585,
-              -0.1263266524395359,
-              5.547864238219604
-            ],
-            "seed_zyx": [
-              31,
-              81,
-              57
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 7,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.4517801263056676,
-              -0.502453041471373,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              79,
-              58
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 8,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.639843320821585,
-              -0.3143898469554536,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              80,
-              57
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 9,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -4.827906515337505,
-              -0.1263266524395359,
-              5.735927432735523
-            ],
-            "seed_zyx": [
-              32,
-              81,
-              56
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -8039,269 +7584,41 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              1.0020525146559773,
+              0.8139893201400579,
               -6.144348876948936,
-              5.923990627251442
+              6.11205382176736
             ],
             "seed_zyx": [
-              33,
+              34,
               49,
-              87
+              86
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 11,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
+            "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -4.639843320821585,
-              -0.502453041471373,
-              5.923990627251442
+              0.8139893201400579,
+              -6.332412071464855,
+              6.300117016283279
             ],
             "seed_zyx": [
-              33,
-              79,
-              57
+              35,
+              48,
+              86
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
             "component": 12,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.827906515337505,
-              -0.3143898469554536,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              80,
-              56
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 13,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.015969709853424,
-              -0.1263266524395359,
-              5.923990627251442
-            ],
-            "seed_zyx": [
-              33,
-              81,
-              55
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 14,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              1.1901157091718968,
-              -6.5204752659807745,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              47,
-              88
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 15,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              1.0020525146559773,
-              -6.332412071464855,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              48,
-              87
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 16,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              0.8139893201400579,
-              -6.144348876948936,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              49,
-              86
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 17,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -4.827906515337505,
-              -0.502453041471373,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              79,
-              56
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 18,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.015969709853424,
-              -0.3143898469554536,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              80,
-              55
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 19,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.204032904369342,
-              -0.1263266524395359,
-              6.11205382176736
-            ],
-            "seed_zyx": [
-              34,
-              81,
-              54
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 20,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              0.8139893201400579,
-              -6.332412071464855,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              48,
-              86
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 21,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.015969709853424,
-              -0.502453041471373,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              79,
-              55
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 22,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.204032904369342,
-              -0.3143898469554536,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              80,
-              54
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 23,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -5.392096098885261,
-              -0.1263266524395359,
-              6.300117016283279
-            ],
-            "seed_zyx": [
-              35,
-              81,
-              53
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 24,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -8320,7 +7637,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 25,
+            "component": 13,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -8339,7 +7656,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 26,
+            "component": 14,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -8358,7 +7675,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 27,
+            "component": 15,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -8375,49 +7692,11 @@
             "volume_mm3": 0.006651374893524688
           },
           {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 28,
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 16,
             "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.204032904369342,
-              -0.502453041471373,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              79,
-              54
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 29,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.392096098885261,
-              -0.3143898469554536,
-              6.4881802107991975
-            ],
-            "seed_zyx": [
-              36,
-              80,
-              53
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 30,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
+            "opening_mm2": 0.8862457275390625,
             "position_mm": [
               -5.580159293401181,
               -0.1263266524395359,
@@ -8434,7 +7713,7 @@
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 31,
+            "component": 17,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -8453,7 +7732,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 32,
+            "component": 18,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -8472,7 +7751,7 @@
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 33,
+            "component": 19,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -8491,7 +7770,7 @@
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 34,
+            "component": 20,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -8504,12 +7783,13 @@
               42,
               90
             ],
+            "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 35,
+            "component": 21,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -8522,48 +7802,13 @@
               43,
               89
             ],
+            "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 36,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.392096098885261,
-              -0.502453041471373,
-              6.676243405315117
-            ],
-            "seed_zyx": [
-              37,
-              79,
-              53
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 37,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.6665191650390626,
-            "position_mm": [
-              -5.580159293401181,
-              -0.3143898469554536,
-              6.676243405315117
-            ],
-            "seed_zyx": [
-              37,
-              80,
-              52
-            ],
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.6665191650390626,
-            "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 38,
+            "component": 22,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -8576,12 +7821,13 @@
               81,
               51
             ],
+            "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 39,
+            "component": 23,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
@@ -8594,12 +7840,13 @@
               82,
               50
             ],
+            "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.8862457275390625,
             "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 40,
+            "component": 24,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
@@ -8612,29 +7859,457 @@
               83,
               49
             ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          }
+        ],
+        "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
+        "bottlenecked_components": 23,
+        "bottlenecked_volume_mm3": 0.15298162255106781,
+        "classification": "model_only_absence",
+        "classified": true,
+        "clearance_radius_mm": 0.5641895835477563,
+        "drainage_chambers": [
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 2,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -3.1353377646942366,
+              -1.6308322085668863,
+              5.547864238219604
+            ],
+            "seed_zyx": [
+              31,
+              73,
+              65
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 3,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -3.511464153726074,
+              -1.2547058195350473,
+              5.547864238219604
+            ],
+            "seed_zyx": [
+              31,
+              75,
+              63
+            ],
+            "void_class": "support",
             "volume_mm3": 0.006651374893524688
           },
           {
             "bottleneck_area_mm2": 0.6665191650390626,
             "bottleneck_area_upper_mm2": 0.6729125976562501,
-            "component": 41,
+            "component": 4,
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.6665191650390626,
             "position_mm": [
-              -5.580159293401181,
-              -0.502453041471373,
-              6.8643065998310355
+              -3.3234009592101543,
+              -1.6308322085668863,
+              5.735927432735523
             ],
             "seed_zyx": [
-              38,
-              79,
+              32,
+              73,
+              64
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 5,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -3.511464153726074,
+              -1.4427690140509668,
+              5.735927432735523
+            ],
+            "seed_zyx": [
+              32,
+              74,
+              63
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 6,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -3.6995273482419915,
+              -1.2547058195350473,
+              5.735927432735523
+            ],
+            "seed_zyx": [
+              32,
+              75,
+              62
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 7,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.0020525146559773,
+              -6.144348876948936,
+              5.923990627251442
+            ],
+            "seed_zyx": [
+              33,
+              49,
+              87
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 8,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.1901157091718968,
+              -6.5204752659807745,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              47,
+              88
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 9,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              1.0020525146559773,
+              -6.332412071464855,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              48,
+              87
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 10,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              0.8139893201400579,
+              -6.144348876948936,
+              6.11205382176736
+            ],
+            "seed_zyx": [
+              34,
+              49,
+              86
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 11,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              0.8139893201400579,
+              -6.332412071464855,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              48,
+              86
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 12,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.580159293401181,
+              0.06173654207638357,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              82,
               52
             ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 13,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.7682224879170985,
+              0.24979973659230126,
+              6.300117016283279
+            ],
+            "seed_zyx": [
+              35,
+              83,
+              51
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 14,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.7543052927196516,
+              -7.460791238560367,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              42,
+              91
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 15,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.5662420982037322,
+              -7.272728044044449,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              43,
+              90
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 16,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.580159293401181,
+              -0.1263266524395359,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              81,
+              52
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 17,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.7682224879170985,
+              0.06173654207638357,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              82,
+              51
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 18,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -5.956285682433018,
+              0.24979973659230126,
+              6.4881802107991975
+            ],
+            "seed_zyx": [
+              36,
+              83,
+              50
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 19,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.7543052927196516,
+              -7.648854433076286,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              41,
+              91
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 20,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              1.5662420982037322,
+              -7.460791238560367,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              42,
+              90
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 21,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              1.3781789036878163,
+              -7.272728044044449,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              43,
+              89
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 22,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.7682224879170985,
+              -0.1263266524395359,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              81,
+              51
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.6665191650390626,
+            "bottleneck_area_upper_mm2": 0.6729125976562501,
+            "component": 23,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.6665191650390626,
+            "position_mm": [
+              -5.956285682433018,
+              0.06173654207638357,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              82,
+              50
+            ],
+            "void_class": "support",
+            "volume_mm3": 0.006651374893524688
+          },
+          {
+            "bottleneck_area_mm2": 0.8862457275390625,
+            "bottleneck_area_upper_mm2": 0.89361572265625,
+            "component": 24,
+            "core_volume_mm3": 0.006651374893524688,
+            "opening_mm2": 0.8862457275390625,
+            "position_mm": [
+              -6.144348876948936,
+              0.24979973659230126,
+              6.676243405315117
+            ],
+            "seed_zyx": [
+              37,
+              83,
+              49
+            ],
+            "void_class": "support",
             "volume_mm3": 0.006651374893524688
           }
         ],
         "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
-        "drainage_chambers_total": 40,
+        "drainage_chambers_total": 23,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,
@@ -8651,8 +8326,8 @@
         "occupancy_closed": true,
         "sampling": "XY cell centers and Z subsamples; sub-grid walls may be missed",
         "status": "complete",
-        "support_bottlenecked_components": 40,
-        "support_bottlenecked_volume_mm3": 0.21949537148631468,
+        "support_bottlenecked_components": 23,
+        "support_bottlenecked_volume_mm3": 0.15298162255106781,
         "support_enclosed_components": 0,
         "unclosed_rows": 0,
         "unclosed_slices": 0,
@@ -8669,19 +8344,19 @@
         "model_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 958,
-        "peak_present_trapped_layer": 23,
-        "peak_present_trapped_volume_mm3": 9.719999999580542e-05,
+        "nodes": 984,
+        "peak_present_trapped_layer": 104,
+        "peak_present_trapped_volume_mm3": 0.00029159999999580575,
         "support_count": 0,
         "support_volume_mm3": 0.0,
         "volume_mm3": 0.0
       },
-      "exposed_pixels": 215583144,
+      "exposed_pixels": 214311269,
       "growth_decimation": 8,
       "growth_violation_pixels": 0,
       "ignored_support_bottlenecks": {
-        "bottlenecked_components": 40,
-        "bottlenecked_volume_mm3": 0.21949537148631468,
+        "bottlenecked_components": 23,
+        "bottlenecked_volume_mm3": 0.15298162255106781,
         "enclosed_components": 0,
         "policy": "ignore"
       },
@@ -8700,7 +8375,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 5993,
+        "candidate_triangle_count": 5897,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -8713,7 +8388,7 @@
         "maximum_score": 5.639623501376768,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
-        "region_count": 169,
+        "region_count": 175,
         "regions": [
           {
             "area_mm2": 563.9623501376768,
@@ -8799,11 +8474,11 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 76692,
+        "source_triangle_count": 29638,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 3,
-        "total_region_count": 169
+        "total_region_count": 175
       },
       "pixel_pitch_mm": [
         0.018,
@@ -8812,12 +8487,12 @@
       "raster_volume_by_group": {
         "model_mm3": 2645.1037134,
         "model_pixels": 163278007,
-        "supports_mm3": 847.3432194,
-        "supports_pixels": 52305137,
-        "total_mm3": 3492.4469327999996,
-        "total_pixels": 215583144
+        "supports_mm3": 826.7388443999998,
+        "supports_pixels": 51033262,
+        "total_mm3": 3471.8425577999997,
+        "total_pixels": 214311269
       },
-      "raster_volume_mm3": 3492.4469327999996,
+      "raster_volume_mm3": 3471.8425577999997,
       "reopened": {
         "bounds": [
           [
@@ -8843,26 +8518,36 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "7940cfbed94281c2d232454afb4fb0c395406321af5daaa208d15ea8facfb14e",
-        "triangles": 76692
+        "sha256": "891cf7157a10731f8a5855a42b7fa1914ade2ba1a4d23b3504a425cb404c0221",
+        "triangles": 29638
       },
       "support_collisions": {
-        "allowance_mm": 2.6500000000000004,
-        "basis": "exact boolean of support solids against each part; graph capsules for support pairs; tip and anchor pieces are expected",
-        "expected_pieces": 0,
+        "basis": "per-layer raster of the model AND the supports on the printer lattice, outside every contact and model-anchor zone; graph capsules for support pairs",
+        "examples": [],
+        "ignored_components": 0,
         "intrusion_volume_mm3": 0.0,
         "intrusions": 0,
-        "parts": [
-          {
-            "checked": false,
-            "part": 0
-          }
+        "layer_height_mm": 0.05,
+        "layers_scanned": 105,
+        "layers_with_intrusion": 0,
+        "max_thickness_mm": 0.0,
+        "method": "per_layer_raster",
+        "min_component_pixels": 2,
+        "offenders": {
+          "contacts": [],
+          "edge_kinds": {},
+          "trees": []
+        },
+        "pixel_mm": [
+          0.018,
+          0.018
         ],
-        "status": "not_run: no exact part solid to intersect",
+        "raft_top_mm": 1.0,
+        "status": "complete",
         "support_overlap_examples": [],
         "support_overlaps": 0,
-        "unchecked_parts": 1,
-        "worst": null
+        "worst": null,
+        "zones": 73
       },
       "support_void_policy": "ignore",
       "supports": {
@@ -8922,7 +8607,7 @@
           "removal": "connected grid, perimeter rim and foot tree; vertical openings",
           "rotation_deg": 0.0,
           "skeleton_edges": 68,
-          "skeleton_length_mm": 163.97486890249692,
+          "skeleton_length_mm": 163.98865139859384,
           "solid": true,
           "strut_width_mm": 0.9,
           "top_area_mm2": 619.8372783365015,
@@ -8934,7 +8619,7 @@
         "brace_angle_deg": 45.0,
         "brace_azimuth_deg": 0.0,
         "brace_branches_per_node": 1,
-        "brace_candidates_examined": 159,
+        "brace_candidates_examined": 158,
         "brace_destination": "supports",
         "brace_diameter_mm": 0.6,
         "brace_geometry": "downward 45 degrees; origins descend from full-width shoulders",
@@ -8945,36 +8630,43 @@
         "brace_origins_examined": 97,
         "brace_pattern": "alternating",
         "brace_rejections": {
-          "bounds_rejected": 31,
+          "bounds_rejected": 30,
           "collision_rejected": 0,
           "duplicate_rejected": 0,
           "foot_rejected": 0,
           "length_rejected": 0,
-          "no_destination_rejected": 30,
-          "pattern_rejected": 62,
-          "spacing_rejected": 59,
+          "no_destination_rejected": 32,
+          "pattern_rejected": 65,
+          "spacing_rejected": 56,
           "support_collision_rejected": 0,
-          "ungrounded_rejected": 3
+          "ungrounded_rejected": 2
         },
         "brace_spacing_mm": 5.0,
-        "braces": 37,
+        "braces": 36,
         "braces_capped": false,
         "braces_collision_rejected": 0,
+        "clearance_refusals_by_kind": {
+          "anchor_tip": 10,
+          "tip_cone": 141
+        },
         "contact_load_limit_mm2": 36.0,
         "contact_parameters": {
           "authored": 0,
           "matched": 0,
           "unmatched": 0
         },
+        "contact_shift_radius_mm": 1.0,
         "contacts_blocked_by_policy": 0,
         "contacts_dropped_attached": 4,
         "contacts_duplicate": 0,
         "contacts_failed": 0,
         "contacts_in_sealed_cavities": 0,
         "contacts_requested": 79,
-        "contacts_routed": 72,
-        "contacts_skipped_density": 3,
-        "contacts_with_shortened_tip": 3,
+        "contacts_routed": 71,
+        "contacts_shifted": 1,
+        "contacts_skipped_density": 4,
+        "contacts_tilted": 1,
+        "contacts_with_shortened_tip": 2,
         "coverage": "pass",
         "coverage_basis": "sampled downward faces; geometric reach, not strength",
         "coverage_gap_limit_mm": 3.0,
@@ -8997,47 +8689,41 @@
         "manual_contacts": 0,
         "max_contact_gap_mm": 2.190961546901269,
         "max_contact_load_mm2_actual": 8.480894687791238,
-        "max_pillar_length_mm": 8.74365827623593,
-        "mean_contact_gap_mm": 1.007354714947494,
+        "max_pillar_length_mm": 8.90460959892059,
+        "mean_contact_gap_mm": 1.00756642427119,
         "mechanics": "configured heuristic limits; not a strength proof",
-        "min_tip_length_mm": 0.3,
-        "min_tip_used_mm": 0.30000000000000004,
+        "min_tip_length_mm": 0.5,
+        "min_tip_used_mm": 0.5,
         "model_anchor": {
-          "candidates_rejected": 1,
+          "candidates_rejected": 2,
           "clearance_basis": "column-grid footprint and central-column penetration; not exact surface clearance",
           "diameter_basis": "configured endpoint diameter; 0 derives the chosen middle diameter",
           "diameter_mm": 0.4,
           "examples": [
             {
-              "bottom_z_mm": 6.699999999999999,
-              "contact": "contact51",
-              "diameter_mm": 0.4,
-              "junction_z_mm": 8.85,
-              "surface_z_mm": 6.85
-            },
-            {
               "bottom_z_mm": 8.35,
               "contact": "contact54",
               "diameter_mm": 0.4,
-              "junction_z_mm": 9.7,
+              "junction_z_mm": 9.5,
               "surface_z_mm": 8.5
             },
             {
-              "bottom_z_mm": 8.950000000000001,
+              "bottom_z_mm": 8.35,
               "contact": "contact58",
               "diameter_mm": 0.4,
-              "junction_z_mm": 9.7,
-              "surface_z_mm": 9.100000000000001
+              "junction_z_mm": 9.5,
+              "surface_z_mm": 8.5
             }
           ],
           "examples_capped_at": 256,
           "length_mm": 2.0,
           "penetration_mm": 0.15,
           "reasons": {
-            "policy_allow": 3
+            "policy_allow": 2
           },
           "rejections": {
-            "existing_tip": 1
+            "existing_tip": 1,
+            "gap_too_short": 1
           },
           "shape": "cone",
           "short_gap_pillars": 0,
@@ -9046,22 +8732,6 @@
         },
         "model_anchor_policy": "allow",
         "model_anchors": [
-          {
-            "anchor_mm": [
-              -4.375,
-              -2.5,
-              6.85
-            ],
-            "contact_mm": [
-              -4.375,
-              -2.5,
-              10.0
-            ],
-            "level_failures": {},
-            "plate_route_existed": false,
-            "plate_xy_mm": null,
-            "reason": "policy_allow"
-          },
           {
             "anchor_mm": [
               -3.125,
@@ -9080,12 +8750,12 @@
           },
           {
             "anchor_mm": [
-              -1.5625,
+              -1.0625,
               -7.5,
-              9.1
+              8.5
             ],
             "contact_mm": [
-              -1.5625,
+              -1.0625,
               -7.5,
               10.0
             ],
@@ -9134,18 +8804,19 @@
         "removed_contacts_involved": 0,
         "removed_contacts_mm": [],
         "routing": {
-          "branched": 3,
-          "model_anchor": 3,
-          "vertical": 66
+          "branched": 4,
+          "model_anchor": 2,
+          "vertical": 65
         },
         "routing_levels": {
-          "branched": 3,
-          "model_anchor": 3,
+          "branched": 4,
+          "model_anchor": 2,
           "multi_segment": 0,
           "trunk_join": 0,
           "unroutable": 4,
-          "vertical": 66
+          "vertical": 65
         },
+        "shift_mm_max": 0.5,
         "small_model_pillars": 0,
         "small_pillar": {
           "diameter_mm": 0.0,
@@ -9159,9 +8830,11 @@
         },
         "small_pillars": 0,
         "spacing_mm": 3.0,
+        "support_clearance_mm": 0.3,
         "suppressed_contacts": 0,
-        "tip_base_diameter_mm": 0.9,
+        "tip_base_diameter_mm": 0.8,
         "tip_length_mm": 2.0,
+        "tip_tilt_max_deg": 30.0,
         "tips_joined_to_supports": 0,
         "tree": {
           "clusters": 0,
@@ -9177,13 +8850,13 @@
           "basis": "longest vertical run between brace joints, the foot and the top of each pillar; pillars standing on the model are braced only when support.brace_model_pillars is enabled",
           "model": {
             "braced_pillars": 0,
-            "max_mm": 2.0,
-            "max_slenderness": 5.0,
-            "median_mm": 1.2,
-            "pillars": 3
+            "max_mm": 1.0,
+            "max_slenderness": 2.5,
+            "median_mm": 1.0,
+            "pillars": 2
           },
           "plate": {
-            "braced_pillars": 36,
+            "braced_pillars": 35,
             "max_mm": 8.0,
             "max_slenderness": 8.89,
             "median_mm": 3.0,
@@ -9200,13 +8873,13 @@
         "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {
-          "branch_exhausted": 4
+          "support_clearance": 4
         }
       },
       "transient_traps": {
         "definition": "empty space enclosed by already-printed material except toward the growth direction",
-        "peak_layer": 23,
-        "peak_volume_mm3": 9.719999999580542e-05
+        "peak_layer": 104,
+        "peak_volume_mm3": 0.00029159999999580575
       },
       "union_raster_parity": {
         "examples": [],
@@ -9216,7 +8889,7 @@
       },
       "unsupported_overhangs": {
         "basis": "downward-face samples at the configured overhang angle, matched to routed contacts by distance; plate-height samples are excluded",
-        "contact_count": 72,
+        "contact_count": 71,
         "diagnostic_examples_capped": 128,
         "does_not_establish": "that a covered sample is strong enough, or that an uncovered one fails",
         "downward_area_mm2": 400.0,

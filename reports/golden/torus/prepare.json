@@ -21,7 +21,7 @@
   "diagnostics": [],
   "export": {
     "path": "prepared.stl",
-    "triangles": 90006,
+    "triangles": 43816,
     "warned": false,
     "written": true
   },
@@ -58,12 +58,12 @@
   "model_class_overlay": {},
   "passes": [
     {
-      "exported_triangles": 90006,
+      "exported_triangles": 43816,
       "kind": "full_reslice",
       "pass": 1,
       "plate_fit": true,
       "raft": true,
-      "raster_volume_mm3": 4769.3790306,
+      "raster_volume_mm3": 4745.7367182,
       "supports": {
         "allow_part_to_part": true,
         "analysis": {
@@ -159,12 +159,14 @@
         "braces": 43,
         "braces_capped": false,
         "braces_collision_rejected": 0,
+        "clearance_refusals_by_kind": {},
         "contact_load_limit_mm2": 36.0,
         "contact_parameters": {
           "authored": 0,
           "matched": 0,
           "unmatched": 0
         },
+        "contact_shift_radius_mm": 1.0,
         "contacts_blocked_by_policy": 0,
         "contacts_dropped_attached": 0,
         "contacts_duplicate": 0,
@@ -172,7 +174,9 @@
         "contacts_in_sealed_cavities": 0,
         "contacts_requested": 90,
         "contacts_routed": 90,
+        "contacts_shifted": 0,
         "contacts_skipped_density": 0,
+        "contacts_tilted": 0,
         "contacts_with_shortened_tip": 0,
         "coverage": "pass",
         "coverage_basis": "sampled downward faces; geometric reach, not strength",
@@ -199,7 +203,7 @@
         "max_pillar_length_mm": 4.171572685241699,
         "mean_contact_gap_mm": 0.9621889825912274,
         "mechanics": "configured heuristic limits; not a strength proof",
-        "min_tip_length_mm": 0.3,
+        "min_tip_length_mm": 0.5,
         "min_tip_used_mm": 2.0,
         "model_anchor": {
           "candidates_rejected": 0,
@@ -270,6 +274,7 @@
           "unroutable": 0,
           "vertical": 90
         },
+        "shift_mm_max": 0.0,
         "small_model_pillars": 0,
         "small_pillar": {
           "diameter_mm": 0.0,
@@ -283,9 +288,11 @@
         },
         "small_pillars": 0,
         "spacing_mm": 3.0,
+        "support_clearance_mm": 0.3,
         "suppressed_contacts": 0,
-        "tip_base_diameter_mm": 0.9,
+        "tip_base_diameter_mm": 0.8,
         "tip_length_mm": 2.0,
+        "tip_tilt_max_deg": 30.0,
         "tips_joined_to_supports": 0,
         "tree": {
           "clusters": 0,
@@ -333,8 +340,8 @@
           13.0
         ]
       ],
-      "union_triangles": 90006,
-      "union_volume_mm3": 4769.315875647322,
+      "union_triangles": 43816,
+      "union_volume_mm3": 4745.709013766485,
       "validation": {
         "checks": {
           "closed_surface": "pass",
@@ -354,216 +361,226 @@
           {
             "code": "enclosed_voids",
             "details": {
-              "count": 40,
+              "count": 42,
               "examples": [
                 {
-                  "component": 441,
-                  "first_layer": 101,
-                  "volume_mm3": 6.479999999999999e-05
-                },
-                {
-                  "component": 475,
-                  "first_layer": 101,
-                  "volume_mm3": 6.479999999999999e-05
-                },
-                {
-                  "component": 440,
-                  "first_layer": 101,
-                  "volume_mm3": 4.859999999999999e-05
-                },
-                {
-                  "component": 476,
-                  "first_layer": 101,
-                  "volume_mm3": 4.859999999999999e-05
-                },
-                {
-                  "component": 443,
-                  "first_layer": 101,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 445,
-                  "first_layer": 101,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 446,
-                  "first_layer": 101,
+                  "component": 450,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 452,
-                  "first_layer": 101,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 453,
-                  "first_layer": 101,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 454,
-                  "first_layer": 101,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 455,
-                  "first_layer": 101,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 456,
-                  "first_layer": 101,
+                  "first_layer": 106,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 457,
+                  "first_layer": 106,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 458,
+                  "first_layer": 106,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 460,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 461,
-                  "first_layer": 101,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 462,
-                  "first_layer": 101,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 463,
-                  "first_layer": 101,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 464,
-                  "first_layer": 101,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 465,
-                  "first_layer": 101,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
-                  "component": 471,
-                  "first_layer": 101,
+                  "component": 466,
+                  "first_layer": 106,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 467,
+                  "first_layer": 106,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 469,
+                  "first_layer": 106,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 470,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 472,
-                  "first_layer": 101,
+                  "first_layer": 106,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 474,
-                  "first_layer": 101,
+                  "first_layer": 107,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
-                  "component": 479,
-                  "first_layer": 102,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 480,
-                  "first_layer": 102,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 481,
-                  "first_layer": 102,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 482,
-                  "first_layer": 102,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 488,
-                  "first_layer": 104,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 489,
-                  "first_layer": 104,
+                  "component": 476,
+                  "first_layer": 107,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 492,
-                  "first_layer": 104,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 493,
-                  "first_layer": 104,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 494,
-                  "first_layer": 104,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 495,
-                  "first_layer": 104,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 496,
-                  "first_layer": 104,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 497,
-                  "first_layer": 104,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
-                  "component": 498,
-                  "first_layer": 104,
+                  "component": 500,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
-                  "component": 499,
-                  "first_layer": 104,
+                  "component": 501,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 502,
-                  "first_layer": 104,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 503,
-                  "first_layer": 104,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 504,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 505,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 506,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 507,
+                  "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
                   "component": 508,
-                  "first_layer": 105,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 511,
-                  "first_layer": 105,
-                  "volume_mm3": 1.6199999999999997e-05
-                },
-                {
-                  "component": 624,
                   "first_layer": 115,
                   "volume_mm3": 1.6199999999999997e-05
                 },
                 {
-                  "component": 626,
+                  "component": 509,
                   "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 512,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 513,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 514,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 515,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 516,
+                  "first_layer": 115,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 522,
+                  "first_layer": 117,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 523,
+                  "first_layer": 117,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 527,
+                  "first_layer": 118,
+                  "volume_mm3": 1.6199999999999997e-05
+                },
+                {
+                  "component": 528,
+                  "first_layer": 118,
                   "volume_mm3": 1.6199999999999997e-05
                 }
               ],
               "min_void_volume_mm3": 0.0,
               "negligible_count": 0,
               "negligible_volume_mm3": 0.0,
-              "nodes": 925,
-              "peak_present_trapped_layer": 115,
-              "peak_present_trapped_volume_mm3": 0.0008100000000332841,
-              "volume_mm3": 0.00081
+              "nodes": 811,
+              "peak_present_trapped_layer": 118,
+              "peak_present_trapped_volume_mm3": 0.000680400000018011,
+              "volume_mm3": 0.0006803999999999998
             },
             "layer": null,
             "message": "Enclosed empty-space components remain in rasterized output",
@@ -574,10 +591,10 @@
             "code": "transient_trap",
             "details": {
               "definition": "empty space enclosed by already-printed material except toward the growth direction",
-              "peak_layer": 115,
-              "peak_volume_mm3": 0.0008100000000332841
+              "peak_layer": 118,
+              "peak_volume_mm3": 0.000680400000018011
             },
-            "layer": 115,
+            "layer": 118,
             "message": "Empty space is enclosed by already-printed material during part of the build",
             "position_mm": null,
             "severity": "warning"
@@ -589,7 +606,7 @@
               "bottom_layer_top_mm": 0.2,
               "bottom_lift_speed": 0.05,
               "build_z_mm": 165.0,
-              "candidate_triangle_count": 5971,
+              "candidate_triangle_count": 3642,
               "heuristic": "uncalibrated geometry score; not a force or failure prediction",
               "layer_height_mm": 0.05,
               "limitations": [
@@ -602,7 +619,7 @@
               "maximum_score": 7.385692812003484,
               "normal_lift_speed": 0.05,
               "reference_lift_speed": 0.05,
-              "region_count": 2181,
+              "region_count": 21,
               "regions": [
                 {
                   "area_mm2": 738.5692812003483,
@@ -632,7 +649,7 @@
                   ]
                 },
                 {
-                  "area_mm2": 115.83320241027188,
+                  "area_mm2": 117.32392118710096,
                   "bottom_layer_intersection": false,
                   "bounds": [
                     [
@@ -647,12 +664,12 @@
                     ]
                   ],
                   "lift_speed": 0.05,
-                  "mean_z_mm": 5.038855134206984,
+                  "mean_z_mm": 5.038579751734023,
                   "normal_layer_intersection": true,
-                  "projected_area_mm2": 115.273053245603,
-                  "score": 1.1879332122246555,
+                  "projected_area_mm2": 116.7565631550683,
+                  "score": 1.2032194045806939,
                   "threshold": true,
-                  "triangle_count": 583,
+                  "triangle_count": 414,
                   "z_layer_span": [
                     100,
                     101
@@ -661,11 +678,11 @@
               ],
               "regions_truncated": false,
               "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-              "source_triangle_count": 90006,
+              "source_triangle_count": 43816,
               "status": "complete",
               "threshold_area_mm2": 100.0,
               "threshold_region_count": 2,
-              "total_region_count": 2181
+              "total_region_count": 21
             },
             "layer": null,
             "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -676,218 +693,228 @@
         "metrics": {
           "diagnostic_examples_capped": 128,
           "enclosed_voids": {
-            "count": 40,
+            "count": 42,
             "examples": [
               {
-                "component": 441,
-                "first_layer": 101,
-                "volume_mm3": 6.479999999999999e-05
-              },
-              {
-                "component": 475,
-                "first_layer": 101,
-                "volume_mm3": 6.479999999999999e-05
-              },
-              {
-                "component": 440,
-                "first_layer": 101,
-                "volume_mm3": 4.859999999999999e-05
-              },
-              {
-                "component": 476,
-                "first_layer": 101,
-                "volume_mm3": 4.859999999999999e-05
-              },
-              {
-                "component": 443,
-                "first_layer": 101,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 445,
-                "first_layer": 101,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 446,
-                "first_layer": 101,
+                "component": 450,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 452,
-                "first_layer": 101,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 453,
-                "first_layer": 101,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 454,
-                "first_layer": 101,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 455,
-                "first_layer": 101,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 456,
-                "first_layer": 101,
+                "first_layer": 106,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 457,
+                "first_layer": 106,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 458,
+                "first_layer": 106,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 460,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 461,
-                "first_layer": 101,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 462,
-                "first_layer": 101,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 463,
-                "first_layer": 101,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 464,
-                "first_layer": 101,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 465,
-                "first_layer": 101,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
-                "component": 471,
-                "first_layer": 101,
+                "component": 466,
+                "first_layer": 106,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 467,
+                "first_layer": 106,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 469,
+                "first_layer": 106,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 470,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 472,
-                "first_layer": 101,
+                "first_layer": 106,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 474,
-                "first_layer": 101,
+                "first_layer": 107,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
-                "component": 479,
-                "first_layer": 102,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 480,
-                "first_layer": 102,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 481,
-                "first_layer": 102,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 482,
-                "first_layer": 102,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 488,
-                "first_layer": 104,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 489,
-                "first_layer": 104,
+                "component": 476,
+                "first_layer": 107,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 492,
-                "first_layer": 104,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 493,
-                "first_layer": 104,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 494,
-                "first_layer": 104,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 495,
-                "first_layer": 104,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 496,
-                "first_layer": 104,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 497,
-                "first_layer": 104,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
-                "component": 498,
-                "first_layer": 104,
+                "component": 500,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
-                "component": 499,
-                "first_layer": 104,
+                "component": 501,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 502,
-                "first_layer": 104,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 503,
-                "first_layer": 104,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 504,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 505,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 506,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 507,
+                "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
                 "component": 508,
-                "first_layer": 105,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 511,
-                "first_layer": 105,
-                "volume_mm3": 1.6199999999999997e-05
-              },
-              {
-                "component": 624,
                 "first_layer": 115,
                 "volume_mm3": 1.6199999999999997e-05
               },
               {
-                "component": 626,
+                "component": 509,
                 "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 512,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 513,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 514,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 515,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 516,
+                "first_layer": 115,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 522,
+                "first_layer": 117,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 523,
+                "first_layer": 117,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 527,
+                "first_layer": 118,
+                "volume_mm3": 1.6199999999999997e-05
+              },
+              {
+                "component": 528,
+                "first_layer": 118,
                 "volume_mm3": 1.6199999999999997e-05
               }
             ],
             "min_void_volume_mm3": 0.0,
             "negligible_count": 0,
             "negligible_volume_mm3": 0.0,
-            "nodes": 925,
-            "peak_present_trapped_layer": 115,
-            "peak_present_trapped_volume_mm3": 0.0008100000000332841,
-            "volume_mm3": 0.00081
+            "nodes": 811,
+            "peak_present_trapped_layer": 118,
+            "peak_present_trapped_volume_mm3": 0.000680400000018011,
+            "volume_mm3": 0.0006803999999999998
           },
-          "exposed_pixels": 294406113,
+          "exposed_pixels": 292946711,
           "growth_decimation": 8,
           "growth_violation_pixels": 0,
           "island_components": 0,
@@ -900,7 +927,7 @@
             "bottom_layer_top_mm": 0.2,
             "bottom_lift_speed": 0.05,
             "build_z_mm": 165.0,
-            "candidate_triangle_count": 5971,
+            "candidate_triangle_count": 3642,
             "heuristic": "uncalibrated geometry score; not a force or failure prediction",
             "layer_height_mm": 0.05,
             "limitations": [
@@ -913,7 +940,7 @@
             "maximum_score": 7.385692812003484,
             "normal_lift_speed": 0.05,
             "reference_lift_speed": 0.05,
-            "region_count": 2181,
+            "region_count": 21,
             "regions": [
               {
                 "area_mm2": 738.5692812003483,
@@ -943,7 +970,7 @@
                 ]
               },
               {
-                "area_mm2": 115.83320241027188,
+                "area_mm2": 117.32392118710096,
                 "bottom_layer_intersection": false,
                 "bounds": [
                   [
@@ -958,12 +985,12 @@
                   ]
                 ],
                 "lift_speed": 0.05,
-                "mean_z_mm": 5.038855134206984,
+                "mean_z_mm": 5.038579751734023,
                 "normal_layer_intersection": true,
-                "projected_area_mm2": 115.273053245603,
-                "score": 1.1879332122246555,
+                "projected_area_mm2": 116.7565631550683,
+                "score": 1.2032194045806939,
                 "threshold": true,
-                "triangle_count": 583,
+                "triangle_count": 414,
                 "z_layer_span": [
                   100,
                   101
@@ -972,11 +999,11 @@
             ],
             "regions_truncated": false,
             "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-            "source_triangle_count": 90006,
+            "source_triangle_count": 43816,
             "status": "complete",
             "threshold_area_mm2": 100.0,
             "threshold_region_count": 2,
-            "total_region_count": 2181
+            "total_region_count": 21
           },
           "pixel_pitch_mm": [
             0.018,
@@ -985,12 +1012,12 @@
           "raster_volume_by_group": {
             "model_mm3": 3755.5244351999995,
             "model_pixels": 231822496,
-            "supports_mm3": 1013.8545954,
-            "supports_pixels": 62583617,
-            "total_mm3": 4769.3790306,
-            "total_pixels": 294406113
+            "supports_mm3": 990.2122829999998,
+            "supports_pixels": 61124215,
+            "total_mm3": 4745.7367182,
+            "total_pixels": 292946711
           },
-          "raster_volume_mm3": 4769.3790306,
+          "raster_volume_mm3": 4745.7367182,
           "reopened": {
             "bounds": [
               [
@@ -1016,8 +1043,8 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "938f10571f9352792b56df53dcebd52229b7de5857728e56ce40251962dc1df5",
-            "triangles": 90006
+            "sha256": "b94ffc570fb34be0c4e31e053b316ae7213fb5029885a2018c8a8dd657f3eef9",
+            "triangles": 43816
           },
           "supports": {
             "allow_part_to_part": true,
@@ -1114,12 +1141,14 @@
             "braces": 43,
             "braces_capped": false,
             "braces_collision_rejected": 0,
+            "clearance_refusals_by_kind": {},
             "contact_load_limit_mm2": 36.0,
             "contact_parameters": {
               "authored": 0,
               "matched": 0,
               "unmatched": 0
             },
+            "contact_shift_radius_mm": 1.0,
             "contacts_blocked_by_policy": 0,
             "contacts_dropped_attached": 0,
             "contacts_duplicate": 0,
@@ -1127,7 +1156,9 @@
             "contacts_in_sealed_cavities": 0,
             "contacts_requested": 90,
             "contacts_routed": 90,
+            "contacts_shifted": 0,
             "contacts_skipped_density": 0,
+            "contacts_tilted": 0,
             "contacts_with_shortened_tip": 0,
             "coverage": "pass",
             "coverage_basis": "sampled downward faces; geometric reach, not strength",
@@ -1154,7 +1185,7 @@
             "max_pillar_length_mm": 4.171572685241699,
             "mean_contact_gap_mm": 0.9621889825912274,
             "mechanics": "configured heuristic limits; not a strength proof",
-            "min_tip_length_mm": 0.3,
+            "min_tip_length_mm": 0.5,
             "min_tip_used_mm": 2.0,
             "model_anchor": {
               "candidates_rejected": 0,
@@ -1225,6 +1256,7 @@
               "unroutable": 0,
               "vertical": 90
             },
+            "shift_mm_max": 0.0,
             "small_model_pillars": 0,
             "small_pillar": {
               "diameter_mm": 0.0,
@@ -1238,9 +1270,11 @@
             },
             "small_pillars": 0,
             "spacing_mm": 3.0,
+            "support_clearance_mm": 0.3,
             "suppressed_contacts": 0,
-            "tip_base_diameter_mm": 0.9,
+            "tip_base_diameter_mm": 0.8,
             "tip_length_mm": 2.0,
+            "tip_tilt_max_deg": 30.0,
             "tips_joined_to_supports": 0,
             "tree": {
               "clusters": 0,
@@ -1278,8 +1312,8 @@
           },
           "transient_traps": {
             "definition": "empty space enclosed by already-printed material except toward the growth direction",
-            "peak_layer": 115,
-            "peak_volume_mm3": 0.0008100000000332841
+            "peak_layer": 118,
+            "peak_volume_mm3": 0.000680400000018011
           }
         },
         "passed": false,
@@ -1361,6 +1395,7 @@
     "assembly": {
       "clip_to_build_volume": false,
       "exact_union_max_faces": "auto",
+      "isolate_booleans": "auto",
       "max_parity_examples": 16,
       "model_class": "mechanical",
       "require_raster_parity": true,
@@ -1510,7 +1545,7 @@
       "id": "sunlu-abs-like-gray",
       "name": "Sunlu ABS-like gray"
     },
-    "schema_version": 3,
+    "schema_version": 4,
     "support": {
       "allow_part_to_part": true,
       "auto_bracing": true,
@@ -1539,10 +1574,12 @@
       "branch_angle_deg": 45.0,
       "branch_post_length_mm": 2.0,
       "branch_to_neighbours": false,
-      "break_point_diameter_mm": 0.8,
-      "contact_diameter_mm": 0.35,
+      "break_point_diameter_mm": 0.0,
+      "contact_diameter_mm": 0.3,
+      "contact_shift_radius_mm": 1.0,
       "contour_supports": false,
       "drop_attached_unroutable": true,
+      "intrusion_repair": true,
       "island_defer_bracing": true,
       "island_incremental": true,
       "island_min_area_mm2": 0.0,
@@ -1561,7 +1598,7 @@
       "max_span_mm": 3.0,
       "min_overlap_pixels": 1,
       "min_route_angle_deg": 0.0,
-      "min_tip_length_mm": 0.3,
+      "min_tip_length_mm": 0.5,
       "model_anchor_diameter_mm": 0.4,
       "model_anchor_length_mm": 2.0,
       "model_anchor_penetration_mm": 0.15,
@@ -1569,7 +1606,7 @@
       "model_anchor_shape": "cone",
       "overhang_angle_deg": 45.0,
       "part_to_part_avoidance": 1.0,
-      "penetration_mm": 0.2,
+      "penetration_mm": 0.25,
       "pillar_angle_deg": 45.0,
       "pillar_diameter_mm": 0.9,
       "raft_autofit": true,
@@ -1586,9 +1623,10 @@
       "small_pillar_upper_depth_mm": 0.0,
       "spacing_mm": 3.0,
       "support_clearance_mm": 0.3,
-      "tip_base_diameter_mm": 0.0,
+      "tip_base_diameter_mm": 0.8,
       "tip_length_mm": 2.0,
       "tip_shape": "cone",
+      "tip_tilt_max_deg": 30.0,
       "tree_cluster_mm": 0.0,
       "tree_supports": false,
       "trunk_diameter_mm": 1.2,
@@ -1626,7 +1664,7 @@
         {
           "name": "supports_and_raft",
           "orientation": "closed_positive",
-          "triangles": 95548
+          "triangles": 36508
         }
       ],
       "max_displacement_mm": 0.0,
@@ -1709,14 +1747,14 @@
         "supports": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 1.0138545954,
-          "volume_mm3": 1013.8545954
+          "volume_ml": 0.9902122829999999,
+          "volume_mm3": 990.2122829999998
         },
         "total": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 4.7693790306,
-          "volume_mm3": 4769.3790306
+          "volume_ml": 4.7457367182,
+          "volume_mm3": 4745.7367182
         },
         "unavailable_reason": null
       },
@@ -1727,8 +1765,8 @@
       "mass_g": null,
       "note": "set resin density_g_cm3 to compute grams",
       "source": "raster_volume_mm3",
-      "volume_ml": 4.7693790306,
-      "volume_mm3": 4769.3790306
+      "volume_ml": 4.7457367182,
+      "volume_mm3": 4745.7367182
     },
     "transform": {
       "mirror": [
@@ -1763,24 +1801,21 @@
       },
       "before": {
         "bad_edge_triangles": 7,
-        "intersecting_pairs_seen": 23,
-        "intersecting_triangles": 26,
-        "scan_tiles": 8,
-        "triangles": 90010,
-        "welded_vertices": 0,
-        "zero_area": 3
+        "intersecting_pairs_seen": 16,
+        "intersecting_triangles": 18,
+        "scan_tiles": 4,
+        "triangles": 43832,
+        "welded_vertices": 8,
+        "zero_area": 19
       },
-      "failed": {
-        "noop": 10,
-        "nosheet": 20
-      },
+      "failed": {},
       "folds_left": 0,
-      "max_collapse_used_mm": 0.02,
-      "regions": 4,
-      "resolved": 4,
+      "max_collapse_used_mm": 1e-05,
+      "regions": 8,
+      "resolved": 8,
       "status": "cleaned",
-      "triangles": 90006,
-      "volume_change_mm3": -1.5311643437598832e-05
+      "triangles": 43816,
+      "volume_change_mm3": -1.5212215657811612e-05
     }
   },
   "support_graph": {
@@ -1795,31 +1830,31 @@
       {
         "end": "contact0",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint0"
       },
       {
         "end": "contact1",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint1"
       },
       {
         "end": "contact2",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint2"
       },
       {
         "end": "contact3",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint3"
       },
       {
         "end": "contact4",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint4"
       },
       {
@@ -1831,55 +1866,55 @@
       {
         "end": "contact5",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint5"
       },
       {
         "end": "contact6",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint6"
       },
       {
         "end": "contact7",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint7"
       },
       {
         "end": "contact8",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint8"
       },
       {
         "end": "contact9",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint9"
       },
       {
         "end": "contact10",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint10"
       },
       {
         "end": "contact11",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint11"
       },
       {
         "end": "contact12",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint12"
       },
       {
         "end": "contact13",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint13"
       },
       {
@@ -1891,7 +1926,7 @@
       {
         "end": "contact14",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint14"
       },
       {
@@ -1903,37 +1938,37 @@
       {
         "end": "contact15",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint15"
       },
       {
         "end": "contact16",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint16"
       },
       {
         "end": "contact17",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint17"
       },
       {
         "end": "contact18",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint18"
       },
       {
         "end": "contact19",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint19"
       },
       {
         "end": "contact20",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint20"
       },
       {
@@ -1945,19 +1980,19 @@
       {
         "end": "contact21",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint21"
       },
       {
         "end": "contact22",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint22"
       },
       {
         "end": "contact23",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint23"
       },
       {
@@ -1969,19 +2004,19 @@
       {
         "end": "contact24",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint24"
       },
       {
         "end": "contact25",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint25"
       },
       {
         "end": "contact26",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint26"
       },
       {
@@ -1993,25 +2028,25 @@
       {
         "end": "contact27",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint27"
       },
       {
         "end": "contact28",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint28"
       },
       {
         "end": "contact29",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint29"
       },
       {
         "end": "contact30",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint30"
       },
       {
@@ -2023,25 +2058,25 @@
       {
         "end": "contact31",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint31"
       },
       {
         "end": "contact32",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint32"
       },
       {
         "end": "contact33",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint33"
       },
       {
         "end": "contact34",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint34"
       },
       {
@@ -2053,7 +2088,7 @@
       {
         "end": "contact35",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint35"
       },
       {
@@ -2065,7 +2100,7 @@
       {
         "end": "contact36",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint36"
       },
       {
@@ -2077,19 +2112,19 @@
       {
         "end": "contact37",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint37"
       },
       {
         "end": "contact38",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint38"
       },
       {
         "end": "contact39",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint39"
       },
       {
@@ -2101,7 +2136,7 @@
       {
         "end": "contact40",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint40"
       },
       {
@@ -2113,31 +2148,31 @@
       {
         "end": "contact41",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint41"
       },
       {
         "end": "contact42",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint42"
       },
       {
         "end": "contact43",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint43"
       },
       {
         "end": "contact44",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint44"
       },
       {
         "end": "contact45",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint45"
       },
       {
@@ -2149,7 +2184,7 @@
       {
         "end": "contact46",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint46"
       },
       {
@@ -2161,7 +2196,7 @@
       {
         "end": "contact47",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint47"
       },
       {
@@ -2173,7 +2208,7 @@
       {
         "end": "contact48",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint48"
       },
       {
@@ -2185,7 +2220,7 @@
       {
         "end": "contact49",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint49"
       },
       {
@@ -2197,7 +2232,7 @@
       {
         "end": "contact50",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint50"
       },
       {
@@ -2209,7 +2244,7 @@
       {
         "end": "contact51",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint51"
       },
       {
@@ -2221,7 +2256,7 @@
       {
         "end": "contact52",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint52"
       },
       {
@@ -2233,7 +2268,7 @@
       {
         "end": "contact53",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint53"
       },
       {
@@ -2245,7 +2280,7 @@
       {
         "end": "contact54",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint54"
       },
       {
@@ -2257,7 +2292,7 @@
       {
         "end": "contact55",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint55"
       },
       {
@@ -2269,7 +2304,7 @@
       {
         "end": "contact56",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint56"
       },
       {
@@ -2281,19 +2316,19 @@
       {
         "end": "contact57",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint57"
       },
       {
         "end": "contact58",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint58"
       },
       {
         "end": "contact59",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint59"
       },
       {
@@ -2305,7 +2340,7 @@
       {
         "end": "contact60",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint60"
       },
       {
@@ -2317,7 +2352,7 @@
       {
         "end": "contact61",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint61"
       },
       {
@@ -2329,7 +2364,7 @@
       {
         "end": "contact62",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint62"
       },
       {
@@ -2341,7 +2376,7 @@
       {
         "end": "contact63",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint63"
       },
       {
@@ -2353,7 +2388,7 @@
       {
         "end": "contact64",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint64"
       },
       {
@@ -2365,7 +2400,7 @@
       {
         "end": "contact65",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint65"
       },
       {
@@ -2377,13 +2412,13 @@
       {
         "end": "contact66",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint66"
       },
       {
         "end": "contact67",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint67"
       },
       {
@@ -2395,7 +2430,7 @@
       {
         "end": "contact68",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint68"
       },
       {
@@ -2407,13 +2442,13 @@
       {
         "end": "contact69",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint69"
       },
       {
         "end": "contact70",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint70"
       },
       {
@@ -2425,7 +2460,7 @@
       {
         "end": "contact71",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint71"
       },
       {
@@ -2437,37 +2472,37 @@
       {
         "end": "contact72",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint72"
       },
       {
         "end": "contact73",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint73"
       },
       {
         "end": "contact74",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint74"
       },
       {
         "end": "contact75",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint75"
       },
       {
         "end": "contact76",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint76"
       },
       {
         "end": "contact77",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint77"
       },
       {
@@ -2479,7 +2514,7 @@
       {
         "end": "contact78",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint78"
       },
       {
@@ -2491,7 +2526,7 @@
       {
         "end": "contact79",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint79"
       },
       {
@@ -2503,7 +2538,7 @@
       {
         "end": "contact80",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint80"
       },
       {
@@ -2515,7 +2550,7 @@
       {
         "end": "contact81",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint81"
       },
       {
@@ -2527,7 +2562,7 @@
       {
         "end": "contact82",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint82"
       },
       {
@@ -2539,13 +2574,13 @@
       {
         "end": "contact83",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint83"
       },
       {
         "end": "contact84",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint84"
       },
       {
@@ -2557,7 +2592,7 @@
       {
         "end": "contact85",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint85"
       },
       {
@@ -2569,7 +2604,7 @@
       {
         "end": "contact86",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint86"
       },
       {
@@ -2581,7 +2616,7 @@
       {
         "end": "contact87",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint87"
       },
       {
@@ -2593,7 +2628,7 @@
       {
         "end": "contact88",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint88"
       },
       {
@@ -2605,7 +2640,7 @@
       {
         "end": "contact89",
         "kind": "tip",
-        "radius_mm": 0.175,
+        "radius_mm": 0.15,
         "start": "joint89"
       },
       {
@@ -3403,6 +3438,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7693
+        },
         "id": "contact0",
         "kind": "contact",
         "position_mm": [
@@ -3430,6 +3468,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7607
+        },
         "id": "contact1",
         "kind": "contact",
         "position_mm": [
@@ -3457,6 +3498,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7609
+        },
         "id": "contact2",
         "kind": "contact",
         "position_mm": [
@@ -3484,6 +3528,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7608
+        },
         "id": "contact3",
         "kind": "contact",
         "position_mm": [
@@ -3511,6 +3558,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7611
+        },
         "id": "contact4",
         "kind": "contact",
         "position_mm": [
@@ -3538,6 +3588,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.7633
+        },
         "id": "contact5",
         "kind": "contact",
         "position_mm": [
@@ -3565,6 +3618,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8315
+        },
         "id": "contact6",
         "kind": "contact",
         "position_mm": [
@@ -3592,6 +3648,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8272
+        },
         "id": "contact7",
         "kind": "contact",
         "position_mm": [
@@ -3619,6 +3678,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8253
+        },
         "id": "contact8",
         "kind": "contact",
         "position_mm": [
@@ -3646,6 +3708,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8295
+        },
         "id": "contact9",
         "kind": "contact",
         "position_mm": [
@@ -3673,6 +3738,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8241
+        },
         "id": "contact10",
         "kind": "contact",
         "position_mm": [
@@ -3700,6 +3768,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8364
+        },
         "id": "contact11",
         "kind": "contact",
         "position_mm": [
@@ -3727,6 +3798,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8242
+        },
         "id": "contact12",
         "kind": "contact",
         "position_mm": [
@@ -3754,6 +3828,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8364
+        },
         "id": "contact13",
         "kind": "contact",
         "position_mm": [
@@ -3781,6 +3858,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8273
+        },
         "id": "contact14",
         "kind": "contact",
         "position_mm": [
@@ -3808,6 +3888,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8301
+        },
         "id": "contact15",
         "kind": "contact",
         "position_mm": [
@@ -3835,6 +3918,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8259
+        },
         "id": "contact16",
         "kind": "contact",
         "position_mm": [
@@ -3862,6 +3948,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8324
+        },
         "id": "contact17",
         "kind": "contact",
         "position_mm": [
@@ -3889,6 +3978,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8327
+        },
         "id": "contact18",
         "kind": "contact",
         "position_mm": [
@@ -3916,6 +4008,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8307
+        },
         "id": "contact19",
         "kind": "contact",
         "position_mm": [
@@ -3943,6 +4038,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.834
+        },
         "id": "contact20",
         "kind": "contact",
         "position_mm": [
@@ -3970,6 +4068,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8318
+        },
         "id": "contact21",
         "kind": "contact",
         "position_mm": [
@@ -3997,6 +4098,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8314
+        },
         "id": "contact22",
         "kind": "contact",
         "position_mm": [
@@ -4024,6 +4128,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8267
+        },
         "id": "contact23",
         "kind": "contact",
         "position_mm": [
@@ -4051,6 +4158,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8346
+        },
         "id": "contact24",
         "kind": "contact",
         "position_mm": [
@@ -4078,6 +4188,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8349
+        },
         "id": "contact25",
         "kind": "contact",
         "position_mm": [
@@ -4105,6 +4218,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8302
+        },
         "id": "contact26",
         "kind": "contact",
         "position_mm": [
@@ -4132,6 +4248,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8385
+        },
         "id": "contact27",
         "kind": "contact",
         "position_mm": [
@@ -4159,6 +4278,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8309
+        },
         "id": "contact28",
         "kind": "contact",
         "position_mm": [
@@ -4186,6 +4308,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8358
+        },
         "id": "contact29",
         "kind": "contact",
         "position_mm": [
@@ -4213,6 +4338,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8771
+        },
         "id": "contact30",
         "kind": "contact",
         "position_mm": [
@@ -4240,6 +4368,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.877
+        },
         "id": "contact31",
         "kind": "contact",
         "position_mm": [
@@ -4267,6 +4398,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.872
+        },
         "id": "contact32",
         "kind": "contact",
         "position_mm": [
@@ -4294,6 +4428,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8798
+        },
         "id": "contact33",
         "kind": "contact",
         "position_mm": [
@@ -4321,6 +4458,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8795
+        },
         "id": "contact34",
         "kind": "contact",
         "position_mm": [
@@ -4348,6 +4488,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8778
+        },
         "id": "contact35",
         "kind": "contact",
         "position_mm": [
@@ -4375,6 +4518,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8881
+        },
         "id": "contact36",
         "kind": "contact",
         "position_mm": [
@@ -4402,6 +4548,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8894
+        },
         "id": "contact37",
         "kind": "contact",
         "position_mm": [
@@ -4429,6 +4578,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8939
+        },
         "id": "contact38",
         "kind": "contact",
         "position_mm": [
@@ -4456,6 +4608,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8863
+        },
         "id": "contact39",
         "kind": "contact",
         "position_mm": [
@@ -4483,6 +4638,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8878
+        },
         "id": "contact40",
         "kind": "contact",
         "position_mm": [
@@ -4510,6 +4668,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8887
+        },
         "id": "contact41",
         "kind": "contact",
         "position_mm": [
@@ -4537,6 +4698,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8943
+        },
         "id": "contact42",
         "kind": "contact",
         "position_mm": [
@@ -4564,6 +4728,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8965
+        },
         "id": "contact43",
         "kind": "contact",
         "position_mm": [
@@ -4591,6 +4758,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8902
+        },
         "id": "contact44",
         "kind": "contact",
         "position_mm": [
@@ -4618,6 +4788,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8943
+        },
         "id": "contact45",
         "kind": "contact",
         "position_mm": [
@@ -4645,6 +4818,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8869
+        },
         "id": "contact46",
         "kind": "contact",
         "position_mm": [
@@ -4672,6 +4848,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 0.8884
+        },
         "id": "contact47",
         "kind": "contact",
         "position_mm": [
@@ -4699,6 +4878,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0176
+        },
         "id": "contact48",
         "kind": "contact",
         "position_mm": [
@@ -4726,6 +4908,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0207
+        },
         "id": "contact49",
         "kind": "contact",
         "position_mm": [
@@ -4753,6 +4938,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0129
+        },
         "id": "contact50",
         "kind": "contact",
         "position_mm": [
@@ -4780,6 +4968,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0242
+        },
         "id": "contact51",
         "kind": "contact",
         "position_mm": [
@@ -4807,6 +4998,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0251
+        },
         "id": "contact52",
         "kind": "contact",
         "position_mm": [
@@ -4834,6 +5028,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0157
+        },
         "id": "contact53",
         "kind": "contact",
         "position_mm": [
@@ -4861,6 +5058,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0223
+        },
         "id": "contact54",
         "kind": "contact",
         "position_mm": [
@@ -4888,6 +5088,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0187
+        },
         "id": "contact55",
         "kind": "contact",
         "position_mm": [
@@ -4915,6 +5118,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0242
+        },
         "id": "contact56",
         "kind": "contact",
         "position_mm": [
@@ -4942,6 +5148,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0208
+        },
         "id": "contact57",
         "kind": "contact",
         "position_mm": [
@@ -4969,6 +5178,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0189
+        },
         "id": "contact58",
         "kind": "contact",
         "position_mm": [
@@ -4996,6 +5208,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0257
+        },
         "id": "contact59",
         "kind": "contact",
         "position_mm": [
@@ -5023,6 +5238,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0302
+        },
         "id": "contact60",
         "kind": "contact",
         "position_mm": [
@@ -5050,6 +5268,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0185
+        },
         "id": "contact61",
         "kind": "contact",
         "position_mm": [
@@ -5077,6 +5298,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0176
+        },
         "id": "contact62",
         "kind": "contact",
         "position_mm": [
@@ -5104,6 +5328,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0187
+        },
         "id": "contact63",
         "kind": "contact",
         "position_mm": [
@@ -5131,6 +5358,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0216
+        },
         "id": "contact64",
         "kind": "contact",
         "position_mm": [
@@ -5158,6 +5388,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0133
+        },
         "id": "contact65",
         "kind": "contact",
         "position_mm": [
@@ -5185,6 +5418,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0261
+        },
         "id": "contact66",
         "kind": "contact",
         "position_mm": [
@@ -5212,6 +5448,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.014
+        },
         "id": "contact67",
         "kind": "contact",
         "position_mm": [
@@ -5239,6 +5478,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0251
+        },
         "id": "contact68",
         "kind": "contact",
         "position_mm": [
@@ -5266,6 +5508,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0242
+        },
         "id": "contact69",
         "kind": "contact",
         "position_mm": [
@@ -5293,6 +5538,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0177
+        },
         "id": "contact70",
         "kind": "contact",
         "position_mm": [
@@ -5320,6 +5568,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0231
+        },
         "id": "contact71",
         "kind": "contact",
         "position_mm": [
@@ -5347,6 +5598,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0177
+        },
         "id": "contact72",
         "kind": "contact",
         "position_mm": [
@@ -5374,6 +5628,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0208
+        },
         "id": "contact73",
         "kind": "contact",
         "position_mm": [
@@ -5401,6 +5658,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0242
+        },
         "id": "contact74",
         "kind": "contact",
         "position_mm": [
@@ -5428,6 +5688,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0137
+        },
         "id": "contact75",
         "kind": "contact",
         "position_mm": [
@@ -5455,6 +5718,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0179
+        },
         "id": "contact76",
         "kind": "contact",
         "position_mm": [
@@ -5482,6 +5748,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0187
+        },
         "id": "contact77",
         "kind": "contact",
         "position_mm": [
@@ -5509,6 +5778,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0506
+        },
         "id": "contact78",
         "kind": "contact",
         "position_mm": [
@@ -5536,6 +5808,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0585
+        },
         "id": "contact79",
         "kind": "contact",
         "position_mm": [
@@ -5563,6 +5838,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.04
+        },
         "id": "contact80",
         "kind": "contact",
         "position_mm": [
@@ -5590,6 +5868,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0519
+        },
         "id": "contact81",
         "kind": "contact",
         "position_mm": [
@@ -5617,6 +5898,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0494
+        },
         "id": "contact82",
         "kind": "contact",
         "position_mm": [
@@ -5644,6 +5928,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.0537
+        },
         "id": "contact83",
         "kind": "contact",
         "position_mm": [
@@ -5671,6 +5958,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1181
+        },
         "id": "contact84",
         "kind": "contact",
         "position_mm": [
@@ -5698,6 +5988,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.107
+        },
         "id": "contact85",
         "kind": "contact",
         "position_mm": [
@@ -5725,6 +6018,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1077
+        },
         "id": "contact86",
         "kind": "contact",
         "position_mm": [
@@ -5752,6 +6048,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1109
+        },
         "id": "contact87",
         "kind": "contact",
         "position_mm": [
@@ -5779,6 +6078,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1102
+        },
         "id": "contact88",
         "kind": "contact",
         "position_mm": [
@@ -5806,6 +6108,9 @@
         ]
       },
       {
+        "details": {
+          "zone_radius_mm": 1.1126
+        },
         "id": "contact89",
         "kind": "contact",
         "position_mm": [
@@ -6227,10 +6532,10 @@
         "code": "transient_trap",
         "details": {
           "definition": "empty space enclosed by already-printed material except toward the growth direction",
-          "peak_layer": 115,
-          "peak_volume_mm3": 0.0008100000000332841
+          "peak_layer": 118,
+          "peak_volume_mm3": 0.000680400000018011
         },
-        "layer": 115,
+        "layer": 118,
         "message": "Empty space is enclosed by already-printed material during part of the build",
         "position_mm": null,
         "severity": "warning"
@@ -6242,7 +6547,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 5971,
+          "candidate_triangle_count": 3642,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -6255,7 +6560,7 @@
           "maximum_score": 7.385692812003484,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
-          "region_count": 2181,
+          "region_count": 21,
           "regions": [
             {
               "area_mm2": 738.5692812003483,
@@ -6285,7 +6590,7 @@
               ]
             },
             {
-              "area_mm2": 115.83320241027188,
+              "area_mm2": 117.32392118710096,
               "bottom_layer_intersection": false,
               "bounds": [
                 [
@@ -6300,12 +6605,12 @@
                 ]
               ],
               "lift_speed": 0.05,
-              "mean_z_mm": 5.038855134206984,
+              "mean_z_mm": 5.038579751734023,
               "normal_layer_intersection": true,
-              "projected_area_mm2": 115.273053245603,
-              "score": 1.1879332122246555,
+              "projected_area_mm2": 116.7565631550683,
+              "score": 1.2032194045806939,
               "threshold": true,
-              "triangle_count": 583,
+              "triangle_count": 414,
               "z_layer_span": [
                 100,
                 101
@@ -6314,11 +6619,11 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 90006,
+          "source_triangle_count": 43816,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 2,
-          "total_region_count": 2181
+          "total_region_count": 21
         },
         "layer": null,
         "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -6328,9 +6633,9 @@
       {
         "code": "ignored_support_voids",
         "details": {
-          "count": 40,
+          "count": 42,
           "policy": "ignore",
-          "volume_mm3": 0.00081
+          "volume_mm3": 0.0006803999999999998
         },
         "layer": null,
         "message": "Support-class enclosed voids were recorded and ignored under support_void_policy",
@@ -6340,8 +6645,8 @@
       {
         "code": "ignored_support_bottlenecks",
         "details": {
-          "bottlenecked_components": 7,
-          "bottlenecked_volume_mm3": 0.07316512382877156,
+          "bottlenecked_components": 5,
+          "bottlenecked_volume_mm3": 0.05986237404172219,
           "enclosed_components": 0,
           "policy": "ignore"
         },
@@ -6426,14 +6731,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -7.6048995125173935,
-              -6.47652034542188,
+              9.320787993915296,
+              -3.4675092331671795,
               4.983674654671848
             ],
             "seed_zyx": [
               28,
-              58,
-              52
+              74,
+              142
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -6445,60 +6750,22 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -6.47652034542188,
-              7.628219243272028,
+              3.490828963921814,
+              9.320787993915296,
               4.983674654671848
             ],
             "seed_zyx": [
               28,
-              133,
-              58
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 9,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -2.1510668715557486,
-              13.834304662297345,
-              4.983674654671848
-            ],
-            "seed_zyx": [
-              28,
-              166,
-              81
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 10,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -8.921341874128824,
-              3.6788921584377334,
-              5.171737849187767
-            ],
-            "seed_zyx": [
-              29,
-              112,
-              45
+              142,
+              111
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           }
         ],
         "bottleneck_volume_definition": "eroded chamber cores; excludes narrow neck and boundary shell",
-        "bottlenecked_components": 7,
-        "bottlenecked_volume_mm3": 0.07316512382877156,
+        "bottlenecked_components": 5,
+        "bottlenecked_volume_mm3": 0.05986237404172219,
         "classification": "model_only_absence",
         "classified": true,
         "clearance_radius_mm": 0.5641895835477563,
@@ -6567,14 +6834,14 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -7.6048995125173935,
-              -6.47652034542188,
+              9.320787993915296,
+              -3.4675092331671795,
               4.983674654671848
             ],
             "seed_zyx": [
               28,
-              58,
-              52
+              74,
+              142
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
@@ -6586,59 +6853,21 @@
             "core_volume_mm3": 0.006651374893524688,
             "opening_mm2": 0.8862457275390625,
             "position_mm": [
-              -6.47652034542188,
-              7.628219243272028,
+              3.490828963921814,
+              9.320787993915296,
               4.983674654671848
             ],
             "seed_zyx": [
               28,
-              133,
-              58
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 9,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -2.1510668715557486,
-              13.834304662297345,
-              4.983674654671848
-            ],
-            "seed_zyx": [
-              28,
-              166,
-              81
-            ],
-            "void_class": "support",
-            "volume_mm3": 0.006651374893524688
-          },
-          {
-            "bottleneck_area_mm2": 0.8862457275390625,
-            "bottleneck_area_upper_mm2": 0.89361572265625,
-            "component": 10,
-            "core_volume_mm3": 0.006651374893524688,
-            "opening_mm2": 0.8862457275390625,
-            "position_mm": [
-              -8.921341874128824,
-              3.6788921584377334,
-              5.171737849187767
-            ],
-            "seed_zyx": [
-              29,
-              112,
-              45
+              142,
+              111
             ],
             "void_class": "support",
             "volume_mm3": 0.006651374893524688
           }
         ],
         "drainage_chambers_basis": "position_mm is the center of the first voxel of the chamber core",
-        "drainage_chambers_total": 7,
+        "drainage_chambers_total": 5,
         "enclosed_components": 0,
         "enclosed_volume_mm3": 0.0,
         "ignored_bottlenecked_components": 0,
@@ -6655,8 +6884,8 @@
         "occupancy_closed": true,
         "sampling": "XY cell centers and Z subsamples; sub-grid walls may be missed",
         "status": "complete",
-        "support_bottlenecked_components": 7,
-        "support_bottlenecked_volume_mm3": 0.07316512382877156,
+        "support_bottlenecked_components": 5,
+        "support_bottlenecked_volume_mm3": 0.05986237404172219,
         "support_enclosed_components": 0,
         "unclosed_rows": 0,
         "unclosed_slices": 0,
@@ -6666,245 +6895,257 @@
       "enclosed_voids": {
         "classification": "model_only_absence",
         "classified": true,
-        "count": 40,
+        "count": 42,
         "examples": [
           {
-            "component": 441,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 6.479999999999999e-05
-          },
-          {
-            "component": 475,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 6.479999999999999e-05
-          },
-          {
-            "component": 440,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 4.859999999999999e-05
-          },
-          {
-            "component": 476,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 4.859999999999999e-05
-          },
-          {
-            "component": 443,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 445,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 446,
-            "first_layer": 101,
+            "component": 450,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 452,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 453,
-            "first_layer": 101,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 454,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 455,
-            "first_layer": 101,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 456,
-            "first_layer": 101,
+            "first_layer": 106,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 457,
+            "first_layer": 106,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 458,
+            "first_layer": 106,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 460,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 461,
-            "first_layer": 101,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 462,
-            "first_layer": 101,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 463,
-            "first_layer": 101,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 464,
-            "first_layer": 101,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 465,
-            "first_layer": 101,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 471,
-            "first_layer": 101,
+            "component": 466,
+            "first_layer": 106,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 467,
+            "first_layer": 106,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 469,
+            "first_layer": 106,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 470,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 472,
-            "first_layer": 101,
+            "first_layer": 106,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 474,
-            "first_layer": 101,
+            "first_layer": 107,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 479,
-            "first_layer": 102,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 480,
-            "first_layer": 102,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 481,
-            "first_layer": 102,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 482,
-            "first_layer": 102,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 488,
-            "first_layer": 104,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 489,
-            "first_layer": 104,
+            "component": 476,
+            "first_layer": 107,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 492,
-            "first_layer": 104,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 493,
-            "first_layer": 104,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 494,
-            "first_layer": 104,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 495,
-            "first_layer": 104,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 496,
-            "first_layer": 104,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 497,
-            "first_layer": 104,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 498,
-            "first_layer": 104,
+            "component": 500,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 499,
-            "first_layer": 104,
+            "component": 501,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 502,
-            "first_layer": 104,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 503,
-            "first_layer": 104,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 504,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 505,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 506,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 507,
+            "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
             "component": 508,
-            "first_layer": 105,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 511,
-            "first_layer": 105,
-            "void_class": "support",
-            "volume_mm3": 1.6199999999999997e-05
-          },
-          {
-            "component": 624,
             "first_layer": 115,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           },
           {
-            "component": 626,
+            "component": 509,
             "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 512,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 513,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 514,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 515,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 516,
+            "first_layer": 115,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 522,
+            "first_layer": 117,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 523,
+            "first_layer": 117,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 527,
+            "first_layer": 118,
+            "void_class": "support",
+            "volume_mm3": 1.6199999999999997e-05
+          },
+          {
+            "component": 528,
+            "first_layer": 118,
             "void_class": "support",
             "volume_mm3": 1.6199999999999997e-05
           }
@@ -6914,26 +7155,26 @@
         "model_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 925,
-        "peak_present_trapped_layer": 115,
-        "peak_present_trapped_volume_mm3": 0.0008100000000332841,
-        "support_count": 40,
-        "support_volume_mm3": 0.00081,
-        "volume_mm3": 0.00081
+        "nodes": 811,
+        "peak_present_trapped_layer": 118,
+        "peak_present_trapped_volume_mm3": 0.000680400000018011,
+        "support_count": 42,
+        "support_volume_mm3": 0.0006803999999999998,
+        "volume_mm3": 0.0006803999999999998
       },
-      "exposed_pixels": 294406113,
+      "exposed_pixels": 292946711,
       "growth_decimation": 8,
       "growth_violation_pixels": 0,
       "ignored_support_bottlenecks": {
-        "bottlenecked_components": 7,
-        "bottlenecked_volume_mm3": 0.07316512382877156,
+        "bottlenecked_components": 5,
+        "bottlenecked_volume_mm3": 0.05986237404172219,
         "enclosed_components": 0,
         "policy": "ignore"
       },
       "ignored_support_voids": {
-        "count": 40,
+        "count": 42,
         "policy": "ignore",
-        "volume_mm3": 0.00081
+        "volume_mm3": 0.0006803999999999998
       },
       "island_components": 0,
       "island_components_on_crop_edge": 0,
@@ -6945,7 +7186,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 5971,
+        "candidate_triangle_count": 3642,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -6958,7 +7199,7 @@
         "maximum_score": 7.385692812003484,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
-        "region_count": 2181,
+        "region_count": 21,
         "regions": [
           {
             "area_mm2": 738.5692812003483,
@@ -6988,7 +7229,7 @@
             ]
           },
           {
-            "area_mm2": 115.83320241027188,
+            "area_mm2": 117.32392118710096,
             "bottom_layer_intersection": false,
             "bounds": [
               [
@@ -7003,12 +7244,12 @@
               ]
             ],
             "lift_speed": 0.05,
-            "mean_z_mm": 5.038855134206984,
+            "mean_z_mm": 5.038579751734023,
             "normal_layer_intersection": true,
-            "projected_area_mm2": 115.273053245603,
-            "score": 1.1879332122246555,
+            "projected_area_mm2": 116.7565631550683,
+            "score": 1.2032194045806939,
             "threshold": true,
-            "triangle_count": 583,
+            "triangle_count": 414,
             "z_layer_span": [
               100,
               101
@@ -7017,11 +7258,11 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 90006,
+        "source_triangle_count": 43816,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 2,
-        "total_region_count": 2181
+        "total_region_count": 21
       },
       "pixel_pitch_mm": [
         0.018,
@@ -7030,12 +7271,12 @@
       "raster_volume_by_group": {
         "model_mm3": 3755.5244351999995,
         "model_pixels": 231822496,
-        "supports_mm3": 1013.8545954,
-        "supports_pixels": 62583617,
-        "total_mm3": 4769.3790306,
-        "total_pixels": 294406113
+        "supports_mm3": 990.2122829999998,
+        "supports_pixels": 61124215,
+        "total_mm3": 4745.7367182,
+        "total_pixels": 292946711
       },
-      "raster_volume_mm3": 4769.3790306,
+      "raster_volume_mm3": 4745.7367182,
       "reopened": {
         "bounds": [
           [
@@ -7061,28 +7302,36 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "938f10571f9352792b56df53dcebd52229b7de5857728e56ce40251962dc1df5",
-        "triangles": 90006
+        "sha256": "b94ffc570fb34be0c4e31e053b316ae7213fb5029885a2018c8a8dd657f3eef9",
+        "triangles": 43816
       },
       "support_collisions": {
-        "allowance_mm": 2.6500000000000004,
-        "basis": "exact boolean of support solids against each part; graph capsules for support pairs; tip and anchor pieces are expected",
-        "expected_pieces": 90,
+        "basis": "per-layer raster of the model AND the supports on the printer lattice, outside every contact and model-anchor zone; graph capsules for support pairs",
+        "examples": [],
+        "ignored_components": 0,
         "intrusion_volume_mm3": 0.0,
         "intrusions": 0,
-        "parts": [
-          {
-            "checked": true,
-            "expected_pieces": 90,
-            "intrusion_volume_mm3": 0.0,
-            "intrusions": 0,
-            "part": 0
-          }
+        "layer_height_mm": 0.05,
+        "layers_scanned": 28,
+        "layers_with_intrusion": 0,
+        "max_thickness_mm": 0.0,
+        "method": "per_layer_raster",
+        "min_component_pixels": 2,
+        "offenders": {
+          "contacts": [],
+          "edge_kinds": {},
+          "trees": []
+        },
+        "pixel_mm": [
+          0.018,
+          0.018
         ],
+        "raft_top_mm": 1.0,
+        "status": "complete",
         "support_overlap_examples": [],
         "support_overlaps": 0,
-        "unchecked_parts": 0,
-        "worst": null
+        "worst": null,
+        "zones": 90
       },
       "support_void_policy": "ignore",
       "supports": {
@@ -7180,12 +7429,14 @@
         "braces": 43,
         "braces_capped": false,
         "braces_collision_rejected": 0,
+        "clearance_refusals_by_kind": {},
         "contact_load_limit_mm2": 36.0,
         "contact_parameters": {
           "authored": 0,
           "matched": 0,
           "unmatched": 0
         },
+        "contact_shift_radius_mm": 1.0,
         "contacts_blocked_by_policy": 0,
         "contacts_dropped_attached": 0,
         "contacts_duplicate": 0,
@@ -7193,7 +7444,9 @@
         "contacts_in_sealed_cavities": 0,
         "contacts_requested": 90,
         "contacts_routed": 90,
+        "contacts_shifted": 0,
         "contacts_skipped_density": 0,
+        "contacts_tilted": 0,
         "contacts_with_shortened_tip": 0,
         "coverage": "pass",
         "coverage_basis": "sampled downward faces; geometric reach, not strength",
@@ -7220,7 +7473,7 @@
         "max_pillar_length_mm": 4.171572685241699,
         "mean_contact_gap_mm": 0.9621889825912274,
         "mechanics": "configured heuristic limits; not a strength proof",
-        "min_tip_length_mm": 0.3,
+        "min_tip_length_mm": 0.5,
         "min_tip_used_mm": 2.0,
         "model_anchor": {
           "candidates_rejected": 0,
@@ -7291,6 +7544,7 @@
           "unroutable": 0,
           "vertical": 90
         },
+        "shift_mm_max": 0.0,
         "small_model_pillars": 0,
         "small_pillar": {
           "diameter_mm": 0.0,
@@ -7304,9 +7558,11 @@
         },
         "small_pillars": 0,
         "spacing_mm": 3.0,
+        "support_clearance_mm": 0.3,
         "suppressed_contacts": 0,
-        "tip_base_diameter_mm": 0.9,
+        "tip_base_diameter_mm": 0.8,
         "tip_length_mm": 2.0,
+        "tip_tilt_max_deg": 30.0,
         "tips_joined_to_supports": 0,
         "tree": {
           "clusters": 0,
@@ -7344,8 +7600,8 @@
       },
       "transient_traps": {
         "definition": "empty space enclosed by already-printed material except toward the growth direction",
-        "peak_layer": 115,
-        "peak_volume_mm3": 0.0008100000000332841
+        "peak_layer": 118,
+        "peak_volume_mm3": 0.000680400000018011
       },
       "unsupported_overhangs": {
         "basis": "downward-face samples at the configured overhang angle, matched to routed contacts by distance; plate-height samples are excluded",
