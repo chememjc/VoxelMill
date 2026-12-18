@@ -130,8 +130,8 @@ cmake -S . -B build/appimage-cpu -G Ninja -DCMAKE_BUILD_TYPE=Release \
 cmake --build build/appimage-cpu -j2
 
 APPIMAGE_EXTRACT_AND_RUN=1 .venv/bin/python scripts/build_appimage.py \
-  --appdir output/appimage-071/VoxelMill.AppDir \
-  --output output/appimage-071/VoxelMill-0.7.1-linux-x86_64.AppImage \
+  --appdir output/appimage-072/VoxelMill.AppDir \
+  --output output/appimage-072/VoxelMill-0.7.2-linux-x86_64.AppImage \
   --tool packaging/appimage/appimagetool \
   --native-extension build/appimage-cpu/_native.cpython-310-x86_64-linux-gnu.so
 ```
@@ -153,23 +153,23 @@ outside a restricted execution sandbox:
 
 ```sh
 .venv/bin/python scripts/appimage_acceptance.py \
-  output/appimage-071/VoxelMill-0.7.1-linux-x86_64.AppImage \
-  --output-dir output/appimage-071/acceptance-final \
-  --expected-version 0.7.1 --support-options
+  output/appimage-072/VoxelMill-0.7.2-linux-x86_64.AppImage \
+  --output-dir output/appimage-072/acceptance-final \
+  --expected-version 0.7.2 --support-options
 ```
 
 For an artifact downloaded from the tagged release, use a new evidence
 directory and record the workflow run that produced it:
 
 ```sh
-mkdir -p /tmp/voxelmill-v0.7.1
-gh release download v0.7.1 \
-  --pattern 'VoxelMill-0.7.1-linux-x86_64.AppImage' \
-  --dir /tmp/voxelmill-v0.7.1
+mkdir -p output/verify-v0.7.2
+gh release download v0.7.2 \
+  --pattern 'VoxelMill-0.7.2-linux-x86_64.AppImage' \
+  --dir output/verify-v0.7.2
 .venv/bin/python scripts/appimage_acceptance.py \
-  /tmp/voxelmill-v0.7.1/VoxelMill-0.7.1-linux-x86_64.AppImage \
-  --output-dir output/appimage-071/published-acceptance \
-  --expected-version 0.7.1 --support-options \
+  output/verify-v0.7.2/VoxelMill-0.7.2-linux-x86_64.AppImage \
+  --output-dir output/appimage-072/published-acceptance \
+  --expected-version 0.7.2 --support-options \
   --workflow-url https://github.com/OWNER/REPOSITORY/actions/runs/RUN_ID
 ```
 
