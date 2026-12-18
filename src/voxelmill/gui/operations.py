@@ -11,13 +11,13 @@ import os
 from pathlib import Path
 import shlex
 import signal
-import sys
 import tempfile
 
 from PySide6 import QtCore, QtWidgets
 
 from ..cli import build_parser, _overrides
 from ..contracts import VoxelMillError
+from ..selfexec import self_command
 
 
 def operation_parsers():
@@ -207,7 +207,9 @@ class OperationDialog(QtWidgets.QDialog):
         self.last_exit_code = None
         self.status.setText('Running ' + self.operation.currentText() + '…')
         self._set_running(True)
-        self.process.start(sys.executable, ['-m', 'voxelmill.cli', *args])
+        # self_command, not sys.executable: a frozen build has no `-m`.
+        command = self_command()
+        self.process.start(command[0], [*command[1:], *args])
 
     def _set_running(self, running):
         self.run_button.setEnabled(not running)

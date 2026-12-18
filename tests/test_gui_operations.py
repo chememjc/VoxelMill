@@ -124,3 +124,17 @@ def test_editor_export_cannot_replace_source(app, tmp_path):
     assert source.read_bytes() == b'original'
     assert window._pending_export is None
     window.close()
+
+
+def test_operation_starts_the_cli_through_self_command(app, monkeypatch):
+    """A frozen build has no `-m`; the child must be started the way selfexec says."""
+    from voxelmill import selfexec
+    monkeypatch.setattr('voxelmill.gui.operations.self_command', lambda: ['/opt/vm/voxelmill'])
+    dialog = OperationDialog(Document(), command='verify')
+    started = {}
+    monkeypatch.setattr(dialog.process, 'start', lambda program, args: started.update(program=program, args=args))
+    monkeypatch.setattr(dialog, 'arguments', lambda: ['verify', 'x.goo'])
+    dialog.start()
+    assert started == {'program': '/opt/vm/voxelmill', 'args': ['verify', 'x.goo']}
+    assert selfexec.self_command()[0]  # the real one still resolves
+    dialog.close()

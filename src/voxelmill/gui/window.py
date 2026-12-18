@@ -27,7 +27,7 @@ from ..contracts import VoxelMillError
 from ..config import BASE_TYPES, resolve_settings
 from . import services
 from .document import Document
-from .jobs import JobRunner, editor_job_threads
+from .jobs import JobRunner, ProcessJobRunner, editor_job_threads
 from .camera import CameraController, SHORTCUTS, VIEWS
 from .faults import FaultView, fault_overlay
 from .layerview import ISSUE_COLORS, LayerView
@@ -193,6 +193,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.jobs.progress.connect(self._on_progress)
         self.jobs.completed.connect(self._on_completed)
         self.jobs.stale.connect(self._on_stale_job)
+        # File-based checks and the GOO export run in a child process, so a
+        # native crash or an out-of-memory kill ends one job, not the editor.
+        self.proc_jobs = ProcessJobRunner(
+            self, memory_gib=self.document.settings['resources']['memory_gib'])
+        self.proc_jobs.progress.connect(self._on_progress)
+        self.proc_jobs.completed.connect(self._on_completed)
+        self.proc_jobs.stale.connect(self._on_stale_job)
         self.step_reports = {}
         self._step_import = None
         self._step_dialog = None
@@ -255,6 +262,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._autosave_timer.start()
         self._startup_source = source
         self._startup_completed = False
+        self._crash_notice = None
         self._island_check_show_report = True
         self._build_ui()
         install_focused_wheel_filter(QtWidgets.QApplication.instance())
@@ -332,10 +340,20 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if not self.headless:
             self._save_window_layout()
-        self.jobs.cancel_all()
+        self._cancel_all_jobs()
         self.jobs.wait(5000)
+        self.proc_jobs.wait(5000)
         self._release_scratch()
         super().closeEvent(event)
+
+    def _invalidate_jobs(self):
+        """Supersede every in-flight result, thread jobs and child-process jobs alike."""
+        self.proc_jobs.invalidate()
+        return self.jobs.invalidate()
+
+    def _cancel_all_jobs(self):
+        self.jobs.cancel_all()
+        self.proc_jobs.cancel_all()
 
     def _release_scratch(self, keep=None):
         """Delete superseded placement scratch directories.
@@ -1225,7 +1243,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.actions_map['warned'] = warned
 
         add(tasks_menu, 'printer_monitor', 'Printer monitor...', self.printer_monitor_dialog)
-        add(tasks_menu, 'cancel', 'Cancel running job', self.jobs.cancel_all, 'Esc')
+        add(tasks_menu, 'cancel', 'Cancel running job', self._cancel_all_jobs, 'Esc')
         add(tasks_menu, 'run_operation', 'Run operation (all options)...', self.operation_dialog)
 
         view_menu = bar.addMenu('&View')
@@ -1331,7 +1349,7 @@ class MainWindow(QtWidgets.QMainWindow):
                else '(edits are measured from the import pose)'), 8000)
 
     def _preferences_applied(self, _settings):
-        self.jobs.invalidate()
+        self._invalidate_jobs()
         self._sync_widgets_from_document()
         self._refresh_undo()
         self.scene.show_build_volume(self.document.settings)
@@ -1483,7 +1501,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _configuration_applied(self, settings):
         # Invalidate in-flight work at Apply, while the modal editor is still
         # open. Waiting until Close lets an older worker publish stale geometry.
-        self.jobs.invalidate()
+        self._invalidate_jobs()
         self._sync_widgets_from_document()
         self._refresh_undo()
         self.scene.show_build_volume(settings)
@@ -2609,7 +2627,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.support_auto.setChecked(True)
         self.support_auto.blockSignals(False)
         self._refresh_undo()
-        self.jobs.invalidate()
+        self._invalidate_jobs()
         document = self.document
         triangles, bounds, field = derived.model_triangles, derived.model_bounds, derived.column_field
         self.statusBar().showMessage('routing attachments...')
@@ -2631,11 +2649,8 @@ class MainWindow(QtWidgets.QMainWindow):
         derived.layer_slicer = None
         derived.layer_cache.drop_source('union')
         contacts = value['contacts']
-        import manifold3d as m
-        supports = (m.Manifold.batch_boolean(value['plan'].solids, m.OpType.Add)
-                    if value['plan'].solids else None)
         from ..geometry import manifold_triangles
-        self.scene.set_mesh('supports', manifold_triangles(supports) if supports else None)
+        self.scene.set_mesh('supports', _support_triangles(value['plan']))
         self.scene.set_mesh('raft', manifold_triangles(value['raft']) if value['raft'] else None)
         self._set_tips(value['plan'])
         self.scene.set_contacts(contacts)
@@ -3470,6 +3485,44 @@ class MainWindow(QtWidgets.QMainWindow):
         self._maybe_run_wizard(self._startup_source)
         self._maybe_prompt_freecad()
         self._maybe_offer_recovery()
+        if not (self.headless or os.environ.get('VOXELMILL_NO_WIZARD')):
+            self.announce_previous_crashes()
+
+    def announce_previous_crashes(self):
+        """Offer, without blocking, to open the logs of runs that crashed since the last start.
+
+        Judged against a marker touched on every start, like the CLI's
+        ``_announce_previous_crash``, so a log is announced once. The notice
+        is a non-modal box: start-up never waits on it.
+        """
+        from .. import crashlog
+        try:
+            marker = crashlog.faults_dir() / '.last-gui-run'
+            last = marker.stat().st_mtime if marker.exists() else 0.0
+            fresh = [p for p in crashlog.previous_crashes()
+                     if p.name.startswith(('gui-', 'cli-')) and p.stat().st_mtime > last]
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+        except OSError:
+            return None
+        if not fresh:
+            return None
+        box = QtWidgets.QMessageBox(self)
+        box.setWindowTitle('Earlier crash')
+        box.setIcon(QtWidgets.QMessageBox.Warning)
+        box.setText(f'An earlier VoxelMill run crashed ({len(fresh)} crash log'
+                    f'{"" if len(fresh) == 1 else "s"}).')
+        box.setInformativeText(f'Newest: {fresh[0]}')
+        open_button = box.addButton('Open folder', QtWidgets.QMessageBox.AcceptRole)
+        box.addButton('Dismiss', QtWidgets.QMessageBox.RejectRole)
+        folder = fresh[0].parent
+        open_button.clicked.connect(lambda: QtGui.QDesktopServices.openUrl(
+            QtCore.QUrl.fromLocalFile(str(folder))))
+        box.setAttribute(QtCore.Qt.WA_DeleteOnClose)
+        box.setWindowModality(QtCore.Qt.NonModal)
+        box.show()
+        self._crash_notice = box
+        return box
 
     def _maybe_run_wizard(self, source):
         from .wizard import FirstRunWizard, wizard_should_run
@@ -3720,7 +3773,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not self.document.source:
             return
         self.last_error = None
-        self.jobs.invalidate()
+        self._invalidate_jobs()
         document = self.document
         self.jobs.submit('place', lambda token, progress: services.load_and_place(document, token, progress))
 
@@ -3731,7 +3784,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._clear_orientation_candidates()
         self.mark_islands_stale()
         derived = self.document.derived
-        self.jobs.invalidate()
+        self._invalidate_jobs()
         document = self.document
         if derived.solid is None:
             return self.reload()
@@ -3823,8 +3876,8 @@ class MainWindow(QtWidgets.QMainWindow):
         """The same deep check ``voxelmill verify`` runs, on the same code."""
         settings = self.document.settings
         self.statusBar().showMessage(f'verifying {Path(path).name}...')
-        return self.jobs.submit('verify', lambda token, progress: services.verify_goo_file(
-            path, settings, cancel=token, progress=progress))
+        self.proc_jobs.memory_gib = settings['resources']['memory_gib']
+        return self.proc_jobs.submit('verify', 'verify', {'path': str(path), 'settings': settings})
 
     # ---- whole-file checks -----------------------------------------------
     def measure_stl_dialog(self):
@@ -3865,8 +3918,8 @@ class MainWindow(QtWidgets.QMainWindow):
         """The same inventory ``voxelmill inspect`` prints, on the same code."""
         settings = self.document.settings
         self.statusBar().showMessage(f'inspecting {Path(path).name}...')
-        return self.jobs.submit('inspect', lambda token, progress: services.inspect_file(
-            path, settings, cancel=token, progress=progress))
+        self.proc_jobs.memory_gib = settings['resources']['memory_gib']
+        return self.proc_jobs.submit('inspect', 'inspect', {'path': str(path), 'settings': settings})
 
     def validate_stl_dialog(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -3878,8 +3931,9 @@ class MainWindow(QtWidgets.QMainWindow):
         """The same check ``voxelmill validate`` runs, with nothing written."""
         settings = self.document.settings
         self.statusBar().showMessage(f'validating {Path(path).name}...')
-        return self.jobs.submit('validate_file', lambda token, progress: services.validate_file(
-            path, settings, cancel=token, progress=progress))
+        self.proc_jobs.memory_gib = settings['resources']['memory_gib']
+        return self.proc_jobs.submit('validate_file', 'validate_file',
+                                     {'path': str(path), 'settings': settings})
 
     def _finish_inspect(self, value):
         self.diagnostics.set_payload(value)
@@ -4249,11 +4303,8 @@ class MainWindow(QtWidgets.QMainWindow):
         derived = self.document.derived
         derived.column_field = value['field']
         derived.plan, derived.raft = value['plan'], value['raft']
-        import manifold3d as m
-        supports = (m.Manifold.batch_boolean(value['plan'].solids, m.OpType.Add)
-                    if value['plan'].solids else None)
         from ..geometry import manifold_triangles
-        self.scene.set_mesh('supports', manifold_triangles(supports) if supports else None)
+        self.scene.set_mesh('supports', _support_triangles(value['plan']))
         self.scene.set_mesh('raft', manifold_triangles(value['raft']) if value['raft'] else None)
         self._set_tips(value['plan'])
         self.scene.set_contacts(value['contacts'])
@@ -4342,10 +4393,13 @@ class MainWindow(QtWidgets.QMainWindow):
             target, format_name = pending['path'], pending['format']
             if report.passed or self.allow_unresolved:
                 if format_name in ('goo', 'ctb'):
-                    self.jobs.submit('goo', lambda token, progress: services.export_goo(
-                        self.document, Path(value['path']), target, token, progress,
-                        allow_unresolved=self.allow_unresolved,
-                        islands=(self.document.derived.truncation or {}).get('plan')))
+                    from .procjobs import DocumentSnapshot
+                    self.proc_jobs.memory_gib = self.document.settings['resources']['memory_gib']
+                    self.proc_jobs.submit('goo', 'export_goo', {
+                        'snapshot': DocumentSnapshot.of(self.document),
+                        'source': str(value['path']), 'path': str(target),
+                        'allow_unresolved': self.allow_unresolved,
+                        'islands': (self.document.derived.truncation or {}).get('plan')})
                     return
                 Path(value['path']).replace(target)
                 self._validation_path = None
@@ -4782,7 +4836,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """
         if confirm and not self._confirm_discard_or_save():
             return False
-        self.jobs.invalidate()
+        self._invalidate_jobs()
         self._pending_adds = None
         self._frame_next_model = True
         self._clear_orientation_candidates()
@@ -5017,7 +5071,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.document = Document.load(path, extract_dir,
                                       scratch_dir=self.document.settings['resources']['scratch_dir'])
         self.project_path = str(Path(path).resolve())
-        self.jobs.invalidate()
+        self._invalidate_jobs()
         self._refresh_undo()
         self._sync_widgets_from_document()
         self.scene.show_build_volume(self.document.settings)
@@ -5055,7 +5109,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def new_project(self, _checked=False):
         if not self._confirm_discard_or_save():
             return False
-        self.jobs.invalidate()
+        self._invalidate_jobs()
         self._clear_orientation_candidates()
         self._pending_adds = None
         self._frame_next_model = True
@@ -5209,7 +5263,23 @@ def _draw_render_window(window, interactor, pixmap):
     painter.end()
 
 
+def _support_triangles(plan):
+    """Every support solid's triangles, concatenated unfused, for drawing.
+
+    The editor only draws these. Fusing them with an exact boolean on the UI
+    thread cost seconds and could crash the whole editor in native code, for
+    a picture that looks the same with overlapping pieces.
+    """
+    from ..geometry import manifold_triangles
+    parts = [manifold_triangles(solid) for solid in (plan.solids or ())]
+    parts = [part for part in parts if len(part)]
+    return np.concatenate(parts) if parts else None
+
+
 def run(settings, args):
+    # cli.main skips the fault log for the editor, so the editor starts its own.
+    from .. import crashlog
+    crashlog.install('gui')
     application = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     application.setWindowIcon(application_icon())
     # Hover text is the editor's field documentation, so its delay is a real

@@ -155,17 +155,19 @@ def test_triggering_opens_the_window(window, application):
 
 
 def test_export_passes_the_validated_plan(window, application, tmp_path, monkeypatch):
+    """The GOO export runs in a child; the plan crosses in the job payload."""
     seen = {}
 
-    def fake_export(document, source, path, token, progress, **kwargs):
-        seen.update(kwargs)
-        return {'output': str(path)}
+    def fake_submit(name, target, payload=None, **kwargs):
+        seen.update(name=name, target=target, **payload)
 
-    monkeypatch.setattr(services, 'export_goo', fake_export)
+    monkeypatch.setattr(window.proc_jobs, 'submit', fake_submit)
     window.allow_unresolved = True
     window.export(tmp_path / 'out.goo', format_name='goo')
     settle(window, application, lambda: 'islands' in seen)
+    assert (seen['name'], seen['target']) == ('goo', 'export_goo')
     assert seen['islands'] is window.document.derived.truncation['plan']
+    assert seen['allow_unresolved'] is True and seen['path'] == str(tmp_path / 'out.goo')
 
 
 def test_save_keeps_a_current_plan_and_drops_a_stale_one(window, application, tmp_path):
