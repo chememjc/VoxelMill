@@ -1190,6 +1190,11 @@ def cmd_monitor(args):
     return run_monitor(host=args.host or "", mainboard_id=args.mainboard_id or "", demo=args.demo)
 
 
+def cmd_selftest(args):
+    from . import selftest
+    return selftest.main(as_json=args.json, allow_missing_ffmpeg=args.allow_missing_ffmpeg)
+
+
 def cmd_support_example(args):
     from .support_example import support_example, save_example
     if args.output and args.report and Path(args.output).resolve() == Path(args.report).resolve():
@@ -2062,6 +2067,20 @@ def build_parser():
     monitor.add_argument('--mainboard-id', help='SDCP mainboard ID paired with --host')
     monitor.add_argument('--demo', action='store_true', help='use the offline loopback printer')
     monitor.set_defaults(func=cmd_monitor)
+
+    from . import printer_cli
+    printer_cli.add_parser(sub)
+
+    # Hidden: a build check for CI and bug reports, not a user feature.
+    selftest = sub.add_parser('selftest')
+    selftest.add_argument('--json', action='store_true', help='print the report as JSON')
+    selftest.add_argument('--allow-missing-ffmpeg', action='store_true',
+                          help='report the FFmpeg decode check as skipped instead of failed '
+                               '(headless Linux CI without libGL)')
+    selftest.set_defaults(func=cmd_selftest)
+    # argparse has no public way to hide a subcommand: with no help= it is not
+    # listed, and an explicit metavar keeps it out of the {a,b,c} summary.
+    sub.metavar = '{' + ','.join(name for name in sub.choices if name != 'selftest') + '}'
     return parser
 
 
@@ -2117,7 +2136,9 @@ def main(argv=None):
         os.environ['VOXELMILL_FREECAD'] = freecad
     # After parse_args, so --help and --version (which exit inside it) pay nothing.
     # The GUI installs its own log under its own kind.
-    if args.func not in (cmd_gui, cmd_monitor):
+    watching_printer = (getattr(args, 'command', None) == 'printer'
+                        and getattr(args, 'printer_command', None) == 'monitor')
+    if args.func not in (cmd_gui, cmd_monitor) and not watching_printer:
         from . import crashlog
         _announce_previous_crash()
         crashlog.install('cli')

@@ -757,7 +757,9 @@ def test_every_cli_subcommand_has_a_place_in_the_editor():
         'boolean': 'operation_dialog', 'trim': 'operation_dialog',
         'cap': 'operation_dialog', 'hollow': 'operation_dialog',
         'thickness': 'operation_dialog', 'calibrate': 'operation_dialog',
-        'monitor': 'printer_monitor_dialog',
+        'monitor': 'printer_window_dialog', 'printer': 'printer_window_dialog',
+        # Hidden build check for CI; it has no editor equivalent.
+        'selftest': None,
         # Generated text; the editor reaches them through Run operation, which
         # is itself generated from this parser.
         'completion': 'operation_dialog', 'manpage': 'operation_dialog',
@@ -773,7 +775,8 @@ def test_every_cli_subcommand_has_a_place_in_the_editor():
         'open', 'open_project', 'save_project', 'export', 'export_goo', 'export_ctb',
         'cancel', 'open_goo', 'close_goo', 'verify_goo', 'inspect_stl', 'validate_stl'}
     for command, action in editor_actions.items():
-        assert action in window_actions, f'{command} has no editor equivalent'
+        if action is not None:
+            assert action in window_actions, f'{command} has no editor equivalent'
 
 
 @pytest.mark.gui
@@ -1520,3 +1523,45 @@ def test_polydata_from_triangles_geometry_is_the_unshared_soup_with_32_bit_cells
     # A float64 input is converted to a private float32 copy, same geometry.
     again = polydata_from_triangles(soup.astype(np.float64))
     np.testing.assert_array_equal(numpy_support.vtk_to_numpy(again.GetPoints().GetData()), points)
+
+
+@pytest.mark.gui
+def test_tasks_printer_opens_the_printer_window(application, monkeypatch, tmp_path):
+    from voxelmill.gui import printer_window as pw
+    from voxelmill.printer_store import PrinterStore
+    real = pw.open_printer_window
+    # Keep the test off the user's saved printers and off the network.
+    monkeypatch.setattr(pw, 'open_printer_window', lambda parent=None, **kw: real(
+        parent, show=False, autoconnect=False, store=PrinterStore(tmp_path / 'p.json', tmp_path / 'c'),
+        video_backend=pw.VideoBackend(None, 'test'), **kw))
+    window = MainWindow(small_settings(), None, headless=True)
+    action = window.actions_map['printer']
+    assert action.text() == 'Printer...' and 'printer_monitor' not in window.actions_map
+    action.trigger()
+    opened = pw.printer_window_instance()
+    try:
+        assert opened is not None
+        action.trigger()
+        assert pw.printer_window_instance() is opened
+    finally:
+        opened.close()
+
+
+@pytest.mark.gui
+def test_send_to_printer_is_offered_after_a_goo_export(application, monkeypatch, tmp_path):
+    from voxelmill.gui import send_to_printer as stp
+    window = MainWindow(small_settings(), None, headless=True)
+    assert window.send_to_printer_button.isHidden()
+    goo = tmp_path / 'part.goo'
+    goo.write_bytes(b'x')
+    window._finish_goo({'output': str(goo), 'md5': 'abc'})
+    assert not window.send_to_printer_button.isHidden()
+    assert 'part.goo' in window.send_to_printer_button.text()
+    calls = []
+    monkeypatch.setattr(stp, 'send_to_printer', lambda parent, path, **kw: calls.append((parent, path, kw)))
+    window.send_to_printer_button.click()
+    assert calls == [(window, str(goo), {'md5': 'abc'})]
+    assert window.send_to_printer_button.isHidden()
+    # A CTB export is not sent: the printer window only knows GOO files.
+    window._finish_goo({'output': str(tmp_path / 'part.ctb')})
+    assert window.send_to_printer_button.isHidden()

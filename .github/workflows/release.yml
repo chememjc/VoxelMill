@@ -204,6 +204,22 @@ jobs:
             --printer profiles/mars5-ultra.ptr --resin profiles/sunlu-abs-like-gray.res \
             --report smoke-out/slice.json
           "$BIN" verify smoke-out/cube.goo --report smoke-out/verify.json
+          # Hidden build check: sysmem, the isolated-worker re-exec, FFmpeg
+          # decoding of the packaged stream through the printer simulator, and a
+          # simulator connect. Proves the frozen bundle (macOS dylib names
+          # included), not the source tree. Exit 1 fails the job.
+          if ! "$BIN" selftest --json | tee smoke-out/selftest.json; then
+            if [ "${{ matrix.kind }}" = "appimage" ]; then
+              # Headless Linux may lack libGL, which PySide6's bundled FFmpeg
+              # stubs load. Retry once with the FFmpeg decode reported as
+              # skipped (never silent: a warning annotation and the JSON say so).
+              # Every other check must still pass.
+              echo "::warning::selftest failed; retrying with --allow-missing-ffmpeg (Linux CI has no libGL?)"
+              "$BIN" selftest --json --allow-missing-ffmpeg | tee smoke-out/selftest-relaxed.json
+            else
+              exit 1
+            fi
+          fi
 
       - name: Upload Linux AppImage
         if: matrix.kind == 'appimage'

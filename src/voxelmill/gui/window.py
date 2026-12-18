@@ -570,6 +570,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.island_badge.setObjectName('island_badge')
         self.notification_banner = NotificationBanner(self.notifications)
         self.statusBar().addWidget(self.notification_banner, 1)
+        self.send_to_printer_button = QtWidgets.QPushButton()
+        self.send_to_printer_button.setObjectName('send_to_printer')
+        self.send_to_printer_button.setFlat(True)
+        self.send_to_printer_button.setToolTip('Upload the file just exported to the printer (Tasks > Printer...)')
+        self.send_to_printer_button.clicked.connect(self._send_exported_to_printer)
+        self.send_to_printer_button.hide()
+        self._send_offer = None
+        self._send_offer_timer = QtCore.QTimer(self)
+        self._send_offer_timer.setSingleShot(True)
+        self._send_offer_timer.timeout.connect(self._hide_send_offer)
+        self.statusBar().addPermanentWidget(self.send_to_printer_button)
         self.statusBar().addPermanentWidget(self.island_badge)
         self.statusBar().addPermanentWidget(self.progress)
         self._set_island_badge(None)
@@ -1242,7 +1253,7 @@ class MainWindow(QtWidgets.QMainWindow):
         configuration_menu.addAction(warned)
         self.actions_map['warned'] = warned
 
-        add(tasks_menu, 'printer_monitor', 'Printer monitor...', self.printer_monitor_dialog)
+        add(tasks_menu, 'printer', 'Printer...', self.printer_window_dialog)
         add(tasks_menu, 'cancel', 'Cancel running job', self._cancel_all_jobs, 'Esc')
         add(tasks_menu, 'run_operation', 'Run operation (all options)...', self.operation_dialog)
 
@@ -1510,12 +1521,33 @@ class MainWindow(QtWidgets.QMainWindow):
     def printer_editor_dialog(self):
         return self.configuration_editor_dialog('printer')
 
-    def printer_monitor_dialog(self):
-        """Open printer telemetry/history independently of any prepared model."""
-        from .printer_monitor import PrinterMonitorDialog
-        dialog = PrinterMonitorDialog(self)
-        dialog.exec()
-        return dialog
+    def printer_window_dialog(self):
+        """Open the printer window (status, files, video, history), independent of any model."""
+        from .printer_window import open_printer_window
+        return open_printer_window(self)
+
+    def _offer_send_to_printer(self, path, md5=None):
+        """Show a small status-bar button that uploads the exported GOO; never a modal prompt."""
+        button = self.send_to_printer_button
+        self._send_offer = (str(path), md5)
+        button.setText(f'Send {Path(path).name} to printer')
+        button.show()
+        self._send_offer_timer.start(120000)
+
+    def _hide_send_offer(self):
+        self._send_offer_timer.stop()
+        self.send_to_printer_button.hide()
+
+    def _send_exported_to_printer(self):
+        offer, self._send_offer = self._send_offer, None
+        self._hide_send_offer()
+        if offer is None:
+            return
+        from .send_to_printer import send_to_printer
+        try:
+            send_to_printer(self, offer[0], md5=offer[1])
+        except OSError as error:
+            self.statusBar().showMessage(f'Send to printer failed: {error}', 10000)
 
     def resin_editor_dialog(self):
         return self.configuration_editor_dialog('resin')
@@ -4522,6 +4554,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self._store_truncation(plan, self.document.derived.truncation['grid'])
         self.diagnostics.set_payload(value)
         self.statusBar().showMessage(f"exported {value.get('output', 'GOO file')}", 10000)
+        output = value.get('output')
+        if output and str(output).lower().endswith('.goo'):
+            self._offer_send_to_printer(output, value.get('md5'))
 
     # ---- interaction ---------------------------------------------------
     def _on_pick(self, position, role):
