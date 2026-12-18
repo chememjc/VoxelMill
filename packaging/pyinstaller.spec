@@ -107,6 +107,22 @@ _native = importlib.util.find_spec('voxelmill._native')
 if _native is not None and _native.origin and Path(_native.origin).is_file():
     binaries.append((_native.origin, 'voxelmill'))
 
+# FFmpeg for the printer camera: PySide6 ships it for Qt Multimedia, but
+# PyInstaller's Qt hooks only collect it for an app that imports QtMultimedia,
+# so the bundle had none. Take the set the app itself would load (same search
+# as at run time) and put it at the bundle root, which ffmpeg_locate searches.
+_ffmpeg_spec = importlib.util.spec_from_file_location(
+    '_vm_ffmpeg_locate', SRC / 'voxelmill' / 'ffmpeg_locate.py')
+_ffmpeg_mod = importlib.util.module_from_spec(_ffmpeg_spec)
+sys.modules['_vm_ffmpeg_locate'] = _ffmpeg_mod   # dataclasses resolve the module by name
+_ffmpeg_spec.loader.exec_module(_ffmpeg_mod)
+_ffmpeg = _ffmpeg_mod.locate()
+if _ffmpeg is None:
+    raise SystemExit('FFmpeg libraries not found next to PySide6; the camera would not decode')
+for _path in _ffmpeg.paths.values():
+    binaries.append((_path, '.'))
+print(f'FFmpeg {_ffmpeg.release} from {_ffmpeg.directory}: {sorted(_ffmpeg.paths)}')
+
 # Package data (profiles, icons, STEP helper) when collect_all missed the tree.
 # Analysis.datas must be (src, dest) pairs -- a Tree() object unpacks as many
 # 3-tuples and raises ValueError: too many values to unpack (expected 2).
