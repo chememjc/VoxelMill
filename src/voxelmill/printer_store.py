@@ -10,6 +10,7 @@ becomes part of a file name.
 """
 from __future__ import annotations
 
+import builtins
 import json
 import os
 import tempfile
@@ -238,7 +239,7 @@ class PrinterStore:
             return None
         return value if isinstance(value, dict) else None
 
-    def cached_task_ids(self, mainboard_id: str) -> list[str]:
+    def cached_task_ids(self, mainboard_id: str) -> builtins.list[str]:
         folder = self.cache_dir(mainboard_id) / "history"
         return sorted(p.stem for p in folder.glob("*.json")) if folder.is_dir() else []
 

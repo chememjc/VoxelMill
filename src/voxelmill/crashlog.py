@@ -11,9 +11,10 @@ import faulthandler
 import os
 import sys
 import time
+from typing import Any
 from pathlib import Path
 
-_state = {'file': None, 'path': None}
+_state: dict[str, Any] = {'file': None, 'path': None}
 
 
 def faults_dir() -> Path:

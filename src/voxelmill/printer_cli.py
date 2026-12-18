@@ -431,12 +431,17 @@ def _cmd_monitor(args: argparse.Namespace) -> int:
     return int(run_monitor(host=host, mainboard_id=board) or 0)
 
 
+def _cmd_stop(args: argparse.Namespace) -> int:
+    _need_yes(args, 'Stopping the print')
+    return _control(args, 'cancel', 'stopped')
+
+
 _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     'discover': _cmd_discover, 'status': _cmd_status, 'ls': _cmd_ls, 'upload': _cmd_upload,
     'download': _cmd_download, 'delete': _cmd_delete, 'start': _cmd_start,
     'pause': lambda a: _control(a, 'pause', 'paused'),
     'resume': lambda a: _control(a, 'resume', 'resumed'),
-    'stop': lambda a: (_need_yes(a, 'Stopping the print'), _control(a, 'cancel', 'stopped'))[1],
+    'stop': _cmd_stop,
     'history': _cmd_history, 'timelapse': _cmd_timelapse, 'video': _cmd_video, 'rename': _cmd_rename,
     'monitor': _cmd_monitor, 'saved': _cmd_saved,
 }
