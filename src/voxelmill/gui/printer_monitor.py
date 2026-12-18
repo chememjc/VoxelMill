@@ -35,9 +35,11 @@ class PrinterMonitorDialog:
         return bool(self.window.close())
 
 
-def run_monitor(*, host: str = "", mainboard_id: str = "", demo: bool = False) -> int:
+def run_monitor(*, host: str = "", mainboard_id: str = "", demo: bool = False,
+                screenshot: str | None = None, screenshot_delay_ms: int = 4000) -> int:
     """``voxelmill monitor``: the printer window on its own (``demo`` uses the simulator)."""
-    return run_printer_window(host=host, mainboard_id=mainboard_id, demo=demo)
+    return run_printer_window(host=host, mainboard_id=mainboard_id, demo=demo, screenshot=screenshot,
+                              screenshot_delay_ms=screenshot_delay_ms)
 
 
 __all__ = ["PrinterMonitorDialog", "run_monitor"]

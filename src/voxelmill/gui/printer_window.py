@@ -1802,19 +1802,58 @@ def _application_icon() -> QtGui.QIcon | None:
         return None
 
 
-def run_printer_window(*, host: str = "", mainboard_id: str = "", demo: bool = False) -> int:
-    """``voxelmill printer monitor``: the printer window on its own, without the editor."""
+def capture_printer_window(window: QtWidgets.QWidget, path: str | Path) -> Path:
+    """Write a PNG of ``window`` drawn through Qt's own painter.
+
+    Like the editor's ``--screenshot`` it needs no screen-recording grant
+    and works over SSH or a session without the console (the video frame is
+    a widget, so it is included).
+    """
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not window.grab().save(str(target), "PNG"):
+        raise OSError(f"could not write a PNG to {target}")
+    return target
+
+
+def run_printer_window(*, host: str = "", mainboard_id: str = "", demo: bool = False,
+                       screenshot: str | Path | None = None, screenshot_delay_ms: int = 4000,
+                       **kwargs: Any) -> int:
+    """``voxelmill printer monitor``: the printer window on its own, without the editor.
+
+    With ``screenshot`` the window is captured to that PNG after
+    ``screenshot_delay_ms`` (time to connect and fill in), then closed --
+    closing never sends a print command -- and the exit code says whether
+    the PNG was written.
+    """
+    import sys
     existing = QtWidgets.QApplication.instance()
     app = existing if isinstance(existing, QtWidgets.QApplication) else QtWidgets.QApplication([])
     icon = _application_icon()
     if icon is not None:
         app.setWindowIcon(icon)
-    window = open_printer_window(None, host=host, mainboard_id=mainboard_id, demo=demo)
+    window = open_printer_window(None, host=host, mainboard_id=mainboard_id, demo=demo, **kwargs)
     if icon is not None:
         window.setWindowIcon(icon)
-    return int(app.exec())
+    if not screenshot:
+        return int(app.exec())
+    status = {"code": 0}
+
+    def capture() -> None:
+        try:
+            print(f"screenshot: {capture_printer_window(window, screenshot)}")
+        except Exception as error:  # noqa: BLE001 - reported through the exit code
+            print(f"screenshot failed: {error}", file=sys.stderr)
+            status["code"] = 1
+        window.close()
+        app.quit()
+
+    QtCore.QTimer.singleShot(max(0, int(screenshot_delay_ms)), capture)
+    app.exec()
+    return status["code"]
 
 
 __all__ = ["ControlModel", "PrinterSession", "PrinterSettings", "PrinterSettingsDialog", "PrinterWindow",
-           "VideoBackend", "control_states", "enable_sim_video", "load_settings", "open_printer_window", "printer_window_instance",
+           "VideoBackend", "capture_printer_window", "control_states", "enable_sim_video", "load_settings",
+           "open_printer_window", "printer_window_instance",
            "run_printer_window", "save_settings"]

@@ -55,4 +55,5 @@ def test_run_monitor_keeps_its_signature(monkeypatch):
     calls = []
     monkeypatch.setattr("voxelmill.gui.printer_monitor.run_printer_window", lambda **kw: calls.append(kw) or 0)
     assert run_monitor(host="10.0.0.2", mainboard_id="abc", demo=False) == 0
-    assert calls == [{"host": "10.0.0.2", "mainboard_id": "abc", "demo": False}]
+    assert calls == [{"host": "10.0.0.2", "mainboard_id": "abc", "demo": False,
+                      "screenshot": None, "screenshot_delay_ms": 4000}]

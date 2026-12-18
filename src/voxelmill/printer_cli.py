@@ -100,7 +100,11 @@ def add_parser(subparsers: Any) -> argparse.ArgumentParser:
     v.add_argument('action', choices=('on', 'off'))
     rn = add('rename', "change the printer's display name")
     rn.add_argument('name')
-    add('monitor', 'open the printer window')
+    mon = add('monitor', 'open the printer window')
+    mon.add_argument('--screenshot', metavar='PNG',
+                     help='write a PNG of the window after it settles, then close it (works over SSH)')
+    mon.add_argument('--screenshot-delay-ms', type=int, default=4000,
+                     help='how long to let the window connect and fill in before --screenshot')
     sv = add('saved', 'list or edit saved printers')
     sv.add_argument('--forget', metavar='NAME')
     sv.add_argument('--default', metavar='NAME', dest='make_default')
@@ -424,11 +428,13 @@ def _cmd_monitor(args: argparse.Namespace) -> int:
         host, board = (saved.host, saved.mainboard_id) if saved else ('', '')
     try:
         from .gui.printer_window import run_printer_window as launch  # type: ignore[import-not-found]
-        return int(launch(host=host, mainboard_id=board) or 0)
+        return int(launch(host=host, mainboard_id=board, screenshot=args.screenshot,
+                          screenshot_delay_ms=args.screenshot_delay_ms) or 0)
     except ImportError:
         pass
     from .gui.printer_monitor import run_monitor
-    return int(run_monitor(host=host, mainboard_id=board) or 0)
+    return int(run_monitor(host=host, mainboard_id=board, screenshot=args.screenshot,
+                           screenshot_delay_ms=args.screenshot_delay_ms) or 0)
 
 
 def _cmd_stop(args: argparse.Namespace) -> int:

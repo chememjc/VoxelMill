@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("PySide6")
 net_sim = pytest.importorskip("voxelmill._native").net_sim
 
-from PySide6 import QtCore, QtWidgets  # noqa: E402
+from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from voxelmill.gui import printer_window as pw  # noqa: E402
 from voxelmill.gui.printer_panels import (FILM_COLORS, StartDialog, error_reason_text,  # noqa: E402
@@ -539,3 +539,29 @@ def test_send_to_printer_uploads_in_the_background_then_offers_a_start(applicati
         assert not window.isVisible()
     finally:
         window.close()
+
+
+def test_screenshot_writes_the_window_and_closes_it(application, sim, tmp_path):
+    """``monitor --screenshot``: a PNG of the window, then the window closes and nothing is sent."""
+    store = PrinterStore(tmp_path / "p.json", tmp_path / "c")
+    target = tmp_path / "shots" / "printer.png"
+    code = pw.run_printer_window(host=sim.host, mainboard_id=sim.mainboard_id, ws_port=sim.ws_port,
+                                 discovery_port=sim.udp_port, store=store,
+                                 video_backend=VideoBackend(None, "test build: no decoder"),
+                                 screenshot=target, screenshot_delay_ms=1500)
+    assert code == 0
+    assert target.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    image = QtGui.QImage(str(target))
+    assert image.width() > 200 and image.height() > 200
+    assert pw.printer_window_instance() is None
+    sent = [r for r in requests(sim) if r.get("Cmd") in (128, 129, 130, 131)]
+    assert not sent, "a screenshot never sends a print command"
+
+
+def test_monitor_parsers_take_the_screenshot_options():
+    from voxelmill.cli import build_parser
+    parser = build_parser()
+    args = parser.parse_args(["monitor", "--demo", "--screenshot", "x.png", "--screenshot-delay-ms", "10"])
+    assert args.screenshot == "x.png" and args.screenshot_delay_ms == 10
+    args = parser.parse_args(["printer", "monitor", "--screenshot", "y.png"])
+    assert args.screenshot == "y.png" and args.screenshot_delay_ms == 4000

@@ -1106,6 +1106,14 @@ voxelmill monitor --demo
 operations. See [gui.md](gui.md#the-printer-window) for what the window does. `voxelmill printer
 monitor` is the same command.
 
+| Option | Effect |
+| --- | --- |
+| `--screenshot PNG` | Writes a PNG of the printer window once it has settled, then closes the window (closing never sends a print command) and exits with the capture's status. |
+| `--screenshot-delay-ms N` | How long to let the window connect and fill in first; default 4000. |
+
+The capture is `QWidget.grab`, so like the editor's `--screenshot` it needs no screen-recording
+permission and works over SSH or from a session that does not own the console.
+
 ## `printer`
 
 Discover and control a network resin printer (SDCP V3, built on the native link of
@@ -1152,7 +1160,7 @@ thumbnail cache under `voxelmill/printers/<MainboardID>/` in the cache folder.
 | `video {on,off}` | | Turns the camera stream on or off and prints its RTSP URL. |
 | `rename NAME` | | Changes the printer's display name. |
 | `saved` | `--forget NAME`, `--default NAME` | Lists or edits the saved printers. |
-| `monitor` | | Opens the printer window. |
+| `monitor` | `--screenshot PNG`, `--screenshot-delay-ms N` | Opens the printer window; with `--screenshot`, captures it and closes. |
 
 ### Assembly policy
 

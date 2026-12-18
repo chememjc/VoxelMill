@@ -1187,7 +1187,8 @@ def cmd_gui(args):
 
 def cmd_monitor(args):
     from .gui.printer_monitor import run_monitor
-    return run_monitor(host=args.host or "", mainboard_id=args.mainboard_id or "", demo=args.demo)
+    return run_monitor(host=args.host or "", mainboard_id=args.mainboard_id or "", demo=args.demo,
+                       screenshot=args.screenshot, screenshot_delay_ms=args.screenshot_delay_ms)
 
 
 def cmd_selftest(args):
@@ -2049,6 +2050,13 @@ def build_parser():
     report_html.add_argument('--output', required=True, help='HTML destination')
     report_html.set_defaults(func=cmd_report_html)
 
+    def _screenshot_options(parser):
+        parser.add_argument('--screenshot', metavar='PNG',
+                            help='write a PNG of the printer window after it settles, then close it; '
+                                 'captures the window itself, so it works over SSH')
+        parser.add_argument('--screenshot-delay-ms', type=int, default=4000,
+                            help='how long to let the window connect and fill in before --screenshot')
+
     gui = sub.add_parser('gui', parents=[common], help='open the placement and support editor')
     gui.add_argument('input', nargs='?')
     gui.add_argument('--view', choices=('front', 'back', 'left', 'right', 'top', 'bottom', 'iso'),
@@ -2066,6 +2074,7 @@ def build_parser():
     monitor.add_argument('--host', help='known printer IP address (discovery is also available in the window)')
     monitor.add_argument('--mainboard-id', help='SDCP mainboard ID paired with --host')
     monitor.add_argument('--demo', action='store_true', help='use the offline loopback printer')
+    _screenshot_options(monitor)
     monitor.set_defaults(func=cmd_monitor)
 
     from . import printer_cli
