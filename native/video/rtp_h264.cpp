@@ -150,7 +150,33 @@ void JitterBuffer::release_ready(double now_ms, bool force, std::vector<RtpPacke
 
 // ------------------------------------------------------- depacketizer
 
+static bool starts_with_start_code(const uint8_t* d, size_t n) {
+  return (n >= 3 && d[0] == 0 && d[1] == 0 && d[2] == 1) ||
+         (n >= 4 && d[0] == 0 && d[1] == 0 && d[2] == 0 && d[3] == 1);
+}
+
+// The Mars 5 Ultra's camera (firmware V1.4.3) does not follow RFC 6184: a
+// single-NAL packet carries an Annex-B start code before the NAL, and an
+// FU-A says NAL type 0 in its FU header while its payload is an Annex-B
+// chunk with its own start code and real NAL header (65 IDR, 41 P). Such a
+// payload is split on its start codes; the bogus rebuilt FU-A header (type 0)
+// in front of it is dropped.
 void H264Depacketizer::add_nal(const uint8_t* nal, size_t len) {
+  if (len == 0) return;
+  if (len > 1 && (nal[0] & 0x1F) == 0 && starts_with_start_code(nal + 1, len - 1)) {
+    ++nal;
+    --len;
+  }
+  if (starts_with_start_code(nal, len)) {
+    ++stats_.annexb_payloads;
+    for (const std::string& part : split_annexb(nal, len))
+      add_one_nal(reinterpret_cast<const uint8_t*>(part.data()), part.size());
+    return;
+  }
+  add_one_nal(nal, len);
+}
+
+void H264Depacketizer::add_one_nal(const uint8_t* nal, size_t len) {
   if (len == 0) return;
   uint8_t type = nal[0] & 0x1F;
   if (type == 7) {
@@ -233,7 +259,7 @@ void H264Depacketizer::push(const RtpPacket& p, std::vector<AccessUnit>* out) {
   size_t n = p.payload.size();
   if (n > 0) {
     uint8_t type = d[0] & 0x1F;
-    if (type >= 1 && type <= 23) {
+    if ((type >= 1 && type <= 23) || (type == 0 && starts_with_start_code(d, n))) {
       add_nal(d, n);
     } else if (type == 24) {
       ++stats_.stap_a;

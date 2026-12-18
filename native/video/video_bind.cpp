@@ -438,6 +438,7 @@ void bind_video(py::module_& parent) {
         r["stap_a"] = s.stap_a;
         r["dropped_fragments"] = s.dropped_fragments;
         r["truncated_nals"] = s.truncated_nals;
+        r["annexb_payloads"] = s.annexb_payloads;
         r["unsupported"] = s.unsupported;
         r["waiting_for_idr"] = s.waiting_for_idr;
         r["sprop_inserted"] = s.sprop_inserted;

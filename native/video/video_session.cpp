@@ -333,10 +333,13 @@ struct VideoSession::Impl {
     depack.set_sprop(sdp.sprop);
     rtcp_rx.reset(new RtcpReceiver(own_ssrc, clock_rate));
 
+    // The lower transport is spelled out: the printer's RTSP server
+    // (ireader/media-server, Mars 5 Ultra V1.4.3) misreads client_port in a
+    // bare "RTP/AVP;unicast" spec and streams to a garbage port.
     open_udp_pair(opt.client_port, &rtp, &rtcp);
     int cport = local_port(rtp.get());
     m = request("SETUP", sdp.control_url,
-                {{"Transport", "RTP/AVP;unicast;client_port=" + std::to_string(cport) + "-" + std::to_string(cport + 1)}},
+                {{"Transport", "RTP/AVP/UDP;unicast;client_port=" + std::to_string(cport) + "-" + std::to_string(cport + 1)}},
                 tmo, &stop);
     expect_ok("SETUP", m);
     TransportInfo tr = parse_transport(m.header("transport"));
@@ -636,22 +639,29 @@ struct VideoSession::Impl {
 
   bool dec_stop = false;   // guarded by qmu
   double next_output = 0.0;
-  bool have_last_ts = false;
-  uint32_t last_ts = 0;
   double window_start = 0.0;
   int window_frames = 0;
 
+  // The input rate is counted on arrival over windows of at least 1 s, not
+  // from RTP timestamps: the printer's SDP declares a 9000 Hz clock for a
+  // stream stamped at 90 kHz, which made a 30 fps camera read as 2.7 fps and
+  // kept the non-reference skip off.
+  double in_window_start = 0.0;
+  int in_window_units = 0;
+
   void update_input_rate(uint32_t ts) {
-    if (have_last_ts && ts != last_ts) {
-      double dt = static_cast<double>(static_cast<uint32_t>(ts - last_ts)) / clock_rate;
-      if (dt > 0 && dt < 2.0) {
-        double fps = 1.0 / dt;
-        std::lock_guard<std::mutex> lock(mu);
-        c.input_fps = c.input_fps <= 0 ? fps : c.input_fps * 0.9 + fps * 0.1;
-      }
+    (void)ts;
+    double t = now_s();
+    if (in_window_start <= 0.0) in_window_start = t;
+    ++in_window_units;
+    double elapsed = t - in_window_start;
+    if (elapsed >= 1.0) {
+      double fps = in_window_units / elapsed;
+      std::lock_guard<std::mutex> lock(mu);
+      c.input_fps = c.input_fps <= 0 ? fps : c.input_fps * 0.5 + fps * 0.5;
+      in_window_start = t;
+      in_window_units = 0;
     }
-    have_last_ts = true;
-    last_ts = ts;
   }
 
   void publish(uint32_t ts) {
@@ -926,6 +936,7 @@ std::vector<Stat> VideoSession::stats() const {
   i("waiting_for_idr", static_cast<int64_t>(c.depack.waiting_for_idr));
   i("lost_units", static_cast<int64_t>(c.depack.lost_units));
   i("truncated_nals", static_cast<int64_t>(c.depack.truncated_nals));
+  i("annexb_payloads", static_cast<int64_t>(c.depack.annexb_payloads));
   i("access_units", c.units);
   i("keyframes", c.keyframes);
   i("damaged_units", c.damaged);

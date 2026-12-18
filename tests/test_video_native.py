@@ -146,6 +146,22 @@ def test_fu_a_reassembly_and_timestamp_boundary():
     assert d.stats()["fu_a"] == len(frags)
 
 
+def test_annexb_payloads_from_the_printer_camera():
+    """The Mars 5 Ultra's camera puts start codes inside RTP payloads and says
+    NAL type 0 in its FU-A headers; the real NAL header follows the start code."""
+    sc = b"\x00\x00\x00\x01"
+    d = video.H264Depacketizer()
+    assert d.push(rtp(1, sc + SPS, ts=10)) == []                  # single NAL, start code first
+    assert d.push(rtp(2, sc + PPS, ts=10)) == []
+    assert d.push(rtp(3, b"\x1c\x80" + sc + b"\x65\x88\x01", ts=10)) == []   # FU-A start, type 0
+    out = d.push(rtp(4, b"\x1c\x40\x02\x03", ts=10, marker=True))           # FU-A end
+    assert len(out) == 1 and out[0]["keyframe"]
+    assert out[0]["data"] == sc + SPS + sc + PPS + sc + b"\x65\x88\x01\x02\x03"
+    out = d.push(rtp(5, b"\x1c\xc0" + sc + b"\x41\x9a", ts=20, marker=True))  # one-packet P slice
+    assert out[0]["data"] == sc + b"\x41\x9a" and not out[0]["keyframe"]
+    assert d.stats()["annexb_payloads"] == 4
+
+
 def test_fu_a_loss_keeps_the_head_and_marks_damage():
     d = video.H264Depacketizer()
     idr = video.packetize_nal(bytes([0x65]) + b"\x11" * 300, 100)
@@ -334,6 +350,8 @@ def test_stream_frames_and_teardown(ffmpeg):
         methods = [r.split()[0] for r in srv.requests()]
         assert methods == ["OPTIONS", "DESCRIBE", "SETUP", "PLAY", "TEARDOWN"]
         assert "client_port=" in srv.requests()[2]
+        # The printer misreads client_port without the explicit lower transport.
+        assert "RTP/AVP/UDP;unicast" in srv.requests()[2]
         sst = srv.stats()
         assert sst["teardowns"] == 1 and sst["sessions_active"] == 0
         assert sst["punch_received"] >= 1 and sst["rtcp_received"] >= 1

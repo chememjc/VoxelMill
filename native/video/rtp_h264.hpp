@@ -100,6 +100,7 @@ struct DepacketizerStats {
   uint64_t fu_a = 0;
   uint64_t stap_a = 0;
   uint64_t dropped_fragments = 0;   // FU-A pieces whose start was lost
+  uint64_t annexb_payloads = 0;     // payloads carrying their own start codes (non-RFC camera)
   uint64_t truncated_nals = 0;      // FU-A NALs kept up to a lost fragment
   uint64_t unsupported = 0;         // STAP-B, MTAP, FU-B, reserved types
   uint64_t waiting_for_idr = 0;     // access units dropped before the first IDR
@@ -125,6 +126,7 @@ class H264Depacketizer {
 
  private:
   void add_nal(const uint8_t* nal, size_t len);
+  void add_one_nal(const uint8_t* nal, size_t len);
   void salvage_fu();
   void finish_unit(std::vector<AccessUnit>* out);
 

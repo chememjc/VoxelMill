@@ -279,6 +279,13 @@ struct RtspTestServer::Impl {
         reply(c, req, 453, "Not Enough Bandwidth");
         return;
       }
+      // Like the printer's firmware, misread client_port unless the lower
+      // transport is spelled out ("RTP/AVP/UDP"): a bare "RTP/AVP;unicast"
+      // gets its video sent to a port nobody listens on.
+      if (req.header("transport").find("RTP/AVP/UDP") == std::string::npos) {
+        tr.client_rtp = 2070112256 & 0xffff;
+        tr.client_rtcp = tr.client_rtp + 1;
+      }
       Session ns;
       ns.id = hex8(random32()) + hex8(random32());
       ns.conn = conn_id;
