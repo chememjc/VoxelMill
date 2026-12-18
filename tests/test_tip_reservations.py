@@ -21,19 +21,23 @@ from voxelmill.supports import (CapsuleIndex, _hits_tips, build_column_field, ex
                                 route_contacts)
 
 
-def route(contacts, exempt=()):
+#: The 0.7.1 tip, so most tests here keep checking the reservation geometry
+#: they were written for; ``stock=True`` routes with the 0.7.2 defaults.
+TIP_071 = {'contact_diameter_mm': 0.35, 'penetration_mm': 0.2, 'tip_base_diameter_mm': 0.0,
+           'break_point_diameter_mm': 0.8, 'min_tip_length_mm': 0.3}
+
+
+def route(contacts, exempt=(), stock=False):
     solid = m.Manifold.cube((10, 10, 1)).translate((-5, -5, 9))
     triangles = manifold_triangles(solid).astype(np.float32)
     bounds = np.asarray(solid.bounding_box()).reshape(2, 3)
     bounds[0][2] = 0.0
     settings = resolve_settings(overrides={'support': {
         'auto_bracing': False, 'base_type': 'none', 'tree_supports': False,
-        # pinned to the 0.7.1 tip so this test keeps checking tip reservation geometry
-        'contact_diameter_mm': 0.35, 'penetration_mm': 0.2, 'tip_base_diameter_mm': 0.0,
-        'break_point_diameter_mm': 0.8, 'min_tip_length_mm': 0.3}})
+        **({} if stock else TIP_071)}})
     field = build_column_field(triangles, bounds, settings, pitch_mm=.05)
     plan, _ = route_contacts(contacts, field, settings, density_exempt=exempt)
-    return plan
+    return plan, settings
 
 
 A = [0.0, 0.0, 9.0]
@@ -42,7 +46,7 @@ A = [0.0, 0.0, 9.0]
 @pytest.mark.parametrize('offset', [.4, .6])
 def test_a_mandatory_contact_beside_a_pillar_is_routed_without_overlap(offset):
     b = [offset, 0.0, 9.0]
-    plan = route([A, b], exempt=[b])
+    plan, _settings = route([A, b], exempt=[b])
     assert plan.metrics['contacts_routed'] == 2
     assert plan.metrics['contacts_failed'] == 0
     assert plan.metrics['contacts_skipped_density'] == 0
@@ -51,7 +55,7 @@ def test_a_mandatory_contact_beside_a_pillar_is_routed_without_overlap(offset):
 
 def test_a_contact_can_hang_from_the_pillar_beside_it():
     b = [.6, 0.0, 9.0]
-    plan = route([A, b], exempt=[b])
+    plan, _settings = route([A, b], exempt=[b])
     assert plan.metrics['tips_joined_to_supports'] == 1
     nodes = {node.id: node for node in plan.graph.nodes}
     joined = next(edge for edge in plan.graph.edges
@@ -64,16 +68,45 @@ def test_a_contact_can_hang_from_the_pillar_beside_it():
     assert sorted(edge.end == joined.start or edge.start == joined.start for edge in pillar) == [True, True]
 
 
-def test_without_the_reservation_the_audit_flags_the_same_plate(monkeypatch):
+def test_without_the_reservation_the_pillar_rule_still_keeps_b_off_a(monkeypatch):
+    # Before 0.7.2 B then stood a second vertical inside A's pillar and tip,
+    # which the audit flagged. A mandatory contact may no longer stand a
+    # pillar within support_clearance_mm of a routed one, reservation or not.
     from voxelmill import supports
     monkeypatch.setattr(supports, '_hits_tips', lambda *args, **kwargs: False)
     monkeypatch.setattr(supports, '_tip_blocked', lambda *args, **kwargs: False)
     b = [.6, 0.0, 9.0]
-    plan = route([A, b], exempt=[b])
-    assert plan.metrics['routing']['vertical'] == 2
+    plan, _settings = route([A, b], exempt=[b])
+    assert plan.metrics['routing']['vertical'] == 1
+    assert plan.metrics['contacts_failed'] == 0
     kinds = {tuple(sorted(example['kinds']))
              for example in support_overlaps(plan.graph)['examples']}
-    assert ('contact tip', 'vertical pillar') in kinds
+    assert ('contact tip', 'vertical pillar') not in kinds
+
+
+def _verticals(plan):
+    nodes = {node.id: node.position_mm for node in plan.graph.nodes}
+    return [(nodes[edge.start], nodes[edge.end], edge.radius_mm) for edge in plan.graph.edges
+            if edge.kind == 'vertical']
+
+
+@pytest.mark.parametrize('offset', [.7, 1.0])
+def test_a_mandatory_contact_beside_a_pillar_with_the_stock_tip(offset):
+    # The 0.7.2 defaults: 0.9 mm pillars, 0.3 mm clearance. Two verticals
+    # need 1.2 mm between their axes; at 0.7 (and 1.0) B must hang from A or
+    # branch away, never stand its own pillar against A's.
+    b = [offset, 0.0, 9.0]
+    plan, settings = route([A, b], exempt=[b], stock=True)
+    assert plan.metrics['contacts_routed'] == 2
+    assert plan.metrics['contacts_failed'] == 0
+    assert support_overlaps(plan.graph)['overlaps'] == 0
+    clearance = settings['support']['support_clearance_mm']
+    verticals = _verticals(plan)
+    for index, (low, _high, radius) in enumerate(verticals):
+        for other_low, _other_high, other_radius in verticals[index + 1:]:
+            gap = float(np.hypot(low[0] - other_low[0], low[1] - other_low[1]))
+            if gap > 1e-9:  # two pieces of one pillar split by a joined tip are one shaft
+                assert gap >= radius + other_radius + clearance - 1e-6
 
 
 def test_tip_capsules_follow_the_audit_rule():
@@ -108,7 +141,7 @@ def test_an_anchor_through_a_tip_is_explained():
 
 def test_graph_edges_are_split_not_duplicated():
     b = [.6, 0.0, 9.0]
-    plan = route([A, b], exempt=[b])
+    plan, _settings = route([A, b], exempt=[b])
     ids = [(edge.start, edge.end) for edge in plan.graph.edges]
     assert len(ids) == len(set(ids))
     assert all(isinstance(edge, SupportEdge) for edge in plan.graph.edges)

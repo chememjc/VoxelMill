@@ -11,6 +11,13 @@ from voxelmill.support_routing import plant_foot
 from voxelmill.supports import build_column_field, explain_unroutable, route_contacts
 
 
+def _levels(node):
+    """A node's routing details without the zone facts every contact carries since 0.7.2."""
+    details = dict(node.details or {})
+    assert details.pop('zone_radius_mm', 1.0) > 0
+    return details or None
+
+
 def _box(low, high):
     low, high = np.asarray(low, dtype=float), np.asarray(high, dtype=float)
     return m.Manifold.cube(tuple(high - low)).translate(tuple(low))
@@ -92,7 +99,7 @@ def test_a_dome_open_on_one_side_routes_to_the_plate_instead_of_anchoring():
     # The foot stands outside the floor, about 15 mm from the contact.
     assert feet[0].position_mm[0] > 10.0
     contact = next(node for node in plan.graph.nodes if node.kind == 'contact')
-    assert contact.details == {'routing_level': 'multi_segment'}
+    assert _levels(contact) == {'routing_level': 'multi_segment'}
     assert len(plan.feet) == 1
 
 
@@ -159,7 +166,7 @@ def test_a_closed_cup_anchors_only_as_a_last_resort_and_forbid_reports_it():
     assert record['level_failures'] == {'multi_segment': 'blocked_by_model'}
     assert plan.metrics['plate_reachable_but_anchored'] == 0
     contact = next(node for node in plan.graph.nodes if node.kind == 'contact')
-    assert contact.details == {'routing_level': 'model_anchor', 'anchor_reason': 'blocked_by_model'}
+    assert _levels(contact) == {'routing_level': 'model_anchor', 'anchor_reason': 'blocked_by_model'}
 
     forbidden, _ = _route(_cup(), [(-4, 0, 12)], 'forbid')
     assert forbidden.metrics['routing']['model_anchor'] == 0
@@ -225,7 +232,10 @@ def test_allow_is_unchanged_by_an_empty_keepout_and_routes_every_level_it_did():
     plain, _ = _route(_dome(), contacts, 'allow')
     empty, _ = _route(_dome(), contacts, 'allow', keepouts=KeepOuts())
     assert _summary(plain) == _summary(empty)
-    assert all(node.details is None for node in plain.graph.nodes)
+    # Under 'allow' no routing level is recorded; contacts carry only their zone.
+    assert all(_levels(node) is None for node in plain.graph.nodes)
+    assert all('zone_radius_mm' in node.details for node in plain.graph.nodes
+               if node.kind == 'contact')
     assert 'plate_reachable_but_anchored' not in plain.metrics
     assert plain.metrics['plate_routing']['deferred'] == 0
 
@@ -310,9 +320,12 @@ def test_a_deferred_contact_reserves_only_its_anchor_tip():
     assert plan.metrics['plate_routing']['plate_tip_blocked'] == 0
     assert plan.metrics['model_anchor']['reasons'] == {'blocked_by_model': 1}
     assert 'plate_tip_blocked' not in allowed.metrics['plate_routing']
-    # forbid has no anchor to fall back on and keeps the plate tip reserved.
+    # forbid has no anchor to fall back on. Since 0.7.2 a plate tip that
+    # cannot clear the model (it would pass through the lower shelf) is never
+    # reserved, so it no longer costs the contact under it its vertical.
     forbidden, _ = _route(_shelves(), contacts, 'forbid')
-    assert forbidden.metrics['unroutable_reasons'] == {'model_anchor_forbidden': 1, 'tip_blocked': 1}
+    assert forbidden.metrics['unroutable_reasons'] == {'model_anchor_forbidden': 1}
+    assert forbidden.metrics['routing_levels']['vertical'] == 1
 
 
 def test_a_deferred_contact_with_no_anchor_reserves_no_tip():
@@ -339,7 +352,7 @@ def test_a_short_anchor_reservation_leaves_room_for_the_tip_under_it():
     anchor, = plan.metrics['model_anchors']
     assert anchor['contact_mm'] == [-6.0, 0.0, 30.0]
     contact = next(node for node in plan.graph.nodes if node.id == 'contact1')
-    assert contact.details == {'routing_level': 'multi_segment'}
+    assert _levels(contact) == {'routing_level': 'multi_segment'}
 
 
 def test_a_plate_route_whose_full_tip_is_blocked_falls_back_to_the_anchor(monkeypatch):
@@ -406,7 +419,7 @@ def test_unfencing_moves_a_single_elbow_out_of_the_way_of_a_plate_route():
     assert stats['attempts'] == 1 and stats['kept'] == 1 and stats['anchors_recovered'] == 1
     assert 1 <= stats['neighbours_moved'] <= 3
     deep = next(node for node in plan.graph.nodes if node.id == 'contact7')
-    assert deep.details == {'routing_level': 'multi_segment'}
+    assert _levels(deep) == {'routing_level': 'multi_segment'}
     feet = [node for node in plan.graph.nodes if node.kind == 'foot']
     assert len(feet) == 8 and all(node.position_mm[2] == 0.0 for node in feet)
     _integrity(plan)
@@ -544,3 +557,41 @@ def test_the_first_segment_may_leave_a_wall_its_tip_base_stands_beside():
     # Along the wall, or into it, the segment approaches what the base does not touch.
     assert not _leaves_tip_clear(field, base, (-0.5, 0.0, 4.0), 0.45, 0.3)
     assert not _leaves_tip_clear(field, base, (1.0, 0.0, 6.0), 0.45, 0.3)
+
+
+def test_a_route_lattice_that_does_not_fit_is_built_once_at_a_coarser_cell(monkeypatch):
+    from voxelmill.contracts import ResourceBudget, VoxelMillError
+    calls = []
+
+    def require(self, estimated_bytes, operation):
+        if operation != 'route lattice':
+            return
+        calls.append((operation, estimated_bytes))
+        if len(calls) == 1:
+            raise VoxelMillError('memory_budget', f'{operation} exceeds working memory budget')
+
+    monkeypatch.setattr(ResourceBudget, 'require', require)
+    plan, settings = _route(_dome(), [(-6, 0, 30)], 'last_resort')
+    lattice = plan.metrics['plate_routing']['lattice']
+    assert lattice['coarsened'] is True
+    assert lattice['cell_mm'] == pytest.approx(1.5 * settings['support']['route_grid_mm'])
+    assert [name for name, _bytes in calls] == ['route lattice', 'route lattice']
+    assert calls[1][1] < calls[0][1] / 2
+    assert plan.metrics['routing_levels']['multi_segment'] == 1
+
+
+def test_a_route_lattice_that_still_does_not_fit_fails_memory_budget(monkeypatch):
+    from voxelmill.contracts import ResourceBudget, VoxelMillError
+
+    calls = []
+
+    def require(self, estimated_bytes, operation):
+        if operation == 'route lattice':
+            calls.append(estimated_bytes)
+            raise VoxelMillError('memory_budget', f'{operation} exceeds working memory budget')
+
+    monkeypatch.setattr(ResourceBudget, 'require', require)
+    with pytest.raises(VoxelMillError) as error:
+        _route(_dome(), [(-6, 0, 30)], 'last_resort')
+    assert error.value.code == 'memory_budget'
+    assert len(calls) == 2

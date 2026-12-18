@@ -31,6 +31,8 @@ import time
 import numpy as np
 from scipy import ndimage as ndi
 
+from .contracts import ResourceBudget, VoxelMillError
+
 #: Near-model penalty (mm): a move ending at clearance ``c`` costs its length
 #: times ``1 + W / c``. Enough to keep a route off a surface it would mark or
 #: fuse to, small enough that a short route near the model beats a long one.
@@ -57,6 +59,18 @@ FOOT_INSET_MM = 1e-4
 #: XY border of blocked nodes, as wide as the longest lateral move, so a move
 #: never needs a bounds check.
 PAD = 4
+
+#: Bytes per lattice node at the peak of a build: the occupancy, the
+#: float64 distance transform with its int32 feature indices, the float32
+#: clearance and cost factor, the padded byte maps and the cost-to-go table.
+LATTICE_BYTES_PER_NODE = 48
+#: How much coarser the lattice cell gets, once, when the lattice does not fit.
+COARSEN_FACTOR = 1.5
+
+
+def lattice_bytes(nz, ny, nx):
+    """Peak bytes to build a lattice of ``nz * ny * nx`` nodes (padding included)."""
+    return int(nz) * (int(ny) + 2 * PAD) * (int(nx) + 2 * PAD) * LATTICE_BYTES_PER_NODE
 #: Extra reach, in cells, around a routed support when it is marked on the
 #: lattice. A chord between nodes can pass up to a half diagonal closer to a
 #: support than any node it is sampled at; without a pad most proposed routes
@@ -240,9 +254,25 @@ class RouteLattice:
         x1 = min(lx1 - edge, fx1 + EXTRA_MARGIN_MM)
         y1 = min(ly1 - edge, fy1 + EXTRA_MARGIN_MM)
         self.x0, self.y0 = x0, y0
-        nx = max(1, int(math.floor((x1 - x0) / c)) + 1)
-        ny = max(1, int(math.floor((y1 - y0) / c)) + 1)
-        nz = max(2, int(math.ceil(float(top_z) / c)) + 2)
+        # The lattice and its distance transform are priced before anything
+        # is allocated. One that does not fit is built once more at 1.5x the
+        # cell (a third of the nodes); one that still does not fit fails
+        # ``memory_budget`` as any other oversized grid does.
+        budget = ResourceBudget(**settings.get('resources', {}))
+        coarsened = False
+        while True:
+            nx = max(1, int(math.floor((x1 - x0) / c)) + 1)
+            ny = max(1, int(math.floor((y1 - y0) / c)) + 1)
+            nz = max(2, int(math.ceil(float(top_z) / c)) + 2)
+            try:
+                budget.require(lattice_bytes(nz, ny, nx), 'route lattice')
+                break
+            except VoxelMillError as error:
+                if error.code != 'memory_budget' or coarsened:
+                    raise
+                coarsened = True
+                self.cell = c = c * COARSEN_FACTOR
+        self.coarsened = coarsened
         self.shape = (nz, ny, nx)
         self.NX, self.NY = nx + 2 * PAD, ny + 2 * PAD
         self.plane = self.NX * self.NY
@@ -344,7 +374,8 @@ class RouteLattice:
             inter = tuple(-ok * plane + oj * self.NX + oi for oi, oj, ok in _intermediate(move))
             length = c * math.sqrt(di * di + dj * dj + dk * dk)
             self.steps.append((offset, dk, length, inter, len(self.steps)))
-        self.metrics = {'cell_mm': c, 'shape': [nz, ny, nx], 'nodes': int(nz * ny * nx),
+        self.metrics = {'cell_mm': c, 'coarsened': coarsened, 'shape': [nz, ny, nx],
+                        'nodes': int(nz * ny * nx),
                         'free_nodes': int(free.sum()), 'support_blocked_nodes': int((model_free & supports).sum()),
                         'keepout_blocked_nodes': keepout_nodes, 'moves': len(self.moves),
                         'route_angle_deg': round(math.degrees(math.atan(self.tangent)), 4),
@@ -560,37 +591,53 @@ class RouteLattice:
         c = self.cell
         return (self.x0 + (i - PAD) * c, self.y0 + (j - PAD) * c, k * c)
 
-    def _zone(self, x, y, z, base_z, radius):
-        """Nodes around the contact's own tip that the model test does not apply to.
+    def _zone(self, x, y, z, base, radius, tip_radius):
+        """Nodes the model test does not apply to: the start column, the tip, the contact zone.
 
-        The tip base sits a tip length under the surface it supports; the
-        same neighbourhood ``route_contacts`` excludes from its shaft test
-        would otherwise make every start look buried. The route check tests
-        the first segment out of it against what the tip base itself
-        touches. Cutting the zone off one cell under the tip base found 2 more
-        routes that pass on the ear slab (52 against 50) and lost one a
-        plate test found before, so the zone stays (VM-139).
+        ``radius`` is the contact zone (``tip_zone.py``) around the contact
+        ``(x, y, z)``. Three parts, each padded by half a cell:
+
+        * a vertical cylinder of that radius around the tip base, from one
+          radius under the base up to it: the lattice prices vertical
+          distance at less than lateral (``squash``), so the nodes right
+          under a tip base beside a ledge look buried although the route out
+          of them clears it. Cutting this off one cell under the base found
+          2 more ear-slab routes but lost one the plate test found (VM-139);
+        * the tip from ``base`` to the contact at up to ``tip_radius``,
+          tested on its own (stepped capsules with clearance) before any
+          search, possibly tilted;
+        * the contact zone itself.
+
+        Nothing here is accepted on the lattice's word: the full-resolution
+        check tests every segment, the first included, with only the contact
+        zone excluded (VM-139).
         """
         nz, ny, nx = self.shape
         c = self.cell
-        reach = radius + c / 2
-        zone = set()
-        i0 = max(0, int(math.floor((x - reach - self.x0) / c)))
-        i1 = min(nx - 1, int(math.ceil((x + reach - self.x0) / c)))
-        j0 = max(0, int(math.floor((y - reach - self.y0) / c)))
-        j1 = min(ny - 1, int(math.ceil((y + reach - self.y0) / c)))
+        bx, by, base_z = (float(v) for v in base)
+        reach = float(radius) + c / 2
+        flat = set()
+        i0 = max(0, int(math.floor((bx - reach - self.x0) / c)))
+        i1 = min(nx - 1, int(math.ceil((bx + reach - self.x0) / c)))
+        j0 = max(0, int(math.floor((by - reach - self.y0) / c)))
+        j1 = min(ny - 1, int(math.ceil((by + reach - self.y0) / c)))
         k0 = max(0, int(math.floor((base_z - reach) / c)))
-        k1 = min(nz - 1, int(math.ceil(z / c)))
+        k1 = min(nz - 1, int(math.ceil(base_z / c)))
         for k in range(k0, k1 + 1):
             for j in range(j0, j1 + 1):
                 for i in range(i0, i1 + 1):
-                    if math.hypot(self.x0 + i * c - x, self.y0 + j * c - y) <= reach:
-                        zone.add(self._flat(i, j, k))
-        return zone
+                    if math.hypot(self.x0 + i * c - bx, self.y0 + j * c - by) <= reach:
+                        flat.add(self._flat(i, j, k))
+        contact = np.array([x, y, z], dtype=float)
+        kk, jj, ii = self._nodes_near(np.array([bx, by, base_z]), contact, float(tip_radius) + c / 2)
+        flat.update(((kk * self.NY + jj + PAD) * self.NX + ii + PAD).tolist())
+        kk, jj, ii = self._nodes_near(contact, contact, reach)
+        flat.update(((kk * self.NY + jj + PAD) * self.NX + ii + PAD).tolist())
+        return flat
 
     def search(self, point, base_z, *, zone_radius, max_bends, max_length, budget,
                use_overlay=False, blocked=(), weight=1.0, released=None, unfenced=False,
-               zone_extra=None):
+               zone_extra=None, base_xy=None, tip_radius=None):
         """Best plate route for one contact, or why there is none.
 
         Returns a dict: ``status`` ``'found'`` with ``points`` (tip base first,
@@ -608,8 +655,11 @@ class RouteLattice:
         ``unfenced`` searches the free map with every releasable shaft taken
         out (a lattice built with ``release``), on the same relaxed table.
         ``zone_extra`` are more nodes to treat like the contact's own tip zone:
-        the ones only its own provisional anchor blocks.
+        the ones only its own provisional anchor blocks. ``base_xy`` is the
+        tip base of a tilted tip (default straight below ``point``) and
+        ``tip_radius`` the tip's base radius (default the pillar radius).
         """
+        options = {'base_xy': base_xy, 'tip_radius': tip_radius}
         if unfenced:
             saved = self.free, self.F
             self.free, self.F = self.free_unfenced, self.F_unfenced
@@ -617,17 +667,18 @@ class RouteLattice:
                 return self._search(point, base_z, zone_radius=zone_radius, max_bends=max_bends,
                                     max_length=max_length, budget=budget, use_overlay=use_overlay,
                                     blocked=blocked, weight=weight, cost=self._relaxed_cost(),
-                                    zone_extra=zone_extra)
+                                    zone_extra=zone_extra, **options)
             finally:
                 self.free, self.F = saved
         if released:
             return self._search_released(point, base_z, released, zone_radius=zone_radius,
                                          max_bends=max_bends, max_length=max_length,
                                          budget=budget, use_overlay=use_overlay,
-                                         blocked=blocked, weight=weight, zone_extra=zone_extra)
+                                         blocked=blocked, weight=weight, zone_extra=zone_extra,
+                                         **options)
         return self._search(point, base_z, zone_radius=zone_radius, max_bends=max_bends,
                             max_length=max_length, budget=budget, use_overlay=use_overlay,
-                            blocked=blocked, weight=weight, zone_extra=zone_extra)
+                            blocked=blocked, weight=weight, zone_extra=zone_extra, **options)
 
     def _search_released(self, point, base_z, released, **options):
         free, F = self.free, self.F
@@ -650,20 +701,23 @@ class RouteLattice:
                 free[n], F[n], relaxed[n] = was_free, factor, cost
 
     def _search(self, point, base_z, *, zone_radius, max_bends, max_length, budget,
-                use_overlay=False, blocked=(), weight=1.0, cost=None, zone_extra=None):
+                use_overlay=False, blocked=(), weight=1.0, cost=None, zone_extra=None,
+                base_xy=None, tip_radius=None):
         x, y, z = (float(v) for v in point)
+        bx, by = (x, y) if base_xy is None else (float(base_xy[0]), float(base_xy[1]))
         base_z = float(base_z)
         c = self.cell
         nz, ny, nx = self.shape
-        i0 = int(round((x - self.x0) / c))
-        j0 = int(round((y - self.y0) / c))
+        i0 = int(round((bx - self.x0) / c))
+        j0 = int(round((by - self.y0) / c))
         if not (0 <= i0 < nx and 0 <= j0 < ny):
             return {'status': 'failed', 'reason': 'out_of_lcd', 'expansions': 0}
-        lateral = math.hypot(self.x0 + i0 * c - x, self.y0 + j0 * c - y)
+        lateral = math.hypot(self.x0 + i0 * c - bx, self.y0 + j0 * c - by)
         k0 = min(nz - 1, int(math.floor((base_z - lateral * self.tangent) / c + 1e-9)))
         if k0 < 0:
             return {'status': 'failed', 'reason': 'blocked_by_model', 'expansions': 0}
-        zone = self._zone(x, y, z, base_z, zone_radius)
+        zone = self._zone(x, y, z, (bx, by, base_z), zone_radius,
+                          self.pillar_r if tip_radius is None else tip_radius)
         if zone_extra:
             zone |= zone_extra
         start = self._flat(i0, j0, k0)
@@ -678,7 +732,7 @@ class RouteLattice:
                                 use_overlay, blocked, stats, inflation, cost)
             if nodes is None:
                 break
-            points = self.simplify([(x, y, base_z)] + [self._coords(n) for n in nodes],
+            points = self.simplify([(bx, by, base_z)] + [self._coords(n) for n in nodes],
                                    zone, use_overlay, blocked)
             length = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
             bends = len(points) - 2
@@ -887,15 +941,18 @@ class RouteLattice:
         return merged
 
     def search_all(self, jobs, *, workers=1):
-        """Search every job ``(point, base_z, zone_radius, max_bends, max_length, budget, zone_extra)``.
+        """Search every job ``(point, base_z, zone_radius, max_bends, max_length, budget,
+        zone_extra[, base_xy, tip_radius])``.
 
         Threads share the read-only lattice; results come back in job order,
         so the outcome does not depend on ``workers``.
         """
         def run(job):
-            point, base_z, zone_radius, max_bends, max_length, budget, zone_extra = job
+            point, base_z, zone_radius, max_bends, max_length, budget, zone_extra = job[:7]
+            base_xy, tip_radius = (tuple(job[7:9]) + (None, None))[:2]
             return self.search(point, base_z, zone_radius=zone_radius, max_bends=max_bends,
-                               max_length=max_length, budget=budget, zone_extra=zone_extra)
+                               max_length=max_length, budget=budget, zone_extra=zone_extra,
+                               base_xy=base_xy, tip_radius=tip_radius)
         workers = max(1, int(workers))
         if workers == 1 or len(jobs) < 2:
             return [run(job) for job in jobs]

@@ -74,7 +74,9 @@ def test_without_stubs_the_same_wedge_keeps_its_islands(tmp_path, monkeypatch):
     assert unroutable
     for diagnostic in unroutable:
         details = diagnostic['details']
-        assert details['reason'] in ('branch_exhausted', 'plate_blocked') or \
+        # support_clearance since 0.7.2: material beside a knife-edge island
+        # keeps every tip, straight or tilted, within the clearance.
+        assert details['reason'] in ('branch_exhausted', 'plate_blocked', 'support_clearance') or \
             details['reason'].startswith('anchor_rejected:')
         assert details['suggest'] and diagnostic['message'].startswith('No route: ')
         assert details['stub']['why'] == 'no_material_within_reach'
@@ -93,7 +95,11 @@ def pedestal(gap_top=10.0):
 
 def route_close(exempt, **support):
     triangles, bounds = pedestal()
-    settings = resolve_settings(overrides={**EXACT_LATTICE, 'support': {'allow_part_to_part': True, **support}})
+    # The contact floats 0.3 mm over the pedestal, 0.7 mm under the slab: a
+    # slide (contact_shift_radius_mm) would land it on the slab, which is not
+    # what these tests are about.
+    settings = resolve_settings(overrides={**EXACT_LATTICE, 'support': {
+        'allow_part_to_part': True, 'contact_shift_radius_mm': 0.0, **support}})
     field = build_column_field(triangles, bounds, settings, pitch_mm=.25)
     contact = [0.1, 0.1, 10.3]            # 0.3 mm over the pedestal top
     plan, _ = route_contacts([contact], field, settings, density_exempt=[contact] if exempt else ())
@@ -139,7 +145,8 @@ def test_a_stub_obeys_allow_part_to_part():
 
 def test_duplicate_contacts_route_and_fail_once():
     triangles, bounds = pedestal()
-    settings = resolve_settings(overrides={**EXACT_LATTICE, 'support': {'allow_part_to_part': True}})
+    settings = resolve_settings(overrides={**EXACT_LATTICE, 'support': {
+        'allow_part_to_part': True, 'contact_shift_radius_mm': 0.0}})
     field = build_column_field(triangles, bounds, settings, pitch_mm=.25)
     contact = [0.1, 0.1, 10.3]
     noisy = [0.1 + 1e-12, 0.1 - 1e-12, 10.3]

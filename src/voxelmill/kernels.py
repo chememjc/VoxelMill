@@ -109,6 +109,48 @@ def brace_clear_scan_python(ptr, lo, hi, x0, y0, dx, dy, width, height, z0, dz, 
     z_a = start[2] + t0 * (end[2] - start[2])
     z_b = start[2] + t1 * (end[2] - start[2])
     z_lo, z_hi = np.minimum(z_a, z_b) - pad, np.maximum(z_a, z_b) + pad
+    if length2 > 1e-20:
+        # A slanted strut: the heights at which the vertical line through a
+        # cell centre comes within ``allowance`` (reach plus the half cell
+        # diagonal) of the strut. The capsule is convex, so that is one
+        # interval: its cylinder part and its two end spheres.
+        d0, d1 = float(direction[0]), float(direction[1])
+        d2 = float(end[2] - start[2])
+        dd = (d0 * d0 + d1 * d1) + d2 * d2
+        wx, wy = px - start[0], py - start[1]
+        k = wx * d0 + wy * d1
+        c_lo = np.full(len(px), np.inf)
+        c_hi = np.full(len(px), -np.inf)
+        qa = length2 / dd
+        qb = -2.0 * k * d2 / dd
+        qc = ((wx * wx + wy * wy) - k * k / dd) - allowance2
+        disc = qb * qb - 4.0 * qa * qc
+        real = disc >= 0.0
+        root = np.sqrt(np.where(real, disc, 0.0))
+        u_lo, u_hi = (-qb - root) / (2.0 * qa), (-qb + root) / (2.0 * qa)
+        if d2 > 0.0:
+            u_lo, u_hi = np.maximum(u_lo, -k / d2), np.minimum(u_hi, (dd - k) / d2)
+            inside = real
+        elif d2 < 0.0:
+            u_lo, u_hi = np.maximum(u_lo, (dd - k) / d2), np.minimum(u_hi, -k / d2)
+            inside = real
+        else:
+            inside = real & (k >= 0.0) & (k <= dd)
+        inside &= u_lo <= u_hi
+        c_lo = np.where(inside, start[2] + u_lo, c_lo)
+        c_hi = np.where(inside, start[2] + u_hi, c_hi)
+        for cx, cy, cz in ((start[0], start[1], start[2]), (end[0], end[1], end[2])):
+            ex, ey = px - cx, py - cy
+            h = ex * ex + ey * ey
+            near = h <= allowance2
+            half = np.sqrt(np.where(near, allowance2 - h, 0.0))
+            c_lo = np.where(near, np.minimum(c_lo, cz - half), c_lo)
+            c_hi = np.where(near, np.maximum(c_hi, cz + half), c_hi)
+        z_lo = np.maximum(z_lo, c_lo)
+        z_hi = np.minimum(z_hi, c_hi)
+        inside = z_lo <= z_hi
+        rows, cols, px, py, z_lo, z_hi = (rows[inside], cols[inside], px[inside], py[inside],
+                                          z_lo[inside], z_hi[inside])
     lo_q = np.maximum(0, np.floor((z_lo - z0) / dz).astype(np.int64))
     hi_q = np.floor((z_hi - z0) / dz).astype(np.int64) + 1
     columns = rows * width + cols

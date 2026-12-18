@@ -114,6 +114,12 @@ py::tuple brace_clear_scan(const I64Array &ptr_a, const I32Array &lo_a, const I3
   if (c1 > c0 && r1 > r0) {
    const f64 d0 = e0 - s0, d1 = e1 - s1;
    const bool vertical = length2 <= 1e-20;
+   // A slanted strut: the heights at which the vertical line through a
+   // cell centre comes within `allowance` (reach plus the half cell
+   // diagonal) of the strut. The capsule is convex, so that is one
+   // interval: its cylinder part and its two end spheres.
+   const f64 d2 = e2 - s2;
+   const f64 dd = (d0 * d0 + d1 * d1) + d2 * d2;
    for (i64 row = r0; row < r1 && status != 1; ++row) {
     for (i64 col = c0; col < c1; ++col) {
      const f64 px = gx0 + (static_cast<f64>(col) + .5) * gdx;
@@ -140,8 +146,52 @@ py::tuple brace_clear_scan(const I64Array &ptr_a, const I32Array &lo_a, const I3
      }
      const f64 z_a = s2 + t0 * (e2 - s2);
      const f64 z_b = s2 + t1 * (e2 - s2);
-     const f64 z_lo = np_min(z_a, z_b) - pad;
-     const f64 z_hi = np_max(z_a, z_b) + pad;
+     f64 z_lo = np_min(z_a, z_b) - pad;
+     f64 z_hi = np_max(z_a, z_b) + pad;
+     if (!vertical) {
+      const f64 wx = px - s0, wy = py_ - s1;
+      const f64 k = wx * d0 + wy * d1;
+      f64 c_lo = INFINITY, c_hi = -INFINITY;
+      // Cylinder: |W|^2 - (W.D)^2 / |D|^2 <= allowance^2 with W = (wx, wy, u).
+      const f64 qa = length2 / dd;
+      const f64 qb = -2.0 * k * d2 / dd;
+      const f64 qc = ((wx * wx + wy * wy) - k * k / dd) - allowance2;
+      const f64 disc = qb * qb - 4.0 * qa * qc;
+      if (disc >= 0.0) {
+       const f64 root = std::sqrt(disc);
+       f64 u_lo = (-qb - root) / (2.0 * qa), u_hi = (-qb + root) / (2.0 * qa);
+       bool inside = true;
+       if (d2 > 0.0) {
+        u_lo = np_max(u_lo, -k / d2);
+        u_hi = np_min(u_hi, (dd - k) / d2);
+       } else if (d2 < 0.0) {
+        u_lo = np_max(u_lo, (dd - k) / d2);
+        u_hi = np_min(u_hi, -k / d2);
+       } else {
+        inside = k >= 0.0 && k <= dd;
+       }
+       if (inside && u_lo <= u_hi) {
+        c_lo = s2 + u_lo;
+        c_hi = s2 + u_hi;
+       }
+      }
+      const f64 hs = wx * wx + wy * wy;
+      if (hs <= allowance2) {
+       const f64 half = std::sqrt(allowance2 - hs);
+       c_lo = np_min(c_lo, s2 - half);
+       c_hi = np_max(c_hi, s2 + half);
+      }
+      const f64 ex = px - e0, ey = py_ - e1;
+      const f64 he = ex * ex + ey * ey;
+      if (he <= allowance2) {
+       const f64 half = std::sqrt(allowance2 - he);
+       c_lo = np_min(c_lo, e2 - half);
+       c_hi = np_max(c_hi, e2 + half);
+      }
+      z_lo = np_max(z_lo, c_lo);
+      z_hi = np_min(z_hi, c_hi);
+      if (!(z_lo <= z_hi)) continue;
+     }
      const i64 lo_q = std::max<i64>(0, to_i64(std::floor((z_lo - z0) / dz)));
      const i64 hi_q = to_i64(std::floor((z_hi - z0) / dz)) + 1;
      if (!(hi_q > lo_q)) continue;
