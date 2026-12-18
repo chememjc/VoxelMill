@@ -987,9 +987,18 @@ PLANNER_RETAIN_FLOOR_BYTES = 64 * 1024**2
 
 
 def _field_bytes(column_field):
-    """Bytes held by the NumPy arrays of a column field."""
-    return sum(int(value.nbytes) for value in vars(column_field).values()
-               if isinstance(value, np.ndarray))
+    """Bytes held by the NumPy arrays of a column field.
+
+    ``triangles`` is the model's own array, referenced for the exact
+    clearance tests and held by the run anyway, so it is not counted; the
+    triangle index built from it is.
+    """
+    total = sum(int(value.nbytes) for name, value in vars(column_field).items()
+                if isinstance(value, np.ndarray) and name != 'triangles')
+    index = getattr(column_field, 'triangle_index', None)
+    if index is not None:
+        total += int(index.ids.nbytes) + int(index.ptr.nbytes)
+    return total
 
 
 def _keep_planner(run, planners, column_field):

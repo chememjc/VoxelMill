@@ -54,7 +54,9 @@ def test_relative_slope_of_a_tilted_tip():
     assert _relative_slope_deg(sloped, (-1.0, 0.0), 30.0) == pytest.approx(60.0)
 
 
-@pytest.mark.parametrize('gap, tilt', [(0.0, 20.0), (0.1, 10.0), (0.2, 10.0), (0.35, None)])
+# The exact test (the model's triangles) decides what the lattice refuses: at
+# 0 mm a 10 degree lean already clears the fin by 0.336 mm.
+@pytest.mark.parametrize('gap, tilt', [(0.0, 10.0), (0.1, 10.0), (0.2, 10.0), (0.35, None)])
 def test_a_tip_beside_a_fin_leans_away_from_it(gap, tilt):
     plan, settings, solid = routed(gap)
     assert plan.metrics['contacts_failed'] == 0
@@ -73,7 +75,7 @@ def test_a_tip_beside_a_fin_leans_away_from_it(gap, tilt):
 
 
 def test_tilt_respects_the_limit():
-    # At 0 mm a 20 degree tilt is needed; capped at 10 the contact slides instead.
+    # Capped at 10 degrees, the contact leans no further (or slides instead).
     plan, _settings, _solid = routed(0.0, tip_tilt_max_deg=10.0)
     contact, _base = contact_and_base(plan)
     assert 'tilt_deg' not in (contact.details or {}) or contact.details['tilt_deg'] <= 10.0

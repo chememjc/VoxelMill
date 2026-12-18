@@ -13,14 +13,15 @@ from voxelmill.supports import build_column_field, plan_supports
 
 from test_island_guard_truncation import DEEP, block, contacts_of, near, settings
 
-FLOOR_TOP = 1.5
+FLOOR_TOP = 1.4
 
 
 def boxed_dip_model(s):
     """A ceiling over a floor, both part of the model, with a 1 mm dip under the ceiling.
 
     The floor covers the plate under the dip on every side, so the dip's only
-    route is a model anchor onto the floor 2.5 mm below it.
+    route is a model anchor onto the floor 2.6 mm below it (its connector then keeps
+    the clearance plus the lattice margin from the dip).
     """
     solid = (block((3, 6, 6), (-10, -3, 0)) + block((20, 6, 1), (-10, -3, 5))
              + block((2, 2, 1.0), (DEEP[0] - 1, DEEP[1] - 1, 4.0))

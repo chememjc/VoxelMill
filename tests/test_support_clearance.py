@@ -2,9 +2,12 @@
 
 Only a contact's own zone (tip_zone.py) may touch the part. A wall 0.2 mm
 from an element (inside the default 0.3 mm clearance) refuses it, or the
-router moves it; a wall 0.35 mm away is accepted. Each element kind is
-checked at the clearance test it is built with, and whole plans are checked
-afterwards by an independent exact distance test against the model surface.
+router moves it; a wall 0.4 mm away is accepted. (The tests add the
+lattice margin, 0.032 mm on these 0.05 mm fields, and a wall's face can
+fall just short of a cell centre, so 0.35 mm is accepted only where the
+face happens to sit well on the lattice.) Each element kind is checked at
+the clearance test it is built with, and whole plans are checked afterwards
+by an independent exact distance test against the model surface.
 """
 import math
 
@@ -20,7 +23,7 @@ from voxelmill.supports import (_brace_clear, _model_stub, _shaft_clear, _tip_cl
 from voxelmill.tip_zone import zones_from_graph
 
 CLEARANCE = 0.3
-REFUSED, ACCEPTED = 0.2, 0.35
+REFUSED, ACCEPTED = 0.2, 0.4
 PITCH = 0.05
 
 

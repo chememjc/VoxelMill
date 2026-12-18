@@ -41,7 +41,7 @@ from .contact_parameters import (contact_key, normalize_contact_parameters,
 from .paint import apply_paint, blocked_by_paint, normalize_paint
 from .collisions import segment_distances
 from .tip_zone import (SLOPE_ROUND_DEG, SurfaceFit, anchor_zone_radius_mm, cone_half_angle_deg, contact_zone,
-                       surface_fit, surface_slope_deg)
+                       sunk_mm, surface_fit)
 from . import kernels
 
 CROSS = ndi.generate_binary_structure(2, 1)
@@ -75,6 +75,11 @@ class ColumnField:
     #: Contact tips routed in this pass, junction to contact at the contact
     #: radius: the capsule the collision audit tests a tip edge with.
     tip_capsules: 'CapsuleIndex' = field(default_factory=lambda: CapsuleIndex())
+    #: The placed model's triangles the field was built from, for the exact
+    #: clearance tests (:func:`_exact_clear`); None on a field built otherwise.
+    triangles: np.ndarray | None = field(default=None, repr=False, compare=False)
+    #: Their :class:`TriangleIndex`, built on first use.
+    triangle_index: 'TriangleIndex | None' = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         # Layer index of the lowest material in each column, or ``layers`` when
@@ -245,7 +250,7 @@ def build_column_field(triangles, bounds, settings, *, pitch_mm=None, budget=Non
                'seconds': time.monotonic() - started}
     return ColumnField(grid, bounds[0][2] if bounds[0][2] > 0 else 0.0, dz, layers, ptr,
                        opened_k.astype(np.int32), closed_k.astype(np.int32), islands, metrics,
-                       gap_exterior=exterior)
+                       gap_exterior=exterior, triangles=np.asarray(triangles))
 
 
 def downward_contacts(triangles, settings, *, cancel=None, progress=no_progress,
@@ -558,21 +563,35 @@ def _contact_zone(field, point, spec, support, clearance_mm, grid_pad):
     """
     fit = surface_fit(field, point, facing='down')
     radius, zone = _tip_zone(spec, support, _tip_base_radius(spec, support), spec.tip,
-                             fit.slope_deg, clearance_mm, grid_pad)
+                             fit.slope_deg, _zone_clearance(field, clearance_mm), grid_pad,
+                             sunk=sunk_mm(fit, 'down'))
     return radius, zone, fit
 
 
-def _tip_zone(spec, support, base_r, length, slope_deg, clearance_mm, grid_pad):
+def _zone_clearance(field, clearance_mm):
+    """The clearance a zone is sized for: the one the clearance tests apply.
+
+    Those add :func:`lattice_margin_mm` to ``support_clearance_mm``, so the
+    zone holds everything a cone on a plane necessarily comes that close to,
+    and a straight tip on a plane still clears outside it.
+    """
+    return float(clearance_mm) + lattice_margin_mm(field)
+
+
+def _tip_zone(spec, support, base_r, length, slope_deg, clearance_mm, grid_pad, sunk=0.0):
     """``(radius, zone)`` of a tip cone ``length`` long from ``base_r`` to the contact radius.
 
     ``slope_deg`` is the surface's slope relative to the tip axis (see
-    :func:`_relative_slope_deg` for a tilted tip). A break-point ball,
+    :func:`_relative_slope_deg` for a tilted tip); ``clearance_mm`` is the
+    zone clearance (:func:`_zone_clearance`); ``sunk`` how far along the
+    axis the contact lies inside the material (:func:`.tip_zone.sunk_mm`).
+    A break-point ball,
     centred half its diameter below the buried tip end, widens the zone to
     cover the ball and its clearance.
     """
     zone = contact_zone(spec.contact_r, cone_half_angle_deg(spec.contact_r, base_r, length),
                         clearance_mm, slope_deg, penetration_mm=spec.penetration,
-                        tip_length_mm=spec.tip, grid_pad_mm=grid_pad)
+                        tip_length_mm=spec.tip, grid_pad_mm=grid_pad, sunk_mm=sunk)
     radius = zone.radius_mm
     ball = float(support['break_point_diameter_mm'] or 0.0)
     if ball:
@@ -622,20 +641,26 @@ def _weld_zones(field, contact, surface, radius, top_depth, bottom_depth, cleara
     lean = ((sx - x) / lateral, (sy - y) / lateral) if lateral > 1e-9 else None
     slope = _relative_slope_deg(fit, lean, math.degrees(math.atan2(lateral, drop))
                                 if length > 1e-9 else 0.0)
-    top = contact_zone(radius, 0.0, clearance_mm, slope, penetration_mm=top_depth,
+    top = contact_zone(radius, 0.0, _zone_clearance(field, clearance_mm), slope, penetration_mm=top_depth,
                        tip_length_mm=length if tip_length is None else tip_length,
-                       grid_pad_mm=grid_pad).radius_mm
+                       grid_pad_mm=grid_pad, sunk_mm=sunk_mm(fit, 'down', slope)).radius_mm
     bottom = _anchor_zone(field, surface, radius, bottom_depth, clearance_mm, grid_pad)
     return [(np.asarray(contact, dtype=float), top), (np.asarray(surface, dtype=float), bottom)]
 
 
 def _anchor_zone(field, surface, anchor_r, depth, clearance_mm, grid_pad, *, top_r=None, length=0.0):
-    """Radius of the zone where a support standing on the model at ``surface`` may touch it."""
-    slope = surface_slope_deg(field, surface, facing='up')
+    """Radius of the zone where a support standing on the model at ``surface`` may touch it.
+
+    The foot stands on a run top of the lattice; the surface fit says how
+    far that lies below the surface the neighbouring columns describe, and
+    the zone grows by that (:func:`.tip_zone.sunk_mm`).
+    """
+    fit = surface_fit(field, surface, facing='up')
     half = (cone_half_angle_deg(anchor_r, top_r, length) if top_r is not None and length > 1e-12
             else 0.0)
-    return anchor_zone_radius_mm(anchor_r, depth, clearance_mm, slope, connector_half_angle_deg=half,
-                                 connector_length_mm=length, grid_pad_mm=grid_pad)
+    return anchor_zone_radius_mm(anchor_r, depth, _zone_clearance(field, clearance_mm), fit.slope_deg,
+                                 connector_half_angle_deg=half, connector_length_mm=length,
+                                 grid_pad_mm=grid_pad, sunk_mm=sunk_mm(fit, 'up'))
 
 
 def _segment_clear(field, start, end, clearance, samples=16, radius=0.0, exclude=None):
@@ -648,9 +673,10 @@ def _segment_clear(field, start, end, clearance, samples=16, radius=0.0, exclude
     return _brace_clear(field, start, end, 0.0, clearance_mm, exclude=exclude)
 
 
-def _shaft_clear(field, start, end, radius, clearance_mm, cancel=None, exclude=None):
+def _shaft_clear(field, start, end, radius, clearance_mm, cancel=None, exclude=None, owners=None):
     """True when the shaft capsule misses the model (intended contacts excluded)."""
-    return _brace_clear(field, start, end, radius, clearance_mm, cancel=cancel, exclude=exclude)
+    return _brace_clear(field, start, end, radius, clearance_mm, cancel=cancel, exclude=exclude,
+                        owners=owners)
 
 
 class CapsuleIndex:
@@ -1501,7 +1527,7 @@ def _plate_route(field, column, contact_index, point, base_z, spec, spacing, cle
 
 
 def _model_anchor_candidate(field, column, contact_index, point, spec, support, clearance_mm,
-                            grid_pad, exclude, cancel, *, info=None, slope_deg=0.0):
+                            grid_pad, exclude, cancel, *, info=None, slope_deg=0.0, sunk=0.0):
     """A route down to model material directly below the contact.
 
     Returns ``(anchor, small, rejected)``: ``anchor`` is the surface point to
@@ -1512,8 +1538,9 @@ def _model_anchor_candidate(field, column, contact_index, point, spec, support, 
     ``gap_mm`` / ``surface_z_mm`` the material below.
 
     ``exclude`` starts with the contact zone; ``slope_deg`` is the surface
-    slope at the contact, from which a shortened top tip's own zone is
-    sized. Every part keeps ``clearance_mm`` from the model outside the
+    slope at the contact and ``sunk`` how far the contact lies inside the
+    material (:func:`.tip_zone.sunk_mm`), from which a shortened top tip's
+    own zone is sized. Every part keeps ``clearance_mm`` from the model outside the
     contact zone and the landing's anchor zone: the top tip cone
     (``tip_clearance``), the shaft and the bottom connector. A short-gap or
     small model pillar is fused at both ends but its body keeps the
@@ -1615,35 +1642,41 @@ def _model_anchor_candidate(field, column, contact_index, point, spec, support, 
             # The top tip's own zone: a shortened cone is steeper than the
             # full one the contact zone was sized for.
             tip_zone = max(float(exclude[0][1]) if exclude else 0.0, contact_zone(
-                contact_r, cone_half_angle_deg(contact_r, top_base, fit_tip), clearance_mm,
+                contact_r, cone_half_angle_deg(contact_r, top_base, fit_tip),
+                _zone_clearance(field, clearance_mm),
                 slope_deg, penetration_mm=spec.penetration, tip_length_mm=tip,
-                grid_pad_mm=grid_pad).radius_mm)
+                grid_pad_mm=grid_pad, sunk_mm=sunk).radius_mm)
             top_exclude = [((x, y, z), tip_zone)] + list(exclude[1:])
             info['zone_mm'] = round(tip_zone, 4)
+            landing = _anchor_zone(field, (x, y, anchor_z), bottom_r if fit_bottom else candidate_r,
+                                   anchor_depth, clearance_mm, grid_pad,
+                                   top_r=candidate_r, length=fit_bottom)
+            if ball and fit_bottom:
+                landing = max(landing, abs(anchor_depth - ball / 2) + ball / 2
+                              + _zone_clearance(field, clearance_mm) + grid_pad)
+            landing_zone = [((x, y, anchor_z), landing)]
+            # Model material in either zone is this support's own; but each
+            # element may come close to it only where it lies in a zone that
+            # owns it (the audit's attribution): the tip in the contact
+            # zone, the bottom connector in the landing zone, the shaft
+            # between them in either.
+            exclude_both = top_exclude + landing_zone
             if ball and (ball > fit_tip + spec.penetration + 1e-9
                          or (fit_bottom and ball > fit_bottom + anchor_depth + 1e-9)):
                 # A ball that does not fit fails, never shrinks or vanishes.
                 rejected = True
                 info['why'] = 'break_point_does_not_fit'
             elif not _tip_clear(field, (x, y, z - fit_tip), (x, y, z), top_base, contact_r,
-                                clearance_mm, top_exclude, cancel):
+                                clearance_mm, exclude_both, cancel, owners=top_exclude):
                 rejected = True
                 info['why'] = 'tip_clearance'
             # Only the new connector is examined here; the historical
             # direct attachment remains unchanged when both dimensions are 0.
-            elif (not (fit_bottom or anchor_depth) or _model_anchor_clear(
-                    field, column, x, y, anchor_z, fit_bottom, anchor_depth,
-                    bottom_r, support['support_clearance_mm'], cancel,
-                    top_radius=candidate_r)):
+            elif (not (fit_bottom or anchor_depth) or _connector_clear(
+                    field, column, x, y, anchor_z, fit_bottom, anchor_depth, bottom_r, candidate_r,
+                    clearance_mm, cancel, exclude_both, landing_zone)):
                 middle_lo, middle_hi = anchor_z + fit_bottom, z - fit_tip
-                landing = _anchor_zone(field, (x, y, anchor_z), bottom_r if fit_bottom else candidate_r,
-                                       anchor_depth, clearance_mm, grid_pad,
-                                       top_r=candidate_r, length=fit_bottom)
-                if ball and fit_bottom:
-                    landing = max(landing, abs(anchor_depth - ball / 2) + ball / 2 + clearance_mm
-                                  + grid_pad)
                 info['landing_zone_mm'] = round(landing, 4)
-                exclude_both = top_exclude + [((x, y, anchor_z), landing)]
                 middle_ok = (middle_hi - middle_lo <= 1e-9 or _shaft_clear(
                     field, (x, y, middle_lo), (x, y, middle_hi), candidate_r, clearance_mm,
                     cancel, exclude_both))
@@ -1672,12 +1705,47 @@ def _model_anchor_candidate(field, column, contact_index, point, spec, support, 
     return model_anchor, candidate_small, rejected
 
 
-def _anchor_connector_why(field, column, surface_z, depth):
-    """Name why ``_model_anchor_clear`` refused a bottom connector."""
+def _anchor_penetrates(field, column, surface_z, depth):
+    """Whether a foot sunk ``depth`` below ``surface_z`` stays in the material run under it."""
     low, high = field.runs(column)
+    # surface_z was produced by z_of(run_top); floor can lose one index on
+    # a floating-point round trip (for example 43 * .05 / .05).
     top = int(round((surface_z - field.z0) / field.dz))
     position = int(np.searchsorted(high, top, side='right')) - 1
-    if position < 0 or surface_z - depth < field.z_of(low[position]) - 1e-9:
+    return not (position < 0 or surface_z - depth < field.z_of(low[position]) - 1e-9)
+
+
+def _connector_clear(field, column, x, y, surface_z, length, depth, bottom_r, top_r, clearance_mm,
+                     cancel, exclude, owners):
+    """Whether a model anchor's bottom connector fits: sunk in material, clear above it.
+
+    The foot must stay in the material run it lands on. Above the surface
+    the connector, a taper from ``bottom_r`` at the surface to ``top_r``
+    ``length`` higher, is tested like a tip cone: it keeps the clearance
+    from the model outside ``exclude`` (the support's zones), and its axis
+    outside ``owners`` (the landing zone) keeps it from all material. This
+    replaced a slope allowance (material rising under the anchor no steeper
+    than ``ANCHOR_MAX_SLOPE_DEG`` was excused) that reached past the landing
+    zone the audit uses.
+    """
+    if not _anchor_penetrates(field, column, surface_z, depth):
+        return False
+    if length <= 1e-12:
+        return True
+    ends = [((x, y, surface_z + length), top_r), ((x, y, surface_z), bottom_r)]
+    # The stepped pieces never go below the second end's radius; name the
+    # narrower end second so a connector wider at its foot is tested as the
+    # taper it is.
+    if bottom_r > top_r:
+        ends.reverse()
+    (wide, wide_r), (narrow, narrow_r) = ends
+    return _tip_clear(field, wide, narrow, wide_r, narrow_r, clearance_mm, exclude, cancel,
+                      owners=owners, steps=CONNECTOR_TEST_STEPS)
+
+
+def _anchor_connector_why(field, column, surface_z, depth):
+    """Name why :func:`_connector_clear` refused a bottom connector."""
+    if not _anchor_penetrates(field, column, surface_z, depth):
         return 'penetration_exceeds_material'
     return 'connector_blocked'
 
@@ -1932,8 +2000,10 @@ def _join_shaft(field, point, spec, support, shafts, cancel, clearance_mm=0.0, f
                 base_r = max(min(record['radius'], spec.tip_base_r), spec.contact_r)
                 lean = ((float(junction[0]) - x) / lateral, (float(junction[1]) - y) / lateral) \
                     if lateral > 1e-9 else None
-                zone, _shape = _tip_zone(spec, support, base_r, length, _relative_slope_deg(
-                    fit, lean, math.degrees(math.atan2(lateral, rise))), clearance_mm, grid_pad)
+                relative = _relative_slope_deg(fit, lean, math.degrees(math.atan2(lateral, rise)))
+                zone, _shape = _tip_zone(spec, support, base_r, length, relative,
+                                         _zone_clearance(field, clearance_mm), grid_pad,
+                                         sunk=sunk_mm(fit, 'down', relative))
                 if (_hits_occupied(field, joint, (x, y, z), spec.contact_r, 0.0, skip=record['group'])
                         or _hits_tips(field, joint, (x, y, z), spec.contact_r, skip=record['group'])
                         or not _tip_clear(field, joint, (x, y, z), base_r, spec.contact_r, clearance_mm,
@@ -3529,9 +3599,10 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
                     tried.append(angle)
                     # A leaning tip meets the surface at another angle: its
                     # zone is sized for that (the closures read ``exclude``).
-                    tilted_zone = _tip_zone(spec, support, cone_base_r, tip,
-                                            _relative_slope_deg(fit, direction, angle),
-                                            clearance_mm, grid_pad)
+                    relative = _relative_slope_deg(fit, direction, angle)
+                    tilted_zone = _tip_zone(spec, support, cone_base_r, tip, relative,
+                                            _zone_clearance(field, clearance_mm), grid_pad,
+                                            sunk=sunk_mm(fit, 'down', relative))
                     exclude = [((x, y, z), tilted_zone[0])]
                     if not _tip_clear(field, base, (x, y, z), cone_base_r, contact_r, clearance_mm,
                                       exclude, cancel):
@@ -3739,7 +3810,8 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
                         return False
                     found, _small, _rejected = _model_anchor_candidate(
                         field, column, contact_index, (x, y, z), spec, support, clearance_mm,  # noqa: B023
-                        grid_pad, exclude, cancel, info={}, slope_deg=fit.slope_deg)  # noqa: B023
+                        grid_pad, exclude, cancel, info={}, slope_deg=fit.slope_deg,  # noqa: B023
+                        sunk=sunk_mm(fit, 'down'))  # noqa: B023
                     return found is not None and not anchor_refused(found, key)  # noqa: B023
                 if unfence_contact(order, (x, y, z), base_z, spec, support, local_parameters,
                                    exempt, exclude, clearance_mm, stage, anchor_test, held):
@@ -3771,11 +3843,13 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
         else:
             model_anchor, candidate_small, rejected = _model_anchor_candidate(
                 field, column, contact_index, (x, y, z), spec, support, clearance_mm, grid_pad,
-                exclude, cancel, info=anchor_info, slope_deg=fit.slope_deg)
+                exclude, cancel, info=anchor_info, slope_deg=fit.slope_deg,
+                sunk=sunk_mm(fit, 'down'))
             if rejected and anchor_info.get('why') in ('tip_clearance', 'shaft_blocked',
-                                                       'stub_refused_clearance'):
+                                                       'stub_refused_clearance', 'connector_blocked'):
                 refuse({'tip_clearance': 'anchor_tip', 'shaft_blocked': 'anchor_shaft',
-                        'stub_refused_clearance': 'weld'}[anchor_info['why']])
+                        'stub_refused_clearance': 'weld',
+                        'connector_blocked': 'anchor_connector'}[anchor_info['why']])
             if model_anchor is not None and anchor_refused(model_anchor, key):
                 model_anchor, rejected = None, True
                 anchor_info['why'] = 'keepout'
@@ -5793,32 +5867,373 @@ def apply_attached_unroutable_drops(plan, triangles, settings, *, protected=(), 
     return plan
 
 
-def _brace_clear(field, start, end, radius, clearance, cancel=None, exclude=None):
-    """Conservative capsule clearance against occupied column-grid cells.
+def lattice_margin_mm(field):
+    """How much closer the model surface can be than the column lattice shows it, in mm.
 
-    Examine every XY cell intersecting the strut plus clearance and every Z
-    layer its section spans. This uses the existing analysis lattice, whose
-    sub-grid limitations remain; it is not a mechanical strength proof.
-    ``exclude`` is an optional list of ``(center, radius)`` spheres for the
-    intended tip/anchor volumes, so a real contact is not rejected.
+    The field holds one material sample per analysis cell and layer (its
+    centre). The capsule scan treats a sampled cell as material anywhere
+    within half a cell diagonal of its centre in XY and across its whole
+    layer in Z, but the true surface can lie up to one cell pitch from the
+    nearest interior sample across a wall, half a pitch along it, and half a
+    layer in Z. What the scan's own padding does not cover of that is
+    ``hypot(hypot(pitch, pitch / 2) - half diagonal, layer / 2)``: about
+    0.067 mm on a 0.15 mm, 0.05 mm-layer field, which covered all but 0.1 %
+    of the ear slab's surface points (sub-cell features excepted). Every
+    model-facing clearance test adds it, so the lattice makes a test
+    conservative, never optimistic.
     """
-    reach = float(radius) + float(clearance)
-    cancel = cancel or CancellationToken()
-    cancel.check()
+    dx, dy = float(field.grid.dx), float(field.grid.dy)
+    across = math.hypot(max(dx, dy), min(dx, dy) / 2) - math.hypot(dx, dy) / 2
+    return math.hypot(max(0.0, across), float(field.dz) / 2)
+
+
+# --- exact clearance against the model's own triangles -------------------------
+#
+# The lattice tests above are conservative by the lattice margin on top of the
+# cell boxes the scan pads every sample to. Where one refuses an element that
+# lies in support zones, the router asks the triangles the field was built
+# from instead: the audit's rule, exactly. Plain elementwise float64 sums, no
+# matrix products (VM-137); a minimum does not depend on candidate order.
+
+#: XY bin size of the triangle index, in analysis cells.
+TRIANGLE_BIN_CELLS = 2
+#: An exact test bisects a cone's axis until a piece is this long; the piece is
+#: then tested at its wider radius.
+EXACT_STEP_MM = 0.02
+
+
+class TriangleIndex:
+    """The placed model's triangles binned on an XY grid, for exact clearance tests."""
+
+    def __init__(self, triangles, x0, y0, cell):
+        tri = np.asarray(triangles).reshape(-1, 3, 3)
+        self.triangles = tri
+        self.x0, self.y0, self.cell = float(x0), float(y0), float(cell)
+        if not len(tri):
+            self.width = self.height = 0
+            self.ptr = np.zeros(1, np.int64)
+            self.ids = np.empty(0, np.int64)
+            return
+        lo = tri.min(axis=1).astype(np.float64)
+        hi = tri.max(axis=1).astype(np.float64)
+        c0 = np.floor((lo[:, 0] - self.x0) / self.cell).astype(np.int64)
+        c1 = np.floor((hi[:, 0] - self.x0) / self.cell).astype(np.int64)
+        r0 = np.floor((lo[:, 1] - self.y0) / self.cell).astype(np.int64)
+        r1 = np.floor((hi[:, 1] - self.y0) / self.cell).astype(np.int64)
+        shift_c, shift_r = int(c0.min()), int(r0.min())
+        c0, c1, r0, r1 = c0 - shift_c, c1 - shift_c, r0 - shift_r, r1 - shift_r
+        self.x0 += shift_c * self.cell
+        self.y0 += shift_r * self.cell
+        self.width, self.height = int(c1.max()) + 1, int(r1.max()) + 1
+        span_c, span_r = c1 - c0 + 1, r1 - r0 + 1
+        counts = span_c * span_r
+        owner = np.repeat(np.arange(len(tri), dtype=np.int64), counts)
+        first = np.repeat(np.cumsum(counts) - counts, counts)
+        offset = np.arange(len(owner), dtype=np.int64) - first
+        cols = c0[owner] + offset % span_c[owner]
+        rows = r0[owner] + offset // span_c[owner]
+        keys = rows * self.width + cols
+        order = np.lexsort((owner, keys))
+        self.ids = owner[order].astype(np.int32 if len(tri) < 2**31 else np.int64)
+        self.ptr = np.zeros(self.width * self.height + 1, np.int64)
+        np.cumsum(np.bincount(keys, minlength=self.width * self.height), out=self.ptr[1:])
+
+    def near(self, low, high):
+        """Indices (ascending) of the triangles whose bounding box meets the box ``low``-``high``."""
+        if not self.width:
+            return np.empty(0, np.int64)
+        c0 = max(0, int(math.floor((low[0] - self.x0) / self.cell)))
+        c1 = min(self.width - 1, int(math.floor((high[0] - self.x0) / self.cell)))
+        r0 = max(0, int(math.floor((low[1] - self.y0) / self.cell)))
+        r1 = min(self.height - 1, int(math.floor((high[1] - self.y0) / self.cell)))
+        if c1 < c0 or r1 < r0:
+            return np.empty(0, np.int64)
+        parts = [self.ids[self.ptr[row * self.width + c0]:self.ptr[row * self.width + c1 + 1]]
+                 for row in range(r0, r1 + 1)]
+        found = np.unique(np.concatenate(parts)) if parts else np.empty(0, np.int64)
+        if not len(found):
+            return found
+        # The bins hold X and Y; keep the triangles that also span the box in Z.
+        z = self.triangles[found][:, :, 2]
+        z_lo = np.minimum(np.minimum(z[:, 0], z[:, 1]), z[:, 2])
+        z_hi = np.maximum(np.maximum(z[:, 0], z[:, 1]), z[:, 2])
+        return found[(z_hi >= low[2]) & (z_lo <= high[2])]
+
+
+def triangle_index(field):
+    """The field's :class:`TriangleIndex`, built on first use; None without triangles."""
+    if field.triangles is None:
+        return None
+    if field.triangle_index is None:
+        cell = TRIANGLE_BIN_CELLS * max(float(field.grid.dx), float(field.grid.dy))
+        field.triangle_index = TriangleIndex(field.triangles, field.grid.x0, field.grid.y0, cell)
+    return field.triangle_index
+
+
+def _dot3(ax, ay, az, bx, by, bz):
+    return ax * bx + ay * by + az * bz
+
+
+def _point_segment_d2(px, py, pz, ax, ay, az, bx, by, bz):
+    """Squared distance from points to segments, elementwise (arrays broadcast)."""
+    dx, dy, dz = bx - ax, by - ay, bz - az
+    wx, wy, wz = px - ax, py - ay, pz - az
+    dd = _dot3(dx, dy, dz, dx, dy, dz)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        t = np.where(dd > 1e-24, _dot3(wx, wy, wz, dx, dy, dz) / np.where(dd > 1e-24, dd, 1.0), 0.0)
+    t = np.clip(t, 0.0, 1.0)
+    qx, qy, qz = wx - t * dx, wy - t * dy, wz - t * dz
+    return _dot3(qx, qy, qz, qx, qy, qz)
+
+
+def _segment_segment_d2(p, q, ax, ay, az, bx, by, bz):
+    """Squared distance from the segment ``p``-``q`` to segments ``a``-``b`` (arrays)."""
+    d1x, d1y, d1z = q[0] - p[0], q[1] - p[1], q[2] - p[2]
+    d2x, d2y, d2z = bx - ax, by - ay, bz - az
+    rx, ry, rz = p[0] - ax, p[1] - ay, p[2] - az
+    a = d1x * d1x + d1y * d1y + d1z * d1z
+    e = _dot3(d2x, d2y, d2z, d2x, d2y, d2z)
+    f = _dot3(d2x, d2y, d2z, rx, ry, rz)
+    c = _dot3(d1x, d1y, d1z, rx, ry, rz)
+    b = _dot3(d1x, d1y, d1z, d2x, d2y, d2z)
+    tiny = 1e-24
+    with np.errstate(divide='ignore', invalid='ignore'):
+        denom = a * e - b * b
+        s = np.where(denom > tiny, np.clip((b * f - c * e) / np.where(denom > tiny, denom, 1.0), 0, 1), 0.0)
+        t = np.where(e > tiny, (b * s + f) / np.where(e > tiny, e, 1.0), 0.0)
+        inv_a = 1.0 / a if a > tiny else 0.0
+        s = np.where(t < 0, np.clip(-c * inv_a, 0, 1), s)
+        s = np.where(t > 1, np.clip((b - c) * inv_a, 0, 1), s)
+    t = np.clip(t, 0, 1)
+    ux = p[0] + d1x * s - (ax + d2x * t)
+    uy = p[1] + d1y * s - (ay + d2y * t)
+    uz = p[2] + d1z * s - (az + d2z * t)
+    return _dot3(ux, uy, uz, ux, uy, uz)
+
+
+def segment_triangle_distances(p, q, triangles):
+    """Exact distance from the segment ``p``-``q`` to each triangle (float64 array)."""
+    tri = np.asarray(triangles, dtype=np.float64)
+    ax, ay, az = tri[:, 0, 0], tri[:, 0, 1], tri[:, 0, 2]
+    bx, by, bz = tri[:, 1, 0], tri[:, 1, 1], tri[:, 1, 2]
+    cx, cy, cz = tri[:, 2, 0], tri[:, 2, 1], tri[:, 2, 2]
+    p = tuple(float(v) for v in p)
+    q = tuple(float(v) for v in q)
+    best = np.minimum(np.minimum(_segment_segment_d2(p, q, ax, ay, az, bx, by, bz),
+                                 _segment_segment_d2(p, q, bx, by, bz, cx, cy, cz)),
+                      _segment_segment_d2(p, q, cx, cy, cz, ax, ay, az))
+    # The face: each end's projection, when it falls inside, and a crossing.
+    ux, uy, uz = bx - ax, by - ay, bz - az
+    vx, vy, vz = cx - ax, cy - ay, cz - az
+    nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    nn = _dot3(nx, ny, nz, nx, ny, nz)
+    ok = nn > 1e-30
+    safe = np.where(ok, nn, 1.0)
+
+    def inside(px, py, pz):
+        flags = ok.copy()
+        for (sx, sy, sz), (ex, ey, ez) in (((ax, ay, az), (bx, by, bz)), ((bx, by, bz), (cx, cy, cz)),
+                                           ((cx, cy, cz), (ax, ay, az))):
+            gx, gy, gz = ex - sx, ey - sy, ez - sz
+            hx, hy, hz = px - sx, py - sy, pz - sz
+            kx, ky, kz = gy * hz - gz * hy, gz * hx - gx * hz, gx * hy - gy * hx
+            flags &= _dot3(kx, ky, kz, nx, ny, nz) >= 0.0
+        return flags
+
+    heights = []
+    for point in (p, q):
+        h = _dot3(point[0] - ax, point[1] - ay, point[2] - az, nx, ny, nz)
+        heights.append(h)
+        px, py, pz = point[0] - h * nx / safe, point[1] - h * ny / safe, point[2] - h * nz / safe
+        best = np.where(inside(px, py, pz), np.minimum(best, h * h / safe), best)
+    h0, h1 = heights
+    crosses = ok & (((h0 <= 0.0) & (h1 >= 0.0)) | ((h0 >= 0.0) & (h1 <= 0.0))) & (h0 != h1)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        t = np.where(crosses, h0 / np.where(crosses, h0 - h1, 1.0), 0.0)
+    px, py, pz = p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]), p[2] + t * (q[2] - p[2])
+    best = np.where(crosses & inside(px, py, pz), 0.0, best)
+    return np.sqrt(best)
+
+
+def _surely_blocked(field, start, end, start_r, end_r, clearance, owners):
+    """Whether a sampled material point lies within the clearance of a taper's axis outside ``owners``.
+
+    A lattice sample (a cell centre at a layer's mid-height, inside the
+    model) is true material. The capsule scan pads each sample by half a
+    cell diagonal and half a layer, so a scan that reaches the narrower
+    radius plus the clearance less both pads has found one: the exact
+    test could only agree, and is skipped.
+    """
+    if field.triangles is None:
+        return True
+    pad = math.hypot(float(field.grid.dx), float(field.grid.dy)) / 2 + float(field.dz) / 2
+    for low, high, _radius in _tip_pieces(start, end, start_r, end_r):
+        narrow = min(_taper_radius(start, end, start_r, end_r, low),
+                     _taper_radius(start, end, start_r, end_r, high))
+        reach = narrow + float(clearance) - pad
+        if reach <= 0.0:
+            continue
+        for a, b in _outside_pieces(low, high, owners):
+            if _scan(field, a, b, reach, False)[0] != 0:
+                return True
+    return False
+
+
+def _taper_radius(start, end, start_r, end_r, point):
+    """The radius of a taper from ``start`` to ``end`` at ``point`` on its axis."""
+    length = math.dist(start, end)
+    t = math.dist(start, point) / length if length > 1e-12 else 0.0
+    return float(start_r) + (float(end_r) - float(start_r)) * t
+
+
+def _exact_clear(field, start, end, start_r, end_r, clearance, owners, cancel=None):
+    """Whether a tapered capsule keeps ``clearance`` from the model's triangles outside ``owners``.
+
+    The audit's rule, exactly: every point of the axis outside the owning
+    zone spheres, widened by the taper's radius there, stays ``clearance``
+    from every triangle. A piece of the axis whose nearest triangle is
+    farther than its wider radius plus the clearance is clear, one nearer
+    than its narrower radius plus the clearance is not, and anything between
+    is halved until a piece is :data:`EXACT_STEP_MM` long and tested at its
+    wider radius. None when the field holds no triangles.
+    """
+    index = triangle_index(field)
+    if index is None:
+        return None
+    sx, sy, sz = (float(v) for v in start)
+    dx, dy, dz = (float(end[k]) - float(start[k]) for k in range(3))
+    length = math.sqrt(dx * dx + dy * dy + dz * dz)
+    r0, r1 = float(start_r), float(end_r)
+    clearance = float(clearance)
+    reach = max(r0, r1) + clearance
+    for t0, t1 in _segment_outside(start, end, owners or ()):
+        a = (sx + dx * t0, sy + dy * t0, sz + dz * t0)
+        b = (sx + dx * t1, sy + dy * t1, sz + dz * t1)
+        found = index.near([min(a[k], b[k]) - reach for k in range(3)],
+                           [max(a[k], b[k]) + reach for k in range(3)])
+        if not len(found):
+            continue
+        stack = [(t0, t1, index.triangles[found])]
+        while stack:
+            if cancel is not None:
+                cancel.check()
+            u0, u1, tri = stack.pop()
+            p = (sx + dx * u0, sy + dy * u0, sz + dz * u0)
+            q = (sx + dx * u1, sy + dy * u1, sz + dz * u1)
+            ra, rb = r0 + (r1 - r0) * u0, r0 + (r1 - r0) * u1
+            wide, narrow = max(ra, rb) + clearance, min(ra, rb) + clearance
+            distances = segment_triangle_distances(p, q, tri)
+            if not (distances < wide).any():
+                continue
+            if (distances < narrow).any() or length * (u1 - u0) <= EXACT_STEP_MM:
+                return False
+            tri = tri[distances < wide]
+            middle = (u0 + u1) / 2
+            stack.append((middle, u1, tri))
+            stack.append((u0, middle, tri))
+    return True
+
+
+def _segment_outside(start, end, spheres):
+    """Parameter intervals ``[t0, t1]`` of a segment that lie outside every sphere.
+
+    Plain float sums (VM-137). A degenerate segment is one point, kept as
+    ``(0, 0)`` when it is outside every sphere.
+    """
+    sx, sy, sz = (float(v) for v in start)
+    dx, dy, dz = (float(end[k]) - float(start[k]) for k in range(3))
+    dd = dx * dx + dy * dy + dz * dz
+    intervals = [(0.0, 1.0)] if dd > 1e-24 else [(0.0, 0.0)]
+    for center, radius in spheres or ():
+        fx, fy, fz = sx - float(center[0]), sy - float(center[1]), sz - float(center[2])
+        c = fx * fx + fy * fy + fz * fz - float(radius) * float(radius)
+        if dd <= 1e-24:
+            if c <= 0.0:
+                return []
+            continue
+        b = fx * dx + fy * dy + fz * dz
+        disc = b * b - dd * c
+        if disc <= 0.0:
+            continue
+        root = math.sqrt(disc)
+        cut_lo, cut_hi = (-b - root) / dd, (-b + root) / dd
+        kept = []
+        for lo, hi in intervals:
+            if cut_hi <= lo or cut_lo >= hi:
+                kept.append((lo, hi))
+                continue
+            if lo < cut_lo:
+                kept.append((lo, cut_lo))
+            if cut_hi < hi:
+                kept.append((cut_hi, hi))
+        intervals = kept
+        if not intervals:
+            break
+    return intervals
+
+
+def _scan(field, start, end, reach, want_hits):
+    """``kernels.brace_clear_scan`` of one capsule of ``reach`` around ``start``-``end``."""
     grid = field.grid
     start = np.asarray(start, dtype=float)
     end = np.asarray(end, dtype=float)
-    direction = end[:2] - start[:2]
-    length2 = float(direction @ direction)
+    dx, dy = float(end[0] - start[0]), float(end[1] - start[1])
+    length2 = dx * dx + dy * dy
     hdiag = math.hypot(grid.dx, grid.dy) / 2
     allowance = reach + hdiag
     # The scan over the column cells is native (kernels.py holds the numpy
     # reference). Scalars Python rounds itself are passed in, so the kernel
     # needs neither a BLAS dot nor libm's pow to match.
-    status, columns, px, py, z_lo, z_hi = kernels.brace_clear_scan(
+    return kernels.brace_clear_scan(
         field.ptr, field.lo, field.hi, grid.x0, grid.y0, grid.dx, grid.dy, grid.width, grid.height,
         field.z0, field.dz, start, end, reach, reach ** 2, allowance, allowance ** 2, hdiag, length2,
-        bool(exclude))
+        bool(want_hits))
+
+
+def _outside_pieces(start, end, exclude):
+    """The pieces of a support axis outside every exclusion sphere, as ``(low, high)`` points."""
+    start = tuple(float(v) for v in start)
+    end = tuple(float(v) for v in end)
+    pieces = []
+    for t0, t1 in _segment_outside(start, end, exclude):
+        if t1 - t0 <= 1e-9 and (t0, t1) != (0.0, 0.0):
+            continue  # a tangent touch: no length outside
+        pieces.append((tuple(start[k] + (end[k] - start[k]) * t0 for k in range(3)),
+                       tuple(start[k] + (end[k] - start[k]) * t1 for k in range(3))))
+    return pieces
+
+
+def _brace_clear(field, start, end, radius, clearance, cancel=None, exclude=None, owners=None):
+    """Conservative capsule clearance against occupied column-grid cells.
+
+    Examine every XY cell intersecting the strut plus clearance (and the
+    :func:`lattice_margin_mm` the lattice can hide) and every Z layer its
+    section spans. ``exclude`` is an optional list of ``(center, radius)``
+    zone spheres (tip_zone.py) where the support may touch the model. They
+    excuse a pair of support and model only when both lie in a zone:
+
+    * model material is excused in cells whose centre column lies inside a
+      zone sphere (the lattice's own sampling);
+    * the parts of the support axis outside every zone that owns the
+      element keep the clearance from all material, inside the zones too --
+      a tip leaving its zone past a recess rim the zone holds still
+      collides there. ``owners`` (default ``exclude``) are those zones: the
+      ones the audit and the graph attribute the element to (a contact's
+      zone owns its tip, a landing's zone its bottom connector), where
+      ``exclude`` may also name the support's other zones.
+
+    The second rule is the audit's: a support point inside a zone that owns
+    it is excused, every other one keeps the clearance from the model. The
+    first only keeps the support inside its zones off model material
+    outside them, so its cell-centre sampling never excuses a support point
+    the audit would not.
+
+    Uses the existing analysis lattice; it is not a mechanical strength proof.
+    """
+    reach = float(radius) + float(clearance) + lattice_margin_mm(field)
+    cancel = cancel or CancellationToken()
+    cancel.check()
+    status, columns, px, py, z_lo, z_hi = _scan(field, start, end, reach, bool(exclude))
     if status == 0:
         return True
     if not exclude:
@@ -5831,27 +6246,22 @@ def _brace_clear(field, start, end, radius, clearance, cancel=None, exclude=None
             hi = field.layer_of(part_hi) + 1
             if hi > lo and field.blocked(int(columns[position]), lo, hi):
                 return False
+    for low, high in _outside_pieces(start, end, exclude if owners is None else owners):
+        cancel.check()
+        if _scan(field, low, high, reach, False)[0] != 0:
+            return False
     return True
 
 
-def _model_hit_points(field, start, end, radius, clearance, exclude=None):
+def _model_hit_points(field, start, end, radius, clearance, exclude=None, owners=None):
     """XY centres of the analysis columns whose material a capsule comes within ``clearance`` of.
 
-    The same cells :func:`_brace_clear` refuses, outside the exclusion
-    spheres, in row-major order. A tilted tip leans away from their centroid.
+    The same cells :func:`_brace_clear` refuses, in row-major order: those
+    outside the exclusion zones, then those the axis outside every zone
+    comes too close to. A tilted tip leans away from their centroid.
     """
-    reach = float(radius) + float(clearance)
-    grid = field.grid
-    start = np.asarray(start, dtype=float)
-    end = np.asarray(end, dtype=float)
-    direction = end[:2] - start[:2]
-    length2 = float(direction[0] * direction[0] + direction[1] * direction[1])
-    hdiag = math.hypot(grid.dx, grid.dy) / 2
-    allowance = reach + hdiag
-    status, columns, px, py, z_lo, z_hi = kernels.brace_clear_scan(
-        field.ptr, field.lo, field.hi, grid.x0, grid.y0, grid.dx, grid.dy, grid.width, grid.height,
-        field.z0, field.dz, start, end, reach, reach ** 2, allowance, allowance ** 2, hdiag, length2,
-        True)
+    reach = float(radius) + float(clearance) + lattice_margin_mm(field)
+    status, columns, px, py, z_lo, z_hi = _scan(field, start, end, reach, True)
     if status == 0:
         return []
     points = []
@@ -5863,11 +6273,25 @@ def _model_hit_points(field, start, end, radius, clearance, exclude=None):
             if hi > lo and field.blocked(int(columns[position]), lo, hi):
                 points.append((float(px[position]), float(py[position])))
                 break
+    if exclude:
+        seen = set(points)
+        for low, high in _outside_pieces(start, end, exclude if owners is None else owners):
+            found, _columns, hx, hy, _lo, _hi = _scan(field, low, high, reach, True)
+            if found == 0:
+                continue
+            for point in zip(hx.tolist(), hy.tolist()):
+                if point not in seen:
+                    seen.add(point)
+                    points.append(point)
     return points
 
 
 #: Pieces a tip cone is tested in: each a capsule of the piece's wider radius.
 TIP_TEST_STEPS = 4
+#: Pieces a model anchor's bottom connector is tested in. Its top meets the
+#: tip's base, often right under the contact, where only the landing zone
+#: owns it; finer steps keep the taper's own error out of that test.
+CONNECTOR_TEST_STEPS = 16
 
 
 def _tip_pieces(base, contact, base_r, contact_r, steps=TIP_TEST_STEPS):
@@ -5885,26 +6309,35 @@ def _tip_pieces(base, contact, base_r, contact_r, steps=TIP_TEST_STEPS):
     return pieces
 
 
-def _tip_clear(field, base, contact, base_r, contact_r, clearance, exclude, cancel=None, hits=None):
+def _tip_clear(field, base, contact, base_r, contact_r, clearance, exclude, cancel=None, hits=None,
+               owners=None, steps=TIP_TEST_STEPS):
     """Whether a tip cone keeps ``clearance`` from the model outside the contact zone.
 
-    The cone is tested as :data:`TIP_TEST_STEPS` stepped capsules, each at
-    its wider radius, so the test is conservative by at most one step of
-    taper. ``exclude`` holds the contact zone (and, for a tip hanging from
-    a shaft, the joint). ``hits``, a list, receives the XY centres of the
-    model columns that refused it, for a tilt.
+    The cone is tested on the lattice as :data:`TIP_TEST_STEPS` stepped
+    capsules, each at its wider radius. When a piece is refused and the
+    field holds the model's triangles, the whole cone is tested exactly
+    (:func:`_exact_clear`) and that decides: a lattice cell box or the
+    lattice margin alone never tilts a tip. ``exclude`` holds the contact
+    zone (and, for a tip hanging from a shaft, the joint); ``owners`` as
+    :func:`_brace_clear`. ``hits``, a list, receives the XY centres of the
+    model columns the lattice refused, for a tilt, when the cone is not
+    clear.
     """
-    clear = True
-    for low, high, radius in _tip_pieces(base, contact, base_r, contact_r):
-        if math.dist(low, high) <= 1e-12:
-            continue
-        if _brace_clear(field, low, high, radius, clearance, cancel=cancel, exclude=exclude):
-            continue
-        clear = False
-        if hits is None:
-            return False
-        hits.extend(_model_hit_points(field, low, high, radius, clearance, exclude))
-    return clear
+    pieces = [piece for piece in _tip_pieces(base, contact, base_r, contact_r, steps)
+              if math.dist(piece[0], piece[1]) > 1e-12]
+    refused = [(low, high, radius) for low, high, radius in pieces
+               if not _brace_clear(field, low, high, radius, clearance, cancel=cancel,
+                                   exclude=exclude, owners=owners)]
+    if not refused:
+        return True
+    owning = exclude if owners is None else owners
+    if (exclude and not _surely_blocked(field, base, contact, base_r, contact_r, clearance, owning)
+            and _exact_clear(field, base, contact, base_r, contact_r, clearance, owning, cancel)):
+        return True
+    if hits is not None:
+        for low, high, radius in refused:
+            hits.extend(_model_hit_points(field, low, high, radius, clearance, exclude, owners))
+    return False
 
 
 def _tilt_angles(support):

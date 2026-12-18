@@ -55,7 +55,7 @@ import numpy as np
 
 __all__ = [
     'ContactZone', 'SurfaceFit', 'Zone', 'anchor_zone_radius_mm', 'cone_half_angle_deg',
-    'contact_zone', 'contact_zone_depth_mm', 'contact_zone_radius_mm', 'surface_fit',
+    'contact_zone', 'contact_zone_depth_mm', 'contact_zone_radius_mm', 'sunk_mm', 'surface_fit',
     'surface_slope_deg', 'zone_cap_mm', 'zone_spheres', 'zones_from_graph',
 ]
 
@@ -72,6 +72,8 @@ FIT_RADIUS_CELLS = 2.5
 #: Slopes are rounded to this many degrees before they feed a decision, so a
 #: last-bit difference in a libm call cannot move a zone across a sample.
 SLOPE_ROUND_DEG = 1e-3
+#: Fitted plane offsets (mm) are rounded the same way, for the same reason.
+OFFSET_ROUND_MM = 1e-5
 
 
 def cone_half_angle_deg(contact_r: float, base_r: float, length_mm: float) -> float:
@@ -124,50 +126,64 @@ class ContactZone:
 
 def contact_zone(contact_r: float, half_angle_deg: float, clearance_mm: float, slope_deg: float,
                  *, penetration_mm: float, tip_length_mm: float,
-                 grid_pad_mm: float = 0.0) -> ContactZone:
+                 grid_pad_mm: float = 0.0, sunk_mm: float = 0.0) -> ContactZone:
     """The contact zone of one tip; see the module docstring for the derivation.
 
     ``grid_pad_mm`` is added for the lattice the model is sampled on (half an
     analysis-cell diagonal in the router), to the cap as well: whether the
     cap binds depends on the geometry only.
+
+    ``sunk_mm`` is how far along the tip axis the contact point lies inside
+    the material (a point placed on a run boundary of the lattice rather
+    than on the surface): the cone then crosses the surface that much lower
+    and wider, so the zone is the one of that crossing, measured from the
+    contact point (both raw and cap grow by it). The cap grows by at most
+    the penetration: a point sunk deeper along its axis (an axis nearly
+    parallel to the surface) is a capped zone.
     """
-    contact_r = max(0.0, float(contact_r))
+    sunk = max(0.0, float(sunk_mm))
     clearance = max(0.0, float(clearance_mm))
+    contact_r = max(0.0, float(contact_r))
     buried = math.hypot(float(penetration_mm), contact_r)
     tan_a = math.tan(math.radians(max(0.0, float(half_angle_deg))))
 
-    def geometric(slope):
-        depth = contact_zone_depth_mm(contact_r, half_angle_deg, clearance, slope)
+    def geometric(slope, inside):
+        if not math.isfinite(inside):
+            return math.inf, math.inf
+        surface_r = contact_r + inside * tan_a  # the cone's radius where it leaves the surface
+        depth = contact_zone_depth_mm(surface_r, half_angle_deg, clearance, slope)
         if math.isinf(depth):
             return depth, math.inf
-        return depth, max(buried, math.hypot(depth, contact_r + depth * tan_a) + clearance)
+        return depth, max(buried, math.hypot(depth, surface_r + depth * tan_a) + clearance + inside)
 
-    depth, raw = geometric(slope_deg)
+    depth, raw = geometric(slope_deg, sunk)
     raw += float(grid_pad_mm)
     # The cap bounds the geometric zone, but never below what the tip needs
     # on a flat surface (a short, wide tip -- a fine tip -- needs more than
     # half its length there); the grid pad is sampling slack on top of
     # whatever the geometry needs, capped or not.
-    cap = (max(zone_cap_mm(penetration_mm, tip_length_mm), geometric(0.0)[1])
+    cap_sunk = min(sunk, max(0.0, float(penetration_mm)))
+    cap = (max(zone_cap_mm(penetration_mm, tip_length_mm) + cap_sunk, geometric(0.0, cap_sunk)[1])
            + float(grid_pad_mm))
     return ContactZone(radius_mm=min(raw, cap), raw_mm=raw, cap_mm=cap, depth_mm=depth)
 
 
 def contact_zone_radius_mm(contact_r: float, half_angle_deg: float, clearance_mm: float,
                            slope_deg: float, *, penetration_mm: float, tip_length_mm: float,
-                           grid_pad_mm: float = 0.0) -> float:
+                           grid_pad_mm: float = 0.0, sunk_mm: float = 0.0) -> float:
     """Radius of the contact zone, capped at ``penetration + tip_length / 2``.
 
     Use :func:`contact_zone` to learn whether the cap binds.
     """
     return contact_zone(contact_r, half_angle_deg, clearance_mm, slope_deg,
                         penetration_mm=penetration_mm, tip_length_mm=tip_length_mm,
-                        grid_pad_mm=grid_pad_mm).radius_mm
+                        grid_pad_mm=grid_pad_mm, sunk_mm=sunk_mm).radius_mm
 
 
 def anchor_zone_radius_mm(anchor_r: float, depth_mm: float, clearance_mm: float,
                           slope_deg: float = 0.0, *, connector_half_angle_deg: float = 0.0,
-                          connector_length_mm: float = 0.0, grid_pad_mm: float = 0.0) -> float:
+                          connector_length_mm: float = 0.0, grid_pad_mm: float = 0.0,
+                          sunk_mm: float = 0.0) -> float:
     """Zone where a support standing on the model (a model anchor's foot) may touch it.
 
     The same geometry as a contact turned upside down: the connector of
@@ -176,13 +192,13 @@ def anchor_zone_radius_mm(anchor_r: float, depth_mm: float, clearance_mm: float,
     sloped at ``slope_deg``. Capped at ``depth`` plus the larger of half the
     connector length and the connector radius plus the clearance, so a
     pillar standing straight on the model (no connector) is excused only
-    around its foot.
+    around its foot. ``sunk_mm`` as :func:`contact_zone`.
     """
     length = max(0.0, float(connector_length_mm))
     reach = max(length, 2 * (float(anchor_r) + max(0.0, float(clearance_mm))))
     return contact_zone(anchor_r, connector_half_angle_deg, clearance_mm, slope_deg,
-                        penetration_mm=depth_mm, tip_length_mm=reach,
-                        grid_pad_mm=grid_pad_mm).radius_mm
+                        penetration_mm=depth_mm, tip_length_mm=reach, grid_pad_mm=grid_pad_mm,
+                        sunk_mm=sunk_mm).radius_mm
 
 
 # --- slope -------------------------------------------------------------------
@@ -194,10 +210,14 @@ class SurfaceFit(NamedTuple):
     when the fit is flat or failed. For a contact on an underside the
     outward surface normal leans that way, so a tilted tip's base moves
     uphill. ``samples`` is the number of columns the fit used.
+    ``offset_mm`` is the fitted plane's height above the point itself
+    (rounded like the slope): how far the point, set on a run boundary of
+    the lattice, lies below the surface the neighbouring columns describe.
     """
     slope_deg: float
     uphill: tuple[float, float] | None
     samples: int
+    offset_mm: float = 0.0
 
 
 def _solve3(m, v):
@@ -276,11 +296,34 @@ def surface_fit(field: Any, point, *, facing: str = 'down', radius_mm: float | N
     solved = _solve3(((float(count), sx, sy), (sx, sxx, sxy), (sy, sxy, syy)), (sz, sxz, syz))
     if solved is None:
         return SurfaceFit(DEFAULT_SLOPE_DEG, None, count)
-    _a, gx, gy = solved
+    height, gx, gy = solved
     gradient = math.hypot(gx, gy)
     slope = round(math.degrees(math.atan(gradient)) / SLOPE_ROUND_DEG) * SLOPE_ROUND_DEG
     uphill = (gx / gradient, gy / gradient) if gradient > 1e-9 else None
-    return SurfaceFit(float(slope), uphill, count)
+    offset = round(height / OFFSET_ROUND_MM) * OFFSET_ROUND_MM
+    return SurfaceFit(float(slope), uphill, count, float(offset))
+
+
+def sunk_mm(fit: SurfaceFit, facing: str = 'down', relative_slope_deg: float | None = None) -> float:
+    """How far along a support axis a point lies inside the material, from its surface fit.
+
+    ``facing='down'`` (a contact on an underside): the point is inside when
+    the fitted plane lies below it; ``'up'`` (a foot on a top surface): when
+    the plane lies above it. The vertical offset is turned into the
+    distance to the plane and then into the distance along an axis at
+    ``relative_slope_deg`` to the surface normal (default the surface's own
+    slope: a vertical axis). Zero for a point on or outside the surface.
+    """
+    offset = float(fit.offset_mm) if facing == 'up' else -float(fit.offset_mm)
+    if offset <= 0.0:
+        return 0.0
+    slope = math.radians(min(90.0, max(0.0, float(fit.slope_deg))))
+    relative = slope if relative_slope_deg is None else math.radians(
+        min(90.0, max(0.0, float(relative_slope_deg))))
+    along = math.cos(relative)
+    if along <= 1e-6:
+        return math.inf
+    return offset * math.cos(slope) / along
 
 
 def surface_slope_deg(field: Any, point, *, facing: str = 'down',

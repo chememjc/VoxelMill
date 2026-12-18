@@ -341,3 +341,21 @@ def test_partial_report_is_written_before_an_injected_failure(floating_slab, tmp
     names = [entry['stage'] for entry in partial['stages']]
     assert names.index('routing') < names.index('reslice')
     assert not report.exists()
+
+
+def test_the_kept_planner_estimate_counts_the_triangle_index_not_the_model():
+    """The column field references the model's triangles for the exact
+    clearance tests; the run holds them anyway, so the retained-planner
+    estimate counts only the index the field builds from them."""
+    from voxelmill.supports import build_column_field, triangle_index
+    from voxelmill import geometry
+    triangles = manifold_triangles(m.Manifold.cube((4, 4, 4)).translate((0, 0, 2))).astype(np.float32)
+    settings = resolve_settings(None)
+    field = build_column_field(triangles, geometry.triangle_bounds(triangles), settings)
+    assert field.triangles is not None
+    bare = P._field_bytes(field)
+    owned = sum(int(v.nbytes) for k, v in vars(field).items()
+                if isinstance(v, np.ndarray) and k != 'triangles')
+    assert bare == owned
+    index = triangle_index(field)
+    assert P._field_bytes(field) == bare + index.ids.nbytes + index.ptr.nbytes

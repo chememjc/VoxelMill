@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 from voxelmill.supports import SupportEdge, SupportGraph, SupportNode
-from voxelmill.tip_zone import (anchor_zone_radius_mm, cone_half_angle_deg, contact_zone,
-                                contact_zone_depth_mm, contact_zone_radius_mm, surface_fit,
+from voxelmill.tip_zone import (SurfaceFit, anchor_zone_radius_mm, cone_half_angle_deg, contact_zone,
+                                contact_zone_depth_mm, contact_zone_radius_mm, sunk_mm, surface_fit,
                                 surface_slope_deg, zone_cap_mm, zones_from_graph)
 
 # The 0.7.2 defaults: 0.30 mm contact, 0.8 mm tip base, 2 mm tip,
@@ -104,6 +104,42 @@ def test_anchor_zone_covers_a_direct_foot_but_not_the_pillar_above():
     connector = anchor_zone_radius_mm(0.2, 0.25, C, connector_half_angle_deg=5.0,
                                       connector_length_mm=1.5)
     assert connector > anchor_zone_radius_mm(0.2, 0.25, C, connector_length_mm=1.5)
+
+
+def test_a_sunk_contact_gets_the_zone_of_its_surface_crossing_plus_the_depth():
+    # A contact 0.1 mm inside the material along its axis: the cone leaves
+    # the surface 0.1 mm lower, that much wider, and the zone is measured
+    # from the contact point.
+    sunk = 0.1
+    wider = R0 + sunk * math.tan(math.radians(HALF))
+    plain = contact_zone(wider, HALF, C, 30.0, penetration_mm=PEN, tip_length_mm=TIP)
+    zone = _zone(30.0, sunk_mm=sunk)
+    assert zone.raw_mm == pytest.approx(plain.raw_mm + sunk)
+    assert zone.cap_mm == pytest.approx(_zone(30.0).cap_mm + sunk)
+    assert zone.radius_mm > _zone(30.0).radius_mm
+    # Sunk along an axis nearly parallel to the surface: no finite zone,
+    # so the capped one (grown by at most the penetration).
+    lost = _zone(30.0, sunk_mm=math.inf)
+    assert lost.capped and lost.radius_mm == pytest.approx(_zone(30.0).cap_mm + PEN)
+
+
+def test_sunk_depth_from_the_surface_fit():
+    below = SurfaceFit(30.0, (1.0, 0.0), 12, offset_mm=-0.1)   # plane 0.1 mm under the point
+    above = SurfaceFit(30.0, (1.0, 0.0), 12, offset_mm=0.1)
+    s = math.radians(30.0)
+    assert sunk_mm(below, 'down') == pytest.approx(0.1)            # vertical axis
+    assert sunk_mm(below, 'down', 0.0) == pytest.approx(0.1 * math.cos(s))   # along the normal
+    assert sunk_mm(below, 'up') == 0.0 and sunk_mm(above, 'down') == 0.0
+    assert sunk_mm(above, 'up') == pytest.approx(0.1)
+    assert math.isinf(sunk_mm(below, 'down', 90.0))
+
+
+def test_the_slope_fit_reports_how_far_the_point_lies_off_the_plane():
+    field = _plane_field(20.0)
+    on = surface_fit(field, (0.0, 0.0, 5.0), facing='down')
+    off = surface_fit(field, (0.0, 0.0, 4.9), facing='down')
+    assert abs(on.offset_mm) < 0.03
+    assert off.offset_mm == pytest.approx(on.offset_mm + 0.1, abs=0.03)
 
 
 def _field(columns, *, dx=0.1, dz=0.05, width=21, height=21):
