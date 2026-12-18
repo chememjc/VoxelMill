@@ -1953,7 +1953,10 @@ def _emit_joined_tip(joint, order, point, spec, support, graph, solids, field, r
     if local_parameters:
         graph.overrides.append({'contact': head, 'reason': 'effective_parameters',
                                 'parameters': dict(local_parameters)})
-    top = (x, y, z + spec.penetration)
+    # Buried along the tip's own axis, like every other tip (_tip_top): a
+    # leaning tip ending straight above the contact would miss it by
+    # penetration x tan(lean) at the contact's layer.
+    top = _tip_top(joint['junction'], (x, y, z), spec.penetration)
     span = math.dist(joint['junction'], top)
     ball = float(support['break_point_diameter_mm'])
     solids.append(tip_segment(joint['junction'], top, max(joint['base_r'], spec.contact_r),
@@ -4501,8 +4504,39 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
                 live[order] = saved_live
         return False
 
+    def straight_tip_clears(candidate):
+        """The cheap test a queued contact failed: does a straight full tip clear here?
+
+        The same zone and stepped-capsule cone test the route itself starts
+        with (``_route_one``), and the ball fit. Column-field lookups only:
+        no plate route, branch search or anchor.
+        """
+        x, y, z = (float(v) for v in candidate)
+        support = dict(global_support)
+        support.update(parameters_for_contact(normalized_parameters, candidate))
+        spec = _contact_spec(support, field)
+        clearance_mm = float(support['support_clearance_mm'])
+        grid_pad = math.hypot(field.grid.dx, field.grid.dy) / 2
+        base_z = max(0.0, z - spec.tip)
+        ball = float(support['break_point_diameter_mm'] or 0.0)
+        if ball and ball > z + spec.penetration - base_z + 1e-9:
+            return False
+        zone_r, _zone, _fit = _contact_zone(field, (x, y, z), spec, support, clearance_mm, grid_pad)
+        return _tip_clear(field, (x, y, base_z), (x, y, z), _tip_base_radius(spec, support),
+                          spec.contact_r, clearance_mm, [((x, y, z), zone_r)], cancel)
+
     def slide_contacts():
-        """Slide every contact queued by :func:`record_failure`; record those that cannot move."""
+        """Slide every contact queued by :func:`record_failure`; record those that cannot move.
+
+        Each contact was queued because no tip, straight or tilted, cleared
+        the model where it was. Its candidates (slide_candidates, in their
+        fixed order) are searched twice: first only those where a straight
+        tip clears, screened by that cheap test before any route search;
+        then, if none routed, the rest with the full route (tilts included).
+        A candidate within one analysis cell of one the full route already
+        rejected for this contact is not routed again.
+        """
+        near = min(field.grid.dx, field.grid.dy)
         while slide_queue:
             items = sorted(slide_queue, key=lambda item: item[0])
             slide_queue.clear()
@@ -4510,31 +4544,52 @@ def _build_router(contacts, field, settings, *, cancel, branch_attempts, max_dia
                 slid_orders.add(order)
                 key = contact_key(point)
                 parameters = normalized_parameters.by_position.get(key)
-                tried = 0
+                island = key in exempt_keys
+                candidates = list(slide_candidates(point, island=island))
+                counts = {'tried': 0, 'screened': 0, 'near_rejected': 0}
+                rejected = []
+                routed_keys = set()
                 moved = None
-                for candidate in slide_candidates(point, island=key in exempt_keys):
-                    ckey = contact_key(candidate)
-                    if ckey in seen_keys:
-                        continue
-                    tried += 1
-                    added = []
-                    if parameters is not None and ckey not in normalized_parameters.by_position:
-                        normalized_parameters.by_position[ckey] = parameters
-                        added.append((normalized_parameters.by_position, ckey))
-                    for keys in (exempt_keys, anchor_override_keys):
-                        if key in keys and ckey not in keys:
-                            keys.add(ckey)
-                            added.append((keys, ckey))
-                    if probe(order, candidate):
-                        moved = candidate
-                        break
-                    for container, item in added:
-                        if isinstance(container, dict):
-                            container.pop(item, None)
+                for phase in ('straight', 'any'):
+                    for candidate in candidates:
+                        ckey = contact_key(candidate)
+                        if ckey in seen_keys or ckey in routed_keys:
+                            continue
+                        if any(math.dist(candidate, other) <= near for other in rejected):
+                            if phase == 'any':
+                                counts['near_rejected'] += 1
+                            continue
+                        added = []
+                        if parameters is not None and ckey not in normalized_parameters.by_position:
+                            normalized_parameters.by_position[ckey] = parameters
+                            added.append((normalized_parameters.by_position, ckey))
+                        for keys in (exempt_keys, anchor_override_keys):
+                            if key in keys and ckey not in keys:
+                                keys.add(ckey)
+                                added.append((keys, ckey))
+                        if phase == 'straight' and not straight_tip_clears(candidate):
+                            counts['screened'] += 1
+                            ok = False
                         else:
-                            container.discard(item)
+                            counts['tried'] += 1
+                            routed_keys.add(ckey)
+                            ok = probe(order, candidate)
+                            if not ok:
+                                rejected.append(candidate)
+                        if ok:
+                            moved = candidate
+                            break
+                        for container, item in added:
+                            if isinstance(container, dict):
+                                container.pop(item, None)
+                            else:
+                                container.discard(item)
+                    if moved is not None:
+                        break
                 if moved is None:
-                    evidence['shift'] = {'radius_mm': shift_radius, 'candidates_tried': tried}
+                    evidence['shift'] = {'radius_mm': shift_radius, 'candidates_tried': counts['tried'],
+                                         'candidates_screened': counts['screened'],
+                                         'candidates_near_rejected': counts['near_rejected']}
                     if track:
                         piece_open(order)
                     try:

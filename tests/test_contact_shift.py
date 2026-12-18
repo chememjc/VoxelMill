@@ -3,7 +3,8 @@
 Slides are tried on rings at 0.25, 0.5, 0.75 and 1.0 x
 contact_shift_radius_mm, 8 then 16 azimuths, each landing on the underside
 of the material nearest the contact's height; the contact node records
-``shifted_from``. Also: break_point_does_not_fit, determinism across runs and
+``shifted_from``. Candidates where a straight tip clears are routed first
+(screened by that cheap test), then the rest with tilts. Also: break_point_does_not_fit, determinism across runs and
 hash seeds, and IncrementalPlanner.reroute.
 """
 import json
@@ -69,6 +70,10 @@ def test_a_contact_that_cannot_slide_far_enough_explains_the_search():
     details = next(d for d in plan.diagnostics if d.code == 'support_unroutable').details
     assert details['shift']['radius_mm'] == 0.5
     assert details['shift']['candidates_tried'] > 0
+    # Every candidate was first screened by the cheap straight-tip test (no
+    # straight tip clears inside the cage), then routed in full.
+    assert details['shift']['candidates_screened'] == details['shift']['candidates_tried'] \
+        + details['shift']['candidates_near_rejected']
     assert 'contact_shift_radius_mm' in details['suggest']
 
 

@@ -8,6 +8,7 @@ records ``tilt_deg``.
 import math
 import types
 
+import numpy as np
 import pytest
 
 from voxelmill.config import resolve_settings
@@ -99,3 +100,35 @@ def test_a_manual_contact_tilts_but_never_slides():
     assert plan.metrics['unroutable_reasons'] == {'support_clearance': 1}
     automatic, _ = route_contacts([contact], field_of(solid, settings), settings)
     assert automatic.metrics['contacts_shifted'] == 1
+
+
+def test_a_joined_tip_is_buried_along_its_own_axis():
+    # A tip hanging from a shaft leans; its buried end continues along its
+    # axis. Ending straight above the contact instead, a 45 degree tip missed
+    # the contact by penetration x tan(lean) at the contact's own layer and
+    # left a tiny island (a cone's point) floating.
+    from voxelmill.contracts import SupportEdge, SupportGraph, SupportNode
+    from voxelmill.supports import _contact_spec, _emit_joined_tip, _tip_top
+    settings = resolve_settings()
+    field = field_of(fin_scene(1.0), settings)
+    spec = _contact_spec(settings['support'], field)
+    contact = (0.0, 0.0, 9.0)
+    junction = (1.0, 0.0, 8.0)
+    graph = SupportGraph(nodes=[SupportNode('a', [1.0, 0.0, 6.0], 'junction'),
+                                SupportNode('b', [1.0, 0.0, 9.5], 'junction')])
+    edge = SupportEdge('a', 'b', 0.4, 'vertical')
+    graph.edges.append(edge)
+    record = {'pieces': [((1.0, 0.0, 6.0), (1.0, 0.0, 9.5), edge)], 'radius': 0.4, 'group': []}
+    joint = {'junction': junction, 'record': record, 'piece': 0, 'length_mm': math.sqrt(2.0),
+             'base_r': 0.4, 'zone_mm': 0.8}
+    solids, records = [], []
+    _emit_joined_tip(joint, 7, contact, spec, settings['support'], graph, solids, field, records, {})
+    tip = solids[-1]
+    top = _tip_top(junction, contact, spec.penetration)
+    assert top[0] < 0.0 and top[2] < 9.0 + spec.penetration
+    # The solid covers the contact at its own height and the buried end.
+    section = tip.slice(9.0)
+    assert section.area() > 0
+    low, high = (np.asarray(v) for v in np.asarray(tip.bounding_box()).reshape(2, 3))
+    assert low[0] <= top[0] - spec.contact_r * 0.5
+    assert high[2] <= top[2] + spec.contact_r + 1e-6
