@@ -17,20 +17,18 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.7.2 release (VM-173 to VM-178 done, VM-179 measured and deferred; spec = plan file
-  "gleaming-wishing-toucan" in the user's plans dir). Plan audit done (all WPs present).
-  Committed since the bump: intrusion audit counts sunk anchor/short-gap ends as own (the
-  ear slab now has 0 intrusions before repair).
-  Now: router clearance fix in progress (direct check found 30 of 9220 slab edges within
-  0.25 mm of the model outside their zones: tips at the padded zone edge, model-anchor bottom
-  connectors on slopes, one shaft). Checker: scratchpad clearance_check.py (copy into
-  output/v072/ if the scratchpad is gone).
-  Then: re-record goldens + mechanical baseline, GOLD runs `output/v072/run.sh slab`,
-  `run_exact.sh slabexact` (exact_union_max_faces=0), `run.sh halfL`, clearance check on
-  slab and halfL, fill `<!-- GOLD: ... -->` (CHANGELOG x5, algorithms x1, performance x2) and
-  the TBD slots in reports/releases/v0.7.2.md (drafted, uncommitted), full suite, push,
-  CI, release.yml dispatch, iMac + Win11 candidate checks, tag v0.7.2, verify assets,
-  delete branch wip-0.7.2, VM off. Real-printer CLI, probe and GUI checks are done.
+- 0.7.2 release (VM-173 to VM-178 done, VM-179 measured and deferred, VM-180 opened; spec =
+  plan file "gleaming-wishing-toucan" in the user's plans dir). Plan audit done.
+  Committed since the bump: sunk ends in the audit's own capsule; exact clearance outside
+  own zones (slab: 0 edges below 0.25 mm with output/v072/agent/clearance_check_v2.py,
+  V2_BOTTOM=0); goldens + mechanical baseline re-recorded (both legs 18/18); batch test
+  runs uncapped. Full suite green (3307 passed).
+  Now: GOLD chain `output/v072/chain.sh` (slab -> slabexact -> halfL; `chain.done` when
+  finished; statuses in each run's status.txt). Then clearance check on slab and halfL,
+  fill `<!-- GOLD: ... -->` (CHANGELOG x5, algorithms x1, performance x2) and the TBD slots
+  in reports/releases/v0.7.2.md (drafted, uncommitted), push, CI, release.yml dispatch,
+  iMac (was unreachable) + Win11 candidate checks, tag v0.7.2, verify assets, delete branch
+  wip-0.7.2, VM off. Real-printer CLI, probe and GUI checks are done.
 
 ## Deferred past beta
 

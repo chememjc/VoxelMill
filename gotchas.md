@@ -2004,3 +2004,26 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - **An intrusion-audit zone must excuse only its own tip**: a zone sphere that
   excuses all support material inside it lets a pillar pass through a
   neighbour's zone unreported -- the 2.7 mm loophole in small.
+- **The audit's own capsule must include a support's sunk ends**: a model
+  anchor's foot and a short-gap pillar's ends are flat cylinders sunk past
+  their nodes; capsules that stopped at the node reported every foot rim as
+  an intrusion (389 on the ear slab) and the repair rerouted around them.
+- **Zero-length graph edges use up a one-hop ownership walk**: the slab graph
+  has hundreds of `anchor_joint == joint` and `stub_joint == contact` pairs.
+  Merge coincident nodes before deciding which zone owns an edge, or a shaft
+  ending at a tip base reads as two hops from its own contact.
+- **The column lattice is not a clearance proof on curved surfaces**: cell
+  boxes (half a cell diagonal, a whole layer) plus a worst-case margin refuse
+  true gaps up to about 0.2 mm over the clearance under a convex surface with
+  0.2 mm layers -- 6 of 13 tips tilted on a plain sphere. Confirm a lattice
+  refusal of a cone exactly against the triangles before tilting.
+- **A thin model-anchor run's tip stands on a 0.2 mm base**, the shaft radius,
+  not the preset's tip base; a clearance checker that assumes the preset base
+  reports false near misses there.
+- **Do not count arrays a structure only references in its memory estimate**:
+  the column field keeps the model's triangles for exact tests, and summing
+  every ndarray on it added the model (x8) to the retained-planner estimate.
+- **`--memory-gib` caps RLIMIT_AS in the calling process**: a CLI test that
+  runs in a pytest worker can fail its first allocation with ENOMEM once
+  earlier tests have grown the worker past the cap; pass `--no-memory-limit`
+  unless the cap itself is under test.

@@ -197,6 +197,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-162 | Brace model-standing pillars; crowded-row fallback; slenderness test | Perf | 2 | 3 | 6 | open |
 | VM-161 | Optional Linux CUDA AppImage for slice morphology | Release | 3 | 2 | 6 | open |
 | VM-179 | Support generation still runs in the editor process | Architecture | 2 | 3 | 6 | open |
+| VM-180 | Tilt and slide are tried only when the tip itself is refused | Routing | 3 | 2 | 6 | open |
 | VM-169 | The move gizmo stays drawn after File > New project | Bug | 5 | 1 | 5 | open |
 | VM-177 | Printer link: discovery misses the LAN, typed IP refused, 5 s polling, no video | Bug | 1 | 4 | 4 | done (0.7.2) |
 | VM-172 | macOS CLI prints a PyInstaller AppleEvent warning over SSH | Bug | 3 | 1 | 3 | open |
@@ -1900,6 +1901,16 @@ Ease 2 | Benefit 3 | Confidence: measure | Status: open
 **Measured on the ear slab (0.7.2 gate, not shipped).** 17.4 M model triangles. A spawn child that imports `voxelmill.supports` and receives the model (627 MB) and returns the supports, raft (46 MB) and graph through a `Pipe` took 3.54 s in total, against 31.8 s of routing in the same run's `supports` stage: 11 %, over the gate, so support generation stays in the editor for 0.7.2. Pieces: model pickle round trip 1.12 s, field (7.4 MB of arrays) 0.013 s, supports and raft 0.049 s, graph JSON 0.17 s; the rest is the spawn, the import and the pipe copy. The model transfer dominates: a child that reopens the memory-mapped STL (or a shared-memory copy of the placed triangles) instead of receiving it through the pipe should land near 2 s (about 6 %), which is the way to ship this. Measured while a prepare ran on the same machine.
 
 **Where.** `gui/procjobs.py`, `gui/window.py`, `supports.py` (plan structure)
+
+### VM-180 -- Tilt and slide are tried only when the tip itself is refused
+
+Ease 3 | Benefit 2 | Confidence: measure | Status: open
+
+**Problem.** A contact tilts its tip, then slides, only when the straight tip cone fails its clearance test. When the straight tip passes but everything below it fails (a model anchor whose bottom connector or shaft is blocked, a branch search that runs out), the contact is reported unroutable without trying the tilted or slid positions, whose different tip base could route. Seen in 0.7.2 on the ear slab: once tip cones were tested exactly against the triangles (fewer spurious tip refusals, so fewer tilts), routed contacts fell from 2014 to 1972 with contacts_failed unchanged at 13; anchor_rejected:connector_blocked rose from 35 to 53 and shaft_blocked from 4 to 12, and the extra unroutable contacts were dropped as attached.
+
+**Fix.** After a routing failure with a clear straight tip, try the tilt candidates and then the slide ring with the full route, under the same per-contact budget as the tip-refusal path, and count the recoveries separately.
+
+**Where.** `supports.py` (`_build_router`: the tilt and slide loops)
 
 ### VM-173 -- Collision audit skipped past 256 solids; other support booleans still uncapped
 
