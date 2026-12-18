@@ -1854,3 +1854,153 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - A hand-configured CMake build (`cmake -S . -B build/appimage-cpu`) has an empty `CMAKE_BUILD_TYPE` and compiles with no `-O` flag; only pip/scikit-build applies `Release` from `pyproject.toml`. Pass `-DCMAKE_BUILD_TYPE=Release` and check `build.ninja` FLAGS before staging a local AppImage.
 - A `QScrollArea`'s own scroll bars are its descendants and are `QAbstractSlider`s. An event filter that redirects wheel events from sliders "inside the area" to the area's scroll bar must test `area.widget().isAncestorOf(...)`, not `area.isAncestorOf(...)`, or it forwards the event to itself until the recursion limit. Synthetic offscreen tests that only wheel the fields miss it; wheel the scroll bar too.
 - `pkill -f PATTERN` inside a Bash tool command matches the shell running that command (its command line contains the pattern) and kills it (exit 144). Stop processes by the PID recorded at launch.
+
+## 0.7.2 -- memory budget, crash safety, supports, printer link
+
+- **Per-voxel memory must come from a slope, not one run.** Hollow carries a
+  fixed peak of about 1.1 GiB RSS that does not scale with the grid, so a single
+  small run reads as thousands of bytes per voxel. Measure peak RSS in a fresh
+  process at several pitches and take the slope: hollow about 28-35 B/voxel,
+  repair about 15-21 (the constants are 36 and 24).
+- **`scripts/check_ascii.py` needs a mode flag** (`--check PATH...`); without
+  one it exits with a usage error, which a gate that only greps output misses.
+- **`cli.main()` turns a `VoxelMillError` into exit code 3**, so CLI tests
+  assert the return code instead of `pytest.raises`.
+- **Two near pillars were never tested against each other.** A mandatory
+  contact 0.6-0.9 mm from an existing pillar got its own vertical pillar that
+  overlapped it (0.6 apart against 0.9 needed). The 0.7.1 tests passed only
+  because the 0.35 mm tip blocked the second pillar inside 0.625 mm; the
+  0.30 mm default moved that window below the test's 0.6 mm offset.
+- **manifold3d booleans are lazy.** `batch_boolean` returns in microseconds;
+  the work (and a crash) happens when the result is first evaluated
+  (`num_tri()`, `to_mesh()`). Time and isolate the evaluation, not the call.
+- **Rebuilding a Manifold from float32 vertices loses coplanar merging.** A
+  602-solid union came back with 72,652 triangles instead of 60,466. The
+  VMMESH1 exchange writes float64 by default; a float64 round trip is
+  byte-identical to the in-process union. manifold3d also refuses read-only
+  arrays, so copy memmap views before building a mesh.
+- **RLIMIT_AS counts thread reservations.** On 32 cores a TBB child died
+  creating threads under a 1 GiB address-space cap (SIGSEGV or "cannot
+  allocate memory for thread-local data") with only 65 MiB resident. The child
+  cap is the RSS limit plus headroom, and the watchdog enforces RSS; a segfault
+  under a tight cap can be a hidden memory failure.
+- **NumPy's OpenBLAS starts a thread per core at import** (0.1 s and 2 s CPU
+  per child on 32 cores); short-lived workers run with `OPENBLAS_NUM_THREADS=1`.
+- **A deliberate test crash writes a /var/crash report** through apport's piped
+  `core_pattern`, whatever `ulimit -c` says. Call `prctl(PR_SET_DUMPABLE, 0)`
+  before crashing on purpose.
+- **A `threading.Thread` subclass must not set `self._stop`**; it shadows the
+  internal method `join()` uses.
+- **TSan with GCC 11 reports false double locks** from `condition_variable::
+  wait_for`: libstdc++ 11 uses `pthread_cond_clockwait`, which libtsan does
+  not intercept (89 false reports; a `system_clock` `wait_until` gave none).
+  To run ASan/TSan builds under the venv Python, preload `libstdc++.so.6`
+  with the sanitizer runtime (ASan otherwise aborts on the first C++ throw),
+  run TSan through `setarch $(uname -m) -R` outside the preload, and send
+  reports to a file (`TSAN_OPTIONS=log_path=...`) because pytest captures them.
+- **Truncating a mapped file raises SIGBUS on POSIX.** The native upload maps
+  the GOO and re-checks size and mtime before each chunk, which narrows but
+  cannot close that window.
+- **SDCP field names on the real Mars 5 Ultra** (firmware V1.4.3): the stream
+  count is `NumberOfVideoStreamConnected` (not `VideoStreamConnectionNum`),
+  `CurrentStatus` is an array, and Cmd 258 on `/local/` returns names with a
+  doubled separator (`/local//x.goo`); on `/usb/` with no disk it returns 16
+  records with empty names. The simulator copies all three.
+- **`Process.exitcode` reaps the child.** A watchdog thread and the UI thread
+  that both poll it can lose the exit status; wait on `process.sentinel`
+  through `multiprocessing.connection.wait` instead.
+- **A spawned child imports the package of its target.** `voxelmill.gui`'s
+  `__init__` imported Qt and VTK (0.9 s, 250 MB per child) until it was made
+  lazy; a spawn target must live in a module whose imports are light, and a
+  script that starts jobs needs an `if __name__ == '__main__'` guard.
+- **PySide6's libavutil needs `RTLD_LAZY`.** It leaves `RAND_bytes@OPENSSL_3.0.0`
+  and the VA-API functions undefined (the `libQt6FFmpegStub-*` libraries it
+  links define only the symbol versions), so `RTLD_NOW` fails; software H.264
+  never calls them. Through the stubs, libavutil also loads Qt Multimedia,
+  Network, Gui, libGL, X11 and libdrm: a frozen bundle must ship them next to
+  the FFmpeg libraries, and a host without libGL cannot decode.
+- **Dropping a whole NAL on one lost FU-A fragment freezes the picture** until
+  the next IDR. Keep the NAL up to the gap and let the decoder conceal the rest
+  (76 of 89 frames survived injected loss instead of 20).
+- **Measure video fps over windows of at least 1 s.** After a loss FFmpeg
+  returns two pictures back to back, so instantaneous rates read in the
+  thousands.
+- **Register a native factory from the bind function, not a static
+  initializer**: initialization order across translation units is unspecified.
+- **Windows UDP sockets need `SIO_UDP_CONNRESET` off**, or the ICMP reply to a
+  hole-punch packet makes the next `recvfrom` fail.
+- **`SDCPClient._emit` swallows listener exceptions.** A GUI listener should
+  only queue the event and do the work after `process_events()`, or its bugs
+  vanish without a trace.
+- **Do not name a QObject method `disconnect`**; it shadows
+  `QObject.disconnect` (the session uses `disconnect_printer`).
+- **Stored GOO files download from `/media/mmcblk0p3/<name>`** on the Mars 5
+  Ultra (firmware V1.4.3, checked 2026-12-17): a ranged GET there returns 206
+  with the GOO header, while `/local/<name>`, `/<name>` and
+  `/media/mmcblk0p2/local/<name>` all return 404. Time-lapse videos are under
+  `/media/mmcblk0p2/`. The download probe tries the candidate paths with one
+  ranged GET and caches the answer per firmware.
+- **The printer keeps processing an upload after the HTTP reply.** A 270 KB GOO
+  finished its last chunk in 0.6 s, then the status read `CurrentStatus [2]`
+  (briefly `[2, 8]`) for about 10 s; a start, delete or upload sent in that
+  window is refused, which left probe test files behind. Wait for a push
+  without state 2 before the next step.
+- **The firmware silently discards an upload that is not a valid GOO.** The
+  upload and MD5 check succeed, but the file never appears in Cmd 258. Test
+  uploads must be real (blank) GOO files.
+- **USB files print from `/media/sda1/`** (history paths), internal storage
+  from `/media/mmcblk0p3/`.
+- **The Mars 5 Ultra camera is not RFC 6184 / RFC 2326 clean** (V1.4.3,
+  `ireader/media-server`, `rtsp://<ip>:554/video`, 1280x720 H.264 High at
+  30 fps). SETUP with a bare `RTP/AVP;unicast;client_port=a-b` is answered
+  with a garbage client port and the video goes nowhere; `RTP/AVP/UDP` works.
+  Its payloads carry Annex-B start codes (single NALs and FU-A chunks whose FU
+  header says type 0), so a depacketizer that trusts the FU header never sees
+  an IDR. The SDP has no sprop-parameter-sets (SPS/PPS come in band) and
+  declares a 9000 Hz clock for 90 kHz timestamps. The system `ffmpeg -rtsp_transport
+  udp` plays it, which makes a useful reference when isolating a client bug.
+- **A column-field scan tests each cell's whole run z-range**, which falsely
+  refuses slanted struts (tilted and joined tips). Intersect with the exact
+  capsule z-interval per cell (reach plus half a cell diagonal).
+- **The route lattice needs a vertical start cylinder under a tip base**: the
+  squash-priced EDT makes lattice nodes there look buried otherwise.
+- **The contact-zone cap must include the grid pad and never fall below the
+  flat-surface zone**, or fine tips are capped inside their own flat zone.
+- **A zero-length pillar (the tip reaches the plate) must skip the pillar
+  clearance test**, or every contact on a face resting on the plate fails.
+- **A slid island contact may rise at most one layer**, or the island's first
+  layer floats.
+- **A slide probe must be decided immediately and rolled back completely** on
+  failure (no deferral to plate levels), or slid contacts are reported at
+  positions nobody routed.
+- **Order unroutable reasons**: `support_clearance` must not override a
+  keepout or forbid reason, and slides trigger on the tip-clearance evidence,
+  not on the reason text.
+- **PyInstaller does not bundle PySide6's FFmpeg unless the app imports
+  QtMultimedia** (its Qt hooks decide by the Qt modules in use), even with
+  `collect_all('PySide6')`. The spec adds the set `ffmpeg_locate.locate()`
+  finds at the bundle root. The AppImage copies PySide6 whole and was fine.
+- **PySide6 6.12 ships FFmpeg 9.0** (avcodec 63, avutil 61, swscale 10,
+  swresample 7); 6.8-6.11 ship 7.1. Release runners install the newest
+  PySide6, so a locator that knows only the 7.1 names finds nothing there
+  while a dev venv still works. On Linux 6.12's libavutil also needs Qt
+  Core/Gui/Network/Multimedia and libGL through the FFmpegStub libraries;
+  to test a wheel's FFmpeg outside a venv, extract those Qt libraries next to it.
+- **The release smoke's relaxed selftest retry hid a real failure**: the
+  AppImage "passed" with `--allow-missing-ffmpeg` while FFmpeg was simply
+  not found. Read the first selftest JSON, not just the job status.
+- **A joined or leaning tip must be buried along its own axis**: a vertical
+  buried end misses the contact on its own layer by penetration x tan(lean)
+  and leaves the cone point floating.
+- **Screen slide candidates with the test that queued the contact** (straight
+  tip clearance, column-field lookups only) and route survivors first; a full
+  route per candidate (branch search) made slides cost seconds per plate.
+- **pytest-xdist workers ignore an in-process meta_path cleanup**: to test a
+  worktree in isolation from the editable install, run with `-p no:xdist`.
+- **A new native source file needs a CMake reconfigure**: CMakeLists guards
+  optional sources with `if(EXISTS ...)`, evaluated only at configure time, so
+  `scripts/rebuild.sh` reports "no work to do". Run `cmake build/<dir>` once
+  under the rebuild lock (CI always configures fresh).
+- **An intrusion-audit zone must excuse only its own tip**: a zone sphere that
+  excuses all support material inside it lets a pillar pass through a
+  neighbour's zone unreported -- the 2.7 mm loophole in small.

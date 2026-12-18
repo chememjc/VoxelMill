@@ -83,6 +83,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | done |
 | VM-156 | STEP resolution tied to the printer pixel pitch | Feature | 4 | 4 | 16 | done |
 | VM-159 | support_coverage names its gaps; removed contacts explain them | Feature | 4 | 4 | 16 | done |
+| VM-175 | Support scar: the 0.8 mm break-point ball is on by default | Bug | 4 | 4 | 16 | open |
 | VM-138 | `last_resort` leaves contacts unroutable that `allow` anchors | Bug | 3 | 5 | 15 | done |
 | VM-003 | Editor leaks a scratch directory on every reload | Bug | 5 | 3 | 15 | done |
 | VM-004 | Wall-thickness analysis could refine past the memory budget | Bug | 5 | 3 | 15 | done |
@@ -130,6 +131,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-160 | Settings table: auto-or-number fields edited as text | Bug | 5 | 2 | 10 | done |
 | VM-165 | STEP import passes invalid CAD faces through silently | Bug | 5 | 2 | 10 | done |
 | VM-170 | No Help > About; the window title has no version | Feature | 5 | 2 | 10 | open |
+| VM-173 | Collision audit skipped past 256 solids; other support booleans still uncapped | Bug | 2 | 5 | 10 | open |
+| VM-174 | A native crash or OOM kills the run or the editor; the memory budget is fixed | Bug | 2 | 5 | 10 | open |
+| VM-176 | Supports fuse into the model: pillars tested at clearance 0, tips excluded | Bug | 2 | 5 | 10 | open |
 | VM-143 | Bracing dominates an island pass that routes only new contacts | Perf | 3 | 3 | 9 | done |
 | VM-130 | Deferred contacts reserve full plate tips | Bug | 3 | 3 | 9 | done |
 | A4 | Profile inheritance with delta storage | Feature | 3 | 3 | 9 | deferred (post-beta) |
@@ -165,6 +169,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | C8 | Cap non-planar open cuts | Feature | 2 | 4 | 8 | deferred (post-beta) |
 | G3 | Typed settings pages replace the raw JSON box | Feature | 2 | 4 | 8 | partial |
 | VM-124 | `reslice` skips the advisory checks `prepare` runs | Bug | 4 | 2 | 8 | done |
+| VM-178 | Per-layer intrusion audit with a repair loop | Feature | 2 | 4 | 8 | open |
 | VM-139 | Few lattice routes pass the full-resolution check | Perf | 2 | 3 | 6 | partial |
 | VM-148 | Plain `slice` decides islands without the keep-out context | Bug | 3 | 2 | 6 | done |
 | VM-150 | A keep-out override contact that finds no route has no fallback besides the volume cap | Enhancement | 2 | 3 | 6 | done |
@@ -191,7 +196,9 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-097 | A tip can touch a neighbouring model anchor's foot | Bug | 3 | 2 | 6 | done |
 | VM-162 | Brace model-standing pillars; crowded-row fallback; slenderness test | Perf | 2 | 3 | 6 | open |
 | VM-161 | Optional Linux CUDA AppImage for slice morphology | Release | 3 | 2 | 6 | open |
+| VM-179 | Support generation still runs in the editor process | Architecture | 2 | 3 | 6 | open |
 | VM-169 | The move gizmo stays drawn after File > New project | Bug | 5 | 1 | 5 | open |
+| VM-177 | Printer link: discovery misses the LAN, typed IP refused, 5 s polling, no video | Bug | 1 | 4 | 4 | open |
 | VM-172 | macOS CLI prints a PyInstaller AppleEvent warning over SSH | Bug | 3 | 1 | 3 | open |
 | VM-026 | Link-time optimization for `_native` | Perf | 5 | 1 | 5 | won't fix (measured) |
 | VM-046 | One structured error helper | Arch | 5 | 1 | 5 | won't fix (typed instead) |
@@ -1881,6 +1888,76 @@ Ease 5 | Benefit 1 | Confidence: likely | Status: open
 **Fix.** Hide or reset the gizmo when the document is replaced with an empty one.
 
 **Where.** `src/voxelmill/gui/window.py`, `src/voxelmill/gui/viewport.py`
+
+### VM-179 -- Support generation still runs in the editor process
+
+Ease 2 | Benefit 3 | Confidence: measure | Status: open
+
+**Problem.** 0.7.2 moved GOO export, verify, inspect and file validation into a crash-safe child (`gui/procjobs.py`), but support generation stays in the editor because the plan holds Manifold objects, the column field and plan dataclasses that cannot be pickled. A native fault while routing still closes the editor (large booleans are already isolated by `geomsafe`).
+
+**Fix.** Serialize the plan (solids and raft as meshes, the field as arrays). On a 393-solid proxy the mesh round trip cost 0.037 s, 4.8 % of a 0.77 s route, plus 0.5 s spawn; the plan and field serialization were not measured. Ship only if the whole round trip stays under 10 % of routing time on the ear slab.
+
+**Where.** `gui/procjobs.py`, `gui/window.py`, `supports.py` (plan structure)
+
+### VM-173 -- Collision audit skipped past 256 solids; other support booleans still uncapped
+
+Ease 2 | Benefit 5 | Confidence: sure | Status: done (0.7.2)
+
+**Problem.** 3b8ba16 made `support_export.batch_boolean_solids` return None past 256 solids. Every support emits at least two solids, so the collision audit is skipped on almost every real plate, and `pipeline._collision_audit` then reports "no exact part solid" and returns before raising `support_overlaps`. The call that segfaulted (`assembly.py:212`) is still uncapped, as are `truncation_mesh.py` and the two GUI support-drawing unions that run on the UI thread.
+
+**Fix.** `geomsafe.safe_union` (clustered, chunked union with an isolated child process and a raster fallback); remove the cap; the GUI draws unfused triangles; the audit comes from the per-layer intrusion tap (VM-178) and always reports `support_overlaps`.
+
+**Where.** `support_export.py`, `assembly.py`, `truncation_mesh.py`, `pipeline.py`, `gui/window.py`, new `geomsafe.py`, `geomworker.py`, `isolation.py`
+
+### VM-174 -- A native crash or OOM kills the run or the editor; the memory budget is fixed
+
+Ease 2 | Benefit 5 | Confidence: sure | Status: done (0.7.2)
+
+**Problem.** Nothing runs in a child process, so a native segfault kills the CLI run or the editor. `ResourceBudget` checks each estimate against a fixed 32 GiB with no running total and never looks at machine RAM. `execution_limits` covers only prepare, slice and reslice. Hollow and repair estimates count 1 B/voxel (about 25 in reality); the route-lattice EDT has no budget check.
+
+**Fix.** Native `sysmem` probe and a `MemoryLedger` checked against free memory; faulthandler crash logs; heavy work isolated in child processes with a watchdog; measured bytes-per-voxel constants; limits on every command; checkpointed partial reports.
+
+**Where.** new `native/sysmem.cpp`, `memory.py`, `crashlog.py`, `isolation.py`; `contracts.py`, `resources.py`, `hollow.py`, `repair.py`, `validation.py`, `cli.py`, `gui/jobs.py`
+
+### VM-175 -- Support scar: the 0.8 mm break-point ball is on by default
+
+Ease 4 | Benefit 4 | Confidence: sure | Status: done (0.7.2)
+
+**Problem.** The default 0.8 mm break-point ball leaves a 0.7-0.8 mm scar against a nominal 0.35 mm contact; the chitubox-mars5 preset leaves it on too, and a ball that does not fit is dropped silently although the docs say it fails the contact.
+
+**Fix.** CHITUBOX-Light-like defaults: ball off (opt-in), contact 0.30 mm, penetration 0.25 mm, tip base 0.8 mm; settings schema 4; a ball that does not fit fails with `break_point_does_not_fit`.
+
+**Where.** `config.py`, `presets.py`, `settings_schema.py`, `versioning.py`, `supports.py`
+
+### VM-176 -- Supports fuse into the model: pillars tested at clearance 0, tips excluded
+
+Ease 2 | Benefit 5 | Confidence: sure | Status: done (0.7.2)
+
+**Problem.** Seen on the half skull. Vertical pillars are tested against the model at clearance 0, seven spheres along the tip column are excluded from model tests, the tip cone is never tested, the first route segment uses a relative rule (VM-139), stubs have no clearance, and the audit excuses anything within about 2.7 mm of any contact. Nothing moves a contact point.
+
+**Fix.** `tip_zone.py` (one contact-zone sphere shared by router and audit); `support_clearance_mm` enforced on every element outside the zone; tip tilt up to `tip_tilt_max_deg`, then a contact slide up to `contact_shift_radius_mm`, then a reported `support_clearance` failure.
+
+**Where.** new `tip_zone.py`; `supports.py`, `support_routing.py`
+
+### VM-177 -- Printer link: discovery misses the LAN, typed IP refused, 5 s polling, no video
+
+Ease 1 | Benefit 4 | Confidence: sure | Status: done (0.7.2)
+
+**Problem.** `connect()` refuses a target without a MainboardID and the GUI never asks the typed IP for one; Discover ignores the IP field and sends one 255.255.255.255 packet, which on a host with a VPN routes out `tun0`; socket errors are uncaught and invalid replies dropped. A 5 s QTimer re-sends Cmd 0 and 1 and greys every button each tick. Video fails because the printer refuses RTSP over TCP. The macOS bundle lacks `NSLocalNetworkUsageDescription`; nothing is saved between sessions.
+
+**Fix.** Native network core in `_native` (directed-broadcast discovery per interface, persistent WebSocket, HTTP upload/download, RTSP over UDP with runtime FFmpeg), an event-driven SDCP client, saved printers, `voxelmill printer` CLI and a non-modal printer window. `websocket-client` is dropped.
+
+**Where.** new `native/net/`, `native/video/`, `printer_store.py`, `printer_cli.py`, `gui/printer_window.py`, `gui/printer_panels.py`; `printer.py`, `gui/printer_monitor.py`
+
+### VM-178 -- Per-layer intrusion audit with a repair loop
+
+Ease 2 | Benefit 4 | Confidence: sure | Status: done (0.7.2)
+
+**Problem.** The collision audit relies on a manifold intersection that is skipped or crashes on large plates and excuses anything near a contact. There is no way to fix an intrusion once found.
+
+**Fix.** Native `intrusion.cpp` ANDs model and support masks per layer outside each contact zone; `IntrusionTap` attributes components to supports; when `support.intrusion_repair` is on, offending supports are re-routed or dropped, the plate re-checked once, and a warning lists them.
+
+**Where.** new `native/intrusion.cpp`, `intrusion.py`; `collisions.py`, `pipeline.py`
 
 ### VM-171 -- Scrolling the Setup panel changes spin boxes under the wheel
 
