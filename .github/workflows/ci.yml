@@ -52,6 +52,10 @@ jobs:
             libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 ninja-build \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
             libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
+          # PySide6's FFmpeg (the selftest's decode check and the real-video
+          # test) loads VA-API, DRM and PulseAudio, as in release.yml.
+          sudo apt-get install -y --no-install-recommends libopengl0 libva2 libva-drm2 \
+            libva-x11-2 libdrm2 libpulse0
           if [ "${{ matrix.tbb }}" = "true" ]; then sudo apt-get install -y libtbb-dev; fi
 
       # scripts/equivalence.py drives `<root>/.venv/bin/python`, so the suite

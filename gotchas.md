@@ -2027,3 +2027,11 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
   runs in a pytest worker can fail its first allocation with ENOMEM once
   earlier tests have grown the worker past the cap; pass `--no-memory-limit`
   unless the cap itself is under test.
+- **CI resolves floating dependencies newer than the dev venv** (numpy 2.2.6
+  and PySide6 6.12.1 against 1.26.4 and 6.11.1 here): `repr()` of a numpy
+  scalar is `np.float64(0.0)` under numpy 2, which broke the ASCII PLY test
+  writer and kept master CI red from 0.7.0 on. Read the test jobs, not only
+  lint and goldens, and reproduce in a scratch venv with CI's versions.
+- **PySide6 6.12's FFmpeg needs `libva-drm.so.2` and friends**: a bare Ubuntu
+  runner fails the selftest's decode check until ci.yml installs the same
+  libva/libdrm/libpulse set as release.yml.

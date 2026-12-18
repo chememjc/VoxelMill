@@ -140,8 +140,11 @@ def _ply_bytes(fmt, vertex_props, count_t, item_t, faces, *, extra_face_scalar=F
     if fmt == 'ascii':
         lines = []
         for point in CUBE_VERTS:
-            lines.append(' '.join({'x': repr(point[0]), 'y': repr(point[1]), 'z': repr(point[2])}
-                                 .get(name, '7') for _, name in vertex_props))
+            # float() first: under numpy 2 the repr of a numpy scalar is
+            # 'np.float64(0.0)', which is not a PLY number.
+            x, y, z = (repr(float(v)) for v in point)
+            lines.append(' '.join({'x': x, 'y': y, 'z': z}.get(name, '7')
+                                  for _, name in vertex_props))
         for face in faces:
             row = f'{len(face)} ' + ' '.join(map(str, face))
             lines.append(row + (' 3' if extra_face_scalar else ''))
