@@ -96,9 +96,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ninja cmake pybind11==3.0.4 scikit-build-core==0.11.6
           # Runtime of a desktop that the bare runner lacks: PySide6's FFmpeg
-          # loads Qt Multimedia, which needs EGL/GL, so the smoke can decode.
+          # loads Qt Multimedia, which needs EGL/GL, VA-API and PulseAudio, so the
+          # smoke can decode.
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libegl1 libgl1 libopengl0 libxkbcommon0
+          sudo apt-get install -y -qq libegl1 libgl1 libopengl0 libxkbcommon0 libva2 libva-drm2 libva-x11-2 libdrm2 libpulse0
 
       - name: Install build deps (PyInstaller)
         if: matrix.kind != 'appimage'
