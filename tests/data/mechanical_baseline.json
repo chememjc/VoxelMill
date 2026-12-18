@@ -59,16 +59,16 @@
   "contacts": 194,
   "edges_by_kind": {
    "bottom": 18,
-   "brace": 213,
-   "branched": 273,
+   "brace": 215,
+   "branched": 277,
    "model_anchor": 18,
    "tip": 173,
    "vertical": 294
   },
-  "graph_sha256": "0375422ecaff523d776a0551b0d43fcf72aeb5214e9b42729d7775b05b483afa",
+  "graph_sha256": "f61ef17545fdf69c993f132bfd36a0629984392219133aadb6750ab679152935",
   "nodes_by_kind": {
    "anchor_junction": 18,
-   "brace_junction": 379,
+   "brace_junction": 383,
    "contact": 173,
    "elbow": 33,
    "foot": 155,
@@ -93,22 +93,22 @@
  "overhang_bracket:mars5": {
   "contacts": 194,
   "edges_by_kind": {
-   "bottom": 21,
+   "bottom": 18,
    "brace": 208,
    "branched": 222,
-   "model_anchor": 21,
-   "tip": 175,
+   "model_anchor": 18,
+   "tip": 172,
    "vertical": 198
   },
-  "graph_sha256": "0c14c8553dba88dfab9f64069f8a58be6ee7a36d83fc5d7d574b1ef20cd5c39e",
+  "graph_sha256": "a0a9b099ca4d4cf25de673fdfaf6a24d320bcbc684e4c40cb350a388b36af2b9",
   "nodes_by_kind": {
-   "anchor_junction": 21,
+   "anchor_junction": 18,
    "brace_junction": 248,
-   "contact": 175,
+   "contact": 172,
    "elbow": 46,
    "foot": 130,
-   "junction": 199,
-   "model_anchor": 21
+   "junction": 196,
+   "model_anchor": 18
   },
   "raft_bbox": [
    -5.0,
@@ -120,8 +120,8 @@
   ],
   "routing": {
    "branched": 46,
-   "model_anchor": 21,
-   "unroutable": 2,
+   "model_anchor": 18,
+   "unroutable": 3,
    "vertical": 108
   }
  },

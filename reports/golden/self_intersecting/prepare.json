@@ -21,7 +21,7 @@
   "diagnostics": [],
   "export": {
     "path": "prepared.stl",
-    "triangles": 29638,
+    "triangles": 29978,
     "warned": false,
     "written": true
   },
@@ -58,12 +58,12 @@
   "model_class_overlay": {},
   "passes": [
     {
-      "exported_triangles": 29638,
+      "exported_triangles": 29978,
       "kind": "full_reslice",
       "pass": 1,
       "plate_fit": true,
       "raft": true,
-      "raster_volume_mm3": 3471.8425577999997,
+      "raster_volume_mm3": 3471.9046361999995,
       "supports": {
         "allow_part_to_part": true,
         "analysis": {
@@ -153,15 +153,15 @@
           "pattern_rejected": 65,
           "spacing_rejected": 56,
           "support_collision_rejected": 0,
-          "ungrounded_rejected": 2
+          "ungrounded_rejected": 3
         },
         "brace_spacing_mm": 5.0,
         "braces": 36,
         "braces_capped": false,
         "braces_collision_rejected": 0,
         "clearance_refusals_by_kind": {
-          "anchor_tip": 10,
-          "tip_cone": 141
+          "branch": 256,
+          "tip_cone": 80
         },
         "contact_load_limit_mm2": 36.0,
         "contact_parameters": {
@@ -171,16 +171,16 @@
         },
         "contact_shift_radius_mm": 1.0,
         "contacts_blocked_by_policy": 0,
-        "contacts_dropped_attached": 4,
+        "contacts_dropped_attached": 3,
         "contacts_duplicate": 0,
         "contacts_failed": 0,
         "contacts_in_sealed_cavities": 0,
         "contacts_requested": 79,
-        "contacts_routed": 71,
-        "contacts_shifted": 1,
+        "contacts_routed": 72,
+        "contacts_shifted": 2,
         "contacts_skipped_density": 4,
         "contacts_tilted": 1,
-        "contacts_with_shortened_tip": 2,
+        "contacts_with_shortened_tip": 3,
         "coverage": "pass",
         "coverage_basis": "sampled downward faces; geometric reach, not strength",
         "coverage_gap_limit_mm": 3.0,
@@ -202,9 +202,9 @@
         "keepout_samples_blocked": 0,
         "manual_contacts": 0,
         "max_contact_gap_mm": 2.190961546901269,
-        "max_contact_load_mm2_actual": 8.480894687791238,
-        "max_pillar_length_mm": 8.90460959892059,
-        "mean_contact_gap_mm": 1.00756642427119,
+        "max_contact_load_mm2_actual": 8.201304753028891,
+        "max_pillar_length_mm": 8.904583769672154,
+        "mean_contact_gap_mm": 1.0057757631681152,
         "mechanics": "configured heuristic limits; not a strength proof",
         "min_tip_length_mm": 0.5,
         "min_tip_used_mm": 0.5,
@@ -222,18 +222,25 @@
               "surface_z_mm": 8.5
             },
             {
-              "bottom_z_mm": 8.35,
+              "bottom_z_mm": 8.799999999999999,
+              "contact": "contact42",
+              "diameter_mm": 0.4,
+              "junction_z_mm": 9.5,
+              "surface_z_mm": 8.95
+            },
+            {
+              "bottom_z_mm": 8.65,
               "contact": "contact58",
               "diameter_mm": 0.4,
               "junction_z_mm": 9.5,
-              "surface_z_mm": 8.5
+              "surface_z_mm": 8.8
             }
           ],
           "examples_capped_at": 256,
           "length_mm": 2.0,
           "penetration_mm": 0.15,
           "reasons": {
-            "policy_allow": 2
+            "policy_allow": 3
           },
           "rejections": {
             "existing_tip": 1,
@@ -264,12 +271,28 @@
           },
           {
             "anchor_mm": [
-              -1.0625,
-              -7.5,
-              8.5
+              -6.9697,
+              -1.9697,
+              8.95
             ],
             "contact_mm": [
-              -1.0625,
+              -6.9697,
+              -1.9697,
+              10.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -1.3125,
+              -7.5,
+              8.8
+            ],
+            "contact_mm": [
+              -1.3125,
               -7.5,
               10.0
             ],
@@ -319,18 +342,18 @@
         "removed_contacts_mm": [],
         "routing": {
           "branched": 4,
-          "model_anchor": 2,
+          "model_anchor": 3,
           "vertical": 65
         },
         "routing_levels": {
           "branched": 4,
-          "model_anchor": 2,
+          "model_anchor": 3,
           "multi_segment": 0,
           "trunk_join": 0,
-          "unroutable": 4,
+          "unroutable": 3,
           "vertical": 65
         },
-        "shift_mm_max": 0.5,
+        "shift_mm_max": 0.75,
         "small_model_pillars": 0,
         "small_pillar": {
           "diameter_mm": 0.0,
@@ -366,8 +389,8 @@
             "braced_pillars": 0,
             "max_mm": 1.0,
             "max_slenderness": 2.5,
-            "median_mm": 1.0,
-            "pillars": 2
+            "median_mm": 0.7,
+            "pillars": 3
           },
           "plate": {
             "braced_pillars": 35,
@@ -387,7 +410,7 @@
         "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {
-          "support_clearance": 4
+          "support_clearance": 3
         }
       },
       "union_bounds": [
@@ -402,7 +425,7 @@
           30.0
         ]
       ],
-      "union_triangles": 29638,
+      "union_triangles": 29978,
       "union_volume_mm3": null,
       "validation": {
         "checks": {
@@ -496,7 +519,7 @@
                 {
                   "name": "supports_and_raft",
                   "orientation": "closed_positive",
-                  "triangles": 29630
+                  "triangles": 29970
                 }
               ],
               "max_displacement_mm": 0.0,
@@ -515,7 +538,7 @@
               "bottom_layer_top_mm": 0.2,
               "bottom_lift_speed": 0.05,
               "build_z_mm": 165.0,
-              "candidate_triangle_count": 5897,
+              "candidate_triangle_count": 5979,
               "heuristic": "uncalibrated geometry score; not a force or failure prediction",
               "layer_height_mm": 0.05,
               "limitations": [
@@ -528,7 +551,7 @@
               "maximum_score": 5.639623501376768,
               "normal_lift_speed": 0.05,
               "reference_lift_speed": 0.05,
-              "region_count": 175,
+              "region_count": 176,
               "regions": [
                 {
                   "area_mm2": 563.9623501376768,
@@ -614,11 +637,11 @@
               ],
               "regions_truncated": false,
               "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-              "source_triangle_count": 29638,
+              "source_triangle_count": 29978,
               "status": "complete",
               "threshold_area_mm2": 100.0,
               "threshold_region_count": 3,
-              "total_region_count": 175
+              "total_region_count": 176
             },
             "layer": null,
             "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -637,22 +660,6 @@
             "position_mm": [
               -7.5,
               -7.5,
-              10.0
-            ],
-            "severity": "warning"
-          },
-          {
-            "code": "support_dropped_attached",
-            "details": {
-              "attach_reach_mm": 0.75,
-              "basis": "printer-pitch material one layer below within the attach reach",
-              "reason": "near-vertical or already-attached surface"
-            },
-            "layer": null,
-            "message": "Unroutable contact already has material one printer layer below; no pillar emitted",
-            "position_mm": [
-              -7.5,
-              -2.5,
               10.0
             ],
             "severity": "warning"
@@ -698,12 +705,12 @@
             "min_void_volume_mm3": 0.0,
             "negligible_count": 0,
             "negligible_volume_mm3": 0.0,
-            "nodes": 984,
+            "nodes": 982,
             "peak_present_trapped_layer": 104,
             "peak_present_trapped_volume_mm3": 0.00029159999999580575,
             "volume_mm3": 0.0
           },
-          "exposed_pixels": 214311269,
+          "exposed_pixels": 214315101,
           "growth_decimation": 8,
           "growth_violation_pixels": 0,
           "island_components": 0,
@@ -716,7 +723,7 @@
             "bottom_layer_top_mm": 0.2,
             "bottom_lift_speed": 0.05,
             "build_z_mm": 165.0,
-            "candidate_triangle_count": 5897,
+            "candidate_triangle_count": 5979,
             "heuristic": "uncalibrated geometry score; not a force or failure prediction",
             "layer_height_mm": 0.05,
             "limitations": [
@@ -729,7 +736,7 @@
             "maximum_score": 5.639623501376768,
             "normal_lift_speed": 0.05,
             "reference_lift_speed": 0.05,
-            "region_count": 175,
+            "region_count": 176,
             "regions": [
               {
                 "area_mm2": 563.9623501376768,
@@ -815,11 +822,11 @@
             ],
             "regions_truncated": false,
             "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-            "source_triangle_count": 29638,
+            "source_triangle_count": 29978,
             "status": "complete",
             "threshold_area_mm2": 100.0,
             "threshold_region_count": 3,
-            "total_region_count": 175
+            "total_region_count": 176
           },
           "pixel_pitch_mm": [
             0.018,
@@ -828,12 +835,12 @@
           "raster_volume_by_group": {
             "model_mm3": 2645.1037134,
             "model_pixels": 163278007,
-            "supports_mm3": 826.7388443999998,
-            "supports_pixels": 51033262,
-            "total_mm3": 3471.8425577999997,
-            "total_pixels": 214311269
+            "supports_mm3": 826.8009228,
+            "supports_pixels": 51037094,
+            "total_mm3": 3471.9046361999995,
+            "total_pixels": 214315101
           },
-          "raster_volume_mm3": 3471.8425577999997,
+          "raster_volume_mm3": 3471.9046361999995,
           "reopened": {
             "bounds": [
               [
@@ -859,8 +866,8 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "891cf7157a10731f8a5855a42b7fa1914ade2ba1a4d23b3504a425cb404c0221",
-            "triangles": 29638
+            "sha256": "7695d908f985191f624061e36387bdcc156ea1786ba0a875c5ccaea27ebb0054",
+            "triangles": 29978
           },
           "supports": {
             "allow_part_to_part": true,
@@ -951,15 +958,15 @@
               "pattern_rejected": 65,
               "spacing_rejected": 56,
               "support_collision_rejected": 0,
-              "ungrounded_rejected": 2
+              "ungrounded_rejected": 3
             },
             "brace_spacing_mm": 5.0,
             "braces": 36,
             "braces_capped": false,
             "braces_collision_rejected": 0,
             "clearance_refusals_by_kind": {
-              "anchor_tip": 10,
-              "tip_cone": 141
+              "branch": 256,
+              "tip_cone": 80
             },
             "contact_load_limit_mm2": 36.0,
             "contact_parameters": {
@@ -969,16 +976,16 @@
             },
             "contact_shift_radius_mm": 1.0,
             "contacts_blocked_by_policy": 0,
-            "contacts_dropped_attached": 4,
+            "contacts_dropped_attached": 3,
             "contacts_duplicate": 0,
             "contacts_failed": 0,
             "contacts_in_sealed_cavities": 0,
             "contacts_requested": 79,
-            "contacts_routed": 71,
-            "contacts_shifted": 1,
+            "contacts_routed": 72,
+            "contacts_shifted": 2,
             "contacts_skipped_density": 4,
             "contacts_tilted": 1,
-            "contacts_with_shortened_tip": 2,
+            "contacts_with_shortened_tip": 3,
             "coverage": "pass",
             "coverage_basis": "sampled downward faces; geometric reach, not strength",
             "coverage_gap_limit_mm": 3.0,
@@ -1000,9 +1007,9 @@
             "keepout_samples_blocked": 0,
             "manual_contacts": 0,
             "max_contact_gap_mm": 2.190961546901269,
-            "max_contact_load_mm2_actual": 8.480894687791238,
-            "max_pillar_length_mm": 8.90460959892059,
-            "mean_contact_gap_mm": 1.00756642427119,
+            "max_contact_load_mm2_actual": 8.201304753028891,
+            "max_pillar_length_mm": 8.904583769672154,
+            "mean_contact_gap_mm": 1.0057757631681152,
             "mechanics": "configured heuristic limits; not a strength proof",
             "min_tip_length_mm": 0.5,
             "min_tip_used_mm": 0.5,
@@ -1020,18 +1027,25 @@
                   "surface_z_mm": 8.5
                 },
                 {
-                  "bottom_z_mm": 8.35,
+                  "bottom_z_mm": 8.799999999999999,
+                  "contact": "contact42",
+                  "diameter_mm": 0.4,
+                  "junction_z_mm": 9.5,
+                  "surface_z_mm": 8.95
+                },
+                {
+                  "bottom_z_mm": 8.65,
                   "contact": "contact58",
                   "diameter_mm": 0.4,
                   "junction_z_mm": 9.5,
-                  "surface_z_mm": 8.5
+                  "surface_z_mm": 8.8
                 }
               ],
               "examples_capped_at": 256,
               "length_mm": 2.0,
               "penetration_mm": 0.15,
               "reasons": {
-                "policy_allow": 2
+                "policy_allow": 3
               },
               "rejections": {
                 "existing_tip": 1,
@@ -1062,12 +1076,28 @@
               },
               {
                 "anchor_mm": [
-                  -1.0625,
-                  -7.5,
-                  8.5
+                  -6.9697,
+                  -1.9697,
+                  8.95
                 ],
                 "contact_mm": [
-                  -1.0625,
+                  -6.9697,
+                  -1.9697,
+                  10.0
+                ],
+                "level_failures": {},
+                "plate_route_existed": false,
+                "plate_xy_mm": null,
+                "reason": "policy_allow"
+              },
+              {
+                "anchor_mm": [
+                  -1.3125,
+                  -7.5,
+                  8.8
+                ],
+                "contact_mm": [
+                  -1.3125,
                   -7.5,
                   10.0
                 ],
@@ -1117,18 +1147,18 @@
             "removed_contacts_mm": [],
             "routing": {
               "branched": 4,
-              "model_anchor": 2,
+              "model_anchor": 3,
               "vertical": 65
             },
             "routing_levels": {
               "branched": 4,
-              "model_anchor": 2,
+              "model_anchor": 3,
               "multi_segment": 0,
               "trunk_join": 0,
-              "unroutable": 4,
+              "unroutable": 3,
               "vertical": 65
             },
-            "shift_mm_max": 0.5,
+            "shift_mm_max": 0.75,
             "small_model_pillars": 0,
             "small_pillar": {
               "diameter_mm": 0.0,
@@ -1164,8 +1194,8 @@
                 "braced_pillars": 0,
                 "max_mm": 1.0,
                 "max_slenderness": 2.5,
-                "median_mm": 1.0,
-                "pillars": 2
+                "median_mm": 0.7,
+                "pillars": 3
               },
               "plate": {
                 "braced_pillars": 35,
@@ -1185,7 +1215,7 @@
             "uncovered_samples_explained_by_removals": 0,
             "unroutable_positions": [],
             "unroutable_reasons": {
-              "support_clearance": 4
+              "support_clearance": 3
             }
           },
           "transient_traps": {
@@ -1587,7 +1617,7 @@
         {
           "name": "supports_and_raft",
           "orientation": "closed_positive",
-          "triangles": 29630
+          "triangles": 29970
         }
       ],
       "max_displacement_mm": 0.0,
@@ -1648,14 +1678,14 @@
         "supports": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 0.8267388443999998,
-          "volume_mm3": 826.7388443999998
+          "volume_ml": 0.8268009228,
+          "volume_mm3": 826.8009228
         },
         "total": {
           "cost": null,
           "mass_g": null,
-          "volume_ml": 3.4718425577999996,
-          "volume_mm3": 3471.8425577999997
+          "volume_ml": 3.4719046361999997,
+          "volume_mm3": 3471.9046361999995
         },
         "unavailable_reason": null
       },
@@ -1666,8 +1696,8 @@
       "mass_g": null,
       "note": "set resin density_g_cm3 to compute grams",
       "source": "raster_volume_mm3",
-      "volume_ml": 3.4718425577999996,
-      "volume_mm3": 3471.8425577999997
+      "volume_ml": 3.4719046361999997,
+      "volume_mm3": 3471.9046361999995
     },
     "transform": {
       "mirror": [
@@ -1707,22 +1737,6 @@
         "position_mm": [
           -7.5,
           -7.5,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "support_dropped_attached",
-        "details": {
-          "attach_reach_mm": 0.75,
-          "basis": "printer-pitch material one layer below within the attach reach",
-          "reason": "near-vertical or already-attached surface"
-        },
-        "layer": null,
-        "message": "Unroutable contact already has material one printer layer below; no pillar emitted",
-        "position_mm": [
-          -7.5,
-          -2.5,
           10.0
         ],
         "severity": "warning"
@@ -2422,6 +2436,24 @@
         "start": "joint78"
       },
       {
+        "end": "anchor_joint42",
+        "kind": "bottom",
+        "radius_mm": 0.2,
+        "start": "foot42"
+      },
+      {
+        "end": "joint42",
+        "kind": "model_anchor",
+        "radius_mm": 0.15,
+        "start": "anchor_joint42"
+      },
+      {
+        "end": "contact42",
+        "kind": "tip",
+        "radius_mm": 0.15,
+        "start": "joint42"
+      },
+      {
         "end": "anchor_joint58",
         "kind": "bottom",
         "radius_mm": 0.2,
@@ -2440,7 +2472,7 @@
         "start": "joint58"
       },
       {
-        "end": "brace_joint219",
+        "end": "brace_joint223",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot48"
@@ -2449,10 +2481,10 @@
         "end": "joint48",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint219"
+        "start": "brace_joint223"
       },
       {
-        "end": "brace_joint219",
+        "end": "brace_joint223",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint44"
@@ -2461,16 +2493,16 @@
         "end": "joint49",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint220"
+        "start": "brace_joint224"
       },
       {
-        "end": "brace_joint220",
+        "end": "brace_joint224",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint45"
       },
       {
-        "end": "brace_joint221",
+        "end": "brace_joint225",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot52"
@@ -2479,10 +2511,10 @@
         "end": "joint52",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint221"
+        "start": "brace_joint225"
       },
       {
-        "end": "brace_joint221",
+        "end": "brace_joint225",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint47"
@@ -2491,16 +2523,16 @@
         "end": "joint57",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint222"
+        "start": "brace_joint226"
       },
       {
-        "end": "brace_joint222",
+        "end": "brace_joint226",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint53"
       },
       {
-        "end": "brace_joint223",
+        "end": "brace_joint227",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot63"
@@ -2509,16 +2541,16 @@
         "end": "joint63",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint223"
+        "start": "brace_joint227"
       },
       {
-        "end": "brace_joint223",
+        "end": "brace_joint227",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint56"
       },
       {
-        "end": "brace_joint224",
+        "end": "brace_joint228",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot62"
@@ -2527,10 +2559,10 @@
         "end": "joint62",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint224"
+        "start": "brace_joint228"
       },
       {
-        "end": "brace_joint224",
+        "end": "brace_joint228",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint60"
@@ -2539,10 +2571,10 @@
         "end": "elbow64",
         "kind": "branched",
         "radius_mm": 0.45,
-        "start": "brace_joint225"
+        "start": "brace_joint229"
       },
       {
-        "end": "brace_joint225",
+        "end": "brace_joint229",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint61"
@@ -2551,10 +2583,10 @@
         "end": "joint71",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint226"
+        "start": "brace_joint230"
       },
       {
-        "end": "brace_joint226",
+        "end": "brace_joint230",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint65"
@@ -2563,10 +2595,10 @@
         "end": "joint69",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint227"
+        "start": "brace_joint231"
       },
       {
-        "end": "brace_joint227",
+        "end": "brace_joint231",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint66"
@@ -2575,10 +2607,10 @@
         "end": "joint72",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint228"
+        "start": "brace_joint232"
       },
       {
-        "end": "brace_joint228",
+        "end": "brace_joint232",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint68"
@@ -2587,10 +2619,10 @@
         "end": "joint73",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint229"
+        "start": "brace_joint233"
       },
       {
-        "end": "brace_joint229",
+        "end": "brace_joint233",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint70"
@@ -2599,10 +2631,10 @@
         "end": "joint76",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint230"
+        "start": "brace_joint234"
       },
       {
-        "end": "brace_joint230",
+        "end": "brace_joint234",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint74"
@@ -2611,16 +2643,16 @@
         "end": "joint78",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint231"
+        "start": "brace_joint235"
       },
       {
-        "end": "brace_joint231",
+        "end": "brace_joint235",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint77"
       },
       {
-        "end": "brace_joint232",
+        "end": "brace_joint236",
         "kind": "branched",
         "radius_mm": 0.45,
         "start": "foot51"
@@ -2629,10 +2661,10 @@
         "end": "elbow51",
         "kind": "branched",
         "radius_mm": 0.45,
-        "start": "brace_joint232"
+        "start": "brace_joint236"
       },
       {
-        "end": "brace_joint233",
+        "end": "brace_joint237",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot26"
@@ -2641,16 +2673,16 @@
         "end": "joint26",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint233"
+        "start": "brace_joint237"
       },
       {
-        "end": "brace_joint233",
+        "end": "brace_joint237",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "brace_joint232"
+        "start": "brace_joint236"
       },
       {
-        "end": "brace_joint234",
+        "end": "brace_joint238",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot9"
@@ -2659,16 +2691,16 @@
         "end": "joint9",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint234"
+        "start": "brace_joint238"
       },
       {
-        "end": "brace_joint234",
+        "end": "brace_joint238",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint1"
       },
       {
-        "end": "brace_joint235",
+        "end": "brace_joint239",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot0"
@@ -2677,16 +2709,16 @@
         "end": "joint0",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint235"
+        "start": "brace_joint239"
       },
       {
-        "end": "brace_joint235",
+        "end": "brace_joint239",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint2"
       },
       {
-        "end": "brace_joint236",
+        "end": "brace_joint240",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot10"
@@ -2695,16 +2727,16 @@
         "end": "joint10",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint236"
+        "start": "brace_joint240"
       },
       {
-        "end": "brace_joint236",
+        "end": "brace_joint240",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint3"
       },
       {
-        "end": "brace_joint237",
+        "end": "brace_joint241",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot11"
@@ -2713,16 +2745,16 @@
         "end": "joint11",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint237"
+        "start": "brace_joint241"
       },
       {
-        "end": "brace_joint237",
+        "end": "brace_joint241",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint4"
       },
       {
-        "end": "brace_joint238",
+        "end": "brace_joint242",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot8"
@@ -2731,16 +2763,16 @@
         "end": "joint8",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint238"
+        "start": "brace_joint242"
       },
       {
-        "end": "brace_joint238",
+        "end": "brace_joint242",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint5"
       },
       {
-        "end": "brace_joint239",
+        "end": "brace_joint243",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot16"
@@ -2749,16 +2781,16 @@
         "end": "joint16",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint239"
+        "start": "brace_joint243"
       },
       {
-        "end": "brace_joint239",
+        "end": "brace_joint243",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint13"
       },
       {
-        "end": "brace_joint240",
+        "end": "brace_joint244",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot23"
@@ -2767,16 +2799,16 @@
         "end": "joint23",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint240"
+        "start": "brace_joint244"
       },
       {
-        "end": "brace_joint240",
+        "end": "brace_joint244",
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "joint20"
       },
       {
-        "end": "brace_joint241",
+        "end": "brace_joint245",
         "kind": "branched",
         "radius_mm": 0.45,
         "start": "foot47"
@@ -2785,88 +2817,22 @@
         "end": "elbow47",
         "kind": "branched",
         "radius_mm": 0.45,
-        "start": "brace_joint241"
-      },
-      {
-        "end": "brace_joint241",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint22"
-      },
-      {
-        "end": "brace_joint242",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot49"
-      },
-      {
-        "end": "brace_joint220",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint242"
-      },
-      {
-        "end": "brace_joint243",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot45"
-      },
-      {
-        "end": "joint45",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint243"
-      },
-      {
-        "end": "brace_joint243",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "brace_joint242"
-      },
-      {
-        "end": "brace_joint244",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot29"
-      },
-      {
-        "end": "joint29",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint244"
-      },
-      {
-        "end": "brace_joint244",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint25"
-      },
-      {
-        "end": "brace_joint245",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot30"
-      },
-      {
-        "end": "joint30",
-        "kind": "vertical",
-        "radius_mm": 0.45,
         "start": "brace_joint245"
       },
       {
         "end": "brace_joint245",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint27"
+        "start": "joint22"
       },
       {
         "end": "brace_joint246",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot57"
+        "start": "foot49"
       },
       {
-        "end": "brace_joint222",
+        "end": "brace_joint224",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint246"
@@ -2875,10 +2841,10 @@
         "end": "brace_joint247",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot56"
+        "start": "foot45"
       },
       {
-        "end": "joint56",
+        "end": "joint45",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint247"
@@ -2893,10 +2859,10 @@
         "end": "brace_joint248",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot34"
+        "start": "foot29"
       },
       {
-        "end": "joint34",
+        "end": "joint29",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint248"
@@ -2905,17 +2871,17 @@
         "end": "brace_joint248",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint32"
+        "start": "joint25"
       },
       {
         "end": "brace_joint249",
-        "kind": "branched",
+        "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot61"
+        "start": "foot30"
       },
       {
-        "end": "elbow61",
-        "kind": "branched",
+        "end": "joint30",
+        "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint249"
       },
@@ -2923,34 +2889,28 @@
         "end": "brace_joint249",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint33"
+        "start": "joint27"
       },
       {
         "end": "brace_joint250",
-        "kind": "branched",
+        "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot64"
+        "start": "foot57"
       },
       {
-        "end": "brace_joint225",
-        "kind": "branched",
+        "end": "brace_joint226",
+        "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint250"
-      },
-      {
-        "end": "brace_joint250",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint35"
       },
       {
         "end": "brace_joint251",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot37"
+        "start": "foot56"
       },
       {
-        "end": "joint37",
+        "end": "joint56",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint251"
@@ -2959,22 +2919,94 @@
         "end": "brace_joint251",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "joint36"
+        "start": "brace_joint250"
       },
       {
         "end": "brace_joint252",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot69"
+        "start": "foot34"
       },
       {
-        "end": "brace_joint227",
+        "end": "joint34",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint252"
       },
       {
+        "end": "brace_joint252",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint32"
+      },
+      {
         "end": "brace_joint253",
+        "kind": "branched",
+        "radius_mm": 0.45,
+        "start": "foot61"
+      },
+      {
+        "end": "elbow61",
+        "kind": "branched",
+        "radius_mm": 0.45,
+        "start": "brace_joint253"
+      },
+      {
+        "end": "brace_joint253",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint33"
+      },
+      {
+        "end": "brace_joint254",
+        "kind": "branched",
+        "radius_mm": 0.45,
+        "start": "foot64"
+      },
+      {
+        "end": "brace_joint229",
+        "kind": "branched",
+        "radius_mm": 0.45,
+        "start": "brace_joint254"
+      },
+      {
+        "end": "brace_joint254",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint35"
+      },
+      {
+        "end": "brace_joint255",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot37"
+      },
+      {
+        "end": "joint37",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint255"
+      },
+      {
+        "end": "brace_joint255",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "joint36"
+      },
+      {
+        "end": "brace_joint256",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot69"
+      },
+      {
+        "end": "brace_joint231",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint256"
+      },
+      {
+        "end": "brace_joint257",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot68"
@@ -2983,16 +3015,16 @@
         "end": "joint68",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint253"
+        "start": "brace_joint257"
       },
       {
-        "end": "brace_joint253",
+        "end": "brace_joint257",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "brace_joint252"
+        "start": "brace_joint256"
       },
       {
-        "end": "brace_joint254",
+        "end": "brace_joint258",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "foot39"
@@ -3001,82 +3033,22 @@
         "end": "joint39",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "brace_joint254"
-      },
-      {
-        "end": "brace_joint254",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "joint38"
-      },
-      {
-        "end": "brace_joint255",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot72"
-      },
-      {
-        "end": "brace_joint228",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint255"
-      },
-      {
-        "end": "brace_joint256",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot71"
-      },
-      {
-        "end": "brace_joint226",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint256"
-      },
-      {
-        "end": "brace_joint256",
-        "kind": "brace",
-        "radius_mm": 0.3,
-        "start": "brace_joint255"
-      },
-      {
-        "end": "brace_joint257",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot73"
-      },
-      {
-        "end": "brace_joint229",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "brace_joint257"
-      },
-      {
-        "end": "brace_joint258",
-        "kind": "vertical",
-        "radius_mm": 0.45,
-        "start": "foot70"
-      },
-      {
-        "end": "joint70",
-        "kind": "vertical",
-        "radius_mm": 0.45,
         "start": "brace_joint258"
       },
       {
         "end": "brace_joint258",
         "kind": "brace",
         "radius_mm": 0.3,
-        "start": "brace_joint257"
+        "start": "joint38"
       },
       {
         "end": "brace_joint259",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot76"
+        "start": "foot72"
       },
       {
-        "end": "brace_joint230",
+        "end": "brace_joint232",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint259"
@@ -3085,10 +3057,10 @@
         "end": "brace_joint260",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot74"
+        "start": "foot71"
       },
       {
-        "end": "joint74",
+        "end": "brace_joint230",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint260"
@@ -3103,10 +3075,10 @@
         "end": "brace_joint261",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot78"
+        "start": "foot73"
       },
       {
-        "end": "brace_joint231",
+        "end": "brace_joint233",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint261"
@@ -3115,10 +3087,10 @@
         "end": "brace_joint262",
         "kind": "vertical",
         "radius_mm": 0.45,
-        "start": "foot77"
+        "start": "foot70"
       },
       {
-        "end": "joint77",
+        "end": "joint70",
         "kind": "vertical",
         "radius_mm": 0.45,
         "start": "brace_joint262"
@@ -3128,6 +3100,66 @@
         "kind": "brace",
         "radius_mm": 0.3,
         "start": "brace_joint261"
+      },
+      {
+        "end": "brace_joint263",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot76"
+      },
+      {
+        "end": "brace_joint234",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint263"
+      },
+      {
+        "end": "brace_joint264",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot74"
+      },
+      {
+        "end": "joint74",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint264"
+      },
+      {
+        "end": "brace_joint264",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "brace_joint263"
+      },
+      {
+        "end": "brace_joint265",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot78"
+      },
+      {
+        "end": "brace_joint235",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint265"
+      },
+      {
+        "end": "brace_joint266",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "foot77"
+      },
+      {
+        "end": "joint77",
+        "kind": "vertical",
+        "radius_mm": 0.45,
+        "start": "brace_joint266"
+      },
+      {
+        "end": "brace_joint266",
+        "kind": "brace",
+        "radius_mm": 0.3,
+        "start": "brace_joint265"
       }
     ],
     "nodes": [
@@ -3151,7 +3183,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact0",
         "kind": "contact",
@@ -3181,7 +3213,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact1",
         "kind": "contact",
@@ -3211,7 +3243,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact2",
         "kind": "contact",
@@ -3241,7 +3273,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact3",
         "kind": "contact",
@@ -3271,7 +3303,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact4",
         "kind": "contact",
@@ -3301,7 +3333,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact5",
         "kind": "contact",
@@ -3331,7 +3363,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact6",
         "kind": "contact",
@@ -3361,7 +3393,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact7",
         "kind": "contact",
@@ -3391,7 +3423,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact8",
         "kind": "contact",
@@ -3421,7 +3453,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact9",
         "kind": "contact",
@@ -3451,7 +3483,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact10",
         "kind": "contact",
@@ -3481,7 +3513,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact11",
         "kind": "contact",
@@ -3511,7 +3543,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact12",
         "kind": "contact",
@@ -3541,7 +3573,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact13",
         "kind": "contact",
@@ -3571,7 +3603,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact14",
         "kind": "contact",
@@ -3601,7 +3633,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact15",
         "kind": "contact",
@@ -3631,7 +3663,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact16",
         "kind": "contact",
@@ -3661,7 +3693,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact17",
         "kind": "contact",
@@ -3691,7 +3723,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact18",
         "kind": "contact",
@@ -3721,7 +3753,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact19",
         "kind": "contact",
@@ -3751,7 +3783,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact20",
         "kind": "contact",
@@ -3781,7 +3813,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact21",
         "kind": "contact",
@@ -3811,7 +3843,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact22",
         "kind": "contact",
@@ -3841,7 +3873,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact23",
         "kind": "contact",
@@ -3871,7 +3903,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact24",
         "kind": "contact",
@@ -3901,7 +3933,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact25",
         "kind": "contact",
@@ -3931,7 +3963,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact26",
         "kind": "contact",
@@ -3961,7 +3993,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact27",
         "kind": "contact",
@@ -3991,7 +4023,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact28",
         "kind": "contact",
@@ -4021,7 +4053,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact29",
         "kind": "contact",
@@ -4051,7 +4083,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact30",
         "kind": "contact",
@@ -4081,7 +4113,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact31",
         "kind": "contact",
@@ -4111,7 +4143,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact32",
         "kind": "contact",
@@ -4141,7 +4173,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact33",
         "kind": "contact",
@@ -4171,7 +4203,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact34",
         "kind": "contact",
@@ -4201,7 +4233,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact35",
         "kind": "contact",
@@ -4231,7 +4263,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact36",
         "kind": "contact",
@@ -4261,7 +4293,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact37",
         "kind": "contact",
@@ -4291,7 +4323,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact38",
         "kind": "contact",
@@ -4321,7 +4353,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact39",
         "kind": "contact",
@@ -4351,7 +4383,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact40",
         "kind": "contact",
@@ -4381,7 +4413,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact44",
         "kind": "contact",
@@ -4411,7 +4443,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact45",
         "kind": "contact",
@@ -4441,7 +4473,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact47",
         "kind": "contact",
@@ -4480,7 +4512,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact48",
         "kind": "contact",
@@ -4510,7 +4542,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact49",
         "kind": "contact",
@@ -4533,15 +4565,15 @@
         "id": "joint51",
         "kind": "junction",
         "position_mm": [
-          -4.129424392062054,
-          -2.2544243920620546,
+          -4.137944931565562,
+          -2.2461897303934943,
           8.030384493975584
         ]
       },
       {
         "details": {
           "tilt_deg": 10.0,
-          "zone_radius_mm": 0.7954
+          "zone_radius_mm": 0.927
         },
         "id": "contact51",
         "kind": "contact",
@@ -4557,7 +4589,7 @@
         "position_mm": [
           -2.6750000000000007,
           -0.7250000000000014,
-          5.919818389050308
+          5.919880746372185
         ]
       },
       {
@@ -4580,7 +4612,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact52",
         "kind": "contact",
@@ -4610,7 +4642,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact53",
         "kind": "contact",
@@ -4622,7 +4654,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7666
+          "zone_radius_mm": 0.8901
         },
         "id": "foot54",
         "kind": "model_anchor",
@@ -4643,7 +4675,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 1.064
         },
         "id": "contact54",
         "kind": "contact",
@@ -4682,7 +4714,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact56",
         "kind": "contact",
@@ -4712,7 +4744,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact57",
         "kind": "contact",
@@ -4742,7 +4774,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact60",
         "kind": "contact",
@@ -4772,7 +4804,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact61",
         "kind": "contact",
@@ -4811,7 +4843,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact62",
         "kind": "contact",
@@ -4841,7 +4873,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact63",
         "kind": "contact",
@@ -4871,7 +4903,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact64",
         "kind": "contact",
@@ -4910,7 +4942,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact65",
         "kind": "contact",
@@ -4940,7 +4972,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact66",
         "kind": "contact",
@@ -4970,7 +5002,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact68",
         "kind": "contact",
@@ -5000,7 +5032,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact69",
         "kind": "contact",
@@ -5030,7 +5062,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact70",
         "kind": "contact",
@@ -5060,7 +5092,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact71",
         "kind": "contact",
@@ -5090,7 +5122,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact72",
         "kind": "contact",
@@ -5120,7 +5152,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact73",
         "kind": "contact",
@@ -5150,7 +5182,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact74",
         "kind": "contact",
@@ -5180,7 +5212,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact75",
         "kind": "contact",
@@ -5210,7 +5242,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact76",
         "kind": "contact",
@@ -5240,7 +5272,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact77",
         "kind": "contact",
@@ -5270,7 +5302,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact78",
         "kind": "contact",
@@ -5282,21 +5314,68 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7666
+          "zone_radius_mm": 0.8901
+        },
+        "id": "foot42",
+        "kind": "model_anchor",
+        "position_mm": [
+          -6.9696699141100895,
+          -1.9696699141100895,
+          8.95
+        ]
+      },
+      {
+        "id": "joint42",
+        "kind": "junction",
+        "position_mm": [
+          -6.9696699141100895,
+          -1.9696699141100895,
+          9.5
+        ]
+      },
+      {
+        "details": {
+          "shifted_from": [
+            -7.5,
+            -2.5,
+            10.0
+          ],
+          "zone_radius_mm": 0.8881
+        },
+        "id": "contact42",
+        "kind": "contact",
+        "position_mm": [
+          -6.9696699141100895,
+          -1.9696699141100895,
+          10.0
+        ]
+      },
+      {
+        "id": "anchor_joint42",
+        "kind": "anchor_junction",
+        "position_mm": [
+          -6.9696699141100895,
+          -1.9696699141100895,
+          9.5
+        ]
+      },
+      {
+        "details": {
+          "zone_radius_mm": 0.9023
         },
         "id": "foot58",
         "kind": "model_anchor",
         "position_mm": [
-          -1.0625,
+          -1.3125,
           -7.5,
-          8.5
+          8.8
         ]
       },
       {
         "id": "joint58",
         "kind": "junction",
         "position_mm": [
-          -1.0625,
+          -1.3125,
           -7.5,
           9.5
         ]
@@ -5308,12 +5387,12 @@
             -7.5,
             10.0
           ],
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact58",
         "kind": "contact",
         "position_mm": [
-          -1.0625,
+          -1.3125,
           -7.5,
           10.0
         ]
@@ -5322,13 +5401,13 @@
         "id": "anchor_joint58",
         "kind": "anchor_junction",
         "position_mm": [
-          -1.0625,
+          -1.3125,
           -7.5,
           9.5
         ]
       },
       {
-        "id": "brace_joint219",
+        "id": "brace_joint223",
         "kind": "brace_junction",
         "position_mm": [
           -5.9375,
@@ -5337,7 +5416,7 @@
         ]
       },
       {
-        "id": "brace_joint220",
+        "id": "brace_joint224",
         "kind": "brace_junction",
         "position_mm": [
           -5.9375,
@@ -5346,7 +5425,7 @@
         ]
       },
       {
-        "id": "brace_joint221",
+        "id": "brace_joint225",
         "kind": "brace_junction",
         "position_mm": [
           -4.375,
@@ -5355,7 +5434,7 @@
         ]
       },
       {
-        "id": "brace_joint222",
+        "id": "brace_joint226",
         "kind": "brace_junction",
         "position_mm": [
           -2.1875,
@@ -5364,7 +5443,7 @@
         ]
       },
       {
-        "id": "brace_joint223",
+        "id": "brace_joint227",
         "kind": "brace_junction",
         "position_mm": [
           0.0,
@@ -5373,7 +5452,7 @@
         ]
       },
       {
-        "id": "brace_joint224",
+        "id": "brace_joint228",
         "kind": "brace_junction",
         "position_mm": [
           0.0,
@@ -5382,7 +5461,7 @@
         ]
       },
       {
-        "id": "brace_joint225",
+        "id": "brace_joint229",
         "kind": "brace_junction",
         "position_mm": [
           2.875,
@@ -5391,7 +5470,7 @@
         ]
       },
       {
-        "id": "brace_joint226",
+        "id": "brace_joint230",
         "kind": "brace_junction",
         "position_mm": [
           4.375,
@@ -5400,7 +5479,7 @@
         ]
       },
       {
-        "id": "brace_joint227",
+        "id": "brace_joint231",
         "kind": "brace_junction",
         "position_mm": [
           3.4375,
@@ -5409,7 +5488,7 @@
         ]
       },
       {
-        "id": "brace_joint228",
+        "id": "brace_joint232",
         "kind": "brace_junction",
         "position_mm": [
           5.625,
@@ -5418,7 +5497,7 @@
         ]
       },
       {
-        "id": "brace_joint229",
+        "id": "brace_joint233",
         "kind": "brace_junction",
         "position_mm": [
           5.9375,
@@ -5427,7 +5506,7 @@
         ]
       },
       {
-        "id": "brace_joint230",
+        "id": "brace_joint234",
         "kind": "brace_junction",
         "position_mm": [
           9.0625,
@@ -5436,7 +5515,7 @@
         ]
       },
       {
-        "id": "brace_joint231",
+        "id": "brace_joint235",
         "kind": "brace_junction",
         "position_mm": [
           12.5,
@@ -5445,7 +5524,7 @@
         ]
       },
       {
-        "id": "brace_joint232",
+        "id": "brace_joint236",
         "kind": "brace_junction",
         "position_mm": [
           -2.6750000000000007,
@@ -5454,7 +5533,7 @@
         ]
       },
       {
-        "id": "brace_joint233",
+        "id": "brace_joint237",
         "kind": "brace_junction",
         "position_mm": [
           -4.0625,
@@ -5463,7 +5542,7 @@
         ]
       },
       {
-        "id": "brace_joint234",
+        "id": "brace_joint238",
         "kind": "brace_junction",
         "position_mm": [
           -10.625,
@@ -5472,7 +5551,7 @@
         ]
       },
       {
-        "id": "brace_joint235",
+        "id": "brace_joint239",
         "kind": "brace_junction",
         "position_mm": [
           -11.075000000000001,
@@ -5481,7 +5560,7 @@
         ]
       },
       {
-        "id": "brace_joint236",
+        "id": "brace_joint240",
         "kind": "brace_junction",
         "position_mm": [
           -10.625,
@@ -5490,7 +5569,7 @@
         ]
       },
       {
-        "id": "brace_joint237",
+        "id": "brace_joint241",
         "kind": "brace_junction",
         "position_mm": [
           -10.625,
@@ -5499,7 +5578,7 @@
         ]
       },
       {
-        "id": "brace_joint238",
+        "id": "brace_joint242",
         "kind": "brace_junction",
         "position_mm": [
           -11.875,
@@ -5508,7 +5587,7 @@
         ]
       },
       {
-        "id": "brace_joint239",
+        "id": "brace_joint243",
         "kind": "brace_junction",
         "position_mm": [
           -7.5,
@@ -5517,7 +5596,7 @@
         ]
       },
       {
-        "id": "brace_joint240",
+        "id": "brace_joint244",
         "kind": "brace_junction",
         "position_mm": [
           -4.375,
@@ -5526,7 +5605,7 @@
         ]
       },
       {
-        "id": "brace_joint241",
+        "id": "brace_joint245",
         "kind": "brace_junction",
         "position_mm": [
           -4.625000000000002,
@@ -5535,7 +5614,7 @@
         ]
       },
       {
-        "id": "brace_joint242",
+        "id": "brace_joint246",
         "kind": "brace_junction",
         "position_mm": [
           -5.9375,
@@ -5544,7 +5623,7 @@
         ]
       },
       {
-        "id": "brace_joint243",
+        "id": "brace_joint247",
         "kind": "brace_junction",
         "position_mm": [
           -7.5,
@@ -5553,7 +5632,7 @@
         ]
       },
       {
-        "id": "brace_joint244",
+        "id": "brace_joint248",
         "kind": "brace_junction",
         "position_mm": [
           -1.875,
@@ -5562,7 +5641,7 @@
         ]
       },
       {
-        "id": "brace_joint245",
+        "id": "brace_joint249",
         "kind": "brace_junction",
         "position_mm": [
           -1.5625,
@@ -5571,7 +5650,7 @@
         ]
       },
       {
-        "id": "brace_joint246",
+        "id": "brace_joint250",
         "kind": "brace_junction",
         "position_mm": [
           -2.1875,
@@ -5580,7 +5659,7 @@
         ]
       },
       {
-        "id": "brace_joint247",
+        "id": "brace_joint251",
         "kind": "brace_junction",
         "position_mm": [
           -3.125,
@@ -5589,7 +5668,7 @@
         ]
       },
       {
-        "id": "brace_joint248",
+        "id": "brace_joint252",
         "kind": "brace_junction",
         "position_mm": [
           1.5625,
@@ -5598,7 +5677,7 @@
         ]
       },
       {
-        "id": "brace_joint249",
+        "id": "brace_joint253",
         "kind": "brace_junction",
         "position_mm": [
           0.9249999999999972,
@@ -5607,7 +5686,7 @@
         ]
       },
       {
-        "id": "brace_joint250",
+        "id": "brace_joint254",
         "kind": "brace_junction",
         "position_mm": [
           2.875,
@@ -5616,7 +5695,7 @@
         ]
       },
       {
-        "id": "brace_joint251",
+        "id": "brace_joint255",
         "kind": "brace_junction",
         "position_mm": [
           3.75,
@@ -5625,7 +5704,7 @@
         ]
       },
       {
-        "id": "brace_joint252",
+        "id": "brace_joint256",
         "kind": "brace_junction",
         "position_mm": [
           3.4375,
@@ -5634,7 +5713,7 @@
         ]
       },
       {
-        "id": "brace_joint253",
+        "id": "brace_joint257",
         "kind": "brace_junction",
         "position_mm": [
           3.125,
@@ -5643,7 +5722,7 @@
         ]
       },
       {
-        "id": "brace_joint254",
+        "id": "brace_joint258",
         "kind": "brace_junction",
         "position_mm": [
           5.625,
@@ -5652,7 +5731,7 @@
         ]
       },
       {
-        "id": "brace_joint255",
+        "id": "brace_joint259",
         "kind": "brace_junction",
         "position_mm": [
           5.625,
@@ -5661,7 +5740,7 @@
         ]
       },
       {
-        "id": "brace_joint256",
+        "id": "brace_joint260",
         "kind": "brace_junction",
         "position_mm": [
           4.375,
@@ -5670,7 +5749,7 @@
         ]
       },
       {
-        "id": "brace_joint257",
+        "id": "brace_joint261",
         "kind": "brace_junction",
         "position_mm": [
           5.9375,
@@ -5679,7 +5758,7 @@
         ]
       },
       {
-        "id": "brace_joint258",
+        "id": "brace_joint262",
         "kind": "brace_junction",
         "position_mm": [
           4.375,
@@ -5688,7 +5767,7 @@
         ]
       },
       {
-        "id": "brace_joint259",
+        "id": "brace_joint263",
         "kind": "brace_junction",
         "position_mm": [
           9.0625,
@@ -5697,7 +5776,7 @@
         ]
       },
       {
-        "id": "brace_joint260",
+        "id": "brace_joint264",
         "kind": "brace_junction",
         "position_mm": [
           7.5,
@@ -5706,7 +5785,7 @@
         ]
       },
       {
-        "id": "brace_joint261",
+        "id": "brace_joint265",
         "kind": "brace_junction",
         "position_mm": [
           12.5,
@@ -5715,7 +5794,7 @@
         ]
       },
       {
-        "id": "brace_joint262",
+        "id": "brace_joint266",
         "kind": "brace_junction",
         "position_mm": [
           11.25,
@@ -5821,7 +5900,7 @@
             {
               "name": "supports_and_raft",
               "orientation": "closed_positive",
-              "triangles": 29630
+              "triangles": 29970
             }
           ],
           "max_displacement_mm": 0.0,
@@ -5840,7 +5919,7 @@
           "bottom_layer_top_mm": 0.2,
           "bottom_lift_speed": 0.05,
           "build_z_mm": 165.0,
-          "candidate_triangle_count": 5897,
+          "candidate_triangle_count": 5979,
           "heuristic": "uncalibrated geometry score; not a force or failure prediction",
           "layer_height_mm": 0.05,
           "limitations": [
@@ -5853,7 +5932,7 @@
           "maximum_score": 5.639623501376768,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
-          "region_count": 175,
+          "region_count": 176,
           "regions": [
             {
               "area_mm2": 563.9623501376768,
@@ -5939,11 +6018,11 @@
           ],
           "regions_truncated": false,
           "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-          "source_triangle_count": 29638,
+          "source_triangle_count": 29978,
           "status": "complete",
           "threshold_area_mm2": 100.0,
           "threshold_region_count": 3,
-          "total_region_count": 175
+          "total_region_count": 176
         },
         "layer": null,
         "message": "Large downward surface regions warrant review of orientation and release settings",
@@ -5962,22 +6041,6 @@
         "position_mm": [
           -7.5,
           -7.5,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "support_dropped_attached",
-        "details": {
-          "attach_reach_mm": 0.75,
-          "basis": "printer-pitch material one layer below within the attach reach",
-          "reason": "near-vertical or already-attached surface"
-        },
-        "layer": null,
-        "message": "Unroutable contact already has material one printer layer below; no pillar emitted",
-        "position_mm": [
-          -7.5,
-          -2.5,
           10.0
         ],
         "severity": "warning"
@@ -6023,7 +6086,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6044,7 +6107,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6065,7 +6128,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6086,7 +6149,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6107,7 +6170,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6128,28 +6191,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -6.25,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 4.47431908227386,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6157,48 +6199,6 @@
         "position_mm": [
           -7.1875,
           -7.1875,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 4.419417382415922,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -5.9375,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 4.3861465148806875,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -5.625,
           10.0
         ],
         "severity": "warning"
@@ -6212,7 +6212,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6233,7 +6233,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6248,13 +6248,34 @@
       {
         "code": "unsupported_overhang",
         "details": {
+          "gap_mm": 4.313058734143825,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -7.5,
+          -6.25,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
           "gap_mm": 4.250459533979826,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6269,34 +6290,13 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 4.204257514710535,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -5.3125,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
           "gap_mm": 4.192627457812105,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6317,7 +6317,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6332,55 +6332,13 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 4.110295761864346,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.1875,
-          -5.9375,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
           "gap_mm": 4.074501503251655,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.1875,
-          -5.625,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 4.074501503251655,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6401,7 +6359,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6416,20 +6374,20 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 4.00195264839553,
+          "gap_mm": 4.003114486308521,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
         "position_mm": [
           -7.5,
-          -5.0,
+          -5.9375,
           10.0
         ],
         "severity": "warning"
@@ -6437,20 +6395,20 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.97747564417433,
+          "gap_mm": 3.973804919320014,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
         "position_mm": [
           -7.1875,
-          -5.3125,
+          -5.9375,
           10.0
         ],
         "severity": "warning"
@@ -6464,7 +6422,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6485,7 +6443,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6506,7 +6464,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6527,28 +6485,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -4.6875,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.814548629916782,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6569,7 +6506,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6590,7 +6527,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6605,20 +6542,20 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.762998305872592,
+          "gap_mm": 3.693600957982865,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
         "position_mm": [
-          -7.1875,
-          -5.0,
+          -7.5,
+          -5.625,
           10.0
         ],
         "severity": "warning"
@@ -6626,13 +6563,55 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.762998305872592,
+          "gap_mm": 3.661814848286399,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -7.1875,
+          -5.625,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
+          "gap_mm": 3.657718722099883,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -6.5625,
+          -6.5625,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
+          "gap_mm": 3.656555815169454,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6647,76 +6626,13 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.75,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -6.875,
-          -5.3125,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.657718722099883,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -6.5625,
-          -6.5625,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
           "gap_mm": 3.6443449342783127,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -4.375,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.6443449342783127,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6737,28 +6653,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.1875,
-          -4.6875,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.563048203434806,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6779,7 +6674,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6794,55 +6689,13 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.5355339059327378,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -6.875,
-          -5.0,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
           "gap_mm": 3.4938562148434213,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -4.0625,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.4938562148434213,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6863,7 +6716,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6884,7 +6737,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6899,19 +6752,19 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.4375,
+          "gap_mm": 3.3846363147509284,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
         "position_mm": [
-          -6.5625,
+          -7.5,
           -5.3125,
           10.0
         ],
@@ -6926,28 +6779,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.1875,
-          -4.375,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.38020432074749,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -6962,20 +6794,20 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.365728004459065,
+          "gap_mm": 3.3675362391646457,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
         "position_mm": [
-          -7.5,
-          -3.75,
+          -6.5625,
+          -5.3125,
           10.0
         ],
         "severity": "warning"
@@ -6989,7 +6821,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7004,20 +6836,20 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.321920566479578,
+          "gap_mm": 3.3499198392572844,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
         "position_mm": [
-          -6.5625,
-          -5.0,
+          -7.1875,
+          -5.3125,
           10.0
         ],
         "severity": "warning"
@@ -7025,20 +6857,20 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.321920566479578,
+          "gap_mm": 3.34417035687005,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
         "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
         "position_mm": [
           -6.875,
-          -4.6875,
+          -5.3125,
           10.0
         ],
         "severity": "warning"
@@ -7052,7 +6884,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7073,28 +6905,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -3.4375,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.2625957840345468,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7115,28 +6926,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.1875,
-          -4.0625,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.2173844190584378,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7157,28 +6947,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -3.125,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.1868871959954905,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7199,28 +6968,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.5,
-          -2.8125,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.140586131600278,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7241,7 +6989,49 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -6.25,
+          -5.3125,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
+          "gap_mm": 3.125,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -5.625,
+          -7.1875,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
+          "gap_mm": 3.11461477790188,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7256,97 +7046,13 @@
       {
         "code": "unsupported_overhang",
         "details": {
-          "gap_mm": 3.125,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -6.875,
-          -4.375,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.125,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -6.25,
-          -5.3125,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.125,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -5.625,
-          -7.1875,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
           "gap_mm": 3.0935921676911455,
           "near_removed_contact": false,
           "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -6.5625,
-          -4.6875,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.0935921676911455,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7367,28 +7073,7 @@
           "sample_count": 4292,
           "samples_truncated": false,
           "spacing_mm": 3.0,
-          "unsupported_count": 66,
-          "unsupported_near_removed_count": 0
-        },
-        "layer": 200,
-        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
-        "position_mm": [
-          -7.1875,
-          -3.75,
-          10.0
-        ],
-        "severity": "warning"
-      },
-      {
-        "code": "unsupported_overhang",
-        "details": {
-          "gap_mm": 3.0777680630612827,
-          "near_removed_contact": false,
-          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
-          "sample_count": 4292,
-          "samples_truncated": false,
-          "spacing_mm": 3.0,
-          "unsupported_count": 66,
+          "unsupported_count": 52,
           "unsupported_near_removed_count": 0
         },
         "layer": 200,
@@ -7396,6 +7081,90 @@
         "position_mm": [
           -5.9375,
           -6.5625,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
+          "gap_mm": 3.0763859363625934,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -7.5,
+          -5.0,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
+          "gap_mm": 3.0575623899449655,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -6.5625,
+          -5.0,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
+          "gap_mm": 3.0381491694399005,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -7.1875,
+          -5.0,
+          10.0
+        ],
+        "severity": "warning"
+      },
+      {
+        "code": "unsupported_overhang",
+        "details": {
+          "gap_mm": 3.0318085068300675,
+          "near_removed_contact": false,
+          "region_breakdown": "see the support_coverage diagnostic and metrics.supports.uncovered_regions",
+          "sample_count": 4292,
+          "samples_truncated": false,
+          "spacing_mm": 3.0,
+          "unsupported_count": 52,
+          "unsupported_near_removed_count": 0
+        },
+        "layer": 200,
+        "message": "No routed contact lies within the support spacing of this downward sample; review orientation and support density",
+        "position_mm": [
+          -6.875,
+          -5.0,
           10.0
         ],
         "severity": "warning"
@@ -8344,14 +8113,14 @@
         "model_volume_mm3": 0.0,
         "negligible_count": 0,
         "negligible_volume_mm3": 0.0,
-        "nodes": 984,
+        "nodes": 982,
         "peak_present_trapped_layer": 104,
         "peak_present_trapped_volume_mm3": 0.00029159999999580575,
         "support_count": 0,
         "support_volume_mm3": 0.0,
         "volume_mm3": 0.0
       },
-      "exposed_pixels": 214311269,
+      "exposed_pixels": 214315101,
       "growth_decimation": 8,
       "growth_violation_pixels": 0,
       "ignored_support_bottlenecks": {
@@ -8375,7 +8144,7 @@
         "bottom_layer_top_mm": 0.2,
         "bottom_lift_speed": 0.05,
         "build_z_mm": 165.0,
-        "candidate_triangle_count": 5897,
+        "candidate_triangle_count": 5979,
         "heuristic": "uncalibrated geometry score; not a force or failure prediction",
         "layer_height_mm": 0.05,
         "limitations": [
@@ -8388,7 +8157,7 @@
         "maximum_score": 5.639623501376768,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
-        "region_count": 175,
+        "region_count": 176,
         "regions": [
           {
             "area_mm2": 563.9623501376768,
@@ -8474,11 +8243,11 @@
         ],
         "regions_truncated": false,
         "score_formula": "(projected_area_mm2 / threshold_area_mm2) * (1 + max(0, mean_z_mm) / build_z_mm) * (lift_speed / reference_lift_speed)",
-        "source_triangle_count": 29638,
+        "source_triangle_count": 29978,
         "status": "complete",
         "threshold_area_mm2": 100.0,
         "threshold_region_count": 3,
-        "total_region_count": 175
+        "total_region_count": 176
       },
       "pixel_pitch_mm": [
         0.018,
@@ -8487,12 +8256,12 @@
       "raster_volume_by_group": {
         "model_mm3": 2645.1037134,
         "model_pixels": 163278007,
-        "supports_mm3": 826.7388443999998,
-        "supports_pixels": 51033262,
-        "total_mm3": 3471.8425577999997,
-        "total_pixels": 214311269
+        "supports_mm3": 826.8009228,
+        "supports_pixels": 51037094,
+        "total_mm3": 3471.9046361999995,
+        "total_pixels": 214315101
       },
-      "raster_volume_mm3": 3471.8425577999997,
+      "raster_volume_mm3": 3471.9046361999995,
       "reopened": {
         "bounds": [
           [
@@ -8518,8 +8287,8 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "891cf7157a10731f8a5855a42b7fa1914ade2ba1a4d23b3504a425cb404c0221",
-        "triangles": 29638
+        "sha256": "7695d908f985191f624061e36387bdcc156ea1786ba0a875c5ccaea27ebb0054",
+        "triangles": 29978
       },
       "support_collisions": {
         "basis": "per-layer raster of the model AND the supports on the printer lattice, outside every contact and model-anchor zone; graph capsules for support pairs",
@@ -8547,7 +8316,7 @@
         "support_overlap_examples": [],
         "support_overlaps": 0,
         "worst": null,
-        "zones": 73
+        "zones": 75
       },
       "support_void_policy": "ignore",
       "supports": {
@@ -8639,15 +8408,15 @@
           "pattern_rejected": 65,
           "spacing_rejected": 56,
           "support_collision_rejected": 0,
-          "ungrounded_rejected": 2
+          "ungrounded_rejected": 3
         },
         "brace_spacing_mm": 5.0,
         "braces": 36,
         "braces_capped": false,
         "braces_collision_rejected": 0,
         "clearance_refusals_by_kind": {
-          "anchor_tip": 10,
-          "tip_cone": 141
+          "branch": 256,
+          "tip_cone": 80
         },
         "contact_load_limit_mm2": 36.0,
         "contact_parameters": {
@@ -8657,16 +8426,16 @@
         },
         "contact_shift_radius_mm": 1.0,
         "contacts_blocked_by_policy": 0,
-        "contacts_dropped_attached": 4,
+        "contacts_dropped_attached": 3,
         "contacts_duplicate": 0,
         "contacts_failed": 0,
         "contacts_in_sealed_cavities": 0,
         "contacts_requested": 79,
-        "contacts_routed": 71,
-        "contacts_shifted": 1,
+        "contacts_routed": 72,
+        "contacts_shifted": 2,
         "contacts_skipped_density": 4,
         "contacts_tilted": 1,
-        "contacts_with_shortened_tip": 2,
+        "contacts_with_shortened_tip": 3,
         "coverage": "pass",
         "coverage_basis": "sampled downward faces; geometric reach, not strength",
         "coverage_gap_limit_mm": 3.0,
@@ -8688,9 +8457,9 @@
         "keepout_samples_blocked": 0,
         "manual_contacts": 0,
         "max_contact_gap_mm": 2.190961546901269,
-        "max_contact_load_mm2_actual": 8.480894687791238,
-        "max_pillar_length_mm": 8.90460959892059,
-        "mean_contact_gap_mm": 1.00756642427119,
+        "max_contact_load_mm2_actual": 8.201304753028891,
+        "max_pillar_length_mm": 8.904583769672154,
+        "mean_contact_gap_mm": 1.0057757631681152,
         "mechanics": "configured heuristic limits; not a strength proof",
         "min_tip_length_mm": 0.5,
         "min_tip_used_mm": 0.5,
@@ -8708,18 +8477,25 @@
               "surface_z_mm": 8.5
             },
             {
-              "bottom_z_mm": 8.35,
+              "bottom_z_mm": 8.799999999999999,
+              "contact": "contact42",
+              "diameter_mm": 0.4,
+              "junction_z_mm": 9.5,
+              "surface_z_mm": 8.95
+            },
+            {
+              "bottom_z_mm": 8.65,
               "contact": "contact58",
               "diameter_mm": 0.4,
               "junction_z_mm": 9.5,
-              "surface_z_mm": 8.5
+              "surface_z_mm": 8.8
             }
           ],
           "examples_capped_at": 256,
           "length_mm": 2.0,
           "penetration_mm": 0.15,
           "reasons": {
-            "policy_allow": 2
+            "policy_allow": 3
           },
           "rejections": {
             "existing_tip": 1,
@@ -8750,12 +8526,28 @@
           },
           {
             "anchor_mm": [
-              -1.0625,
-              -7.5,
-              8.5
+              -6.9697,
+              -1.9697,
+              8.95
             ],
             "contact_mm": [
-              -1.0625,
+              -6.9697,
+              -1.9697,
+              10.0
+            ],
+            "level_failures": {},
+            "plate_route_existed": false,
+            "plate_xy_mm": null,
+            "reason": "policy_allow"
+          },
+          {
+            "anchor_mm": [
+              -1.3125,
+              -7.5,
+              8.8
+            ],
+            "contact_mm": [
+              -1.3125,
               -7.5,
               10.0
             ],
@@ -8805,18 +8597,18 @@
         "removed_contacts_mm": [],
         "routing": {
           "branched": 4,
-          "model_anchor": 2,
+          "model_anchor": 3,
           "vertical": 65
         },
         "routing_levels": {
           "branched": 4,
-          "model_anchor": 2,
+          "model_anchor": 3,
           "multi_segment": 0,
           "trunk_join": 0,
-          "unroutable": 4,
+          "unroutable": 3,
           "vertical": 65
         },
-        "shift_mm_max": 0.5,
+        "shift_mm_max": 0.75,
         "small_model_pillars": 0,
         "small_pillar": {
           "diameter_mm": 0.0,
@@ -8852,8 +8644,8 @@
             "braced_pillars": 0,
             "max_mm": 1.0,
             "max_slenderness": 2.5,
-            "median_mm": 1.0,
-            "pillars": 2
+            "median_mm": 0.7,
+            "pillars": 3
           },
           "plate": {
             "braced_pillars": 35,
@@ -8873,7 +8665,7 @@
         "uncovered_samples_explained_by_removals": 0,
         "unroutable_positions": [],
         "unroutable_reasons": {
-          "support_clearance": 4
+          "support_clearance": 3
         }
       },
       "transient_traps": {
@@ -8889,7 +8681,7 @@
       },
       "unsupported_overhangs": {
         "basis": "downward-face samples at the configured overhang angle, matched to routed contacts by distance; plate-height samples are excluded",
-        "contact_count": 71,
+        "contact_count": 72,
         "diagnostic_examples_capped": 128,
         "does_not_establish": "that a covered sample is strong enough, or that an uncovered one fails",
         "downward_area_mm2": 400.0,
@@ -8956,38 +8748,8 @@
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -7.5,
-              -6.25,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 4.47431908227386,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
               -7.1875,
               -7.1875,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 4.419417382415922,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.5,
-              -5.9375,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 4.3861465148806875,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.5,
-              -5.625,
               10.0
             ]
           },
@@ -9012,22 +8774,22 @@
             ]
           },
           {
+            "gap_mm": 4.313058734143825,
+            "layer": 200,
+            "near_removed_contact": false,
+            "position_mm": [
+              -7.5,
+              -6.25,
+              10.0
+            ]
+          },
+          {
             "gap_mm": 4.250459533979826,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
               -7.1875,
               -6.5625,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 4.204257514710535,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.5,
-              -5.3125,
               10.0
             ]
           },
@@ -9052,26 +8814,6 @@
             ]
           },
           {
-            "gap_mm": 4.110295761864346,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.1875,
-              -5.9375,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 4.074501503251655,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.1875,
-              -5.625,
-              10.0
-            ]
-          },
-          {
             "gap_mm": 4.074501503251655,
             "layer": 200,
             "near_removed_contact": false,
@@ -9092,22 +8834,22 @@
             ]
           },
           {
-            "gap_mm": 4.00195264839553,
+            "gap_mm": 4.003114486308521,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
               -7.5,
-              -5.0,
+              -5.9375,
               10.0
             ]
           },
           {
-            "gap_mm": 3.97747564417433,
+            "gap_mm": 3.973804919320014,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
               -7.1875,
-              -5.3125,
+              -5.9375,
               10.0
             ]
           },
@@ -9146,16 +8888,6 @@
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -7.5,
-              -4.6875,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.814548629916782,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
               -6.25,
               -7.5,
               10.0
@@ -9182,32 +8914,22 @@
             ]
           },
           {
-            "gap_mm": 3.762998305872592,
+            "gap_mm": 3.693600957982865,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -7.1875,
-              -5.0,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.762998305872592,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -6.875,
+              -7.5,
               -5.625,
               10.0
             ]
           },
           {
-            "gap_mm": 3.75,
+            "gap_mm": 3.661814848286399,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -6.875,
-              -5.3125,
+              -7.1875,
+              -5.625,
               10.0
             ]
           },
@@ -9222,12 +8944,12 @@
             ]
           },
           {
-            "gap_mm": 3.6443449342783127,
+            "gap_mm": 3.656555815169454,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -7.5,
-              -4.375,
+              -6.875,
+              -5.625,
               10.0
             ]
           },
@@ -9238,16 +8960,6 @@
             "position_mm": [
               -6.25,
               -7.1875,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.563048203434806,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.1875,
-              -4.6875,
               10.0
             ]
           },
@@ -9268,26 +8980,6 @@
             "position_mm": [
               -5.9375,
               -7.5,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.5355339059327378,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -6.875,
-              -5.0,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.4938562148434213,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.5,
-              -4.0625,
               10.0
             ]
           },
@@ -9322,22 +9014,12 @@
             ]
           },
           {
-            "gap_mm": 3.4375,
+            "gap_mm": 3.3846363147509284,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -6.5625,
+              -7.5,
               -5.3125,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.38020432074749,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.1875,
-              -4.375,
               10.0
             ]
           },
@@ -9352,12 +9034,12 @@
             ]
           },
           {
-            "gap_mm": 3.365728004459065,
+            "gap_mm": 3.3675362391646457,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -7.5,
-              -3.75,
+              -6.5625,
+              -5.3125,
               10.0
             ]
           },
@@ -9372,22 +9054,22 @@
             ]
           },
           {
-            "gap_mm": 3.321920566479578,
+            "gap_mm": 3.3499198392572844,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -6.5625,
-              -5.0,
+              -7.1875,
+              -5.3125,
               10.0
             ]
           },
           {
-            "gap_mm": 3.321920566479578,
+            "gap_mm": 3.34417035687005,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
               -6.875,
-              -4.6875,
+              -5.3125,
               10.0
             ]
           },
@@ -9406,28 +9088,8 @@
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -7.5,
-              -3.4375,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.2625957840345468,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
               -6.25,
               -6.25,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.2173844190584378,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.1875,
-              -4.0625,
               10.0
             ]
           },
@@ -9446,28 +9108,8 @@
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -7.5,
-              -3.125,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.1868871959954905,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
               -6.25,
               -5.9375,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.140586131600278,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -7.5,
-              -2.8125,
               10.0
             ]
           },
@@ -9483,6 +9125,26 @@
           },
           {
             "gap_mm": 3.125,
+            "layer": 200,
+            "near_removed_contact": false,
+            "position_mm": [
+              -6.25,
+              -5.3125,
+              10.0
+            ]
+          },
+          {
+            "gap_mm": 3.125,
+            "layer": 200,
+            "near_removed_contact": false,
+            "position_mm": [
+              -5.625,
+              -7.1875,
+              10.0
+            ]
+          },
+          {
+            "gap_mm": 3.11461477790188,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
@@ -9492,46 +9154,6 @@
             ]
           },
           {
-            "gap_mm": 3.125,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -6.875,
-              -4.375,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.125,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -6.25,
-              -5.3125,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.125,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -5.625,
-              -7.1875,
-              10.0
-            ]
-          },
-          {
-            "gap_mm": 3.0935921676911455,
-            "layer": 200,
-            "near_removed_contact": false,
-            "position_mm": [
-              -6.5625,
-              -4.6875,
-              10.0
-            ]
-          },
-          {
             "gap_mm": 3.0935921676911455,
             "layer": 200,
             "near_removed_contact": false,
@@ -9546,18 +9168,48 @@
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -7.1875,
-              -3.75,
+              -5.9375,
+              -6.5625,
               10.0
             ]
           },
           {
-            "gap_mm": 3.0777680630612827,
+            "gap_mm": 3.0763859363625934,
             "layer": 200,
             "near_removed_contact": false,
             "position_mm": [
-              -5.9375,
+              -7.5,
+              -5.0,
+              10.0
+            ]
+          },
+          {
+            "gap_mm": 3.0575623899449655,
+            "layer": 200,
+            "near_removed_contact": false,
+            "position_mm": [
               -6.5625,
+              -5.0,
+              10.0
+            ]
+          },
+          {
+            "gap_mm": 3.0381491694399005,
+            "layer": 200,
+            "near_removed_contact": false,
+            "position_mm": [
+              -7.1875,
+              -5.0,
+              10.0
+            ]
+          },
+          {
+            "gap_mm": 3.0318085068300675,
+            "layer": 200,
+            "near_removed_contact": false,
+            "position_mm": [
+              -6.875,
+              -5.0,
               10.0
             ]
           }
@@ -9565,8 +9217,8 @@
         "samples_truncated": false,
         "spacing_mm": 3.0,
         "status": "complete",
-        "unsupported_count": 66,
-        "unsupported_fraction": 0.01537744641192917,
+        "unsupported_count": 52,
+        "unsupported_fraction": 0.012115563839701771,
         "unsupported_near_removed_count": 0
       }
     },

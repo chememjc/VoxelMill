@@ -2042,7 +2042,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.7598
+          "zone_radius_mm": 0.8881
         },
         "id": "contact0",
         "kind": "contact",
@@ -2072,7 +2072,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8364
+          "zone_radius_mm": 0.9728
         },
         "id": "contact1",
         "kind": "contact",
@@ -2102,7 +2102,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8233
+          "zone_radius_mm": 0.9581
         },
         "id": "contact2",
         "kind": "contact",
@@ -2132,7 +2132,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8302
+          "zone_radius_mm": 0.9658
         },
         "id": "contact3",
         "kind": "contact",
@@ -2162,7 +2162,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8292
+          "zone_radius_mm": 0.9647
         },
         "id": "contact4",
         "kind": "contact",
@@ -2192,7 +2192,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8298
+          "zone_radius_mm": 0.9653
         },
         "id": "contact5",
         "kind": "contact",
@@ -2222,7 +2222,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8319
+          "zone_radius_mm": 0.9677
         },
         "id": "contact6",
         "kind": "contact",
@@ -2252,7 +2252,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8815
+          "zone_radius_mm": 1.0235
         },
         "id": "contact7",
         "kind": "contact",
@@ -2282,7 +2282,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8799
+          "zone_radius_mm": 1.0218
         },
         "id": "contact8",
         "kind": "contact",
@@ -2312,7 +2312,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8843
+          "zone_radius_mm": 1.0268
         },
         "id": "contact9",
         "kind": "contact",
@@ -2342,7 +2342,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.885
+          "zone_radius_mm": 1.0276
         },
         "id": "contact10",
         "kind": "contact",
@@ -2372,7 +2372,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8854
+          "zone_radius_mm": 1.028
         },
         "id": "contact11",
         "kind": "contact",
@@ -2402,7 +2402,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8802
+          "zone_radius_mm": 1.0221
         },
         "id": "contact12",
         "kind": "contact",
@@ -2432,7 +2432,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.874
+          "zone_radius_mm": 1.0152
         },
         "id": "contact13",
         "kind": "contact",
@@ -2462,7 +2462,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8784
+          "zone_radius_mm": 1.0201
         },
         "id": "contact14",
         "kind": "contact",
@@ -2492,7 +2492,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8837
+          "zone_radius_mm": 1.0261
         },
         "id": "contact15",
         "kind": "contact",
@@ -2522,7 +2522,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8799
+          "zone_radius_mm": 1.0218
         },
         "id": "contact16",
         "kind": "contact",
@@ -2552,7 +2552,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8838
+          "zone_radius_mm": 1.0262
         },
         "id": "contact17",
         "kind": "contact",
@@ -2582,7 +2582,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.8879
+          "zone_radius_mm": 1.0308
         },
         "id": "contact18",
         "kind": "contact",
@@ -2612,7 +2612,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.9874
+          "zone_radius_mm": 1.1438
         },
         "id": "contact19",
         "kind": "contact",
@@ -2642,7 +2642,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.9778
+          "zone_radius_mm": 1.1329
         },
         "id": "contact20",
         "kind": "contact",
@@ -2672,7 +2672,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.9842
+          "zone_radius_mm": 1.1402
         },
         "id": "contact21",
         "kind": "contact",
@@ -2702,7 +2702,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.9794
+          "zone_radius_mm": 1.1348
         },
         "id": "contact22",
         "kind": "contact",
@@ -2732,7 +2732,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.974
+          "zone_radius_mm": 1.1286
         },
         "id": "contact23",
         "kind": "contact",
@@ -2762,7 +2762,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 0.9843
+          "zone_radius_mm": 1.1403
         },
         "id": "contact24",
         "kind": "contact",
@@ -2792,7 +2792,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.0754
+          "zone_radius_mm": 1.2443
         },
         "id": "contact25",
         "kind": "contact",
@@ -2822,7 +2822,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.079
+          "zone_radius_mm": 1.2484
         },
         "id": "contact26",
         "kind": "contact",
@@ -2852,7 +2852,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.0943
+          "zone_radius_mm": 1.2658
         },
         "id": "contact27",
         "kind": "contact",
@@ -2882,7 +2882,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.0887
+          "zone_radius_mm": 1.2595
         },
         "id": "contact28",
         "kind": "contact",
@@ -2912,7 +2912,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.1068
+          "zone_radius_mm": 1.2801
         },
         "id": "contact29",
         "kind": "contact",
@@ -2942,7 +2942,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.1049
+          "zone_radius_mm": 1.278
         },
         "id": "contact30",
         "kind": "contact",
@@ -2972,7 +2972,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.1035
+          "zone_radius_mm": 1.2763
         },
         "id": "contact31",
         "kind": "contact",
@@ -3002,7 +3002,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.099
+          "zone_radius_mm": 1.2713
         },
         "id": "contact32",
         "kind": "contact",
@@ -3032,7 +3032,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.1414
+          "zone_radius_mm": 1.3197
         },
         "id": "contact33",
         "kind": "contact",
@@ -3062,7 +3062,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.1291
+          "zone_radius_mm": 1.3057
         },
         "id": "contact34",
         "kind": "contact",
@@ -3092,7 +3092,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.129
+          "zone_radius_mm": 1.3055
         },
         "id": "contact35",
         "kind": "contact",
@@ -3122,7 +3122,7 @@
       },
       {
         "details": {
-          "zone_radius_mm": 1.1303
+          "zone_radius_mm": 1.307
         },
         "id": "contact36",
         "kind": "contact",
