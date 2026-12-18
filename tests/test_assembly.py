@@ -219,9 +219,15 @@ def test_gui_services_share_raster_model_and_export_evidence(tmp_path):
     plan, raft = plan_supports(built['triangles'], built['bounds'], s)
     doc.derived.plan = plan
     union = services.assemble(built['solid'], plan, raft)
-    report = services.export_and_validate(doc, union, tmp_path / 'gui.stl', token, no_progress)
+    report = services.export_and_validate(doc, union, tmp_path / 'gui.stl', token, no_progress,
+                                          graph=plan.graph)
     assert report.passed, report.to_dict()
     assert report.checks['union_raster_parity'] == 'pass'
+    # The editor runs prepare's per-layer support-into-model audit (report only).
+    collisions = report.metrics['support_collisions']
+    assert report.checks['support_collisions'] == 'pass'
+    assert collisions['intrusions'] == 0 and collisions['support_overlaps'] == 0
+    assert 'repair' not in collisions
     assert any(d.code == 'exact_union_unavailable' and d.severity == 'warning' for d in report.diagnostics)
     payload = services.slice_layer(union, s, 10, ResourceBudget(), token)
     fresh = UnionLayerStream(union.groups, union.bounds, s)

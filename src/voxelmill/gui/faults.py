@@ -31,6 +31,8 @@ FAULT_COLORS = {
     'transient_trap': (220, 190, 255),
     'support_overlap': (170, 110, 40),
     'support_model_intrusion': (128, 0, 0),
+    'support_intrusion_repaired': (200, 120, 120),
+    'components_union_unavailable': (150, 150, 200),
     'incomplete_support_routes': (0, 90, 140),
 }
 

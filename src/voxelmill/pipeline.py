@@ -1524,7 +1524,6 @@ def _collision_audit(run):
     model outside its contact zone by construction, and this is the
     independent check of that claim on the printer lattice.
     """
-    from .collisions import support_overlaps
     validation, plan = run.validation, run.plan
     audit = run.intrusion if run.intrusion is not None and run.intrusion_plan is plan else None
     _checkpoint(run, 'audit', support_solids=len(plan.solids), from_reslice=audit is not None)
@@ -1533,16 +1532,28 @@ def _collision_audit(run):
         audit = audit_assembly(run.union, plan.graph, run.settings, budget=run.budget,
                                cancel=run.cancel, progress=run.progress)
         run.intrusion, run.intrusion_plan = audit, plan
+    report_support_collisions(validation, audit, plan.graph, repair=run.intrusion_repair)
+
+
+def report_support_collisions(validation, audit, graph, *, repair=None):
+    """Put the intrusion audit and the support-overlap check into ``validation``.
+
+    ``audit`` is an :class:`intrusion.IntrusionAudit` of the plate built from
+    ``graph``; ``repair`` the record of an intrusion repair, if one ran. Sets
+    ``metrics['support_collisions']``, ``checks['support_collisions']`` and
+    the ``support_model_intrusion`` / ``support_overlap`` warnings. Shared by
+    ``prepare`` and the editor's export validation.
+    """
+    from .collisions import support_overlaps
     # Always reported, whatever the intrusion audit found (0.7.1 returned
     # before this on a plate with no exact part solid).
-    overlaps = support_overlaps(plan.graph)
+    overlaps = support_overlaps(graph)
     intrusion = audit.report
     metrics = {**intrusion, 'support_overlaps': overlaps['overlaps'],
                'support_overlap_examples': overlaps['examples'],
                'basis': 'per-layer raster of the model AND the supports on the printer lattice, '
                         "outside every contact and model-anchor zone; graph capsules for "
                         'support pairs'}
-    repair = run.intrusion_repair
     if repair is not None:
         metrics['repair'] = repair
     validation.metrics['support_collisions'] = metrics

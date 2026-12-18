@@ -18,7 +18,7 @@ from ..contracts import VoxelMillError, Diagnostic, ResourceBudget
 from ..mesh import open_stl, write_stl
 from ..raster import MeshLayerStream, RasterGrid
 from ..assembly import assemble as assemble_parts
-from ..pipeline import _append_extra_models, _reslice, support_object_groups
+from ..pipeline import _append_extra_models, _reslice, report_support_collisions, support_object_groups
 from ..supports import apply_support_validation, build_column_field, plan_supports
 from ..validation import (analyze_drainage, analyze_layers, drainage_check,
                           apply_support_void_policy, attribute_drainage_by_model,
@@ -274,7 +274,7 @@ def auto_orient_object(triangles, current_rotate_deg, settings, center_offset, l
 
 
 def export_and_validate(document, union, path, token, progress, *, drainage=True, track_voids=True,
-                        islands=None):
+                        islands=None, graph=None):
     """Write the STL, then reopen and reslice it independently.
 
     With ``island_handling`` active the final truncation plan is decided on
@@ -287,6 +287,11 @@ def export_and_validate(document, union, path, token, progress, *, drainage=True
     was planned. ``metrics['island_truncation']`` and the
     ``islands_truncated``, ``islands_remaining`` and
     ``island_over_volume_cap`` diagnostics describe the plan.
+
+    ``graph`` (the support graph ``union`` was assembled from) turns on the
+    per-layer support-into-model audit, reported as in ``prepare``
+    (``metrics['support_collisions']``); the editor only reports, it does
+    not repair.
     """
     budget = budget_for(document)
     settings = document.settings
@@ -295,7 +300,10 @@ def export_and_validate(document, union, path, token, progress, *, drainage=True
     triangles = union.triangle_arrays
     write_stl(path, triangles, token, progress)
     report = _reslice(path, settings, budget, token, progress,
-                      track_voids=track_voids, assembly=union, islands=islands)
+                      track_voids=track_voids, assembly=union, islands=islands, audit_graph=graph)
+    audit = getattr(report, 'intrusion_audit', None)
+    if audit is not None:
+        report_support_collisions(report, audit, graph)
     report.truncation_plan = getattr(report, 'truncation_plan', None)
     report.truncation_grid = getattr(report, 'truncation_grid', None)
     fits = geometry.envelope_fits(np.asarray(union.bounding_box()).reshape(2, 3), settings)

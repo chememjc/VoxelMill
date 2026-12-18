@@ -4125,6 +4125,8 @@ class MainWindow(QtWidgets.QMainWindow):
         if union is None:
             return None
         document = self.document
+        plan = document.derived.plan    # the routed plan the union was assembled from
+        graph = getattr(plan, 'graph', None)
         if path is not None:
             target = Path(path)
         elif self._pending_export is not None:
@@ -4141,7 +4143,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return self.jobs.submit('validate', lambda token, progress: {
             'path': str(target),
             'report': services.export_and_validate(document, union, target, token, progress,
-                                                   drainage=drainage)})
+                                                   drainage=drainage, graph=graph)})
 
     # ---- job results ---------------------------------------------------
     def _on_progress(self, label, done, total):
