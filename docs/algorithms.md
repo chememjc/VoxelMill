@@ -1581,7 +1581,8 @@ written in a canonical order (`mesh.canonical_triangles`): each float32 triangle
 rotated to start at its lexicographically smallest vertex, which keeps its
 orientation, -0.0 becomes +0.0, and the rows are sorted. The file then depends on the
 float32 geometry only, so the same input gives the same bytes on every machine.
-Sorting 18.9 M faces takes about 32 s and 2.8 GB.
+On the ear slab (18.9 M faces) each canonical write costs about 12 s and no measurable peak
+memory; random coordinates, the worst case, take 32 s and 2.8 GB.
 
 ## Unsupported overhangs
 
