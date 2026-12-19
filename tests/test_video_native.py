@@ -259,7 +259,9 @@ def test_ffmpeg_probe_on_this_machine(ffmpeg):
     probe = video.ffmpeg_probe()
     assert probe["available"] and probe["reason"] == ""
     majors = {k: int(v.split(".")[0]) for k, v in probe["versions"].items()}
-    assert majors["avcodec"] in (60, 61) and majors["avutil"] in (58, 59) and majors["swscale"] in (7, 8)
+    # The loader's supported range (FFmpeg 6 to 9; PySide6 6.12 ships 9).
+    assert 60 <= majors["avcodec"] <= 63 and 58 <= majors["avutil"] <= 61
+    assert 7 <= majors["swscale"] <= 10
     assert all(Path(p).is_absolute() for p in probe["paths"].values())
 
 
