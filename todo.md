@@ -17,14 +17,9 @@ here. Keep this file under a screen.
 
 ## In flight
 
-- 0.7.2 release (VM-173 to VM-178 done; VM-179 deferred; VM-180, VM-181 opened; VM-182 done;
-  spec = plan file "gleaming-wishing-toucan" in the user's plans dir). Candidate 50405911033
-  (0f89641) passed on Linux, Win11 and the iMac, but master CI was red: fixed in 2431d4e
-  (numpy-2 PLY test writer, libva in ci.yml), 48e763e (canonical STL face order, VM-182,
-  found on an Intel SkylakeX runner, verified on six) and bebe4ad (FFmpeg 9 probe test).
-  CI 50420965734 green and candidate 50420970366 passed everywhere (STL byte-identical on all
-  three). Now: tag v0.7.2 on the commit that adds reports/releases/v0.7.2.md -> verify the
-  published assets (hashes, battery spot check) -> fill TBD-ASSETS -> delete wip-0.7.2.
+- 0.7.2 released: tag v0.7.2 on fa35cbf, pre-release published by run 50427825575, assets
+  verified on Linux, Win11 and the iMac (reports/releases/v0.7.2.md). Open from it: VM-179
+  (deferred), VM-180, VM-181.
 
 ## Deferred past beta
 
