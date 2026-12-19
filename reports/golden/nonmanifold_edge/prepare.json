@@ -445,7 +445,7 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "5f98ab303227cdf13b3374b504c0afff5cfb46f55909166cc032ad9c3ba64996",
+            "sha256": "f9d706b9911fe185f54be388757ecc1e116db14518d0122614f6cae4299cdbd0",
             "triangles": 3
           },
           "supports": {
@@ -1326,7 +1326,7 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "5f98ab303227cdf13b3374b504c0afff5cfb46f55909166cc032ad9c3ba64996",
+        "sha256": "f9d706b9911fe185f54be388757ecc1e116db14518d0122614f6cae4299cdbd0",
         "triangles": 3
       },
       "support_collisions": {

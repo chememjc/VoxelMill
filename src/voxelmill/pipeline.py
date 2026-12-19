@@ -1156,7 +1156,7 @@ def _write_and_reslice(run, track_voids):
     target = Path(run.scratch.name) / 'prepared.stl'
     target.parent.mkdir(parents=True, exist_ok=True)
     with run.timer.stage('write'):
-        write_stl(target, triangles, run.cancel, run.progress)
+        write_stl(target, triangles, run.cancel, run.progress, canonical=True)
     # The reslice below reads the STL and the groups, never this array; a
     # float64 copy of every face (72 bytes each) need not sit through it.
     del triangles
@@ -1325,7 +1325,7 @@ def truncated_mesh_output(solid_or_triangles, plan, grid, settings, path, *, ref
                 'truncated_mesh_failed', f'The truncated mesh could not be built: {error}',
                 severity='warning', details={'code': error.code}))
         return {'status': 'failed', 'code': error.code, 'message': str(error)}
-    write_stl(path, triangles, cancel, progress)
+    write_stl(path, triangles, cancel, progress, canonical=True)
     record = dict(record)
     record['parity'] = truncated_mesh_parity(triangles, reference, plan, settings, budget=budget,
                                              cancel=cancel, progress=progress)
@@ -1930,10 +1930,11 @@ def _write_components(output, model, plan, raft, cancel, progress, *, settings=N
             arrays = [geometry.manifold_triangles(solid, np.float32)
                       for solid in plan.solids if solid is not None]
             triangles = np.concatenate(arrays) if arrays else np.zeros((0, 3, 3), np.float32)
-            write_stl(written['supports'], triangles, cancel, progress)
+            write_stl(written['supports'], triangles, cancel, progress, canonical=True)
             written['supports_union'] = 'soup'
         else:
-            write_stl(written['supports'], geometry.manifold_triangles(supports), cancel, progress)
+            write_stl(written['supports'], geometry.manifold_triangles(supports), cancel, progress,
+                      canonical=True)
             written['supports_union'] = 'boolean'
         del supports
         # One STL per tree, named by the id in the graph file, so a route can be
@@ -1945,10 +1946,12 @@ def _write_components(output, model, plan, raft, cancel, progress, *, settings=N
         written['trees'] = {}
         for key, shell in shells.items():
             name = 'loose.stl' if key < 0 else f'tree-{key}.stl'
-            write_stl(folder / name, geometry.manifold_triangles(shell), cancel, progress)
+            write_stl(folder / name, geometry.manifold_triangles(shell), cancel, progress,
+                      canonical=True)
             written['trees'][str(key)] = str(folder / name)
         if braces is not None:
-            write_stl(folder / 'braces.stl', geometry.manifold_triangles(braces), cancel, progress)
+            write_stl(folder / 'braces.stl', geometry.manifold_triangles(braces), cancel, progress,
+                      canonical=True)
             written['braces'] = str(folder / 'braces.stl')
     if plan.graph.nodes:
         written['graph'] = write_graph_json(plan.graph, str(stem) + '-graph.json')

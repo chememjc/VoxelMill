@@ -292,8 +292,50 @@ def weld_mesh(triangles, budget=None, cancel=None, progress=no_progress, weld_to
         raise VoxelMillError("invalid_mesh", str(exc)) from exc
 
 
-def write_stl(path, triangles, cancel=None, progress=no_progress):
-    """Atomic, bounded binary export; corrupt coordinates never serialize."""
+def canonical_triangles(triangles):
+    """The triangles as float32, in an order fixed by their float32 values alone.
+
+    ``triangles`` is an (n, 3, 3) array or a sequence of them. A float64 union
+    carries rounding noise of about an ulp that depends on the BLAS kernel the
+    CPU selects (VM-182); the float32 geometry it rounds to is the same, but
+    the face order and each face's first vertex need not be. Each triangle is
+    rotated to start at its lexicographically smallest vertex, which keeps its
+    orientation, and the rows are sorted, so the result depends on the float32
+    geometry only. -0.0 becomes +0.0. Values too large for float32 become
+    infinite, which ``write_stl`` refuses.
+    """
+    groups = (triangles,) if isinstance(triangles, np.ndarray) else tuple(triangles)
+    with np.errstate(over="ignore", invalid="ignore"):
+        parts = [np.asarray(g, dtype=np.float32).reshape(-1, 3, 3) for g in groups]
+    tri = np.concatenate(parts) if parts else np.zeros((0, 3, 3), np.float32)
+    tri += np.float32(0.0)
+    first = np.zeros(len(tri), dtype=np.intp)
+    best = tri[:, 0]
+    for j in (1, 2):
+        v = tri[:, j]
+        less = (v[:, 0] < best[:, 0]) | ((v[:, 0] == best[:, 0])
+                                         & ((v[:, 1] < best[:, 1])
+                                            | ((v[:, 1] == best[:, 1]) & (v[:, 2] < best[:, 2]))))
+        best = np.where(less[:, None], v, best)
+        first = np.where(less, j, first)
+    del best, v, less
+    rotated = np.empty_like(tri)
+    for slot in range(3):
+        a, b, c = tri[:, slot], tri[:, (slot + 1) % 3], tri[:, (slot + 2) % 3]
+        rotated[:, slot] = np.where((first == 0)[:, None], a, np.where((first == 1)[:, None], b, c))
+    del tri, first
+    flat = rotated.reshape(len(rotated), 9)
+    order = np.lexsort(flat.T[::-1])
+    return rotated[order]
+
+
+def write_stl(path, triangles, cancel=None, progress=no_progress, *, canonical=False):
+    """Atomic, bounded binary export; corrupt coordinates never serialize.
+
+    ``canonical`` writes the faces in the order of :func:`canonical_triangles`,
+    so the bytes depend on the float32 geometry only; use it for meshes that
+    come out of a float64 boolean.
+    """
     path = Path(path)
     cancel = cancel or CancellationToken()
     if isinstance(triangles, np.ndarray):
@@ -310,6 +352,9 @@ def write_stl(path, triangles, cancel=None, progress=no_progress):
         total += len(group)
     if not 0 < total <= 0xffffffff:
         raise VoxelMillError("invalid_mesh", "Expected nonempty triangles with shape (n,3,3)")
+    if canonical:
+        cancel.check()
+        groups = (canonical_triangles(groups),)
     scratch = None
     try:
         with tempfile.NamedTemporaryFile(prefix=f".{path.name}.", dir=path.parent, delete=False) as target:

@@ -2035,3 +2035,9 @@ This is a verified lessons log, not a list of hypothetical hazards. Updated 2026
 - **PySide6 6.12's FFmpeg needs `libva-drm.so.2` and friends**: a bare Ubuntu
   runner fails the selftest's decode check until ci.yml installs the same
   libva/libdrm/libpulse set as release.yml.
+- **A float64 boolean's face order can follow the BLAS kernel** even when the
+  float32 file geometry is identical: OpenBLAS's SkylakeX kernel (Intel
+  AVX-512 runners) reordered `overhang_bracket`'s export. Kernels this
+  machine cannot run are only testable on CI; probe with a matrix of jobs
+  and `OPENBLAS_CORETYPE=Haswell` as the control, and canonicalize what is
+  written (`write_stl(..., canonical=True)`).

@@ -8,7 +8,7 @@ from voxelmill.cli import main
 from voxelmill.config import resolve_settings
 from voxelmill.contracts import VoxelMillError
 from voxelmill.geometry import manifold_triangles
-from voxelmill.mesh import open_stl, write_stl
+from voxelmill.mesh import canonical_triangles, open_stl, write_stl
 from voxelmill.pipeline import prepare
 from voxelmill.project import load_project
 
@@ -41,6 +41,13 @@ def test_prepare_writes_a_verified_supported_export(tmp_path, sphere):
     with open_stl(output) as reopened:
         assert report['validation']['metrics']['reopened']['sha256'] == reopened.asset.sha256
         assert report['validation']['metrics']['reopened']['triangles'] == reopened.asset.triangle_count
+        # VM-182: the export is in canonical order, so its bytes do not depend
+        # on the float64 rounding of the CPU's BLAS kernel.
+        written = np.array(reopened.triangles)
+        assert np.array_equal(written, canonical_triangles(written))
+    with open_stl(tmp_path / 'supported-supports.stl') as supports:
+        written = np.array(supports.triangles)
+        assert np.array_equal(written, canonical_triangles(written))
     state = load_project(tmp_path / 'part.voxmil')
     assert state['placement']['model_lift_mm'] == 5.0
     assert state['validation']['passed']

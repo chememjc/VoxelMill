@@ -36,6 +36,7 @@ User-facing changes in each beta release, newest first. The release page of each
 
 - **Two near pillars were never tested against each other.** A mandatory contact 0.6-0.9 mm from an existing pillar got its own overlapping pillar.
 - Component export goes through the crash-safe union and always writes tree shells.
+- **The exported STL no longer depends on the CPU.** Its faces are written in a canonical order, so the same input gives the same bytes on every machine; before, the OpenBLAS kernel an Intel AVX-512 CPU selects could change the face order (VM-182).
 
 ### Measured
 

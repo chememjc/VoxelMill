@@ -1571,6 +1571,18 @@ the work; `stages.union_cleanup` records `status`, the folds before and after, t
 regions resolved and `failed` repair attempts by reason. Triangle counts of default
 mechanical output change slightly.
 
+### Canonical face order
+
+The float64 union differs by about an ulp from one OpenBLAS kernel to another (the
+kernel is picked from the CPU when NumPy loads), and that noise can reach the face
+order of the result even when every float32 vertex is the same (VM-182). The prepared
+and resliced exports, the truncated mesh and the component exports are therefore
+written in a canonical order (`mesh.canonical_triangles`): each float32 triangle is
+rotated to start at its lexicographically smallest vertex, which keeps its
+orientation, -0.0 becomes +0.0, and the rows are sorted. The file then depends on the
+float32 geometry only, so the same input gives the same bytes on every machine.
+Sorting 18.9 M faces takes about 32 s and 2.8 GB.
+
 ## Unsupported overhangs
 
 `overhangs.analyze_overhangs` (the `unsupported_overhangs` check,

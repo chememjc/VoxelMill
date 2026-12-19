@@ -485,7 +485,7 @@ def _from_stored(project, state, arrays, source, settings, *, output, exclude_tr
         run.plan, run.raft, run.union = plan, raft, union
         stl = Path(scratch.name) / 'resliced.stl'
         with timer.stage('write'):
-            write_stl(stl, union.triangle_arrays, cancel, progress)
+            write_stl(stl, union.triangle_arrays, cancel, progress, canonical=True)
         clip_groups = None
         if settings['assembly'].get('clip_to_build_volume', False):
             raft_tris = (geometry.manifold_triangles(raft, np.float32)

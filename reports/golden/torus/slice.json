@@ -105,7 +105,7 @@
       ]
     ],
     "path": "prepared.stl",
-    "sha256": "b94ffc570fb34be0c4e31e053b316ae7213fb5029885a2018c8a8dd657f3eef9",
+    "sha256": "86ede3a0f9dee2ef3696f92fb223d5f9bd1234998be1935ebd57f3fb51ed2bab",
     "triangles": 43816
   },
   "validation": {
@@ -149,14 +149,14 @@
             "open, duplicate and nonmanifold surfaces require independent validation"
           ],
           "max_angle_deg": 10.0,
-          "maximum_projected_area_mm2": 738.5692812003483,
-          "maximum_score": 7.385692812003484,
+          "maximum_projected_area_mm2": 738.5692812003484,
+          "maximum_score": 7.385692812003485,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
           "region_count": 21,
           "regions": [
             {
-              "area_mm2": 738.5692812003483,
+              "area_mm2": 738.5692812003484,
               "bottom_layer_intersection": true,
               "bounds": [
                 [
@@ -173,8 +173,8 @@
               "lift_speed": 0.05,
               "mean_z_mm": 0.0,
               "normal_layer_intersection": false,
-              "projected_area_mm2": 738.5692812003483,
-              "score": 7.385692812003484,
+              "projected_area_mm2": 738.5692812003484,
+              "score": 7.385692812003485,
               "threshold": true,
               "triangle_count": 220,
               "z_layer_span": [
@@ -720,14 +720,14 @@
           "open, duplicate and nonmanifold surfaces require independent validation"
         ],
         "max_angle_deg": 10.0,
-        "maximum_projected_area_mm2": 738.5692812003483,
-        "maximum_score": 7.385692812003484,
+        "maximum_projected_area_mm2": 738.5692812003484,
+        "maximum_score": 7.385692812003485,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
         "region_count": 21,
         "regions": [
           {
-            "area_mm2": 738.5692812003483,
+            "area_mm2": 738.5692812003484,
             "bottom_layer_intersection": true,
             "bounds": [
               [
@@ -744,8 +744,8 @@
             "lift_speed": 0.05,
             "mean_z_mm": 0.0,
             "normal_layer_intersection": false,
-            "projected_area_mm2": 738.5692812003483,
-            "score": 7.385692812003484,
+            "projected_area_mm2": 738.5692812003484,
+            "score": 7.385692812003485,
             "threshold": true,
             "triangle_count": 220,
             "z_layer_span": [

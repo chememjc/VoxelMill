@@ -81,6 +81,7 @@ Sorted from easiest and most significant to hardest and least valuable.
 | VM-131 | Clear paint from the command line and across the whole plate | Feature | 4 | 4 | 16 | done |
 | VM-136 | Bracing sparser than CHITUBOX Light; resin selects its support preset | Feature | 4 | 4 | 16 | done |
 | VM-137 | Golden reports differ across CI runners | Test/CI | 4 | 4 | 16 | done |
+| VM-182 | Exported STL bytes depend on the CPU's BLAS kernel | Bug | 4 | 4 | 16 | done (0.7.2) |
 | VM-156 | STEP resolution tied to the printer pixel pitch | Feature | 4 | 4 | 16 | done |
 | VM-159 | support_coverage names its gaps; removed contacts explain them | Feature | 4 | 4 | 16 | done |
 | VM-175 | Support scar: the 0.8 mm break-point ball is on by default | Bug | 4 | 4 | 16 | done (0.7.2) |
@@ -1912,6 +1913,16 @@ Ease 3 | Benefit 2 | Confidence: measure | Status: open
 **Fix.** After a routing failure with a clear straight tip, try the tilt candidates and then the slide ring with the full route, under the same per-contact budget as the tip-refusal path, and count the recoveries separately.
 
 **Where.** `supports.py` (`_build_router`: the tilt and slide loops)
+
+### VM-182 -- Exported STL bytes depend on the CPU's BLAS kernel
+
+Ease 4 | Benefit 4 | Confidence: sure | Status: done (0.7.2)
+
+**Problem.** The golden job failed on an Intel runner (CI 50412231908, Xeon Platinum 8573C, OpenBLAS SkylakeX kernel): `overhang_bracket`'s prepared STL hash differed and nothing else in the report did. Every golden run from 0.7.0 on had landed on AMD (Haswell kernel); the last SkylakeX passes were on 0.6.x. A probe on four Intel runners (diag run 50418371203) gave the CI hash by default and with numpy's AVX-512 dispatch disabled, and the golden hash with `OPENBLAS_CORETYPE=Haswell`, so the OpenBLAS kernel is the cause. The two files hold the same float32 triangles: 19 faces start at a different vertex and some faces sit elsewhere in the file. The float64 union differs by about an ulp between kernels (locally even Haswell and Prescott give different unions that round to the same file), and on SkylakeX that noise reached the face order of the result.
+
+**Fix.** `mesh.canonical_triangles` rotates each float32 triangle to start at its lexicographically smallest vertex, which keeps its orientation, folds -0.0 to +0.0 and sorts the rows. `write_stl(..., canonical=True)` writes in that order; the prepared and resliced exports, the truncated mesh and the component exports (supports, tree shells, braces) use it. The bytes now depend on the float32 geometry only: canonicalizing the SkylakeX and Haswell files from the probe gives identical bytes. Cost: 32 s and 2.8 GB of peak memory for 18.9 M faces; well under a second for the fixtures. The goldens were re-recorded: the 54 hashes change, and areas summed from the reread file move by at most 5.3e-15 relative.
+
+**Where.** `mesh.py`, `pipeline.py`, `reslice.py`; tests in `test_mesh.py`, `test_pipeline.py`
 
 ### VM-181 -- The union cleanup time budget covers only the repair loop
 

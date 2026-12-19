@@ -33,6 +33,7 @@ Beta {version}: portable Linux / macOS / Windows builds. Unsigned. This page lis
 
 - **Two near pillars were never tested against each other.** A mandatory contact 0.6-0.9 mm from an existing pillar got its own overlapping pillar.
 - Component export goes through the crash-safe union and always writes tree shells.
+- The exported STL is the same file on every machine: faces are written in a canonical order, where an Intel AVX-512 CPU could reorder them before.
 
 ### Measured
 

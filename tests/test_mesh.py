@@ -3,7 +3,7 @@ from pathlib import Path
 import struct
 import numpy as np
 import pytest
-from voxelmill.mesh import open_stl, write_stl, inspect_mesh, weld_mesh
+from voxelmill.mesh import canonical_triangles, open_stl, write_stl, inspect_mesh, weld_mesh
 from voxelmill.contracts import VoxelMillError, CancellationToken, Canceled, ResourceBudget
 
 
@@ -220,3 +220,88 @@ def test_invalid_export_preserves_destination(tmp_path):
     bad=tetra().astype(np.float64);bad[0,0,0]=1e100
     with pytest.raises(VoxelMillError):write_stl(p,bad)
     assert p.read_bytes()==b'original'
+
+
+def _sphere_soup(rings=12, segments=24):
+    """A closed UV sphere as float64 triangles (outward winding)."""
+    theta = np.linspace(0, np.pi, rings + 1)
+    phi = np.linspace(0, 2 * np.pi, segments, endpoint=False)
+    point = lambda i, j: (np.sin(theta[i]) * np.cos(phi[j % segments]),
+                          np.sin(theta[i]) * np.sin(phi[j % segments]), np.cos(theta[i]))
+    tri = []
+    for i in range(rings):
+        for j in range(segments):
+            a, b, c, d = point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)
+            if i:
+                tri.append((a, b, d))
+            if i < rings - 1:
+                tri.append((b, c, d))
+    return np.asarray(tri, dtype=np.float64) * 10.0
+
+
+def _signed_volume(tri):
+    tri = np.asarray(tri, dtype=np.float64)
+    return float((tri[:, 0] * np.cross(tri[:, 1], tri[:, 2])).sum() / 6.0)
+
+
+def test_canonical_write_ignores_face_order_start_vertex_and_sub_float32_noise(tmp_path):
+    # VM-182: the float64 union differs by about an ulp between BLAS kernels;
+    # the float32 geometry is the same, but the face order and each face's
+    # first vertex were not, so the written bytes differed between CPUs.
+    tri = _sphere_soup()
+    rng = np.random.default_rng(7)
+    shuffled = tri[rng.permutation(len(tri))]
+    shuffled = np.stack([np.roll(t, int(k), axis=0) for t, k in
+                         zip(shuffled, rng.integers(0, 3, len(shuffled)))])
+    # Noise of a quarter of each value's own float32 step: float64 values that
+    # all round to the same float32 file.
+    exact = shuffled.astype(np.float32).astype(np.float64)
+    step = np.spacing(np.abs(shuffled).astype(np.float32)).astype(np.float64)
+    noisy = exact + rng.uniform(-0.25, 0.25, shuffled.shape) * step
+    assert np.array_equal(noisy.astype(np.float32), shuffled.astype(np.float32))
+    assert not np.array_equal(noisy, exact)
+    paths = []
+    for name, data in (('a', tri), ('b', shuffled), ('c', noisy)):
+        paths.append(tmp_path / f'{name}.stl')
+        write_stl(paths[-1], data, canonical=True)
+    assert paths[0].read_bytes() == paths[1].read_bytes() == paths[2].read_bytes()
+    plain = [tmp_path / 'p1.stl', tmp_path / 'p2.stl']
+    write_stl(plain[0], tri)
+    write_stl(plain[1], shuffled)
+    assert plain[0].read_bytes() != plain[1].read_bytes()
+
+
+def test_canonical_triangles_keep_every_face_and_its_orientation():
+    tri = _sphere_soup()
+    out = canonical_triangles(tri)
+    assert out.dtype == np.float32 and out.shape == tri.shape
+    def key(t):
+        faces = []
+        for f in np.asarray(t, dtype=np.float32):
+            k = min(range(3), key=lambda i: tuple(f[i]))
+            faces.append(tuple(np.roll(f, -k, axis=0).ravel()))
+        return sorted(faces)
+    assert key(out) == key(tri)
+    assert _signed_volume(out) == pytest.approx(_signed_volume(tri), rel=1e-6)
+    assert _signed_volume(out) > 0
+    # Each face starts at its smallest vertex, and the rows are sorted.
+    for face in out:
+        assert tuple(face[0]) == min(tuple(v) for v in face)
+    rows = [tuple(r) for r in out.reshape(len(out), 9)]
+    assert rows == sorted(rows)
+
+
+def test_canonical_triangles_take_groups_and_fold_negative_zero():
+    tri = tetra().astype(np.float64)
+    tri[0, 0, 0] = -0.0
+    out = canonical_triangles([tri[:2], tri[2:]])
+    assert len(out) == 4 and not np.signbit(out).any()
+    assert canonical_triangles([tri]).tobytes() == canonical_triangles(tri[::-1]).tobytes()
+
+
+def test_canonical_write_still_refuses_unencodable_coordinates(tmp_path):
+    tri = tetra().astype(np.float64)
+    tri[1, 1, 1] = 1e300
+    with pytest.raises(VoxelMillError):
+        write_stl(tmp_path / 'big.stl', tri, canonical=True)
+    assert not (tmp_path / 'big.stl').exists()

@@ -386,14 +386,14 @@
                 "open, duplicate and nonmanifold surfaces require independent validation"
               ],
               "max_angle_deg": 10.0,
-              "maximum_projected_area_mm2": 308.84354564340975,
-              "maximum_score": 3.0884354564340977,
+              "maximum_projected_area_mm2": 308.8435456434096,
+              "maximum_score": 3.088435456434096,
               "normal_lift_speed": 0.05,
               "reference_lift_speed": 0.05,
               "region_count": 21,
               "regions": [
                 {
-                  "area_mm2": 308.84354564340975,
+                  "area_mm2": 308.8435456434096,
                   "bottom_layer_intersection": true,
                   "bounds": [
                     [
@@ -410,8 +410,8 @@
                   "lift_speed": 0.05,
                   "mean_z_mm": 0.0,
                   "normal_layer_intersection": false,
-                  "projected_area_mm2": 308.84354564340975,
-                  "score": 3.0884354564340977,
+                  "projected_area_mm2": 308.8435456434096,
+                  "score": 3.088435456434096,
                   "threshold": true,
                   "triangle_count": 48,
                   "z_layer_span": [
@@ -420,7 +420,7 @@
                   ]
                 },
                 {
-                  "area_mm2": 197.98286342529283,
+                  "area_mm2": 197.98286342529286,
                   "bottom_layer_intersection": false,
                   "bounds": [
                     [
@@ -435,10 +435,10 @@
                     ]
                   ],
                   "lift_speed": 0.05,
-                  "mean_z_mm": 5.000000000000004,
+                  "mean_z_mm": 5.0000000000000036,
                   "normal_layer_intersection": true,
-                  "projected_area_mm2": 197.98286342529283,
-                  "score": 2.0398234413515017,
+                  "projected_area_mm2": 197.98286342529286,
+                  "score": 2.039823441351502,
                   "threshold": true,
                   "triangle_count": 1020,
                   "z_layer_span": [
@@ -496,14 +496,14 @@
               "open, duplicate and nonmanifold surfaces require independent validation"
             ],
             "max_angle_deg": 10.0,
-            "maximum_projected_area_mm2": 308.84354564340975,
-            "maximum_score": 3.0884354564340977,
+            "maximum_projected_area_mm2": 308.8435456434096,
+            "maximum_score": 3.088435456434096,
             "normal_lift_speed": 0.05,
             "reference_lift_speed": 0.05,
             "region_count": 21,
             "regions": [
               {
-                "area_mm2": 308.84354564340975,
+                "area_mm2": 308.8435456434096,
                 "bottom_layer_intersection": true,
                 "bounds": [
                   [
@@ -520,8 +520,8 @@
                 "lift_speed": 0.05,
                 "mean_z_mm": 0.0,
                 "normal_layer_intersection": false,
-                "projected_area_mm2": 308.84354564340975,
-                "score": 3.0884354564340977,
+                "projected_area_mm2": 308.8435456434096,
+                "score": 3.088435456434096,
                 "threshold": true,
                 "triangle_count": 48,
                 "z_layer_span": [
@@ -530,7 +530,7 @@
                 ]
               },
               {
-                "area_mm2": 197.98286342529283,
+                "area_mm2": 197.98286342529286,
                 "bottom_layer_intersection": false,
                 "bounds": [
                   [
@@ -545,10 +545,10 @@
                   ]
                 ],
                 "lift_speed": 0.05,
-                "mean_z_mm": 5.000000000000004,
+                "mean_z_mm": 5.0000000000000036,
                 "normal_layer_intersection": true,
-                "projected_area_mm2": 197.98286342529283,
-                "score": 2.0398234413515017,
+                "projected_area_mm2": 197.98286342529286,
+                "score": 2.039823441351502,
                 "threshold": true,
                 "triangle_count": 1020,
                 "z_layer_span": [
@@ -603,7 +603,7 @@
             "open_layers": 0,
             "open_rows": 0,
             "path": "prepared.stl",
-            "sha256": "cbe302e69296009ddfe4d1b2eb45e848a1f11701255d38a68000dd6225615656",
+            "sha256": "94144e992e96446503178e293f02a251c811df60112f074439d89842af5712d6",
             "triangles": 15372
           },
           "supports": {
@@ -3098,14 +3098,14 @@
             "open, duplicate and nonmanifold surfaces require independent validation"
           ],
           "max_angle_deg": 10.0,
-          "maximum_projected_area_mm2": 308.84354564340975,
-          "maximum_score": 3.0884354564340977,
+          "maximum_projected_area_mm2": 308.8435456434096,
+          "maximum_score": 3.088435456434096,
           "normal_lift_speed": 0.05,
           "reference_lift_speed": 0.05,
           "region_count": 21,
           "regions": [
             {
-              "area_mm2": 308.84354564340975,
+              "area_mm2": 308.8435456434096,
               "bottom_layer_intersection": true,
               "bounds": [
                 [
@@ -3122,8 +3122,8 @@
               "lift_speed": 0.05,
               "mean_z_mm": 0.0,
               "normal_layer_intersection": false,
-              "projected_area_mm2": 308.84354564340975,
-              "score": 3.0884354564340977,
+              "projected_area_mm2": 308.8435456434096,
+              "score": 3.088435456434096,
               "threshold": true,
               "triangle_count": 48,
               "z_layer_span": [
@@ -3132,7 +3132,7 @@
               ]
             },
             {
-              "area_mm2": 197.98286342529283,
+              "area_mm2": 197.98286342529286,
               "bottom_layer_intersection": false,
               "bounds": [
                 [
@@ -3147,10 +3147,10 @@
                 ]
               ],
               "lift_speed": 0.05,
-              "mean_z_mm": 5.000000000000004,
+              "mean_z_mm": 5.0000000000000036,
               "normal_layer_intersection": true,
-              "projected_area_mm2": 197.98286342529283,
-              "score": 2.0398234413515017,
+              "projected_area_mm2": 197.98286342529286,
+              "score": 2.039823441351502,
               "threshold": true,
               "triangle_count": 1020,
               "z_layer_span": [
@@ -3267,14 +3267,14 @@
           "open, duplicate and nonmanifold surfaces require independent validation"
         ],
         "max_angle_deg": 10.0,
-        "maximum_projected_area_mm2": 308.84354564340975,
-        "maximum_score": 3.0884354564340977,
+        "maximum_projected_area_mm2": 308.8435456434096,
+        "maximum_score": 3.088435456434096,
         "normal_lift_speed": 0.05,
         "reference_lift_speed": 0.05,
         "region_count": 21,
         "regions": [
           {
-            "area_mm2": 308.84354564340975,
+            "area_mm2": 308.8435456434096,
             "bottom_layer_intersection": true,
             "bounds": [
               [
@@ -3291,8 +3291,8 @@
             "lift_speed": 0.05,
             "mean_z_mm": 0.0,
             "normal_layer_intersection": false,
-            "projected_area_mm2": 308.84354564340975,
-            "score": 3.0884354564340977,
+            "projected_area_mm2": 308.8435456434096,
+            "score": 3.088435456434096,
             "threshold": true,
             "triangle_count": 48,
             "z_layer_span": [
@@ -3301,7 +3301,7 @@
             ]
           },
           {
-            "area_mm2": 197.98286342529283,
+            "area_mm2": 197.98286342529286,
             "bottom_layer_intersection": false,
             "bounds": [
               [
@@ -3316,10 +3316,10 @@
               ]
             ],
             "lift_speed": 0.05,
-            "mean_z_mm": 5.000000000000004,
+            "mean_z_mm": 5.0000000000000036,
             "normal_layer_intersection": true,
-            "projected_area_mm2": 197.98286342529283,
-            "score": 2.0398234413515017,
+            "projected_area_mm2": 197.98286342529286,
+            "score": 2.039823441351502,
             "threshold": true,
             "triangle_count": 1020,
             "z_layer_span": [
@@ -3374,7 +3374,7 @@
         "open_layers": 0,
         "open_rows": 0,
         "path": "prepared.stl",
-        "sha256": "cbe302e69296009ddfe4d1b2eb45e848a1f11701255d38a68000dd6225615656",
+        "sha256": "94144e992e96446503178e293f02a251c811df60112f074439d89842af5712d6",
         "triangles": 15372
       },
       "support_collisions": {
